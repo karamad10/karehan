@@ -9,7 +9,11 @@
     "android": "expo start --android",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "jest"
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:auth": "jest app/\\(auth\\) src/auth",
+    "test:ui": "jest src/ui components"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.4.0",

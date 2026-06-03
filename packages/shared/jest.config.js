@@ -1,1 +1,11 @@
-module.exports = { preset: "ts-jest", testEnvironment: "node" };
+module.exports = {
+  preset: "ts-jest",
+  testEnvironment: "node",
+  collectCoverageFrom: [
+    "src/**/*.ts",
+    "!src/**/*.d.ts",
+    "!src/**/__tests__/**",
+    "!src/test/**",
+    "!src/database.types.ts",
+  ],
+};

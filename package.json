@@ -5,7 +5,12 @@
   "scripts": {
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "test:watch": "pnpm --filter @karehan/mobile test -- --watch",
+    "test:coverage": "pnpm -r test:coverage",
+    "test:mobile": "pnpm --filter @karehan/mobile test",
+    "test:shared": "pnpm --filter @karehan/shared test",
+    "test:db": "pnpm --filter @karehan/db-tests test:integration"
   },
   "devDependencies": {
     "typescript": "^5.6.3"
