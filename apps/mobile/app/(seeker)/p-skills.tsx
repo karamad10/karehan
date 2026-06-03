@@ -1,0 +1,64 @@
+import { useState } from "react";
+import { ScrollView, View } from "react-native";
+import { Display, Text, Input, Button, Chip } from "../../src/ui";
+import { useTheme } from "../../src/theme/useTheme";
+import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
+import { addSkill, removeSkill, searchPredefined } from "../../src/profile/skills";
+
+export default function EditSkills() {
+  const t = useTheme();
+  const { uid, data, invalidate } = useSeekerProfile();
+  const [term, setTerm] = useState("");
+  const [results, setResults] = useState<{ id: string; name: string }[]>([]);
+
+  const onSearch = async (x: string) => {
+    setTerm(x);
+    setResults(x.length >= 2 ? await searchPredefined(x) : []);
+  };
+
+  const link = async (name: string) => {
+    if (uid) {
+      await addSkill(name);
+      setTerm("");
+      setResults([]);
+      invalidate();
+    }
+  };
+
+  const unlink = async (id: string) => {
+    if (uid) {
+      await removeSkill(uid, id);
+      invalidate();
+    }
+  };
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: t.color.paper }}
+      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
+    >
+      <Display style={{ fontSize: 22 }}>Skills</Display>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+        {(data?.skills ?? []).map((s: any) => (
+          <Chip key={s.id} label={s.name} onRemove={() => unlink(s.id)} />
+        ))}
+      </View>
+      <Input
+        label="Search or add a skill"
+        value={term}
+        onChangeText={onSearch}
+        autoCapitalize="none"
+      />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+        {results.map((r) => (
+          <Text key={r.id} onPress={() => link(r.name)} style={{ color: t.color.emerald }}>
+            + {r.name}
+          </Text>
+        ))}
+      </View>
+      {term.length >= 2 && !results.some((r) => r.name.toLowerCase() === term.toLowerCase()) ? (
+        <Button label={`Add "${term.trim()}" as a custom skill`} onPress={() => link(term)} />
+      ) : null}
+    </ScrollView>
+  );
+}

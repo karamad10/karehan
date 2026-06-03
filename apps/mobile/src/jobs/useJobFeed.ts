@@ -1,0 +1,25 @@
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "../lib/supabase";
+import { buildJobFilter, type JobFilterInput } from "@karehan/shared";
+
+export function useJobFeed(filters: JobFilterInput) {
+  const f = buildJobFilter(filters);
+  return useQuery({
+    queryKey: ["job-feed", f],
+    queryFn: async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      let q = supabase.from("jobs").select("*, employer_profiles(company_name, logo_url)")
+        .eq("status", "active").gte("application_deadline", today)
+        .order("is_featured", { ascending: false }).order("created_at", { ascending: false });
+      const kw = f.keyword ? f.keyword.replace(/[,()%]/g, " ").trim() : "";
+      if (kw) q = q.or(`title.ilike.%${kw}%,description.ilike.%${kw}%`);
+      if (f.category) q = q.eq("category", f.category);
+      if (f.employmentType) q = q.eq("employment_type", f.employmentType as "full_time" | "part_time" | "contract" | "freelance");
+      if (f.locationMode) q = q.eq("location_mode", f.locationMode as "on_site" | "remote" | "hybrid");
+      if (f.salaryMin) q = q.gte("salary_min", f.salaryMin);
+      if (f.postedWithinDays) q = q.gte("created_at", new Date(Date.now() - f.postedWithinDays * 864e5).toISOString());
+      const { data, error } = await q; if (error) throw error;
+      return (data ?? []).map((j: any) => ({ ...j, company: j.employer_profiles ? { name: j.employer_profiles.company_name, logo_url: j.employer_profiles.logo_url } : null }));
+    },
+  });
+}

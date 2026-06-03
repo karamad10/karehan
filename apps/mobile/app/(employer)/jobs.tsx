@@ -1,10 +1,34 @@
-import { Screen, Text } from "../../src/ui";
+import { ScrollView, View } from "react-native";
+import { useRouter } from "expo-router";
+import { Screen, Display, Text, Button, SectionCard } from "../../src/ui";
+import { useTheme } from "../../src/theme/useTheme";
+import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
+import { isExpired } from "@karehan/shared";
 
-export default function EmployerJobs() {
+export default function MyJobs() {
+  const t = useTheme(); const router = useRouter();
+  const { data, isLoading, setStatus } = useEmployerJobs();
+  if (isLoading) return <Screen><Text>Loading…</Text></Screen>;
   return (
-    <Screen>
-      <Text style={{ fontWeight: "800", fontSize: 20 }}>My Jobs</Text>
-      <Text>Coming soon.</Text>
-    </Screen>
+    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+        <Display style={{ fontSize: t.font.size.display }}>My jobs</Display>
+        <Button label="+ Post" accent="employer" onPress={() => router.push("/(employer)/post-job")} />
+      </View>
+      {(data ?? []).length === 0 ? <Text style={{ color: t.color.muted }}>No listings yet.</Text> : null}
+      {(data ?? []).map((j: any) => {
+        const label = isExpired(j.application_deadline) ? "Expired" : j.status;
+        return (
+          <SectionCard key={j.id} label={label} action="Edit" onAction={() => router.push({ pathname: "/(employer)/post-job", params: { id: j.id } })}>
+            <Text style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold }}>{j.title}</Text>
+            <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{j.employment_type?.replace("_", " ")} · {j.location_mode} · closes {j.application_deadline}</Text>
+            <View style={{ flexDirection: "row", gap: 14, marginTop: 8 }}>
+              {j.status !== "closed" ? <Text onPress={() => setStatus(j.id, j.status === "paused" ? "active" : "paused")} style={{ color: t.color.indigo, fontSize: t.font.size.meta }}>{j.status === "paused" ? "Resume" : "Pause"}</Text> : null}
+              {j.status !== "closed" ? <Text onPress={() => setStatus(j.id, "closed")} style={{ color: t.color.danger, fontSize: t.font.size.meta }}>Close</Text> : null}
+            </View>
+          </SectionCard>
+        );
+      })}
+    </ScrollView>
   );
 }

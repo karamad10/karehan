@@ -11,6 +11,7 @@ import { oauthProviderFor, type SocialButton } from "./socialSignIn";
 type AuthValue = {
   status: AuthStatus;
   role: Role | null;
+  userId: string | null;
   signUpWithEmail: (email: string, password: string, role: SignupRole) => Promise<{ error?: string }>;
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ error?: string }>;
@@ -56,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthValue = {
     status,
     role,
+    userId: session?.user?.id ?? null,
     signUpWithEmail: async (email, password, role) => {
       const { error } = await supabase.auth.signUp({ email, password, options: { data: { role } } });
       return { error: error?.message };

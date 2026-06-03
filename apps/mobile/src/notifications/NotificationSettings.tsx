@@ -1,0 +1,78 @@
+import { ScrollView, View, Switch } from "react-native";
+import { Display, Text, SectionCard } from "../ui";
+import { useTheme } from "../theme/useTheme";
+import { useNotificationPreferences } from "./useNotificationPreferences";
+
+function Row({
+  label,
+  sub,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  sub?: string;
+  value: boolean;
+  onChange?: (v: boolean) => void;
+  disabled?: boolean;
+}) {
+  const t = useTheme();
+  return (
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12 }}>
+      <View style={{ flex: 1, paddingRight: 12 }}>
+        <Text style={{ fontSize: t.font.size.body, color: disabled ? t.color.muted : t.color.ink }}>{label}</Text>
+        {sub ? <Text style={{ fontSize: t.font.size.micro, color: t.color.muted }}>{sub}</Text> : null}
+      </View>
+      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: t.color.emerald }} />
+    </View>
+  );
+}
+
+export function NotificationSettings() {
+  const t = useTheme();
+  const { data, set, isLoading } = useNotificationPreferences();
+
+  if (isLoading || !data) {
+    return (
+      <ScrollView
+        style={{ backgroundColor: t.color.paper }}
+        contentContainerStyle={{ padding: t.spacing.md }}
+      >
+        <Text>Loading…</Text>
+      </ScrollView>
+    );
+  }
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: t.color.paper }}
+      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
+    >
+      <Display style={{ fontSize: t.font.size.display }}>Notifications</Display>
+      <SectionCard label="General">
+        <Row
+          label="Push notifications"
+          sub="Master switch for this device"
+          value={data.push_enabled}
+          onChange={(v) => set({ push_enabled: v })}
+        />
+      </SectionCard>
+      <SectionCard label="What to notify me about">
+        <Row
+          label="Application updates"
+          sub="Status changes on your applications"
+          value={data.app_status_updates}
+          onChange={(v) => set({ app_status_updates: v })}
+        />
+        <Row
+          label="New applicants"
+          sub="When someone applies to your job"
+          value={data.new_applicants}
+          onChange={(v) => set({ new_applicants: v })}
+        />
+        <Row label="Job match alerts · soon" value={false} disabled />
+        <Row label="Expiry reminders · soon" value={false} disabled />
+      </SectionCard>
+    </ScrollView>
+  );
+}
