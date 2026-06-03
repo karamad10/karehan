@@ -25,6 +25,7 @@ export const tokens = {
   font: {
     sm: 13, md: 15, lg: 20, xl: 28,
     family: { ui: "HankenGrotesk_500Medium", uiBold: "HankenGrotesk_700Bold", display: "Fraunces_600SemiBold" },
+    size: { display: 24, lg: 18, title: 16, body: 14, meta: 12, micro: 11 },
   },
 } as const;
 

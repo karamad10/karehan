@@ -134,6 +134,57 @@ export type Database = {
           },
         ]
       }
+      job_bookmarks: {
+        Row: {
+          created_at: string
+          job_id: string
+          seeker_id: string
+        }
+        Insert: {
+          created_at?: string
+          job_id: string
+          seeker_id: string
+        }
+        Update: {
+          created_at?: string
+          job_id?: string
+          seeker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_bookmarks_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_bookmarks_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      job_categories: {
+        Row: {
+          id: string
+          name: string
+          name_normalized: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          name_normalized: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          name_normalized?: string
+        }
+        Relationships: []
+      }
       job_seeker_profiles: {
         Row: {
           bio: string | null
@@ -208,6 +259,104 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "skills"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_skills: {
+        Row: {
+          job_id: string
+          skill_id: string
+        }
+        Insert: {
+          job_id: string
+          skill_id: string
+        }
+        Update: {
+          job_id?: string
+          skill_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_skills_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_skills_skill_id_fkey"
+            columns: ["skill_id"]
+            isOneToOne: false
+            referencedRelation: "skills"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jobs: {
+        Row: {
+          application_deadline: string
+          category: string | null
+          created_at: string
+          description: string
+          employer_id: string
+          employment_type: Database["public"]["Enums"]["employment_type"]
+          id: string
+          is_featured: boolean
+          location_mode: Database["public"]["Enums"]["location_mode"]
+          location_text: string | null
+          salary_currency: string | null
+          salary_max: number | null
+          salary_min: number | null
+          salary_period: string | null
+          status: Database["public"]["Enums"]["job_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          application_deadline: string
+          category?: string | null
+          created_at?: string
+          description: string
+          employer_id: string
+          employment_type: Database["public"]["Enums"]["employment_type"]
+          id?: string
+          is_featured?: boolean
+          location_mode: Database["public"]["Enums"]["location_mode"]
+          location_text?: string | null
+          salary_currency?: string | null
+          salary_max?: number | null
+          salary_min?: number | null
+          salary_period?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          application_deadline?: string
+          category?: string | null
+          created_at?: string
+          description?: string
+          employer_id?: string
+          employment_type?: Database["public"]["Enums"]["employment_type"]
+          id?: string
+          is_featured?: boolean
+          location_mode?: Database["public"]["Enums"]["location_mode"]
+          location_text?: string | null
+          salary_currency?: string | null
+          salary_max?: number | null
+          salary_min?: number | null
+          salary_period?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jobs_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "employer_profiles"
+            referencedColumns: ["profile_id"]
           },
         ]
       }
@@ -331,6 +480,9 @@ export type Database = {
     }
     Enums: {
       account_status: "active" | "suspended"
+      employment_type: "full_time" | "part_time" | "contract" | "freelance"
+      job_status: "active" | "paused" | "closed"
+      location_mode: "on_site" | "remote" | "hybrid"
       user_role: "job_seeker" | "employer" | "admin"
     }
     CompositeTypes: {
@@ -463,6 +615,9 @@ export const Constants = {
   public: {
     Enums: {
       account_status: ["active", "suspended"],
+      employment_type: ["full_time", "part_time", "contract", "freelance"],
+      job_status: ["active", "paused", "closed"],
+      location_mode: ["on_site", "remote", "hybrid"],
       user_role: ["job_seeker", "employer", "admin"],
     },
   },

@@ -16,3 +16,12 @@ it("exposes the warm-editorial palette + role accents", () => {
   expect(tokens.color.employer).toBe(tokens.color.indigo);
   expect(tokens.font.family.display).toMatch(/Fraunces/);
 });
+
+it("exposes the canonical 6-step font size scale", () => {
+  expect(tokens.font.size.display).toBe(24);
+  expect(tokens.font.size.lg).toBe(18);
+  expect(tokens.font.size.title).toBe(16);
+  expect(tokens.font.size.body).toBe(14);
+  expect(tokens.font.size.meta).toBe(12);
+  expect(tokens.font.size.micro).toBe(11);
+});

@@ -9,3 +9,4 @@ export * from "./SectionCard";
 export * from "./Timeline";
 export * from "./FileRow";
 export * from "./Avatar";
+export * from "./JobCard";
