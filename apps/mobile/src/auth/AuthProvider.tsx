@@ -15,6 +15,7 @@ type AuthValue = {
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ error?: string }>;
   resendVerification: (email: string) => Promise<{ error?: string }>;
+  setNewPassword: (password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<{ error?: string }>;
   signInWithOAuth: (b: SocialButton, role?: SignupRole) => Promise<{ error?: string }>;
@@ -26,13 +27,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<Role | null>(null);
+  const [recovering, setRecovering] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
       setInitialized(true);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data: sub } = supabase.auth.onAuthStateChange((e, s) => {
+      setSession(s);
+      if (e === "PASSWORD_RECOVERY") setRecovering(true);
+    });
     return () => sub.subscription.unsubscribe();
   }, []);
 
@@ -46,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session]);
 
   const emailConfirmed = !!session?.user?.email_confirmed_at;
-  const status = deriveStatus({ initialized, session, emailConfirmed });
+  const status = deriveStatus({ initialized, session, emailConfirmed, recovering });
 
   const value: AuthValue = {
     status,
@@ -60,11 +65,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: error?.message };
     },
     requestPasswordReset: async (email) => {
-      const { error } = await supabase.auth.resetPasswordForEmail(email);
+      const redirectTo = makeRedirectUri({ scheme: "karehan", path: "set-new-password" });
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
       return { error: error?.message };
     },
     resendVerification: async (email) => {
       const { error } = await supabase.auth.resend({ type: "signup", email });
+      return { error: error?.message };
+    },
+    setNewPassword: async (password) => {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (!error) setRecovering(false);
       return { error: error?.message };
     },
     signOut: async () => { await supabase.auth.signOut(); },

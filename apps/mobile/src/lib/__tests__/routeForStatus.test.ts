@@ -16,4 +16,7 @@ describe("routeForStatus", () => {
   it("returns null while loading", () => {
     expect(routeForStatus("loading", null)).toBeNull();
   });
+  it("sends recovering users to set-new-password", () => {
+    expect(routeForStatus("recovering", null)).toBe("/(auth)/set-new-password");
+  });
 });
