@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Env & secrets
+.env
+.env.*
+!.env.example
+
+# Expo / React Native
+.expo/
+dist/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# Next.js / build output
+.next/
+out/
+build/
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# Brainstorm scratch (visual companion)
+.superpowers/
+
+# OS / editor
+.DS_Store
+*.log
+.vscode/
+.idea/

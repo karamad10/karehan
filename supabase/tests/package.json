@@ -1,0 +1,20 @@
+{
+  "name": "@karehan/db-tests",
+  "private": true,
+  "scripts": {
+    "test:integration": "jest",
+    "test": "echo \"integration only\" && exit 0",
+    "typecheck": "tsc --noEmit",
+    "lint": "echo skip"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "@types/jest": "^29.5.13",
+    "@types/node": "^20.0.0",
+    "@types/ws": "^8.5.13",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.2.5",
+    "typescript": "^5.6.3",
+    "ws": "^8.18.0"
+  }
+}
