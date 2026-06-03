@@ -10,7 +10,10 @@
     "test:coverage": "pnpm --filter @karehan/mobile test:coverage && pnpm --filter @karehan/shared test:coverage",
     "test:mobile": "pnpm --filter @karehan/mobile test",
     "test:shared": "pnpm --filter @karehan/shared test",
-    "test:db": "pnpm --filter @karehan/db-tests test:integration"
+    "test:db": "pnpm --filter @karehan/db-tests test:integration",
+    "check:readmes": "node scripts/check-readmes.js",
+    "check:env": "node scripts/check-env.js",
+    "workspace:summary": "node scripts/workspace-summary.js"
   },
   "devDependencies": {
     "typescript": "^5.6.3"

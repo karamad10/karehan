@@ -32,7 +32,7 @@ karehan/
 
 ## Prerequisites
 
-- **Node.js** 20+
+- **Node.js** 22+
 - **pnpm** 9 (via Corepack — `corepack enable`)
 - **Docker** (runs the local Supabase stack)
 - **Supabase CLI** (no global install needed — invoked with `pnpm dlx supabase …`)
@@ -67,6 +67,9 @@ Run across the whole workspace from the repo root:
 pnpm -r typecheck     # TypeScript, every package
 pnpm -r lint          # ESLint, every package
 pnpm -r test          # unit tests (Jest)
+pnpm check:readmes    # verify every repo folder has a README
+pnpm check:env        # verify committed env examples include required keys
+pnpm workspace:summary # print workspace scripts
 ```
 
 Per package:
@@ -91,6 +94,8 @@ After changing the schema, regenerate the shared DB types (the command above) so
 ## Testing
 
 - **Unit tests** (`pnpm -r test`) — pure logic, validation schemas, and React Native components.
+- **Testing strategy** — see `docs/testing-strategy.md` for layers, mocks, fixtures, and coverage priorities.
+- **Local testing runbook** — see `docs/runbooks/local-testing.md`.
 - **DB integration tests** — exercise the live local Supabase stack (signup trigger + Row-Level Security). Require the stack running:
 
   ```bash
