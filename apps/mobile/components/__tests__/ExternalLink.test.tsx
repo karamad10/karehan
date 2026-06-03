@@ -1,13 +1,20 @@
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import * as WebBrowser from "expo-web-browser";
+import type { ReactNode } from "react";
 import { Platform, Text } from "react-native";
 import { ExternalLink } from "../ExternalLink";
 
 jest.mock("expo-router", () => {
-  const React = require("react");
   const { Pressable } = require("react-native");
   return {
-    Link: ({ children, onPress, ...props }: any) => (
+    Link: ({
+      children,
+      onPress,
+      ...props
+    }: {
+      children: ReactNode;
+      onPress?: (event: { preventDefault: () => void }) => void;
+    }) => (
       <Pressable accessibilityRole="link" onPress={onPress} {...props}>
         {children}
       </Pressable>
@@ -26,12 +33,18 @@ describe("ExternalLink", () => {
     jest.clearAllMocks();
   });
 
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it("opens links in an in-app browser on native", () => {
     jest.replaceProperty(Platform, "OS", "ios");
+    const mockPreventDefault = jest.fn();
 
     render(<ExternalLink href="https://example.com"><Text>Docs</Text></ExternalLink>);
-    fireEvent.press(screen.getByRole("link"));
+    fireEvent.press(screen.getByRole("link"), { preventDefault: mockPreventDefault });
 
+    expect(mockPreventDefault).toHaveBeenCalledTimes(1);
     expect(mockOpenBrowserAsync).toHaveBeenCalledWith("https://example.com");
   });
 

@@ -1,13 +1,14 @@
 import { render, screen } from "@testing-library/react-native";
+import type { ReactNode } from "react";
 import { Text } from "react-native";
 import SeekerLayout from "../_layout";
 
 const mockScreens: Array<{ name: string; title?: string }> = [];
-let mockHeaderRight: (() => React.ReactNode) | undefined;
+let mockHeaderRight: (() => ReactNode) | undefined;
 
 jest.mock("expo-router", () => ({
   Tabs: Object.assign(
-    ({ children, screenOptions }: { children: React.ReactNode; screenOptions?: { headerRight?: () => React.ReactNode } }) => {
+    ({ children, screenOptions }: { children: ReactNode; screenOptions?: { headerRight?: () => ReactNode } }) => {
       mockHeaderRight = screenOptions?.headerRight;
       return <>{children}<>{mockHeaderRight?.()}</></>;
     },

@@ -1,4 +1,5 @@
 import { render, waitFor } from "@testing-library/react-native";
+import type { ReactNode } from "react";
 import type { Role } from "@karehan/shared";
 import type { AuthStatus } from "../../src/lib/routeForStatus";
 import RootLayout from "../_layout";
@@ -14,7 +15,7 @@ jest.mock("expo-router", () => ({
 }));
 
 jest.mock("../../src/auth/AuthProvider", () => ({
-  AuthProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  AuthProvider: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
 jest.mock("../../src/auth/useAuth", () => ({

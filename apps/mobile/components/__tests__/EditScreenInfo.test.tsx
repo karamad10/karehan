@@ -1,8 +1,9 @@
 import { render, screen } from "@testing-library/react-native";
+import type { ReactNode } from "react";
 import EditScreenInfo from "../EditScreenInfo";
 
 jest.mock("../ExternalLink", () => ({
-  ExternalLink: ({ children }: { children: React.ReactNode }) => <>{children}</>,
+  ExternalLink: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
 describe("EditScreenInfo", () => {
