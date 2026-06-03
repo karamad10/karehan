@@ -2,10 +2,12 @@ import { useEffect } from "react";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useFonts } from "expo-font";
 import { ThemeProvider } from "../src/theme/ThemeProvider";
 import { AuthProvider } from "../src/auth/AuthProvider";
 import { useAuth } from "../src/auth/useAuth";
 import { routeForStatus } from "../src/lib/routeForStatus";
+import { fontMap } from "../src/theme/fonts";
 
 const queryClient = new QueryClient();
 
@@ -27,6 +29,9 @@ function Guard() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded] = useFonts(fontMap);
+  if (!fontsLoaded) return null;
+
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>

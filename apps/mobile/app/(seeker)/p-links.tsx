@@ -1,0 +1,84 @@
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useRouter } from "expo-router";
+import { linksSchema, type LinksInput } from "@karehan/shared";
+import { Screen, Display, Input, Button } from "../../src/ui";
+import { supabase } from "../../src/lib/supabase";
+import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
+
+export default function EditLinks() {
+  const router = useRouter();
+  const { uid, data, invalidate } = useSeekerProfile();
+  const { control, handleSubmit, formState } = useForm<LinksInput>({
+    resolver: zodResolver(linksSchema),
+    defaultValues: {
+      linkedin_url: data?.seeker?.linkedin_url ?? "",
+      website_url: data?.seeker?.website_url ?? "",
+      github_url: data?.seeker?.github_url ?? "",
+    },
+  });
+
+  const onSubmit = handleSubmit(async (v) => {
+    if (!uid) return;
+    await supabase
+      .from("job_seeker_profiles")
+      .update({
+        linkedin_url: v.linkedin_url || null,
+        website_url: v.website_url || null,
+        github_url: v.github_url || null,
+      })
+      .eq("profile_id", uid);
+    invalidate();
+    router.back();
+  });
+
+  return (
+    <Screen>
+      <Display style={{ fontSize: 22 }}>Links</Display>
+      <Controller
+        control={control}
+        name="linkedin_url"
+        render={({ field, fieldState }) => (
+          <Input
+            label="LinkedIn URL"
+            autoCapitalize="none"
+            value={field.value ?? ""}
+            onChangeText={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="github_url"
+        render={({ field, fieldState }) => (
+          <Input
+            label="GitHub URL"
+            autoCapitalize="none"
+            value={field.value ?? ""}
+            onChangeText={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="website_url"
+        render={({ field, fieldState }) => (
+          <Input
+            label="Website URL"
+            autoCapitalize="none"
+            value={field.value ?? ""}
+            onChangeText={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
+      <Button
+        label="Save"
+        loading={formState.isSubmitting}
+        onPress={onSubmit}
+      />
+    </Screen>
+  );
+}

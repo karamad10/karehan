@@ -34,9 +34,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      education: {
+        Row: {
+          created_at: string
+          degree: string | null
+          description: string | null
+          end_year: number | null
+          field_of_study: string | null
+          id: string
+          institution: string
+          profile_id: string
+          start_year: number | null
+        }
+        Insert: {
+          created_at?: string
+          degree?: string | null
+          description?: string | null
+          end_year?: number | null
+          field_of_study?: string | null
+          id?: string
+          institution: string
+          profile_id: string
+          start_year?: number | null
+        }
+        Update: {
+          created_at?: string
+          degree?: string | null
+          description?: string | null
+          end_year?: number | null
+          field_of_study?: string | null
+          id?: string
+          institution?: string
+          profile_id?: string
+          start_year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "education_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
       employer_profiles: {
         Row: {
           company_name: string | null
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          description: string | null
           email_domain_verified: boolean
           hq_location: string | null
           industry: string | null
@@ -48,6 +96,10 @@ export type Database = {
         }
         Insert: {
           company_name?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          description?: string | null
           email_domain_verified?: boolean
           hq_location?: string | null
           industry?: string | null
@@ -59,6 +111,10 @@ export type Database = {
         }
         Update: {
           company_name?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          description?: string | null
           email_domain_verified?: boolean
           hq_location?: string | null
           industry?: string | null
@@ -83,28 +139,37 @@ export type Database = {
           bio: string | null
           completeness_pct: number
           cv_url: string | null
+          github_url: string | null
           headline: string | null
+          linkedin_url: string | null
           location: string | null
           phone: string | null
           profile_id: string
+          website_url: string | null
         }
         Insert: {
           bio?: string | null
           completeness_pct?: number
           cv_url?: string | null
+          github_url?: string | null
           headline?: string | null
+          linkedin_url?: string | null
           location?: string | null
           phone?: string | null
           profile_id: string
+          website_url?: string | null
         }
         Update: {
           bio?: string | null
           completeness_pct?: number
           cv_url?: string | null
+          github_url?: string | null
           headline?: string | null
+          linkedin_url?: string | null
           location?: string | null
           phone?: string | null
           profile_id?: string
+          website_url?: string | null
         }
         Relationships: [
           {
@@ -112,6 +177,36 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_seeker_skills: {
+        Row: {
+          profile_id: string
+          skill_id: string
+        }
+        Insert: {
+          profile_id: string
+          skill_id: string
+        }
+        Update: {
+          profile_id?: string
+          skill_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_seeker_skills_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "job_seeker_skills_skill_id_fkey"
+            columns: ["skill_id"]
+            isOneToOne: false
+            referencedRelation: "skills"
             referencedColumns: ["id"]
           },
         ]
@@ -152,12 +247,87 @@ export type Database = {
         }
         Relationships: []
       }
+      skills: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_custom: boolean
+          name: string
+          name_normalized: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_custom?: boolean
+          name: string
+          name_normalized: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_custom?: boolean
+          name?: string
+          name_normalized?: string
+        }
+        Relationships: []
+      }
+      work_experience: {
+        Row: {
+          company: string
+          created_at: string
+          description: string | null
+          end_date: string | null
+          id: string
+          is_current: boolean
+          profile_id: string
+          start_date: string
+          title: string
+        }
+        Insert: {
+          company: string
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          is_current?: boolean
+          profile_id: string
+          start_date: string
+          title: string
+        }
+        Update: {
+          company?: string
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          is_current?: boolean
+          profile_id?: string
+          start_date?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_experience_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      add_or_link_skill: { Args: { p_name: string }; Returns: string }
+      check_current_user: { Args: never; Returns: string }
+      check_session_user: { Args: never; Returns: string }
       delete_own_account: { Args: never; Returns: undefined }
+      guard_profile_privileged_columns_test: { Args: never; Returns: string }
     }
     Enums: {
       account_status: "active" | "suspended"

@@ -8,6 +8,9 @@ export default function EmployerLayout() {
       <Tabs.Screen name="jobs" options={{ title: "My Jobs" }} />
       <Tabs.Screen name="applicants" options={{ title: "Applicants" }} />
       <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+      <Tabs.Screen name="c-about" options={{ href: null }} />
+      <Tabs.Screen name="c-details" options={{ href: null }} />
+      <Tabs.Screen name="c-contact" options={{ href: null }} />
     </Tabs>
   );
 }

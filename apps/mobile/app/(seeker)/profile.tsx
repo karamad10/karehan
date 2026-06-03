@@ -1,10 +1,77 @@
-import { Screen, Text } from "../../src/ui";
+import { ScrollView, View } from "react-native";
+import { useRouter } from "expo-router";
+import { useEffect } from "react";
+import { Screen, Text, Display, SectionCard, Chip, TimelineItem, FileRow, Avatar, CompletenessRing } from "../../src/ui";
+import { useTheme } from "../../src/theme/useTheme";
+import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
+import { missingSections } from "@karehan/shared";
 
-export default function Profile() {
+export default function SeekerProfile() {
+  const t = useTheme();
+  const router = useRouter();
+  const { data, completeness, persistCompleteness, isLoading } = useSeekerProfile();
+
+  useEffect(() => {
+    if (data && completeness !== (data.seeker?.completeness_pct ?? -1)) persistCompleteness.mutate(completeness);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- persistCompleteness is a mutation object that changes every render; including it would cause an infinite loop
+  }, [completeness, data]);
+
+  if (isLoading || !data) return <Screen><Text>Loading…</Text></Screen>;
+  const { base, seeker, experience, education, skills } = data;
+  const name = base?.full_name ?? "Your profile";
+  const missing = missingSections({ hasPhoto:!!base?.avatar_url, hasHeadline:!!seeker?.headline, hasBio:!!seeker?.bio, experienceCount:experience.length, educationCount:education.length, skillCount:skills.length, hasCv:!!seeker?.cv_url });
+
   return (
-    <Screen>
-      <Text style={{ fontWeight: "800", fontSize: 20 }}>Profile</Text>
-      <Text>Coming soon.</Text>
-    </Screen>
+    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+        <Avatar uri={base?.avatar_url} monogram={(name[0] ?? "U").toUpperCase()} />
+        <View style={{ flex: 1 }}>
+          <Display style={{ fontSize: 22 }}>{name}</Display>
+          <Text style={{ color: t.color.muted }}>{seeker?.headline ?? "Add a headline"}</Text>
+          <Text style={{ color: t.color.muted, fontSize: 11 }}>{seeker?.location ?? ""}</Text>
+        </View>
+        <View style={{ backgroundColor: t.color.emerald, borderRadius: 12, padding: 6 }}>
+          <CompletenessRing percent={completeness} />
+        </View>
+      </View>
+
+      <SectionCard label="About" action="Edit" onAction={() => router.push("/(seeker)/p-about")}>
+        <Text style={{ color: "#4A4339" }}>{seeker?.bio ?? "Tell employers about yourself."}</Text>
+      </SectionCard>
+
+      <SectionCard label="Experience" action="+ Add" onAction={() => router.push("/(seeker)/p-experience")}>
+        {experience.length ? experience.map((e: any) => (
+          <TimelineItem key={e.id} title={e.title} meta={`${e.company} · ${e.start_date?.slice(0,4)} — ${e.is_current ? "Present" : (e.end_date?.slice(0,4) ?? "")}`} />
+        )) : <Text style={{ color: t.color.muted }}>No experience yet.</Text>}
+      </SectionCard>
+
+      <SectionCard label="Education" action="+ Add" onAction={() => router.push("/(seeker)/p-education")}>
+        {education.length ? education.map((e: any) => (
+          <TimelineItem key={e.id} title={e.degree ? `${e.degree}` : e.institution} meta={`${e.institution} · ${e.end_year ?? ""}`} />
+        )) : <Text style={{ color: t.color.muted }}>No education yet.</Text>}
+      </SectionCard>
+
+      <SectionCard label="Skills" action="+ Add" onAction={() => router.push("/(seeker)/p-skills")}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+          {skills.length ? skills.map((s: any) => <Chip key={s.id} label={s.name} />) : <Text style={{ color: t.color.muted }}>No skills yet.</Text>}
+        </View>
+      </SectionCard>
+
+      <SectionCard label="CV / Résumé" action={seeker?.cv_url ? "Replace" : undefined} onAction={() => router.push("/(seeker)/p-about")}>
+        {seeker?.cv_url
+          ? <FileRow name="Your CV" sub="PDF" actionLabel="View" onAction={() => router.push("/(seeker)/cv-view")} />
+          : <Text style={{ color: t.color.muted }} onPress={() => router.push("/(seeker)/cv-view")}>Upload a PDF CV (max 5 MB).</Text>}
+      </SectionCard>
+
+      <SectionCard label="Links" action="Edit" onAction={() => router.push("/(seeker)/p-links")}>
+        <Text style={{ color: "#4A4339" }}>{[seeker?.linkedin_url, seeker?.github_url, seeker?.website_url].filter(Boolean).join("  ·  ") || "Add LinkedIn, GitHub, or a website."}</Text>
+      </SectionCard>
+
+      {missing.length ? (
+        <SectionCard label="Finish your profile">
+          {missing.map((m) => (<Text key={m} style={{ color: t.color.muted, fontSize: 12.5, paddingVertical: 2 }}>• {m}</Text>))}
+        </SectionCard>
+      ) : null}
+    </ScrollView>
   );
 }
