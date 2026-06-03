@@ -18,6 +18,7 @@ export default function SeekerLayout() {
         <Tabs.Screen name="cv-view" options={{ href: null }} />
         <Tabs.Screen name="job-filters" options={{ href: null }} />
         <Tabs.Screen name="job-detail" options={{ href: null }} />
+        <Tabs.Screen name="apply" options={{ href: null }} />
       </Tabs>
     </JobFiltersProvider>
   );

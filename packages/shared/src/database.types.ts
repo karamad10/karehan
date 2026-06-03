@@ -34,6 +34,51 @@ export type Database = {
   }
   public: {
     Tables: {
+      applications: {
+        Row: {
+          cover_letter: string | null
+          created_at: string
+          id: string
+          job_id: string
+          seeker_id: string
+          status: Database["public"]["Enums"]["application_status"]
+          updated_at: string
+        }
+        Insert: {
+          cover_letter?: string | null
+          created_at?: string
+          id?: string
+          job_id: string
+          seeker_id: string
+          status?: Database["public"]["Enums"]["application_status"]
+          updated_at?: string
+        }
+        Update: {
+          cover_letter?: string | null
+          created_at?: string
+          id?: string
+          job_id?: string
+          seeker_id?: string
+          status?: Database["public"]["Enums"]["application_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "applications_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "applications_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
       education: {
         Row: {
           created_at: string
@@ -480,6 +525,12 @@ export type Database = {
     }
     Enums: {
       account_status: "active" | "suspended"
+      application_status:
+        | "submitted"
+        | "under_review"
+        | "shortlisted"
+        | "rejected"
+        | "hired"
       employment_type: "full_time" | "part_time" | "contract" | "freelance"
       job_status: "active" | "paused" | "closed"
       location_mode: "on_site" | "remote" | "hybrid"
@@ -615,6 +666,13 @@ export const Constants = {
   public: {
     Enums: {
       account_status: ["active", "suspended"],
+      application_status: [
+        "submitted",
+        "under_review",
+        "shortlisted",
+        "rejected",
+        "hired",
+      ],
       employment_type: ["full_time", "part_time", "contract", "freelance"],
       job_status: ["active", "paused", "closed"],
       location_mode: ["on_site", "remote", "hybrid"],

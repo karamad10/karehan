@@ -12,6 +12,8 @@ export default function EmployerLayout() {
       <Tabs.Screen name="c-details" options={{ href: null }} />
       <Tabs.Screen name="c-contact" options={{ href: null }} />
       <Tabs.Screen name="post-job" options={{ href: null }} />
+      <Tabs.Screen name="job-applicants" options={{ href: null }} />
+      <Tabs.Screen name="applicant" options={{ href: null }} />
     </Tabs>
   );
 }

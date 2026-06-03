@@ -1,15 +1,20 @@
 import { ScrollView, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
-import { Screen, Display, Text, Button, Chip, SectionCard, Avatar } from "../../src/ui";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Screen, Display, Text, Button, Chip, SectionCard, Avatar, StatusPill } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useJob } from "../../src/jobs/useJob";
 import { useBookmarks } from "../../src/jobs/useBookmarks";
+import { useApplicationForJob } from "../../src/applications/useApplicationForJob";
+import { useMyApplications } from "../../src/applications/useMyApplications";
 
 export default function JobDetail() {
   const t = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const { data, isLoading } = useJob(id);
   const { isBookmarked, toggle } = useBookmarks();
+  const { data: myApp } = useApplicationForJob(id);
+  const { withdraw } = useMyApplications();
 
   if (isLoading || !data?.job) {
     return (
@@ -67,7 +72,16 @@ export default function JobDetail() {
         accent="seeker"
         onPress={() => toggle(j.id)}
       />
-      <Button label="Apply — coming soon" accent="seeker" disabled onPress={() => {}} />
+      {myApp ? (
+        <>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Text style={{ color: t.color.muted }}>Applied ·</Text><StatusPill status={myApp.status} />
+          </View>
+          {myApp.status === "submitted" ? <Button label="Withdraw" accent="seeker" onPress={async () => { await withdraw(myApp.id); }} /> : null}
+        </>
+      ) : (
+        <Button label="Apply" accent="seeker" onPress={() => router.push({ pathname: "/(seeker)/apply", params: { jobId: j.id, title: j.title } })} />
+      )}
     </ScrollView>
   );
 }
