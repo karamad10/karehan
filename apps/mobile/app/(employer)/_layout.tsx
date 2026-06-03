@@ -1,9 +1,9 @@
 import { Tabs } from "expo-router";
-import { NotificationBell } from "../../src/ui/NotificationBell";
+import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 
 export default function EmployerLayout() {
   return (
-    <Tabs screenOptions={{ headerRight: () => <NotificationBell unread={0} /> }}>
+    <Tabs screenOptions={{ headerRight: () => <NotificationBellButton to="/(employer)/notifications" /> }}>
       <Tabs.Screen name="dashboard" options={{ title: "Dashboard" }} />
       <Tabs.Screen name="jobs" options={{ title: "My Jobs" }} />
       <Tabs.Screen name="applicants" options={{ title: "Applicants" }} />
@@ -14,6 +14,8 @@ export default function EmployerLayout() {
       <Tabs.Screen name="post-job" options={{ href: null }} />
       <Tabs.Screen name="job-applicants" options={{ href: null }} />
       <Tabs.Screen name="applicant" options={{ href: null }} />
+      <Tabs.Screen name="notifications" options={{ href: null }} />
+      <Tabs.Screen name="notification-settings" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -1,11 +1,11 @@
 import { Tabs } from "expo-router";
-import { NotificationBell } from "../../src/ui/NotificationBell";
 import { JobFiltersProvider } from "../../src/jobs/JobFiltersContext";
+import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 
 export default function SeekerLayout() {
   return (
     <JobFiltersProvider>
-      <Tabs screenOptions={{ headerRight: () => <NotificationBell unread={0} /> }}>
+      <Tabs screenOptions={{ headerRight: () => <NotificationBellButton to="/(seeker)/notifications" /> }}>
         <Tabs.Screen name="jobs" options={{ title: "Jobs" }} />
         <Tabs.Screen name="saved" options={{ title: "Saved" }} />
         <Tabs.Screen name="applications" options={{ title: "Applications" }} />
@@ -19,6 +19,8 @@ export default function SeekerLayout() {
         <Tabs.Screen name="job-filters" options={{ href: null }} />
         <Tabs.Screen name="job-detail" options={{ href: null }} />
         <Tabs.Screen name="apply" options={{ href: null }} />
+        <Tabs.Screen name="notifications" options={{ href: null }} />
+        <Tabs.Screen name="notification-settings" options={{ href: null }} />
       </Tabs>
     </JobFiltersProvider>
   );

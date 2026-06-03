@@ -405,6 +405,63 @@ export type Database = {
           },
         ]
       }
+      notification_preferences: {
+        Row: {
+          app_status_updates: boolean
+          new_applicants: boolean
+          push_enabled: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          app_status_updates?: boolean
+          new_applicants?: boolean
+          push_enabled?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          app_status_updates?: boolean
+          new_applicants?: boolean
+          push_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          data: Json
+          id: string
+          read: boolean
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          data?: Json
+          id?: string
+          read?: boolean
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          data?: Json
+          id?: string
+          read?: boolean
+          title?: string
+          type?: Database["public"]["Enums"]["notification_type"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -438,6 +495,27 @@ export type Database = {
           role?: Database["public"]["Enums"]["user_role"]
           status?: Database["public"]["Enums"]["account_status"]
           updated_at?: string
+        }
+        Relationships: []
+      }
+      push_tokens: {
+        Row: {
+          created_at: string
+          platform: string | null
+          token: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          platform?: string | null
+          token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          platform?: string | null
+          token?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -534,6 +612,7 @@ export type Database = {
       employment_type: "full_time" | "part_time" | "contract" | "freelance"
       job_status: "active" | "paused" | "closed"
       location_mode: "on_site" | "remote" | "hybrid"
+      notification_type: "application_received" | "status_update"
       user_role: "job_seeker" | "employer" | "admin"
     }
     CompositeTypes: {
@@ -676,6 +755,7 @@ export const Constants = {
       employment_type: ["full_time", "part_time", "contract", "freelance"],
       job_status: ["active", "paused", "closed"],
       location_mode: ["on_site", "remote", "hybrid"],
+      notification_type: ["application_received", "status_update"],
       user_role: ["job_seeker", "employer", "admin"],
     },
   },
