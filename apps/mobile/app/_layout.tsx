@@ -1,5 +1,41 @@
-import { Stack } from "expo-router";
+import { useEffect } from "react";
+import { Slot, useRouter, useSegments } from "expo-router";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ThemeProvider } from "../src/theme/ThemeProvider";
+import { AuthProvider } from "../src/auth/AuthProvider";
+import { useAuth } from "../src/auth/useAuth";
+import { routeForStatus } from "../src/lib/routeForStatus";
+
+const queryClient = new QueryClient();
+
+function Guard() {
+  const { status, role } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    const target = routeForStatus(status, role);
+    if (!target) return; // loading
+    const current = "/" + segments.join("/");
+    if (!current.startsWith(target.split("/").slice(0, 2).join("/"))) {
+      router.replace(target as never);
+    }
+  }, [status, role, segments, router]);
+
+  return <Slot />;
+}
 
 export default function RootLayout() {
-  return <Stack />;
+  return (
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <AuthProvider>
+            <Guard />
+          </AuthProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
+  );
 }

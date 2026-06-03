@@ -4,6 +4,9 @@ import type { Role, SignupRole } from "@karehan/shared";
 import { supabase } from "../lib/supabase";
 import { deriveStatus } from "./deriveStatus";
 import type { AuthStatus } from "../lib/routeForStatus";
+import * as WebBrowser from "expo-web-browser";
+import { makeRedirectUri } from "expo-auth-session";
+import { oauthProviderFor, type SocialButton } from "./socialSignIn";
 
 type AuthValue = {
   status: AuthStatus;
@@ -14,6 +17,7 @@ type AuthValue = {
   resendVerification: (email: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<{ error?: string }>;
+  signInWithOAuth: (b: SocialButton, role?: SignupRole) => Promise<{ error?: string }>;
 };
 
 export const AuthContext = createContext<AuthValue | null>(null);
@@ -68,6 +72,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.rpc("delete_own_account");
       if (!error) await supabase.auth.signOut();
       return { error: error?.message };
+    },
+    signInWithOAuth: async (b: SocialButton, role?: SignupRole) => {
+      const redirectTo = makeRedirectUri({ scheme: "karehan" });
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: oauthProviderFor(b),
+        options: { redirectTo, skipBrowserRedirect: true, queryParams: role ? { role } : undefined },
+      });
+      if (error) return { error: error.message };
+      if (data?.url) await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      return {};
     },
   };
 
