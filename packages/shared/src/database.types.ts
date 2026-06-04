@@ -79,6 +79,36 @@ export type Database = {
           },
         ]
       }
+      broadcasts: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          segment: string
+          sent_count: number
+          title: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          segment: string
+          sent_count?: number
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          segment?: string
+          sent_count?: number
+          title?: string
+        }
+        Relationships: []
+      }
       education: {
         Row: {
           created_at: string
@@ -345,10 +375,12 @@ export type Database = {
           description: string
           employer_id: string
           employment_type: Database["public"]["Enums"]["employment_type"]
+          hidden_by_admin: boolean
           id: string
           is_featured: boolean
           location_mode: Database["public"]["Enums"]["location_mode"]
           location_text: string | null
+          moderation_reason: string | null
           salary_currency: string | null
           salary_max: number | null
           salary_min: number | null
@@ -364,10 +396,12 @@ export type Database = {
           description: string
           employer_id: string
           employment_type: Database["public"]["Enums"]["employment_type"]
+          hidden_by_admin?: boolean
           id?: string
           is_featured?: boolean
           location_mode: Database["public"]["Enums"]["location_mode"]
           location_text?: string | null
+          moderation_reason?: string | null
           salary_currency?: string | null
           salary_max?: number | null
           salary_min?: number | null
@@ -383,10 +417,12 @@ export type Database = {
           description?: string
           employer_id?: string
           employment_type?: Database["public"]["Enums"]["employment_type"]
+          hidden_by_admin?: boolean
           id?: string
           is_featured?: boolean
           location_mode?: Database["public"]["Enums"]["location_mode"]
           location_text?: string | null
+          moderation_reason?: string | null
           salary_currency?: string | null
           salary_max?: number | null
           salary_min?: number | null
@@ -668,6 +704,7 @@ export type Database = {
         | "subscription_activated"
         | "payment_failed"
         | "subscription_canceled"
+        | "broadcast"
       user_role: "job_seeker" | "employer" | "admin"
     }
     CompositeTypes: {
@@ -816,6 +853,7 @@ export const Constants = {
         "subscription_activated",
         "payment_failed",
         "subscription_canceled",
+        "broadcast",
       ],
       user_role: ["job_seeker", "employer", "admin"],
     },
