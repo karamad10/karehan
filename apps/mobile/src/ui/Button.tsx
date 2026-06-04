@@ -7,7 +7,7 @@ type Props = {
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
-  accent?: "seeker" | "employer";
+  accent?: "seeker" | "employer" | "danger";
 };
 
 export function Button({ label, onPress, disabled, loading, accent = "seeker" }: Props) {

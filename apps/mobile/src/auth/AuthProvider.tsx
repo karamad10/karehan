@@ -49,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       Promise.resolve().then(() => { setRole(null); setAccountStatus(null); setProfileLoaded(false); });
       return;
     }
-    setProfileLoaded(false);
+    Promise.resolve().then(() => setProfileLoaded(false));
     supabase.from("profiles").select("role, status").eq("id", session.user.id).single()
       .then(({ data }) => { setRole((data?.role as Role) ?? null); setAccountStatus(((data as any)?.status as string) ?? null); setProfileLoaded(true); });
   }, [session]);

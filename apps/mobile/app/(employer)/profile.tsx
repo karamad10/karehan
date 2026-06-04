@@ -1,13 +1,33 @@
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, Alert } from "react-native";
 import { useRouter } from "expo-router";
-import { Screen, Text, Display, SectionCard, Avatar } from "../../src/ui";
+import { Screen, Text, Display, SectionCard, Avatar, Button } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
+import { useAuth } from "../../src/auth/useAuth";
 
 export default function EmployerProfile() {
   const t = useTheme();
   const router = useRouter();
+  const { signOut, deleteAccount } = useAuth();
   const { data, isLoading } = useEmployerProfile();
+
+  const confirmDelete = () =>
+    Alert.alert(
+      "Delete your account?",
+      "This permanently removes your company profile, job postings, and subscription. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            const { error } = await deleteAccount();
+            if (error) Alert.alert("Couldn't delete account", error);
+          },
+        },
+      ],
+    );
+
   if (isLoading) return <Screen><Text>Loading…</Text></Screen>;
   const c: any = data ?? {};
   return (
@@ -78,6 +98,12 @@ export default function EmployerProfile() {
       </SectionCard>
       <SectionCard label="Subscription" action="Open" onAction={() => router.push("/(employer)/billing")}>
         <Text style={{ color: "#4A4339" }}>Manage your plan, featured listings, and invoices.</Text>
+      </SectionCard>
+      <SectionCard label="Account">
+        <View style={{ gap: 10 }}>
+          <Button label="Sign out" accent="employer" onPress={signOut} />
+          <Button label="Delete account" accent="danger" onPress={confirmDelete} />
+        </View>
       </SectionCard>
     </ScrollView>
   );
