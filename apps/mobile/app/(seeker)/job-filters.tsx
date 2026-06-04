@@ -71,7 +71,7 @@ export default function JobFiltersScreen() {
   }, []);
 
   const handleToggle = (key: keyof LocalFilters, val: string) =>
-    setLocal((p) => ({ ...p, [key]: (p as any)[key] === val ? undefined : val }));
+    setLocal((p) => ({ ...p, [key]: (p[key] as string | number | undefined) === val ? undefined : val }));
 
   const handleApply = () => {
     // Coerce postedWithinDays from string → number before committing to context

@@ -6,7 +6,7 @@ import { useTheme } from "../theme/useTheme";
 export function Screen({ children }: { children: ReactNode }) {
   const t = useTheme();
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: t.color.bg }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: t.color.paper }}>
       <View style={{ flex: 1, padding: t.spacing.lg, gap: t.spacing.md }}>{children}</View>
     </SafeAreaView>
   );

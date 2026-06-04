@@ -10,7 +10,7 @@ export const experienceSchema = z.object({
 });
 export type ExperienceInput = z.infer<typeof experienceSchema>;
 
-const currentYear = 2026;
+const currentYear = new Date().getFullYear();
 export const educationSchema = z.object({
   institution: z.string().min(1, "Institution is required"),
   degree: z.string().optional().nullable(),
@@ -44,11 +44,14 @@ export const companyDetailsSchema = z.object({
   hq_location: z.string().optional().nullable(),
   website: optionalUrl,
 });
+export type CompanyDetailsInput = z.infer<typeof companyDetailsSchema>;
+
 export const contactSchema = z.object({
   contact_name: z.string().optional().nullable(),
   contact_email: z.string().email().optional().or(z.literal("")).nullable(),
   contact_phone: z.string().optional().nullable(),
 });
+export type ContactInput = z.infer<typeof contactSchema>;
 
 export function normalizeSkill(name: string): string {
   return name.trim().toLowerCase();

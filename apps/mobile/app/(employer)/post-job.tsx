@@ -34,7 +34,7 @@ export default function PostJob() {
     (async () => {
       const { data: job } = await supabase.from("jobs").select("*").eq("id", id).single();
       if (job) reset(job as PostJobInput);
-      if (job) setIsFeatured(!!(job as any).is_featured);
+      if (job) setIsFeatured(!!job.is_featured);
       const { data: js } = await supabase.from("job_skills").select("skill_id, skills(name)").eq("job_id", id);
       setSkills((js ?? []).map((r: any) => ({ id: r.skill_id, name: r.skills?.name })));
     })();

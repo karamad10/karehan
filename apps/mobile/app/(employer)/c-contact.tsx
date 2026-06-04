@@ -1,23 +1,17 @@
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
-import { contactSchema } from "@karehan/shared";
+import { contactSchema, type ContactInput } from "@karehan/shared";
 import { Screen, Display, Input, Button } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
-
-type ContactInput = {
-  contact_name?: string | null;
-  contact_email?: string | null;
-  contact_phone?: string | null;
-};
 
 export default function CompanyContact() {
   const router = useRouter();
   const { uid, data, invalidate } = useEmployerProfile();
   const c: any = data ?? {};
   const { control, handleSubmit, formState } = useForm<ContactInput>({
-    resolver: zodResolver(contactSchema) as any,
+    resolver: zodResolver(contactSchema) as Resolver<ContactInput>,
     defaultValues: {
       contact_name: c.contact_name ?? "",
       contact_email: c.contact_email ?? "",

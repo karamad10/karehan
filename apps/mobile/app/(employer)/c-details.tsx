@@ -1,30 +1,22 @@
 import { useState } from "react";
 import { Pressable } from "react-native";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { companyDetailsSchema } from "@karehan/shared";
+import { companyDetailsSchema, type CompanyDetailsInput } from "@karehan/shared";
 import { Screen, Display, Input, Button, Avatar, Text } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { uploadPublicImage } from "../../src/profile/storage";
-
-type DetailsInput = {
-  company_name: string;
-  industry?: string | null;
-  size?: string | null;
-  hq_location?: string | null;
-  website?: string | null;
-};
 
 export default function CompanyDetails() {
   const router = useRouter();
   const { uid, data, invalidate } = useEmployerProfile();
   const c: any = data ?? {};
   const [logo, setLogo] = useState<string | undefined>(c.logo_url ?? undefined);
-  const { control, handleSubmit, formState } = useForm<DetailsInput>({
-    resolver: zodResolver(companyDetailsSchema) as any,
+  const { control, handleSubmit, formState } = useForm<CompanyDetailsInput>({
+    resolver: zodResolver(companyDetailsSchema) as Resolver<CompanyDetailsInput>,
     defaultValues: {
       company_name: c.company_name ?? "",
       industry: c.industry ?? "",
@@ -36,7 +28,7 @@ export default function CompanyDetails() {
 
   const pickLogo = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ["images"] as any,
+      mediaTypes: ["images"],
       quality: 0.6,
       allowsEditing: true,
       aspect: [1, 1],

@@ -51,7 +51,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     Promise.resolve().then(() => setProfileLoaded(false));
     supabase.from("profiles").select("role, status").eq("id", session.user.id).single()
-      .then(({ data }) => { setRole((data?.role as Role) ?? null); setAccountStatus(((data as any)?.status as string) ?? null); setProfileLoaded(true); });
+      .then(({ data }) => { setRole((data?.role as Role) ?? null); setAccountStatus(data?.status ?? null); setProfileLoaded(true); });
   }, [session]);
 
   const emailConfirmed = !!session?.user?.email_confirmed_at;

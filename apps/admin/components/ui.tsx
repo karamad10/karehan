@@ -10,8 +10,8 @@ export function KpiCard({ label, value, sub, accent }: { label: string; value: s
 
 export function Pill({ tone, children }: { tone: "ok" | "warn" | "danger" | "info" | "mut"; children: React.ReactNode }) {
   const map = {
-    ok: "bg-[#E3EDE6] text-emerald", warn: "bg-[#FBEEE0] text-ochre",
-    danger: "bg-[#F6E3E3] text-danger", info: "bg-indigoTint text-indigo", mut: "bg-paper text-muted",
+    ok: "bg-emeraldTint text-emerald", warn: "bg-ochreTint text-ochre",
+    danger: "bg-dangerTint text-danger", info: "bg-indigoTint text-indigo", mut: "bg-paper text-muted",
   } as const;
   return <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${map[tone]}`}>{children}</span>;
 }
