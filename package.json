@@ -3,6 +3,11 @@
   "private": true,
   "packageManager": "pnpm@9.12.0",
   "scripts": {
+    "dev:setup": "bash scripts/dev-setup.sh",
+    "dev": "bash scripts/dev-setup.sh && pnpm --filter @karehan/mobile start",
+    "dev:mobile": "pnpm --filter @karehan/mobile start",
+    "dev:admin": "bash scripts/dev-setup.sh && pnpm --filter @karehan/admin dev",
+    "stop": "pnpm dlx supabase stop",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test"
