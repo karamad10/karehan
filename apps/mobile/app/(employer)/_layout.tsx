@@ -16,6 +16,7 @@ export default function EmployerLayout() {
       <Tabs.Screen name="applicant" options={{ href: null }} />
       <Tabs.Screen name="notifications" options={{ href: null }} />
       <Tabs.Screen name="notification-settings" options={{ href: null }} />
+      <Tabs.Screen name="billing" options={{ href: null }} />
     </Tabs>
   );
 }

@@ -2,5 +2,7 @@ export function notificationRoute(n: { type: string; data: Record<string, unknow
   const d = n.data ?? {};
   if (n.type === "status_update") return d.jobId ? `/(seeker)/job-detail?id=${d.jobId}` : null;
   if (n.type === "application_received") return d.applicationId ? `/(employer)/applicant?applicationId=${d.applicationId}` : null;
+  if (n.type === "subscription_activated" || n.type === "payment_failed" || n.type === "subscription_canceled")
+    return "/(employer)/billing";
   return null;
 }

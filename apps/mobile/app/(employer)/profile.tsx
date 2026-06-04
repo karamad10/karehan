@@ -76,6 +76,9 @@ export default function EmployerProfile() {
             : "Not verified yet — verification coming later."}
         </Text>
       </SectionCard>
+      <SectionCard label="Subscription" action="Open" onAction={() => router.push("/(employer)/billing")}>
+        <Text style={{ color: "#4A4339" }}>Manage your plan, featured listings, and invoices.</Text>
+      </SectionCard>
     </ScrollView>
   );
 }

@@ -1,8 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const PREF_FLAG: Record<string, "app_status_updates" | "new_applicants"> = {
+const PREF_FLAG: Record<string, "app_status_updates" | "new_applicants" | "billing_alerts"> = {
   status_update: "app_status_updates",
   application_received: "new_applicants",
+  subscription_activated: "billing_alerts",
+  payment_failed: "billing_alerts",
+  subscription_canceled: "billing_alerts",
 };
 
 Deno.serve(async (req) => {

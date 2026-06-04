@@ -70,6 +70,12 @@ export function NotificationSettings() {
           value={data.new_applicants}
           onChange={(v) => set({ new_applicants: v })}
         />
+        <Row
+          label="Billing & payments"
+          sub="Trial, renewal, and payment alerts"
+          value={data.billing_alerts ?? true}
+          onChange={(v) => set({ billing_alerts: v })}
+        />
         <Row label="Job match alerts · soon" value={false} disabled />
         <Row label="Expiry reminders · soon" value={false} disabled />
       </SectionCard>

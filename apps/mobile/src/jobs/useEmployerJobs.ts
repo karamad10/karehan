@@ -15,16 +15,16 @@ export function useEmployerJobs() {
     },
   });
   const invalidate = () => qc.invalidateQueries({ queryKey: ["employer-jobs", uid] });
-  async function createJob(input: PostJobInput, skillIds: string[]) {
+  async function createJob(input: PostJobInput, skillIds: string[], isFeatured = false) {
     if (!uid) return;
-    const { data, error } = await supabase.from("jobs").insert({ ...input, employer_id: uid }).select("id").single();
+    const { data, error } = await supabase.from("jobs").insert({ ...input, employer_id: uid, is_featured: isFeatured }).select("id").single();
     if (error) throw error;
     if (skillIds.length) await supabase.from("job_skills").insert(skillIds.map((skill_id) => ({ job_id: data.id, skill_id })));
     invalidate(); return data.id as string;
   }
-  async function updateJob(id: string, input: PostJobInput, skillIds: string[]) {
+  async function updateJob(id: string, input: PostJobInput, skillIds: string[], isFeatured = false) {
     const { title, category, employment_type, location_mode, location_text, salary_min, salary_max, salary_currency, salary_period, description, application_deadline } = input;
-    await supabase.from("jobs").update({ title, category, employment_type, location_mode, location_text, salary_min, salary_max, salary_currency, salary_period, description, application_deadline }).eq("id", id);
+    await supabase.from("jobs").update({ title, category, employment_type, location_mode, location_text, salary_min, salary_max, salary_currency, salary_period, description, application_deadline, is_featured: isFeatured }).eq("id", id);
     await supabase.from("job_skills").delete().eq("job_id", id);
     if (skillIds.length) await supabase.from("job_skills").insert(skillIds.map((skill_id) => ({ job_id: id, skill_id })));
     invalidate();
