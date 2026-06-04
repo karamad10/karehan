@@ -46,23 +46,43 @@ With **Docker running** and **pnpm** available (`corepack enable`):
 pnpm dev
 ```
 
-That's it. `pnpm dev` runs `scripts/dev-setup.sh` then launches the mobile app. The setup script is **idempotent** and:
+`pnpm dev` runs `scripts/dev-setup.sh` (idempotent) then starts Metro. The setup script:
 
 1. installs dependencies (first run only),
 2. starts the local Supabase stack (Docker),
 3. applies all migrations,
-4. writes `apps/mobile/.env` and `apps/admin/.env.local` from the running stack's keys,
+4. writes `apps/mobile/.env` and `apps/admin/.env.local` from the running stack's keys.
 
-then opens the Expo dev server — press **i** (iOS sim) / **a** (Android emulator), or scan the QR code with **Expo Go** on your phone.
+### ⚠️ Expo Go does NOT work — this app needs a development build
+
+The mobile app uses **custom native modules** (`react-native-pdf` for CV viewing, `react-native-blob-util`, push) that aren't bundled in **Expo Go** — so Expo Go shows "Incompatible SDK / needs a newer version" and can't run the app. You need a **development build** (a custom dev client compiled with these modules). Build it **once**, then `pnpm dev` connects to it.
+
+**Option A — iOS Simulator (needs Xcode):**
+```bash
+# one-time: install Xcode from the Mac App Store (also installs the iOS Simulator)
+pnpm --filter @karehan/mobile run:ios   # prebuilds + compiles + launches the dev build in the simulator
+# thereafter just:  pnpm dev            # Metro; the dev build reloads from it
+```
+
+**Option B — Android (needs Android Studio + an emulator/device):**
+```bash
+pnpm --filter @karehan/mobile run:android
+```
+
+**Option C — no local toolchain (cloud build via EAS):** create a free Expo account, then `npx eas login && npx eas init` and `npx eas build --profile development --platform android` → install the resulting APK on an Android phone → `pnpm dev` and open it from the dev client. (iOS device dev builds also need an Apple Developer account.)
 
 ```bash
 pnpm dev:setup   # just the backend + env setup (no app launch)
-pnpm dev         # setup + run the mobile app
+pnpm dev         # setup + start Metro for the dev build
 pnpm dev:admin   # setup + run the admin dashboard at http://localhost:3000
 pnpm stop        # stop the local Supabase stack
 ```
 
 > Use `pnpm dev:setup` (not `pnpm setup`) — `setup` is a reserved pnpm built-in command.
+
+The mobile app targets **iOS & Android only** (`platforms` in `app.json`); web is intentionally disabled (the native deps and push don't run on web — the **admin** is the web surface).
+
+**Troubleshooting:** if the bundler throws `Unable to resolve module …` (common after `pnpm install` relinks `node_modules`), run **`pnpm dev:clean`** — it restarts the app with a cleared Metro cache (`expo start -c`).
 
 > The **admin** dashboard needs an `admin`-role user. Sign up in the mobile app, then in Supabase Studio (http://127.0.0.1:54323) SQL editor run:
 > `update public.profiles set role='admin' where email='you@example.com';`

@@ -82,3 +82,88 @@ One consolidated view of everything between "code complete" and "live in the sto
 3. **Legal**: finalize + host privacy/ToS.
 4. **EAS**: `eas init`, credentials, prod env.
 5. **Assets + listings** (+ demo accounts) → build → submit → review → release.
+
+---
+
+# Appendix — Running / testing the app on a dev machine (step-by-step)
+
+> **You cannot use Expo Go.** Karehan bundles custom native modules (`react-native-pdf`, `react-native-blob-util`, push) that Expo Go doesn't contain — it will say *"Incompatible SDK / needs a newer version"* and refuse to run, on any Expo Go version. You must build a **development build** (a custom dev client). Build it once; then the Metro dev server (`pnpm dev`) drives it.
+
+## 0. Prerequisites (every machine)
+- **Node.js 20+**, **pnpm 9** (`corepack enable`), **git**, **Docker Desktop** (runs the local Supabase stack).
+- Clone the repo and from the repo root run the backend + env bootstrap:
+  ```bash
+  corepack enable
+  pnpm install
+  pnpm dev:setup          # starts local Supabase (Docker), applies migrations, writes the .env files
+  ```
+  `pnpm dev:setup` writes `apps/mobile/.env` (and `apps/admin/.env.local`) pointing at the local stack (`http://127.0.0.1:54321`). See **§4 networking** before testing on a physical device or Android emulator.
+
+Then pick ONE build path below (A/B/C).
+
+## A. iOS Simulator — all local, no accounts (recommended on a Mac)
+1. Install **Xcode** from the Mac App Store (large download; includes the iOS Simulator). Open it once to accept the licence and let it install components.
+2. Install **CocoaPods** if prompted: `brew install cocoapods` (or `sudo gem install cocoapods`).
+3. Build + launch the dev client in the Simulator (first run also runs `expo prebuild` → generates `ios/`, and `pod install`; takes several minutes):
+   ```bash
+   pnpm --filter @karehan/mobile run:ios
+   ```
+4. After the first build, day-to-day you only need Metro:
+   ```bash
+   pnpm dev        # backend + env + Metro; the installed dev build reloads from it
+   ```
+   - No Apple Developer account is needed for the Simulator.
+   - The iOS Simulator shares the Mac's network, so the local Supabase URL (`127.0.0.1:54321`) works as-is.
+
+## B. Android emulator — all local, no accounts
+1. Install **Android Studio**; in its SDK Manager install an SDK platform + create a virtual device (AVD); start the emulator.
+2. Build + launch (first run runs prebuild → generates `android/`):
+   ```bash
+   pnpm --filter @karehan/mobile run:android
+   ```
+3. Then `pnpm dev` for subsequent runs.
+   - ⚠️ **Networking:** an Android emulator can't reach the host's `127.0.0.1`. Edit `apps/mobile/.env` and set `EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321` (the emulator's alias for the host), then restart Metro (`pnpm dev:clean`).
+
+## C. Physical device, no local native toolchain — cloud build via EAS
+Use this if you don't want to install Xcode/Android Studio. **Android is easiest** (installable APK, no Apple account).
+1. Create a free account at https://expo.dev, then:
+   ```bash
+   npx eas login
+   cd apps/mobile && npx eas init      # writes extra.eas.projectId into app.json (also enables push)
+   ```
+2. Build a development client in the cloud:
+   ```bash
+   npx eas build --profile development --platform android   # ~10–20 min; produces an installable APK
+   ```
+   (iOS device dev builds also require an **Apple Developer account** for signing; an iOS *simulator* dev build needs Xcode to run it — so for iOS prefer path A.)
+3. Install the APK on the phone (scan the link from the EAS build page), then start Metro and open the app from its dev-client launcher:
+   ```bash
+   pnpm dev
+   ```
+   - ⚠️ **Networking (physical device):** the phone must reach BOTH Metro and Supabase over the LAN. Metro: Expo serves on the machine's LAN IP automatically (phone + computer on the same Wi-Fi). Supabase: local Supabase binds to `127.0.0.1` and is **not** reachable from the phone — for device testing either (a) point `EXPO_PUBLIC_SUPABASE_URL` at the machine's LAN IP and configure the local stack to listen on `0.0.0.0`, or (b) simpler, point it at a **hosted Supabase project**. Edit `apps/mobile/.env` accordingly and `pnpm dev:clean`.
+
+## 4. Networking cheat-sheet (which Supabase URL to use)
+| Where the app runs | `EXPO_PUBLIC_SUPABASE_URL` |
+|---|---|
+| iOS Simulator (Mac) | `http://127.0.0.1:54321` (default — works) |
+| Android emulator | `http://10.0.2.2:54321` |
+| Physical phone (local backend) | `http://<your-computer-LAN-IP>:54321` + bind local Supabase to `0.0.0.0` |
+| Physical phone (easiest) | a **hosted** Supabase URL |
+
+## 5. Admin dashboard (web — separate app)
+```bash
+pnpm dev:admin     # http://localhost:3000
+```
+Needs an `admin`-role user: sign up in the mobile app, then in Supabase Studio (`http://127.0.0.1:54323`) SQL editor:
+`update public.profiles set role='admin' where email='you@example.com';`
+
+## 6. What works locally vs. needs extra config
+- ✅ Auth, profiles, jobs, applications, in-app notifications, moderation, account deletion — all work against the local stack.
+- ⚙️ **Push delivery** to a device needs an EAS `projectId` (`eas init`) + the push GUCs/secret (see §2/§4 above) — in-app notifications still appear without it.
+- ⚙️ **Stripe payments** need live/test Stripe keys + the deployed webhook (see §3) — the billing screen renders but checkout won't transact until wired.
+
+## 7. Troubleshooting
+- **"Unable to resolve module …"** (often after `pnpm install`): `pnpm dev:clean` (clears Metro cache).
+- **Expo Go "incompatible"**: expected — use a dev build (this appendix). Expo Go is not supported.
+- **Stale native build after adding a native dependency**: re-run `pnpm --filter @karehan/mobile run:ios` / `run:android` (a new native module requires recompiling the dev build, not just Metro).
+- **First `run:ios` fails on pods**: ensure CocoaPods is installed (`brew install cocoapods`) and retry.
