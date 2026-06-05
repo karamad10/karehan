@@ -108,6 +108,7 @@ Then pick ONE build path below (A/B/C).
    ```bash
    pnpm --filter @karehan/mobile run:ios
    ```
+   This uses an unsigned iOS Simulator build; no Apple Developer account or signing certificate is required.
 4. After the first build, day-to-day you only need Metro:
    ```bash
    pnpm dev        # backend + env + Metro; the installed dev build reloads from it
@@ -166,4 +167,5 @@ Needs an `admin`-role user: sign up in the mobile app, then in Supabase Studio (
 - **"Unable to resolve module …"** (often after `pnpm install`): `pnpm dev:clean` (clears Metro cache).
 - **Expo Go "incompatible"**: expected — use a dev build (this appendix). Expo Go is not supported.
 - **Stale native build after adding a native dependency**: re-run `pnpm --filter @karehan/mobile run:ios` / `run:android` (a new native module requires recompiling the dev build, not just Metro).
+- **"No code signing certificates are available" on iOS**: you are building for a physical device. Use `pnpm --filter @karehan/mobile run:ios` for the Simulator, or `pnpm --filter @karehan/mobile run:ios:device` after configuring Apple Developer signing.
 - **First `run:ios` fails on pods**: ensure CocoaPods is installed (`brew install cocoapods`) and retry.
