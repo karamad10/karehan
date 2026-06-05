@@ -8,14 +8,14 @@ A dual-sided **recruitment marketplace** for the Gulf/GCC, built as native iOS &
 
 ## Tech stack
 
-| Layer | Technology |
-|-------|-----------|
-| Mobile apps (iOS + Android) | **Expo** / React Native (TypeScript), Expo Router |
-| Backend | **Supabase** — Auth, Postgres + Row-Level Security, Storage, Realtime |
-| Admin dashboard | **Next.js** (web) |
-| Payments | **Stripe** (hosted web checkout; employer subscriptions) |
-| Push | **Expo Push** |
-| Tooling | pnpm workspaces, Jest + React Native Testing Library, GitHub Actions |
+| Layer                       | Technology                                                            |
+| --------------------------- | --------------------------------------------------------------------- |
+| Mobile apps (iOS + Android) | **Expo** / React Native (TypeScript), Expo Router                     |
+| Backend                     | **Supabase** — Auth, Postgres + Row-Level Security, Storage, Realtime |
+| Admin dashboard             | **Next.js** (web)                                                     |
+| Payments                    | **Stripe** (hosted web checkout; employer subscriptions)              |
+| Push                        | **Expo Push**                                                         |
+| Tooling                     | pnpm workspaces, Jest + React Native Testing Library, GitHub Actions  |
 
 ## Repository layout
 
@@ -58,13 +58,15 @@ pnpm dev
 The mobile app uses **custom native modules** (`react-native-pdf` for CV viewing, `react-native-blob-util`, push) that aren't bundled in **Expo Go** — so Expo Go shows "Incompatible SDK / needs a newer version" and can't run the app. You need a **development build** (a custom dev client compiled with these modules). Build it **once**, then `pnpm dev` connects to it.
 
 **Option A — iOS Simulator (needs Xcode):**
+
 ```bash
 # one-time: install Xcode from the Mac App Store (also installs the iOS Simulator)
-pnpm --filter @karehan/mobile run:ios   # prebuilds + compiles + launches the dev build in the simulator
+pnpm --filter @karehan/mobile run:ios   # unsigned simulator build; no Apple signing required
 # thereafter just:  pnpm dev            # Metro; the dev build reloads from it
 ```
 
 **Option B — Android (needs Android Studio + an emulator/device):**
+
 ```bash
 pnpm --filter @karehan/mobile run:android
 ```
@@ -100,6 +102,7 @@ cp apps/mobile/.env.example apps/mobile/.env
 #   set EXPO_PUBLIC_SUPABASE_URL + EXPO_PUBLIC_SUPABASE_ANON_KEY from `supabase status`
 pnpm --filter @karehan/mobile start
 ```
+
 </details>
 
 ## Scripts
@@ -146,15 +149,15 @@ After changing the schema, regenerate the shared DB types (the command above) so
 
 V1 was built sub-project by sub-project; each has its own spec and plan under `docs/superpowers/`. **All seven are complete.**
 
-| # | Sub-project | Status |
-|---|-------------|--------|
+| #   | Sub-project                                                    | Status  |
+| --- | -------------------------------------------------------------- | ------- |
 | 0–1 | Foundation & Auth — monorepo, auth, identity model, navigation | ✅ Done |
-| 2 | Profiles — job-seeker profile + CV, employer company profile | ✅ Done |
-| 3 | Jobs — posting, search, detail, bookmarks | ✅ Done |
-| 4 | Applications — apply, status tracking, employer inbox | ✅ Done |
-| 5 | Notifications — push, in-app centre, preferences | ✅ Done |
-| 6 | Payments — employer subscriptions (Stripe, hosted checkout) | ✅ Done |
-| 7 | Admin dashboard — moderation, users, analytics, broadcasts | ✅ Done |
+| 2   | Profiles — job-seeker profile + CV, employer company profile   | ✅ Done |
+| 3   | Jobs — posting, search, detail, bookmarks                      | ✅ Done |
+| 4   | Applications — apply, status tracking, employer inbox          | ✅ Done |
+| 5   | Notifications — push, in-app centre, preferences               | ✅ Done |
+| 6   | Payments — employer subscriptions (Stripe, hosted checkout)    | ✅ Done |
+| 7   | Admin dashboard — moderation, users, analytics, broadcasts     | ✅ Done |
 
 **Next:** launch prep — see [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md).
 
