@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
-const DEFAULTS = { push_enabled: true, app_status_updates: true, new_applicants: true };
+const DEFAULTS = { push_enabled: true, app_status_updates: true, new_applicants: true, billing_alerts: true };
 export function useNotificationPreferences() {
   const { userId } = useAuth(); const uid = userId ?? undefined;
   const qc = useQueryClient(); const key = ["notification-prefs", uid];

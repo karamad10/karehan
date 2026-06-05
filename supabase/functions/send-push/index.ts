@@ -1,8 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const PREF_FLAG: Record<string, "app_status_updates" | "new_applicants"> = {
+const PREF_FLAG: Record<string, "app_status_updates" | "new_applicants" | "billing_alerts"> = {
   status_update: "app_status_updates",
   application_received: "new_applicants",
+  subscription_activated: "billing_alerts",
+  payment_failed: "billing_alerts",
+  subscription_canceled: "billing_alerts",
 };
 
 Deno.serve(async (req) => {
@@ -30,9 +33,12 @@ Deno.serve(async (req) => {
       to: t.token, sound: "default", title: notification.title, body: notification.body, data: notification.data ?? {},
     }));
     if (messages.length) {
-      await fetch("https://exp.host/--/api/v2/push/send", {
+      const pushRes = await fetch("https://exp.host/--/api/v2/push/send", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(messages),
       });
+      if (!pushRes.ok) {
+        console.error("Expo push failed", pushRes.status, await pushRes.text());
+      }
     }
     return new Response(JSON.stringify({ sent: messages.length }), { status: 200, headers: { "Content-Type": "application/json" } });
   } catch (e) {

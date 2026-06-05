@@ -79,6 +79,36 @@ export type Database = {
           },
         ]
       }
+      broadcasts: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          segment: string
+          sent_count: number
+          title: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          segment: string
+          sent_count?: number
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          segment?: string
+          sent_count?: number
+          title?: string
+        }
+        Relationships: []
+      }
       education: {
         Row: {
           created_at: string
@@ -345,10 +375,12 @@ export type Database = {
           description: string
           employer_id: string
           employment_type: Database["public"]["Enums"]["employment_type"]
+          hidden_by_admin: boolean
           id: string
           is_featured: boolean
           location_mode: Database["public"]["Enums"]["location_mode"]
           location_text: string | null
+          moderation_reason: string | null
           salary_currency: string | null
           salary_max: number | null
           salary_min: number | null
@@ -364,10 +396,12 @@ export type Database = {
           description: string
           employer_id: string
           employment_type: Database["public"]["Enums"]["employment_type"]
+          hidden_by_admin?: boolean
           id?: string
           is_featured?: boolean
           location_mode: Database["public"]["Enums"]["location_mode"]
           location_text?: string | null
+          moderation_reason?: string | null
           salary_currency?: string | null
           salary_max?: number | null
           salary_min?: number | null
@@ -383,10 +417,12 @@ export type Database = {
           description?: string
           employer_id?: string
           employment_type?: Database["public"]["Enums"]["employment_type"]
+          hidden_by_admin?: boolean
           id?: string
           is_featured?: boolean
           location_mode?: Database["public"]["Enums"]["location_mode"]
           location_text?: string | null
+          moderation_reason?: string | null
           salary_currency?: string | null
           salary_max?: number | null
           salary_min?: number | null
@@ -408,6 +444,7 @@ export type Database = {
       notification_preferences: {
         Row: {
           app_status_updates: boolean
+          billing_alerts: boolean
           new_applicants: boolean
           push_enabled: boolean
           updated_at: string
@@ -415,6 +452,7 @@ export type Database = {
         }
         Insert: {
           app_status_updates?: boolean
+          billing_alerts?: boolean
           new_applicants?: boolean
           push_enabled?: boolean
           updated_at?: string
@@ -422,6 +460,7 @@ export type Database = {
         }
         Update: {
           app_status_updates?: boolean
+          billing_alerts?: boolean
           new_applicants?: boolean
           push_enabled?: boolean
           updated_at?: string
@@ -546,6 +585,53 @@ export type Database = {
         }
         Relationships: []
       }
+      subscriptions: {
+        Row: {
+          billing_cycle: string | null
+          cancel_at_period_end: boolean
+          current_period_end: string | null
+          employer_id: string
+          plan: string
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          trial_ends_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          billing_cycle?: string | null
+          cancel_at_period_end?: boolean
+          current_period_end?: string | null
+          employer_id: string
+          plan?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          trial_ends_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          billing_cycle?: string | null
+          cancel_at_period_end?: boolean
+          current_period_end?: string | null
+          employer_id?: string
+          plan?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          trial_ends_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: true
+            referencedRelation: "employer_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
       work_experience: {
         Row: {
           company: string
@@ -612,7 +698,13 @@ export type Database = {
       employment_type: "full_time" | "part_time" | "contract" | "freelance"
       job_status: "active" | "paused" | "closed"
       location_mode: "on_site" | "remote" | "hybrid"
-      notification_type: "application_received" | "status_update"
+      notification_type:
+        | "application_received"
+        | "status_update"
+        | "subscription_activated"
+        | "payment_failed"
+        | "subscription_canceled"
+        | "broadcast"
       user_role: "job_seeker" | "employer" | "admin"
     }
     CompositeTypes: {
@@ -755,7 +847,14 @@ export const Constants = {
       employment_type: ["full_time", "part_time", "contract", "freelance"],
       job_status: ["active", "paused", "closed"],
       location_mode: ["on_site", "remote", "hybrid"],
-      notification_type: ["application_received", "status_update"],
+      notification_type: [
+        "application_received",
+        "status_update",
+        "subscription_activated",
+        "payment_failed",
+        "subscription_canceled",
+        "broadcast",
+      ],
       user_role: ["job_seeker", "employer", "admin"],
     },
   },

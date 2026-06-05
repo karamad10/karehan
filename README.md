@@ -2,20 +2,20 @@
 
 A dual-sided **recruitment marketplace** for the Gulf/GCC, built as native iOS & Android apps. Job seekers build a profile and apply to jobs; employers post listings and manage applicants; a super admin moderates the platform.
 
-> **Status:** V1 in progress. The **Foundation & Auth** layer is complete (auth, identity model, navigation shells). See the [roadmap](#roadmap) and [`docs/superpowers/foundation-auth-status.md`](docs/superpowers/foundation-auth-status.md).
+> **Status:** **V1 feature set complete** — all seven sub-projects (Foundation, Profiles, Jobs, Applications, Notifications, Payments, Admin) are built and tested. Remaining work is launch prep (live Stripe, hosted Supabase, store accounts/assets) — see [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md) and the [roadmap](#roadmap).
 
 ---
 
 ## Tech stack
 
-| Layer | Technology |
-|-------|-----------|
-| Mobile apps (iOS + Android) | **Expo** / React Native (TypeScript), Expo Router |
-| Backend | **Supabase** — Auth, Postgres + Row-Level Security, Storage, Realtime |
-| Admin dashboard | **Next.js** (web) |
-| Payments | **Stripe + PayPal** (web checkout; employers only) |
-| Push | **Expo Push** |
-| Tooling | pnpm workspaces, Jest + React Native Testing Library, GitHub Actions |
+| Layer                       | Technology                                                            |
+| --------------------------- | --------------------------------------------------------------------- |
+| Mobile apps (iOS + Android) | **Expo** / React Native (TypeScript), Expo Router                     |
+| Backend                     | **Supabase** — Auth, Postgres + Row-Level Security, Storage, Realtime |
+| Admin dashboard             | **Next.js** (web)                                                     |
+| Payments                    | **Stripe** (hosted web checkout; employer subscriptions)              |
+| Push                        | **Expo Push**                                                         |
+| Tooling                     | pnpm workspaces, Jest + React Native Testing Library, GitHub Actions  |
 
 ## Repository layout
 
@@ -38,26 +38,72 @@ karehan/
 - **Supabase CLI** (no global install needed — invoked with `pnpm dlx supabase …`)
 - For device builds: **Xcode** (iOS) / **Android Studio** (Android), or the **Expo Go** app for quick runs
 
-## Getting started
+## Getting started (quick — 1 command)
+
+With **Docker running** and **pnpm** available (`corepack enable`):
 
 ```bash
-# 1. Install dependencies
-corepack enable
-pnpm install
-
-# 2. Start the local Supabase stack (Docker must be running)
-pnpm dlx supabase start        # prints the local API URL + keys
-
-# 3. Configure the mobile app's environment
-cp apps/mobile/.env.example apps/mobile/.env
-#   then set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY
-#   to the values printed by `supabase start` (or `pnpm dlx supabase status`)
-
-# 4. Run the mobile app
-pnpm --filter @karehan/mobile start   # then press i (iOS) / a (Android)
+pnpm dev
 ```
 
-To run the admin dashboard: `pnpm --filter @karehan/admin dev`.
+`pnpm dev` runs `scripts/dev-setup.sh` (idempotent) then starts Metro. The setup script:
+
+1. installs dependencies (first run only),
+2. starts the local Supabase stack (Docker),
+3. applies all migrations,
+4. writes `apps/mobile/.env` and `apps/admin/.env.local` from the running stack's keys.
+
+### ⚠️ Expo Go does NOT work — this app needs a development build
+
+The mobile app uses **custom native modules** (`react-native-pdf` for CV viewing, `react-native-blob-util`, push) that aren't bundled in **Expo Go** — so Expo Go shows "Incompatible SDK / needs a newer version" and can't run the app. You need a **development build** (a custom dev client compiled with these modules). Build it **once**, then `pnpm dev` connects to it.
+
+**Option A — iOS Simulator (needs Xcode):**
+
+```bash
+# one-time: install Xcode from the Mac App Store (also installs the iOS Simulator)
+pnpm --filter @karehan/mobile run:ios   # unsigned simulator build; no Apple signing required
+# thereafter just:  pnpm dev            # Metro; the dev build reloads from it
+```
+
+**Option B — Android (needs Android Studio + an emulator/device):**
+
+```bash
+pnpm --filter @karehan/mobile run:android
+```
+
+**Option C — no local toolchain (cloud build via EAS):** create a free Expo account, then `npx eas login && npx eas init` and `npx eas build --profile development --platform android` → install the resulting APK on an Android phone → `pnpm dev` and open it from the dev client. (iOS device dev builds also need an Apple Developer account.)
+
+```bash
+pnpm dev:setup   # just the backend + env setup (no app launch)
+pnpm dev         # setup + start Metro for the dev build
+pnpm dev:admin   # setup + run the admin dashboard at http://localhost:3000
+pnpm stop        # stop the local Supabase stack
+```
+
+> Use `pnpm dev:setup` (not `pnpm setup`) — `setup` is a reserved pnpm built-in command.
+
+The mobile app targets **iOS & Android only** (`platforms` in `app.json`); web is intentionally disabled (the native deps and push don't run on web — the **admin** is the web surface).
+
+**Troubleshooting:** if the bundler throws `Unable to resolve module …` (common after `pnpm install` relinks `node_modules`), run **`pnpm dev:clean`** — it restarts the app with a cleared Metro cache (`expo start -c`).
+
+> The **admin** dashboard needs an `admin`-role user. Sign up in the mobile app, then in Supabase Studio (http://127.0.0.1:54323) SQL editor run:
+> `update public.profiles set role='admin' where email='you@example.com';`
+>
+> Push notifications and Stripe payments need extra config (an EAS `projectId` and live Stripe keys) — see [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md). The app runs fine without them; those features no-op locally.
+
+<details>
+<summary>Manual setup (what <code>pnpm setup</code> automates)</summary>
+
+```bash
+corepack enable && pnpm install
+pnpm dlx supabase start                 # prints the local API URL + keys
+pnpm dlx supabase migration up
+cp apps/mobile/.env.example apps/mobile/.env
+#   set EXPO_PUBLIC_SUPABASE_URL + EXPO_PUBLIC_SUPABASE_ANON_KEY from `supabase status`
+pnpm --filter @karehan/mobile start
+```
+
+</details>
 
 ## Scripts
 
@@ -101,17 +147,19 @@ After changing the schema, regenerate the shared DB types (the command above) so
 
 ## Roadmap
 
-V1 is built sub-project by sub-project; each has its own spec and plan under `docs/superpowers/`.
+V1 was built sub-project by sub-project; each has its own spec and plan under `docs/superpowers/`. **All seven are complete.**
 
-| # | Sub-project | Status |
-|---|-------------|--------|
+| #   | Sub-project                                                    | Status  |
+| --- | -------------------------------------------------------------- | ------- |
 | 0–1 | Foundation & Auth — monorepo, auth, identity model, navigation | ✅ Done |
-| 2 | Profiles — job-seeker profile + CV, employer company profile | ⏳ Next |
-| 3 | Jobs — posting, search, detail, bookmarks | Planned |
-| 4 | Applications — apply, status tracking, employer inbox | Planned |
-| 5 | Notifications — push, in-app centre, preferences | Planned |
-| 6 | Payments — employer subscriptions (Stripe/PayPal) | Planned |
-| 7 | Admin dashboard — moderation, users, revenue, analytics | Planned |
+| 2   | Profiles — job-seeker profile + CV, employer company profile   | ✅ Done |
+| 3   | Jobs — posting, search, detail, bookmarks                      | ✅ Done |
+| 4   | Applications — apply, status tracking, employer inbox          | ✅ Done |
+| 5   | Notifications — push, in-app centre, preferences               | ✅ Done |
+| 6   | Payments — employer subscriptions (Stripe, hosted checkout)    | ✅ Done |
+| 7   | Admin dashboard — moderation, users, analytics, broadcasts     | ✅ Done |
+
+**Next:** launch prep — see [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md).
 
 ## Conventions
 

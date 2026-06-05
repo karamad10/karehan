@@ -1,15 +1,34 @@
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
-import { Screen, Text, Display, SectionCard, Chip, TimelineItem, FileRow, Avatar, CompletenessRing } from "../../src/ui";
+import { Screen, Text, Display, SectionCard, Chip, TimelineItem, FileRow, Avatar, CompletenessRing, Button } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
+import { useAuth } from "../../src/auth/useAuth";
 import { missingSections } from "@karehan/shared";
 
 export default function SeekerProfile() {
   const t = useTheme();
   const router = useRouter();
+  const { signOut, deleteAccount } = useAuth();
   const { data, completeness, persistCompleteness, isLoading } = useSeekerProfile();
+
+  const confirmDelete = () =>
+    Alert.alert(
+      "Delete your account?",
+      "This permanently removes your profile, applications, and saved jobs. This cannot be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            const { error } = await deleteAccount();
+            if (error) Alert.alert("Couldn't delete account", error);
+          },
+        },
+      ],
+    );
 
   useEffect(() => {
     if (data && completeness !== (data.seeker?.completeness_pct ?? -1)) persistCompleteness.mutate(completeness);
@@ -72,6 +91,13 @@ export default function SeekerProfile() {
           {missing.map((m) => (<Text key={m} style={{ color: t.color.muted, fontSize: 12.5, paddingVertical: 2 }}>• {m}</Text>))}
         </SectionCard>
       ) : null}
+
+      <SectionCard label="Account">
+        <View style={{ gap: 10 }}>
+          <Button label="Sign out" accent="seeker" onPress={signOut} />
+          <Button label="Delete account" accent="danger" onPress={confirmDelete} />
+        </View>
+      </SectionCard>
     </ScrollView>
   );
 }

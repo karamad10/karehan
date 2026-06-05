@@ -7,7 +7,7 @@ import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 export default function CompanyAbout() {
   const router = useRouter();
   const { uid, data, invalidate } = useEmployerProfile();
-  const [description, setDescription] = useState((data as any)?.description ?? "");
+  const [description, setDescription] = useState(data?.description ?? "");
   const [saving, setSaving] = useState(false);
 
   const save = async () => {

@@ -4,11 +4,15 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "start": "expo start",
-    "ios": "expo start --ios",
-    "android": "expo start --android",
+    "start": "expo start --dev-client",
+    "start:clean": "expo start --dev-client -c",
+    "run:ios": "bash scripts/run-ios-simulator.sh",
+    "run:ios:device": "expo run:ios",
+    "run:android": "expo run:android",
+    "ios": "bash scripts/run-ios-simulator.sh",
+    "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint",
+    "lint": "expo lint src app",
     "test": "jest"
   },
   "dependencies": {
@@ -22,6 +26,7 @@
     "expo-apple-authentication": "~56.0.4",
     "expo-auth-session": "~56.0.13",
     "expo-constants": "~56.0.16",
+    "expo-dev-client": "~56.0.18",
     "expo-device": "~56.0.4",
     "expo-document-picker": "~56.0.4",
     "expo-font": "~56.0.5",

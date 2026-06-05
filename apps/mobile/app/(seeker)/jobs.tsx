@@ -14,7 +14,7 @@ export default function JobsFeed() {
   const [keyword, setKeyword] = useState("");
   const { data, isLoading } = useJobFeed({ ...filters, keyword });
   const { isBookmarked, toggle } = useBookmarks();
-  const activeCount = Object.keys(filters).filter((k) => (filters as any)[k] !== undefined).length;
+  const activeCount = Object.values(filters).filter((v) => v !== undefined).length;
 
   return (
     <ScrollView

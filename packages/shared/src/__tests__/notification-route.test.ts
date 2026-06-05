@@ -8,3 +8,8 @@ it("routes application_received to the applicant screen", () => {
 it("falls back to null when data is missing", () => {
   expect(notificationRoute({ type: "status_update", data: {} })).toBeNull();
 });
+it("routes payment notifications to the employer billing screen", () => {
+  for (const type of ["subscription_activated", "payment_failed", "subscription_canceled"]) {
+    expect(notificationRoute({ type, data: {} })).toBe("/(employer)/billing");
+  }
+});

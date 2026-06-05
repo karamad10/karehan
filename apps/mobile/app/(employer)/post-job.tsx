@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
-import { ScrollView, View, Pressable } from "react-native";
+import { ScrollView, View, Pressable, Switch } from "react-native";
 import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { postJobSchema, type PostJobInput, EMPLOYMENT_TYPES, LOCATION_MODES } from "@karehan/shared";
+import { postJobSchema, type PostJobInput, EMPLOYMENT_TYPES, LOCATION_MODES, canFeature } from "@karehan/shared";
 import { Display, Text, Input, Button, Chip } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
+import { useSubscription } from "../../src/billing/useSubscription";
 import { fetchCategories } from "../../src/jobs/categories";
 import { searchPredefined } from "../../src/profile/skills";
 import { supabase } from "../../src/lib/supabase";
@@ -17,6 +18,9 @@ export default function PostJob() {
   const t = useTheme(); const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { createJob, updateJob } = useEmployerJobs();
+  const { plan } = useSubscription();
+  const featuredAllowed = canFeature(plan);
+  const [isFeatured, setIsFeatured] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [skills, setSkills] = useState<{ id: string; name: string }[]>([]);
   const [skillTerm, setSkillTerm] = useState(""); const [skillResults, setSkillResults] = useState<{ id: string; name: string }[]>([]);
@@ -30,6 +34,7 @@ export default function PostJob() {
     (async () => {
       const { data: job } = await supabase.from("jobs").select("*").eq("id", id).single();
       if (job) reset(job as PostJobInput);
+      if (job) setIsFeatured(!!job.is_featured);
       const { data: js } = await supabase.from("job_skills").select("skill_id, skills(name)").eq("job_id", id);
       setSkills((js ?? []).map((r: any) => ({ id: r.skill_id, name: r.skills?.name })));
     })();
@@ -41,7 +46,8 @@ export default function PostJob() {
 
   const onSubmit = handleSubmit(async (v) => {
     const skillIds = skills.map((s) => s.id);
-    if (id) await updateJob(id, v, skillIds); else await createJob(v, skillIds);
+    if (id) await updateJob(id, v, skillIds, isFeatured && featuredAllowed);
+    else await createJob(v, skillIds, isFeatured && featuredAllowed);
     router.back();
   });
 
@@ -76,6 +82,23 @@ export default function PostJob() {
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{skills.map((s) => <Chip key={s.id} label={s.name} accent="indigo" onRemove={() => removeJobSkill(s.id)} />)}</View>
       <Input label="Search skills" value={skillTerm} onChangeText={onSkillSearch} autoCapitalize="none" />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{skillResults.map((r) => <Text key={r.id} onPress={() => addJobSkill(r)} style={{ color: t.color.indigo, fontSize: t.font.size.meta }}>+ {r.name}</Text>)}</View>
+      <View style={{ backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, padding: t.spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+        <View style={{ flex: 1, paddingRight: 12 }}>
+          <Text style={{ fontSize: t.font.size.body, fontWeight: "700", color: featuredAllowed ? t.color.ink : t.color.muted }}>Feature this listing</Text>
+          <Text style={{ fontSize: t.font.size.micro, color: t.color.muted }}>Pin to the top + priority in search</Text>
+        </View>
+        <Switch
+          value={isFeatured && featuredAllowed}
+          disabled={!featuredAllowed}
+          onValueChange={setIsFeatured}
+          trackColor={{ true: t.color.indigo }}
+        />
+      </View>
+      {!featuredAllowed ? (
+        <Pressable onPress={() => router.push("/(employer)/billing")} style={{ backgroundColor: t.color.indigoTint, borderRadius: t.radius.md, padding: 11 }}>
+          <Text style={{ fontSize: t.font.size.micro, color: t.color.indigoDeep }}>🔒 Featured listings are a Pro feature. Upgrade to promote your jobs.</Text>
+        </Pressable>
+      ) : null}
       <Button label={id ? "Save changes" : "Post job"} accent="employer" loading={formState.isSubmitting} onPress={onSubmit} />
     </ScrollView>
   );
