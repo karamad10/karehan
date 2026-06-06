@@ -2,10 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { buildJobFilter, type JobFilterInput } from "@karehan/shared";
 
-export function useJobFeed(filters: JobFilterInput) {
+export function useJobFeed(filters: JobFilterInput, opts?: { enabled?: boolean }) {
   const f = buildJobFilter(filters);
   return useQuery({
     queryKey: ["job-feed", f],
+    enabled: opts?.enabled ?? true,
     queryFn: async () => {
       const today = new Date().toISOString().slice(0, 10);
       let q = supabase.from("jobs").select("*, employer_profiles(company_name, logo_url)")

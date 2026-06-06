@@ -2,7 +2,7 @@
 
 A dual-sided **recruitment marketplace** for the Gulf/GCC, built as native iOS & Android apps. Job seekers build a profile and apply to jobs; employers post listings and manage applicants; a super admin moderates the platform.
 
-> **Status:** **V1 feature set complete** — all seven sub-projects (Foundation, Profiles, Jobs, Applications, Notifications, Payments, Admin) are built and tested. Remaining work is launch prep (live Stripe, hosted Supabase, store accounts/assets) — see [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md) and the [roadmap](#roadmap).
+> **Status:** **V1 feature set complete and UAT wiring in progress** — all seven sub-projects (Foundation, Profiles, Jobs, Applications, Notifications, Payments, Admin) are built. Hosted Supabase, Expo/EAS, and Stripe test-mode billing are now connected; remaining work is end-to-end UAT, push verification, legal/store assets, Apple/Google account setup, and live-mode credentials. See [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md).
 
 ---
 
@@ -71,7 +71,7 @@ pnpm --filter @karehan/mobile run:ios   # unsigned simulator build; no Apple sig
 pnpm --filter @karehan/mobile run:android
 ```
 
-**Option C — no local toolchain (cloud build via EAS):** create a free Expo account, then `npx eas login && npx eas init` and `npx eas build --profile development --platform android` → install the resulting APK on an Android phone → `pnpm dev` and open it from the dev client. (iOS device dev builds also need an Apple Developer account.)
+**Option C — no local toolchain (cloud build via EAS):** the Expo project is linked as `@karehans-organization/karehan`. Log in with the project account, then run `npx eas build --profile development --platform android` → install the resulting APK on an Android phone → `pnpm dev` and open it from the dev client. (iOS device dev builds also need an Apple Developer account.)
 
 ```bash
 pnpm dev:setup   # just the backend + env setup (no app launch)
@@ -89,7 +89,7 @@ The mobile app targets **iOS & Android only** (`platforms` in `app.json`); web i
 > The **admin** dashboard needs an `admin`-role user. Sign up in the mobile app, then in Supabase Studio (http://127.0.0.1:54323) SQL editor run:
 > `update public.profiles set role='admin' where email='you@example.com';`
 >
-> Push notifications and Stripe payments need extra config (an EAS `projectId` and live Stripe keys) — see [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md). The app runs fine without them; those features no-op locally.
+> Push notifications and Stripe payments need hosted-service config for full end-to-end testing. Expo/EAS, hosted Supabase, and Stripe test mode are already wired for UAT; live store release still needs production credentials and account verification. See [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md).
 
 <details>
 <summary>Manual setup (what <code>pnpm setup</code> automates)</summary>
@@ -134,6 +134,17 @@ pnpm dlx supabase gen types typescript --local > packages/shared/src/database.ty
 
 After changing the schema, regenerate the shared DB types (the command above) so the apps stay type-safe.
 
+## Hosted UAT Services
+
+Current hosted test/UAT wiring:
+
+- Expo/EAS project: `@karehans-organization/karehan`, project ID `ba84af4d-35a9-4804-b698-1b7c4d4dee7a`.
+- Supabase project: `Karehan`, ref `mosozzwqubqrbarrpijn`, URL `https://mosozzwqubqrbarrpijn.supabase.co`.
+- Deployed Edge Functions: `send-push`, `create-checkout-session`, `create-portal-session`, `stripe-webhook`.
+- Stripe test mode: `Karehan Pro` product, monthly/yearly prices, hosted checkout, customer portal, and webhook secrets configured in Supabase.
+
+Secrets are intentionally not committed. Local env files and `supabase/.temp/` are git-ignored. See [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md) for the remaining launch checklist.
+
 ## Testing
 
 - **Unit tests** (`pnpm -r test`) — pure logic, validation schemas, and React Native components.
@@ -153,7 +164,7 @@ V1 was built sub-project by sub-project; each has its own spec and plan under `d
 | --- | -------------------------------------------------------------- | ------- |
 | 0–1 | Foundation & Auth — monorepo, auth, identity model, navigation | ✅ Done |
 | 2   | Profiles — job-seeker profile + CV, employer company profile   | ✅ Done |
-| 3   | Jobs — posting, search, detail, bookmarks                      | ✅ Done |
+| 3   | Jobs — posting, search, detail, bookmarks, seeker recommendations | ✅ Done |
 | 4   | Applications — apply, status tracking, employer inbox          | ✅ Done |
 | 5   | Notifications — push, in-app centre, preferences               | ✅ Done |
 | 6   | Payments — employer subscriptions (Stripe, hosted checkout)    | ✅ Done |

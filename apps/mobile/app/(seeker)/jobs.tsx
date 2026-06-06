@@ -4,6 +4,7 @@ import { useRouter } from "expo-router";
 import { Display, Text, Input, JobCard } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useJobFeed } from "../../src/jobs/useJobFeed";
+import { useRecommendedJobFeed } from "../../src/jobs/useRecommendedJobFeed";
 import { useBookmarks } from "../../src/jobs/useBookmarks";
 import { useJobFilters } from "../../src/jobs/JobFiltersContext";
 
@@ -12,9 +13,13 @@ export default function JobsFeed() {
   const router = useRouter();
   const { filters } = useJobFilters();
   const [keyword, setKeyword] = useState("");
-  const { data, isLoading } = useJobFeed({ ...filters, keyword });
   const { isBookmarked, toggle } = useBookmarks();
   const activeCount = Object.values(filters).filter((v) => v !== undefined).length;
+  const isDefaultFeed = activeCount === 0 && !keyword.trim();
+  const recommended = useRecommendedJobFeed({ enabled: isDefaultFeed });
+  const filtered = useJobFeed({ ...filters, keyword }, { enabled: !isDefaultFeed });
+  const data = isDefaultFeed ? recommended.data : filtered.data;
+  const isLoading = isDefaultFeed ? recommended.isLoading : filtered.isLoading;
 
   return (
     <ScrollView
@@ -38,6 +43,11 @@ export default function JobsFeed() {
       >
         ⚑ Filters{activeCount ? ` (${activeCount})` : ""}
       </Text>
+      {isDefaultFeed && !isLoading ? (
+        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+          Recommended for you
+        </Text>
+      ) : null}
       {isLoading ? <Text>Loading…</Text> : null}
       {(data ?? []).map((j: any) => (
         <JobCard
@@ -50,7 +60,7 @@ export default function JobsFeed() {
         />
       ))}
       {!isLoading && (data ?? []).length === 0 ? (
-        <Text style={{ color: t.color.muted }}>No jobs match your search.</Text>
+        <Text style={{ color: t.color.muted }}>{isDefaultFeed ? "No active jobs are available yet." : "No jobs match your search."}</Text>
       ) : null}
     </ScrollView>
   );
