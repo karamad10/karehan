@@ -21,6 +21,8 @@ dist/
 .next/
 out/
 build/
+.vercel/
+*.tsbuildinfo
 
 # Supabase local
 supabase/.branches/
@@ -37,3 +39,10 @@ supabase/.temp/
 
 # Personal working notes
 TODO.md
+
+# Local agent/tooling metadata
+.agents/
+.claude/
+.continue/
+.lingma/
+skills-lock.json

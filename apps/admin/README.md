@@ -11,3 +11,20 @@ From the repo root: `pnpm dev:admin` (boots local Supabase + writes env + runs t
 For local development, `pnpm dev:admin` writes `apps/admin/.env.local` from the local Supabase stack. For hosted UAT, point these values at the hosted Karehan Supabase project (`mosozzwqubqrbarrpijn`) and keep `SUPABASE_SERVICE_ROLE_KEY` server-only.
 
 The admin dashboard has no Stripe secret key. It only reads subscription rows and uses `ADMIN_PRO_MONTHLY_PRICE` / `ADMIN_PRO_YEARLY_PRICE` for dashboard MRR estimates.
+
+## Deploy to Vercel
+
+The dashboard deploys as its own Vercel project from the monorepo root. `vercel.json` points Vercel at `apps/admin/package.json`, and `.vercelignore` keeps local caches/tooling out of upload archives.
+
+```bash
+pnpm dlx vercel login
+pnpm dlx vercel link --project karehan-admin
+pnpm dlx vercel env add NEXT_PUBLIC_SUPABASE_URL production
+pnpm dlx vercel env add NEXT_PUBLIC_SUPABASE_ANON_KEY production
+pnpm dlx vercel env add SUPABASE_SERVICE_ROLE_KEY production
+pnpm dlx vercel env add ADMIN_PRO_MONTHLY_PRICE production
+pnpm dlx vercel env add ADMIN_PRO_YEARLY_PRICE production
+pnpm dlx vercel --prod --archive=tgz
+```
+
+Production is deployed at `https://karehan-admin.vercel.app`. Use the same env values for `preview` when testing pull requests or preview deployments.

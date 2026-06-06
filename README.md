@@ -142,6 +142,7 @@ Current hosted test/UAT wiring:
 - Supabase project: `Karehan`, ref `mosozzwqubqrbarrpijn`, URL `https://mosozzwqubqrbarrpijn.supabase.co`.
 - Deployed Edge Functions: `send-push`, `create-checkout-session`, `create-portal-session`, `stripe-webhook`.
 - Stripe test mode: `Karehan Pro` product, monthly/yearly prices, hosted checkout, customer portal, and webhook secrets configured in Supabase.
+- Admin dashboard: deployed on Vercel at `https://karehan-admin.vercel.app`.
 
 Secrets are intentionally not committed. Local env files and `supabase/.temp/` are git-ignored. See [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md) for the remaining launch checklist.
 
