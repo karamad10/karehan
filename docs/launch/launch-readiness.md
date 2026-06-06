@@ -1,39 +1,57 @@
 # Karehan — Launch-Readiness Checklist
 
-One consolidated view of everything between "code complete" and "live in the stores." Status as of **2026-06-04**. ✅ done · ⏳ partly done / needs your input · ⛔ blocked on your accounts/credentials.
+One consolidated view of everything between "code complete" and "live in the stores." Status as of **2026-06-06**. ✅ done · ⏳ partly done / needs verification/input · ⛔ blocked on external accounts/credentials.
 
-> The detailed how-to for each item lives in the git-ignored `TODO.md` (🏪 publishing, 💳 payments, 🔔 push deploy, 🛠️ admin). This file is the single launch scoreboard.
+> Hosted Supabase, Expo/EAS, and Stripe test mode are now connected. This file is the single launch scoreboard; secret values stay in git-ignored env/temp files, never in docs.
 
 ---
 
 ## 1. App build & code
-- ✅ All 7 V1 sub-projects built, tested, committed.
+- ✅ All 7 V1 sub-projects built and tested.
 - ✅ In-app account deletion + sign-out (Apple requirement).
 - ✅ `app.json` identity: name/slug, iOS `bundleIdentifier` + Android `package` (`com.karehan.app`), `expo-notifications` plugin.
 - ✅ `eas.json` scaffolded (build + submit profiles).
+- ✅ Expo project linked in `app.json`: `@karehans-organization/karehan`, project ID `ba84af4d-35a9-4804-b698-1b7c4d4dee7a`.
+- ✅ New seeker job feed now falls back to recommended/interesting jobs instead of showing a blank first screen for new users.
 - ⏳ **Confirm `com.karehan.app`** is the final bundle ID (permanent once published).
 - ⏳ Add a notification icon/color for `expo-notifications` (optional polish).
 
 ## 2. Backend (production)
-- ⛔ Create the **hosted Supabase project** (staging/prod).
-- ⛔ Push all migrations to it (`supabase db push` / link + `migration up`).
-- ⛔ Deploy Edge Functions: `send-push`, `create-checkout-session`, `create-portal-session`, `stripe-webhook` (the last with `--no-verify-jwt`).
-- ⛔ Set DB GUCs `app.send_push_url` + `app.send_push_key` and the `send-push` `SEND_PUSH_SECRET` (push delivery gate).
-- ⛔ Point the apps' production env at the hosted project.
+- ✅ Hosted Supabase project created: `Karehan`, ref `mosozzwqubqrbarrpijn`, URL `https://mosozzwqubqrbarrpijn.supabase.co`.
+- ✅ Local repo linked to the hosted project.
+- ✅ All migrations pushed to hosted Supabase.
+- ✅ Edge Functions deployed: `send-push`, `create-checkout-session`, `create-portal-session`, `stripe-webhook` (`stripe-webhook` deployed with `--no-verify-jwt`).
+- ✅ `SEND_PUSH_SECRET` set in Supabase Edge Function secrets.
+- ✅ Mobile/admin local env files pointed at the hosted project for UAT.
+- ✅ EAS preview/production env values set for `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+- ⏳ Set DB GUCs `app.send_push_url` + `app.send_push_key` manually in the Supabase SQL editor:
+  ```sql
+  alter database postgres set "app.send_push_url" = 'https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/send-push';
+  alter database postgres set "app.send_push_key" = '<value from supabase/.temp/send-push-secret>';
+  ```
+- ⏳ Create/confirm review demo users on the hosted backend: one seeker, one employer, one admin.
 
 ## 3. Payments (Stripe)
 - ✅ Stripe integration built (checkout/portal/webhook, gating, alerts).
-- ⛔ Create the **Pro product** + monthly & yearly **prices** (test mode first); copy price IDs.
-- ⛔ Set function env: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY`.
-- ⛔ Register the webhook endpoint (the deployed `stripe-webhook` URL) in the Stripe dashboard.
-- ⛔ Verify checkout→webhook→DB→notification end-to-end on a dev build (test card `4242…`).
-- ⏳ Set real prices (mockups/MRR use placeholder SAR 150/1440).
+- ✅ Stripe CLI installed and authenticated to the Karehan sandbox.
+- ✅ Test-mode product created: `Karehan Pro` (`prod_UeWvUjS5hoWHA6`).
+- ✅ Test-mode prices created:
+  - Monthly: `price_1TfDsOChxygGo8MZf0RCRgrZ` — SAR 150/month.
+  - Yearly: `price_1TfDsPChxygGo8MZZQf0spwj` — SAR 1440/year.
+- ✅ Supabase function env set: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PRO_MONTHLY`, `STRIPE_PRICE_PRO_YEARLY`.
+- ✅ Stripe webhook endpoint registered: `https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/stripe-webhook`.
+- ✅ Webhook listens for checkout, subscription, invoice paid, and invoice failed events.
+- ✅ Stripe Customer Portal configuration created for billing management.
+- ⏳ Rotate the Stripe **test** secret key before broader UAT because it was shared during setup, then update `STRIPE_SECRET_KEY` in Supabase again.
+- ⏳ Verify checkout → webhook → DB subscription row → billing UI → notification end-to-end on a dev build using test card `4242 4242 4242 4242`.
+- ⏳ Set final commercial prices before live mode (current test prices are SAR 150/month and SAR 1440/year).
 - ⏳ Confirm the IAP-vs-web-checkout decision survives App Review (B2B 3.1.1 risk).
 
 ## 4. Push notifications
 - ✅ Token registration, `send-push`, in-app centre + preferences built.
-- ⛔ `eas init` to create the EAS `projectId` (push tokens need it).
-- ⛔ Verify real push delivery on a dev build (Expo Go can't receive push).
+- ✅ EAS `projectId` is present in `apps/mobile/app.json`.
+- ⏳ Finish the DB GUC setup in §2 so database-triggered push delivery can call `send-push`.
+- ⏳ Verify real push delivery on a dev build (Expo Go cannot receive these pushes).
 
 ## 5. Legal
 - ⏳ **Privacy Policy** drafted (`docs/legal/privacy-policy.md`) — fill placeholders, legal review, host publicly.
@@ -44,16 +62,17 @@ One consolidated view of everything between "code complete" and "live in the sto
 ## 6. Store accounts (start ASAP — long lead times)
 - ⛔ **Apple Developer Program** ($99/yr; 24–48h approval; possible ID/D-U-N-S checks).
 - ⛔ **Google Play Console** ($25; identity verification; new personal accounts need 12 testers / 14 days closed testing before production).
-- ⛔ **Expo account** (free) → `eas login`.
+- ✅ **Expo account** created/logged in; project belongs to `karehans-organization`.
 
 ## 7. EAS / build pipeline
 - ✅ `eas.json` profiles scaffolded.
-- ⛔ `eas login` + `eas init` (writes `projectId`).
+- ✅ `eas login` + project link complete.
+- ✅ EAS preview/production public Supabase env values configured.
 - ⛔ Fill `eas.json` submit placeholders (Apple API key id/issuer/team; Google service-account JSON).
 - ⛔ Apple **App Store Connect API key** (`.p8` + Key ID + Issuer ID) for `eas submit`.
 - ⛔ **APNs key** (`.p8`) uploaded to Expo for iOS push.
 - ⛔ iOS signing (EAS-managed) + Android **upload keystore** (EAS-managed; back it up).
-- ⛔ Set prod Supabase env for EAS builds (`EXPO_PUBLIC_SUPABASE_URL`/`ANON_KEY`).
+- ⏳ Run first EAS development/preview build against hosted Supabase and install it on a real device.
 
 ## 8. Store listings & assets
 - ✅ Listing copy drafted (`docs/launch/store-listing.md`).
@@ -77,11 +96,12 @@ One consolidated view of everything between "code complete" and "live in the sto
 ---
 
 ### The critical path, shortest version
-1. **Enroll** Apple + Google + Expo (today — longest lead times).
-2. **Hosted Supabase** + deploy functions + **wire Stripe** (test mode) → verify on a dev build.
-3. **Legal**: finalize + host privacy/ToS.
-4. **EAS**: `eas init`, credentials, prod env.
-5. **Assets + listings** (+ demo accounts) → build → submit → review → release.
+1. **Enroll** Apple + Google (today — longest lead times).
+2. Finish Supabase push DB GUCs and rotate the Stripe test secret.
+3. Run real-device UAT: sign up, seeker feed, employer profile, checkout, application flow, push notification, admin moderation.
+4. **Legal**: finalize + host privacy/ToS.
+5. **EAS**: credentials, first development/preview build, then production build settings.
+6. **Assets + listings** (+ demo accounts) → build → submit → review → release.
 
 ---
 
@@ -127,13 +147,13 @@ Then pick ONE build path below (A/B/C).
 
 ## C. Physical device, no local native toolchain — cloud build via EAS
 Use this if you don't want to install Xcode/Android Studio. **Android is easiest** (installable APK, no Apple account).
-1. Create a free account at https://expo.dev, then:
+1. Log in to the existing Expo/EAS project (`@karehans-organization/karehan`):
    ```bash
    npx eas login
-   cd apps/mobile && npx eas init      # writes extra.eas.projectId into app.json (also enables push)
    ```
 2. Build a development client in the cloud:
    ```bash
+   cd apps/mobile
    npx eas build --profile development --platform android   # ~10–20 min; produces an installable APK
    ```
    (iOS device dev builds also require an **Apple Developer account** for signing; an iOS *simulator* dev build needs Xcode to run it — so for iOS prefer path A.)
@@ -160,8 +180,9 @@ Needs an `admin`-role user: sign up in the mobile app, then in Supabase Studio (
 
 ## 6. What works locally vs. needs extra config
 - ✅ Auth, profiles, jobs, applications, in-app notifications, moderation, account deletion — all work against the local stack.
-- ⚙️ **Push delivery** to a device needs an EAS `projectId` (`eas init`) + the push GUCs/secret (see §2/§4 above) — in-app notifications still appear without it.
-- ⚙️ **Stripe payments** need live/test Stripe keys + the deployed webhook (see §3) — the billing screen renders but checkout won't transact until wired.
+- ✅ **Hosted UAT backend** is linked and deployed: Supabase migrations/functions, EAS public env, and Stripe test-mode secrets are configured.
+- ⚙️ **Push delivery** to a device still needs the DB GUCs in §2 plus a real dev build/device verification — in-app notifications still appear without it.
+- ⚙️ **Stripe payments** are wired in test mode, but still need a full dev-build checkout test with an authenticated employer and test card `4242 4242 4242 4242`.
 
 ## 7. Troubleshooting
 - **"Unable to resolve module …"** (often after `pnpm install`): `pnpm dev:clean` (clears Metro cache).

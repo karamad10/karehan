@@ -36,7 +36,7 @@ karehan/
 - **pnpm** 9 (via Corepack — `corepack enable`)
 - **Docker** (runs the local Supabase stack)
 - **Supabase CLI** (no global install needed — invoked with `pnpm dlx supabase …`)
-- For device builds: **Xcode** (iOS) / **Android Studio** (Android), or the **Expo Go** app for quick runs
+- For device builds: **Xcode** (iOS) / **Android Studio** (Android), or an **EAS development build** on a physical device
 
 ## Getting started (quick — 1 command)
 
@@ -71,7 +71,7 @@ pnpm --filter @karehan/mobile run:ios   # unsigned simulator build; no Apple sig
 pnpm --filter @karehan/mobile run:android
 ```
 
-**Option C — no local toolchain (cloud build via EAS):** the Expo project is linked as `@karehans-organization/karehan`. Log in with the project account, then run `npx eas build --profile development --platform android` → install the resulting APK on an Android phone → `pnpm dev` and open it from the dev client. (iOS device dev builds also need an Apple Developer account.)
+**Option C — no local toolchain (cloud build via EAS):** the Expo project is linked as `@karehans-organization/karehan`. Log in with the project account, then run `cd apps/mobile && npx eas build --profile development --platform android` → install the resulting APK on an Android phone → `pnpm dev` and open it from the dev client. (iOS device dev builds also need an Apple Developer account.)
 
 ```bash
 pnpm dev:setup   # just the backend + env setup (no app launch)
