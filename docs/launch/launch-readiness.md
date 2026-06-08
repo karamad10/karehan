@@ -15,6 +15,7 @@ One consolidated view of everything between "code complete" and "live in the sto
 - ✅ New seeker job feed now falls back to recommended/interesting jobs instead of showing a blank first screen for new users.
 - ✅ Password-reset deep-link session exchange is wired in the mobile auth provider.
 - ✅ Notification icon/color configured for `expo-notifications`.
+- ✅ In-app English/Arabic language switcher with persisted Arabic UI support.
 - ⏳ **Confirm `com.karehan.app`** is the final bundle ID (permanent once published).
 
 ## 2. Backend (production)

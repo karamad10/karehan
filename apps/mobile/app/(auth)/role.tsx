@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { Screen, Text, Button } from "../../src/ui";
 import type { SignupRole } from "@karehan/shared";
+import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
 export default function RoleScreen() {
   const router = useRouter();
@@ -9,6 +10,7 @@ export default function RoleScreen() {
 
   return (
     <Screen>
+      <LanguageSwitcher />
       <Text style={{ fontSize: 28, fontWeight: "800" }}>Welcome to Karehan</Text>
       <Text style={{ color: "#6b7280" }}>How will you use the app?</Text>
       <Button label="I'm a Job Seeker" accent="seeker" onPress={() => choose("job_seeker")} />

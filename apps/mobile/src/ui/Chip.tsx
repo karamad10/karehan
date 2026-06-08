@@ -1,6 +1,7 @@
 import { Pressable, View } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { Text } from "./Text";
+import { useI18n } from "../i18n/useI18n";
 export function Chip({
   label,
   onRemove,
@@ -11,6 +12,7 @@ export function Chip({
   accent?: "emerald" | "indigo";
 }) {
   const t = useTheme();
+  const i18n = useI18n();
   const fg = accent === "indigo" ? t.color.indigoDeep : t.color.emeraldDeep;
   const bg = accent === "indigo" ? t.color.indigoTint : t.color.tint;
   return (
@@ -31,7 +33,7 @@ export function Chip({
       {onRemove ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Remove ${label}`}
+          accessibilityLabel={i18n.t("Remove {label}", { label })}
           onPress={onRemove}
         >
           <Text style={{ color: fg, fontSize: 12 }}>×</Text>

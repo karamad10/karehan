@@ -5,26 +5,29 @@ import { Screen, Text, Display, SectionCard, Chip, TimelineItem, FileRow, Avatar
 import { useTheme } from "../../src/theme/useTheme";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useAuth } from "../../src/auth/useAuth";
+import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
+import { useI18n } from "../../src/i18n/useI18n";
 import { missingSections } from "@karehan/shared";
 
 export default function SeekerProfile() {
   const t = useTheme();
   const router = useRouter();
   const { signOut, deleteAccount } = useAuth();
+  const { t: translate, isRTL } = useI18n();
   const { data, completeness, persistCompleteness, isLoading } = useSeekerProfile();
 
   const confirmDelete = () =>
     Alert.alert(
-      "Delete your account?",
-      "This permanently removes your profile, applications, and saved jobs. This cannot be undone.",
+      translate("Delete your account?"),
+      translate("This permanently removes your profile, applications, and saved jobs. This cannot be undone."),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: translate("Cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: translate("Delete"),
           style: "destructive",
           onPress: async () => {
             const { error } = await deleteAccount();
-            if (error) Alert.alert("Couldn't delete account", error);
+            if (error) Alert.alert(translate("Couldn't delete account"), error);
           },
         },
       ],
@@ -42,7 +45,7 @@ export default function SeekerProfile() {
 
   return (
     <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+      <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
         <Avatar uri={base?.avatar_url} monogram={(name[0] ?? "U").toUpperCase()} />
         <View style={{ flex: 1 }}>
           <Display style={{ fontSize: 22 }}>{name}</Display>
@@ -94,6 +97,7 @@ export default function SeekerProfile() {
 
       <SectionCard label="Account">
         <View style={{ gap: 10 }}>
+          <LanguageSwitcher />
           <Button label="Sign out" accent="seeker" onPress={signOut} />
           <Button label="Delete account" accent="danger" onPress={confirmDelete} />
         </View>

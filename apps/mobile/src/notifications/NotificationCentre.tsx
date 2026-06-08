@@ -4,9 +4,11 @@ import { notificationRoute } from "@karehan/shared";
 import { Display, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useNotifications } from "./useNotifications";
+import { useI18n } from "../i18n/useI18n";
 
 export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
   const t = useTheme();
+  const i18n = useI18n();
   const router = useRouter();
   const { data, isLoading, markRead, markAllRead } = useNotifications();
 
@@ -21,7 +23,7 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: 6 }}
     >
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: "space-between", alignItems: "baseline" }}>
         <Display style={{ fontSize: t.font.size.display }}>Notifications</Display>
         <Text
           onPress={markAllRead}
@@ -45,7 +47,7 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
           key={n.id}
           onPress={() => open(n)}
           style={{
-            flexDirection: "row",
+            flexDirection: i18n.isRTL ? "row-reverse" : "row",
             gap: 11,
             padding: 12,
             borderRadius: 14,

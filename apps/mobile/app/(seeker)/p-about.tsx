@@ -10,9 +10,11 @@ import { Screen, Display, Input, Button, Avatar, Text } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { uploadPublicImage, uploadCv } from "../../src/profile/storage";
+import { useI18n } from "../../src/i18n/useI18n";
 
 export default function EditAbout() {
   const router = useRouter();
+  const { t } = useI18n();
   const { uid, data, invalidate } = useSeekerProfile();
   const [photo, setPhoto] = useState<string | undefined>(
     data?.base?.avatar_url ?? undefined,
@@ -48,7 +50,7 @@ export default function EditAbout() {
     if (r.canceled || !uid) return;
     const file = r.assets[0];
     if ((file.size ?? 0) > 5 * 1024 * 1024) {
-      Alert.alert("File too large", "CV must be 5 MB or smaller.");
+      Alert.alert(t("File too large"), t("CV must be 5 MB or smaller."));
       return;
     }
     const path = await uploadCv(uid, file.uri);
@@ -57,7 +59,7 @@ export default function EditAbout() {
       .update({ cv_url: path })
       .eq("profile_id", uid);
     invalidate();
-    Alert.alert("CV uploaded");
+    Alert.alert(t("CV uploaded"));
   };
 
   const onSubmit = handleSubmit(async (v) => {

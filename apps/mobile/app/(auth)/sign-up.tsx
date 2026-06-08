@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { signUpSchema, type SignUpInput, type SignupRole } from "@karehan/shared";
 import { Screen, Text, Input, Button } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
+import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
 export default function SignUpScreen() {
   const { role } = useLocalSearchParams<{ role: SignupRole }>();
@@ -24,6 +25,7 @@ export default function SignUpScreen() {
 
   return (
     <Screen>
+      <LanguageSwitcher />
       <Text style={{ fontSize: 24, fontWeight: "800" }}>Create your account</Text>
       <Controller control={control} name="email" render={({ field, fieldState }) => (
         <Input label="Email" value={field.value} onChangeText={field.onChange}

@@ -4,25 +4,28 @@ import { Screen, Text, Display, SectionCard, Avatar, Button } from "../../src/ui
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { useAuth } from "../../src/auth/useAuth";
+import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
+import { useI18n } from "../../src/i18n/useI18n";
 
 export default function EmployerProfile() {
   const t = useTheme();
   const router = useRouter();
   const { signOut, deleteAccount } = useAuth();
+  const { t: translate, isRTL } = useI18n();
   const { data, isLoading } = useEmployerProfile();
 
   const confirmDelete = () =>
     Alert.alert(
-      "Delete your account?",
-      "This permanently removes your company profile, job postings, and subscription. This cannot be undone.",
+      translate("Delete your account?"),
+      translate("This permanently removes your company profile, job postings, and subscription. This cannot be undone."),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: translate("Cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: translate("Delete"),
           style: "destructive",
           onPress: async () => {
             const { error } = await deleteAccount();
-            if (error) Alert.alert("Couldn't delete account", error);
+            if (error) Alert.alert(translate("Couldn't delete account"), error);
           },
         },
       ],
@@ -35,7 +38,7 @@ export default function EmployerProfile() {
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+      <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
         <Avatar uri={c.logo_url} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
         <View style={{ flex: 1 }}>
           <Display style={{ fontSize: 20 }}>{c.company_name ?? "Your company"}</Display>
@@ -101,6 +104,7 @@ export default function EmployerProfile() {
       </SectionCard>
       <SectionCard label="Account">
         <View style={{ gap: 10 }}>
+          <LanguageSwitcher />
           <Button label="Sign out" accent="employer" onPress={signOut} />
           <Button label="Delete account" accent="danger" onPress={confirmDelete} />
         </View>

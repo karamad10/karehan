@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { loginSchema, type LoginInput } from "@karehan/shared";
 import { Screen, Text, Input, Button } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
+import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -22,6 +23,7 @@ export default function LoginScreen() {
 
   return (
     <Screen>
+      <LanguageSwitcher />
       <Text style={{ fontSize: 24, fontWeight: "800" }}>Welcome back</Text>
       <Controller control={control} name="email" render={({ field, fieldState }) => (
         <Input label="Email" value={field.value} onChangeText={field.onChange}

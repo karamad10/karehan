@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { resetRequestSchema } from "@karehan/shared";
 import { Screen, Text, Input, Button } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
+import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
 type FormInput = { email: string };
 
@@ -22,6 +23,7 @@ export default function ForgotPasswordScreen() {
   if (sent) {
     return (
       <Screen>
+        <LanguageSwitcher />
         <Text style={{ fontSize: 22, fontWeight: "800" }}>Check your email</Text>
         <Text style={{ color: "#6b7280" }}>We sent a password reset link if that account exists.</Text>
       </Screen>
@@ -30,6 +32,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <Screen>
+      <LanguageSwitcher />
       <Text style={{ fontSize: 22, fontWeight: "800" }}>Reset your password</Text>
       <Controller control={control} name="email" render={({ field, fieldState }) => (
         <Input label="Email" value={field.value} onChangeText={field.onChange}

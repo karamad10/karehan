@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { newPasswordSchema } from "@karehan/shared";
 import { Screen, Text, Input, Button } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
+import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
 type FormInput = { password: string; confirm: string };
 
@@ -31,6 +32,7 @@ export default function SetNewPasswordScreen() {
   if (succeeded) {
     return (
       <Screen>
+        <LanguageSwitcher />
         <Text style={{ fontSize: 22, fontWeight: "800" }}>Password updated!</Text>
         <Text style={{ color: "#6b7280" }}>You are now signed in with your new password.</Text>
       </Screen>
@@ -39,6 +41,7 @@ export default function SetNewPasswordScreen() {
 
   return (
     <Screen>
+      <LanguageSwitcher />
       <Text style={{ fontSize: 22, fontWeight: "800" }}>Set new password</Text>
       <Controller
         control={control}
