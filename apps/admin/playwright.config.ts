@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.ADMIN_E2E_BASE_URL ?? "https://karehan-admin.vercel.app";
+const baseURL = process.env.ADMIN_E2E_BASE_URL ?? "http://localhost:3000";
 
 export default defineConfig({
   testDir: "./e2e",

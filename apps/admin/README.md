@@ -31,7 +31,7 @@ Production is deployed at `https://karehan-admin.vercel.app`. Use the same env v
 
 ## E2E smoke tests
 
-Playwright covers admin login/access control, overview navigation, filters, user suspend/reactivate, job hide/unhide/close/reopen, category create/rename/delete, custom skill promote/delete, broadcast sending, and sign-out. It saves full-page screenshots under `apps/admin/e2e/screenshots/`.
+Playwright covers admin login/access control, overview navigation, filters, and sign-out by default. Seeded mutation flows (user suspend/reactivate, job hide/unhide/close/reopen, category create/rename/delete, custom skill promote/delete) require explicit test Supabase credentials plus `ADMIN_E2E_ALLOW_MUTATIONS=1`. The broadcast send test is extra guarded because it fans out notifications; run it only in disposable staging/local data with `ADMIN_E2E_ALLOW_BROADCASTS=1`.
 
 ```bash
 ADMIN_E2E_BASE_URL=https://karehan-admin.vercel.app \
@@ -40,4 +40,4 @@ ADMIN_E2E_PASSWORD=<admin-password> \
 pnpm --filter @karehan/admin e2e
 ```
 
-See `apps/admin/e2e/README.md` for local-run details and native mobile E2E notes.
+Screenshots are saved under `apps/admin/e2e/screenshots/`. See `apps/admin/e2e/README.md` for seeded local-run details and native mobile E2E notes.

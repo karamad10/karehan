@@ -1,10 +1,14 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import path from "node:path";
 import { adminE2EEnv, createAuthUser, deleteAuthUser, normalized, supabaseAdminForE2E } from "./support/supabase";
 
 const email = process.env.ADMIN_E2E_EMAIL;
 const password = process.env.ADMIN_E2E_PASSWORD;
-const canRunSeededTests = Boolean(email && password && adminE2EEnv().available);
+const seededEnv = adminE2EEnv();
+const canRunSeededTests = Boolean(email && password && seededEnv.canMutate);
+const canRunBroadcastTest = process.env.ADMIN_E2E_ALLOW_BROADCASTS === "1";
+const broadcastTest = canRunBroadcastTest ? test : test.skip;
 
 function screenshotPath(testInfo: TestInfo, name: string) {
   const safeName = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -44,12 +48,12 @@ async function categoryInputByValue(page: Page, value: string) {
 }
 
 test.describe("admin seeded action flows", () => {
-  test.skip(!canRunSeededTests, "Set ADMIN_E2E_EMAIL, ADMIN_E2E_PASSWORD and Supabase service-role env to run seeded action flows.");
+  test.skip(!canRunSeededTests, "Set ADMIN_E2E_EMAIL, ADMIN_E2E_PASSWORD, ADMIN_E2E_SUPABASE_URL, ADMIN_E2E_SUPABASE_SERVICE_ROLE_KEY, and ADMIN_E2E_ALLOW_MUTATIONS=1 to run seeded action flows.");
   test.describe.configure({ mode: "serial" });
 
   const runId = `pw-${Date.now()}`;
   const testPassword = `Test-${runId}-A1!`;
-  const db = supabaseAdminForE2E();
+  let db: SupabaseClient | null = null;
   const seeded = {
     employerId: "",
     seekerId: "",
@@ -69,15 +73,21 @@ test.describe("admin seeded action flows", () => {
     deletedSkill: `PW Skill Delete ${runId}`,
   };
 
+  function e2eDb() {
+    if (!db) throw new Error("Seeded E2E database client is not initialized.");
+    return db;
+  }
+
   test.beforeAll(async () => {
+    db = supabaseAdminForE2E();
     const [employer, seeker] = await Promise.all([
-      createAuthUser(db, { email: seeded.employerEmail, password: testPassword, role: "employer", fullName: seeded.employerName }),
-      createAuthUser(db, { email: seeded.seekerEmail, password: testPassword, role: "job_seeker", fullName: seeded.seekerName }),
+      createAuthUser(e2eDb(), { email: seeded.employerEmail, password: testPassword, role: "employer", fullName: seeded.employerName }),
+      createAuthUser(e2eDb(), { email: seeded.seekerEmail, password: testPassword, role: "job_seeker", fullName: seeded.seekerName }),
     ]);
     seeded.employerId = employer.id;
     seeded.seekerId = seeker.id;
 
-    const { data: job, error: jobError } = await db.from("jobs").insert({
+    const { data: job, error: jobError } = await e2eDb().from("jobs").insert({
       employer_id: seeded.employerId,
       title: seeded.jobTitle,
       category: "Engineering",
@@ -92,7 +102,7 @@ test.describe("admin seeded action flows", () => {
     if (jobError) throw jobError;
     seeded.jobId = job.id;
 
-    const { data: skills, error: skillError } = await db.from("skills").insert([
+    const { data: skills, error: skillError } = await e2eDb().from("skills").insert([
       { name: seeded.promotedSkill, name_normalized: normalized(seeded.promotedSkill), is_custom: true, created_by: seeded.seekerId },
       { name: seeded.deletedSkill, name_normalized: normalized(seeded.deletedSkill), is_custom: true, created_by: seeded.seekerId },
     ]).select("id, name");
@@ -102,6 +112,7 @@ test.describe("admin seeded action flows", () => {
   });
 
   test.afterAll(async () => {
+    if (!db) return;
     await db.from("broadcasts").delete().ilike("title", `PW Broadcast ${runId}%`);
     await db.from("notifications").delete().ilike("title", `PW Broadcast ${runId}%`);
     await db.from("job_categories").delete().in("name_normalized", [normalized(seeded.categoryName), normalized(seeded.renamedCategoryName)]);
@@ -199,7 +210,7 @@ test.describe("admin seeded action flows", () => {
     await capture(page, testInfo, "23-custom-skill-deleted");
   });
 
-  test("sends a broadcast to seekers and records history", async ({ page }, testInfo) => {
+  broadcastTest("sends a broadcast to seekers and records history", async ({ page }, testInfo) => {
     await page.getByRole("link", { name: "Broadcasts" }).click();
     await page.getByPlaceholder("Title").fill(seeded.broadcastTitle);
     await page.getByPlaceholder("Message").fill(`Temporary broadcast for ${runId}`);

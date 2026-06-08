@@ -1,36 +1,21 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import fs from "node:fs";
-import path from "node:path";
-
-type EnvMap = Record<string, string | undefined>;
-
-function parseDotEnv(filePath: string): EnvMap {
-  if (!fs.existsSync(filePath)) return {};
-  return Object.fromEntries(
-    fs.readFileSync(filePath, "utf8")
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter((line) => line && !line.startsWith("#") && line.includes("="))
-      .map((line) => {
-        const i = line.indexOf("=");
-        return [line.slice(0, i), line.slice(i + 1).replace(/^['"]|['"]$/g, "")];
-      }),
-  );
-}
 
 export function adminE2EEnv() {
-  const fromFile = parseDotEnv(path.resolve(".env.local"));
   const env = {
-    url: process.env.ADMIN_E2E_SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL ?? fromFile.NEXT_PUBLIC_SUPABASE_URL,
-    serviceRoleKey: process.env.ADMIN_E2E_SUPABASE_SERVICE_ROLE_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? fromFile.SUPABASE_SERVICE_ROLE_KEY,
+    url: process.env.ADMIN_E2E_SUPABASE_URL,
+    serviceRoleKey: process.env.ADMIN_E2E_SUPABASE_SERVICE_ROLE_KEY,
+    allowMutations: process.env.ADMIN_E2E_ALLOW_MUTATIONS === "1",
   };
-  return { ...env, available: Boolean(env.url && env.serviceRoleKey) };
+  return { ...env, available: Boolean(env.url && env.serviceRoleKey), canMutate: Boolean(env.url && env.serviceRoleKey && env.allowMutations) };
 }
 
 export function supabaseAdminForE2E(): SupabaseClient {
   const env = adminE2EEnv();
   if (!env.url || !env.serviceRoleKey) {
-    throw new Error("Set ADMIN_E2E_SUPABASE_URL and ADMIN_E2E_SUPABASE_SERVICE_ROLE_KEY, or provide NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.");
+    throw new Error("Set ADMIN_E2E_SUPABASE_URL and ADMIN_E2E_SUPABASE_SERVICE_ROLE_KEY to run seeded admin E2E flows.");
+  }
+  if (!env.allowMutations) {
+    throw new Error("Set ADMIN_E2E_ALLOW_MUTATIONS=1 to run seeded admin E2E flows.");
   }
 
   return createClient(env.url, env.serviceRoleKey, {
