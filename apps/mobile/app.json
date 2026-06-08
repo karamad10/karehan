@@ -7,7 +7,10 @@
     "icon": "./assets/images/icon.png",
     "scheme": "karehan",
     "userInterfaceStyle": "automatic",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.karehan.app"
@@ -38,6 +41,13 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "ba84af4d-35a9-4804-b698-1b7c4d4dee7a"
+      }
+    },
+    "owner": "karehans-organization"
   }
 }

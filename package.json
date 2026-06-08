@@ -11,7 +11,8 @@
     "stop": "pnpm dlx supabase stop",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "e2e:admin": "pnpm --filter @karehan/admin e2e"
   },
   "devDependencies": {
     "typescript": "^5.6.3"

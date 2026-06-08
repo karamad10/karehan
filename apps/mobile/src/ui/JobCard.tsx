@@ -10,6 +10,7 @@ export function JobCard({ job, company, bookmarked, onPress, onBookmark }: {
   return (
     <Pressable onPress={onPress} style={{ backgroundColor: t.color.surface, borderRadius: t.radius.lg, padding: t.spacing.md }}>
       {job.is_featured ? <Text style={{ color: t.color.ochre, fontSize: t.font.size.micro, fontWeight: "700", marginBottom: 8 }}>★ FEATURED</Text> : null}
+      {job.recommendationReason ? <Text style={{ color: t.color.emerald, fontSize: t.font.size.micro, fontWeight: "700", marginBottom: 8 }}>{job.recommendationReason.toUpperCase()}</Text> : null}
       <View style={{ flexDirection: "row", gap: 12 }}>
         <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: t.color.tint, alignItems: "center", justifyContent: "center" }}>
           <Text style={{ fontSize: t.font.size.lg, color: t.color.emeraldDeep, fontFamily: t.font.family.display }}>{(company?.name?.[0] ?? "•").toUpperCase()}</Text>
