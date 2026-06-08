@@ -1,0 +1,96 @@
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import path from "node:path";
+
+const email = process.env.ADMIN_E2E_EMAIL;
+const password = process.env.ADMIN_E2E_PASSWORD;
+
+function screenshotPath(testInfo: TestInfo, name: string) {
+  const safeName = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  return path.resolve("e2e", "screenshots", testInfo.project.name, `${safeName}.png`);
+}
+
+async function capture(page: Page, testInfo: TestInfo, name: string) {
+  await page.screenshot({ path: screenshotPath(testInfo, name), fullPage: true });
+}
+
+async function login(page: Page) {
+  if (!email || !password) {
+    throw new Error("Set ADMIN_E2E_EMAIL and ADMIN_E2E_PASSWORD to run authenticated admin E2E flows.");
+  }
+
+  await page.goto("/login");
+  await page.getByPlaceholder("Email").fill(email);
+  await page.getByPlaceholder("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+}
+
+test.describe("admin access control", () => {
+  test("redirects protected pages to login and captures invalid login", async ({ page }, testInfo) => {
+    await page.goto("/users");
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByRole("heading", { name: "Karehan Admin" })).toBeVisible();
+    await capture(page, testInfo, "01-login");
+
+    await page.getByPlaceholder("Email").fill("not-an-admin@example.com");
+    await page.getByPlaceholder("Password").fill("wrong-password");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(/error=invalid/);
+    await expect(page.getByText("Invalid email or password.")).toBeVisible();
+    await capture(page, testInfo, "02-invalid-login");
+  });
+});
+
+test.describe("admin dashboard flows", () => {
+  test.skip(!email || !password, "Set ADMIN_E2E_EMAIL and ADMIN_E2E_PASSWORD to run authenticated admin flows.");
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test("walks every admin section and saves screenshots", async ({ page }, testInfo) => {
+    await expect(page.getByText("Karehan", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Users" })).toBeVisible();
+    await expect(page.getByText("Active jobs")).toBeVisible();
+    await capture(page, testInfo, "03-overview");
+
+    await page.getByRole("link", { name: "Users" }).click();
+    await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
+    await expect(page.getByPlaceholder("Search name or email")).toBeVisible();
+    await capture(page, testInfo, "04-users");
+
+    await page.getByPlaceholder("Search name or email").fill("admin");
+    await page.getByRole("button", { name: "Filter" }).click();
+    await expect(page).toHaveURL(/\/users\?/);
+    await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
+    await capture(page, testInfo, "05-users-filtered");
+
+    await page.getByRole("link", { name: "Jobs" }).click();
+    await expect(page.getByRole("heading", { name: "Jobs" })).toBeVisible();
+    await expect(page.getByPlaceholder("Search title")).toBeVisible();
+    await capture(page, testInfo, "06-jobs");
+
+    await page.getByPlaceholder("Search title").fill("designer");
+    await page.getByRole("button", { name: "Filter" }).click();
+    await expect(page).toHaveURL(/\/jobs\?/);
+    await expect(page.getByRole("heading", { name: "Jobs" })).toBeVisible();
+    await capture(page, testInfo, "07-jobs-filtered");
+
+    await page.getByRole("link", { name: "Content" }).click();
+    await expect(page.getByRole("heading", { name: "Content" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Job categories" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Custom skills awaiting review" })).toBeVisible();
+    await capture(page, testInfo, "08-content");
+
+    await page.getByRole("link", { name: "Broadcasts" }).click();
+    await expect(page.getByRole("heading", { name: "Broadcasts" })).toBeVisible();
+    await expect(page.getByPlaceholder("Title")).toBeVisible();
+    await expect(page.getByPlaceholder("Message")).toBeVisible();
+    await capture(page, testInfo, "09-broadcasts");
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByRole("heading", { name: "Karehan Admin" })).toBeVisible();
+    await capture(page, testInfo, "10-signed-out");
+  });
+});

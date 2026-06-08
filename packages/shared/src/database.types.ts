@@ -34,9 +34,132 @@ export type Database = {
   }
   public: {
     Tables: {
+      applications: {
+        Row: {
+          cover_letter: string | null
+          created_at: string
+          id: string
+          job_id: string
+          seeker_id: string
+          status: Database["public"]["Enums"]["application_status"]
+          updated_at: string
+        }
+        Insert: {
+          cover_letter?: string | null
+          created_at?: string
+          id?: string
+          job_id: string
+          seeker_id: string
+          status?: Database["public"]["Enums"]["application_status"]
+          updated_at?: string
+        }
+        Update: {
+          cover_letter?: string | null
+          created_at?: string
+          id?: string
+          job_id?: string
+          seeker_id?: string
+          status?: Database["public"]["Enums"]["application_status"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "applications_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "applications_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      broadcasts: {
+        Row: {
+          body: string
+          created_at: string
+          created_by: string | null
+          id: string
+          segment: string
+          sent_count: number
+          title: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          segment: string
+          sent_count?: number
+          title: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          segment?: string
+          sent_count?: number
+          title?: string
+        }
+        Relationships: []
+      }
+      education: {
+        Row: {
+          created_at: string
+          degree: string | null
+          description: string | null
+          end_year: number | null
+          field_of_study: string | null
+          id: string
+          institution: string
+          profile_id: string
+          start_year: number | null
+        }
+        Insert: {
+          created_at?: string
+          degree?: string | null
+          description?: string | null
+          end_year?: number | null
+          field_of_study?: string | null
+          id?: string
+          institution: string
+          profile_id: string
+          start_year?: number | null
+        }
+        Update: {
+          created_at?: string
+          degree?: string | null
+          description?: string | null
+          end_year?: number | null
+          field_of_study?: string | null
+          id?: string
+          institution?: string
+          profile_id?: string
+          start_year?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "education_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
       employer_profiles: {
         Row: {
           company_name: string | null
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          description: string | null
           email_domain_verified: boolean
           hq_location: string | null
           industry: string | null
@@ -48,6 +171,10 @@ export type Database = {
         }
         Insert: {
           company_name?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          description?: string | null
           email_domain_verified?: boolean
           hq_location?: string | null
           industry?: string | null
@@ -59,6 +186,10 @@ export type Database = {
         }
         Update: {
           company_name?: string | null
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          description?: string | null
           email_domain_verified?: boolean
           hq_location?: string | null
           industry?: string | null
@@ -78,33 +209,93 @@ export type Database = {
           },
         ]
       }
+      job_bookmarks: {
+        Row: {
+          created_at: string
+          job_id: string
+          seeker_id: string
+        }
+        Insert: {
+          created_at?: string
+          job_id: string
+          seeker_id: string
+        }
+        Update: {
+          created_at?: string
+          job_id?: string
+          seeker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_bookmarks_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_bookmarks_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      job_categories: {
+        Row: {
+          id: string
+          name: string
+          name_normalized: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          name_normalized: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          name_normalized?: string
+        }
+        Relationships: []
+      }
       job_seeker_profiles: {
         Row: {
           bio: string | null
           completeness_pct: number
           cv_url: string | null
+          github_url: string | null
           headline: string | null
+          linkedin_url: string | null
           location: string | null
           phone: string | null
           profile_id: string
+          website_url: string | null
         }
         Insert: {
           bio?: string | null
           completeness_pct?: number
           cv_url?: string | null
+          github_url?: string | null
           headline?: string | null
+          linkedin_url?: string | null
           location?: string | null
           phone?: string | null
           profile_id: string
+          website_url?: string | null
         }
         Update: {
           bio?: string | null
           completeness_pct?: number
           cv_url?: string | null
+          github_url?: string | null
           headline?: string | null
+          linkedin_url?: string | null
           location?: string | null
           phone?: string | null
           profile_id?: string
+          website_url?: string | null
         }
         Relationships: [
           {
@@ -115,6 +306,200 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      job_seeker_skills: {
+        Row: {
+          profile_id: string
+          skill_id: string
+        }
+        Insert: {
+          profile_id: string
+          skill_id: string
+        }
+        Update: {
+          profile_id?: string
+          skill_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_seeker_skills_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "job_seeker_skills_skill_id_fkey"
+            columns: ["skill_id"]
+            isOneToOne: false
+            referencedRelation: "skills"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_skills: {
+        Row: {
+          job_id: string
+          skill_id: string
+        }
+        Insert: {
+          job_id: string
+          skill_id: string
+        }
+        Update: {
+          job_id?: string
+          skill_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_skills_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_skills_skill_id_fkey"
+            columns: ["skill_id"]
+            isOneToOne: false
+            referencedRelation: "skills"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jobs: {
+        Row: {
+          application_deadline: string
+          category: string | null
+          created_at: string
+          description: string
+          employer_id: string
+          employment_type: Database["public"]["Enums"]["employment_type"]
+          hidden_by_admin: boolean
+          id: string
+          is_featured: boolean
+          location_mode: Database["public"]["Enums"]["location_mode"]
+          location_text: string | null
+          moderation_reason: string | null
+          salary_currency: string | null
+          salary_max: number | null
+          salary_min: number | null
+          salary_period: string | null
+          status: Database["public"]["Enums"]["job_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          application_deadline: string
+          category?: string | null
+          created_at?: string
+          description: string
+          employer_id: string
+          employment_type: Database["public"]["Enums"]["employment_type"]
+          hidden_by_admin?: boolean
+          id?: string
+          is_featured?: boolean
+          location_mode: Database["public"]["Enums"]["location_mode"]
+          location_text?: string | null
+          moderation_reason?: string | null
+          salary_currency?: string | null
+          salary_max?: number | null
+          salary_min?: number | null
+          salary_period?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          application_deadline?: string
+          category?: string | null
+          created_at?: string
+          description?: string
+          employer_id?: string
+          employment_type?: Database["public"]["Enums"]["employment_type"]
+          hidden_by_admin?: boolean
+          id?: string
+          is_featured?: boolean
+          location_mode?: Database["public"]["Enums"]["location_mode"]
+          location_text?: string | null
+          moderation_reason?: string | null
+          salary_currency?: string | null
+          salary_max?: number | null
+          salary_min?: number | null
+          salary_period?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jobs_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "employer_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      notification_preferences: {
+        Row: {
+          app_status_updates: boolean
+          billing_alerts: boolean
+          new_applicants: boolean
+          push_enabled: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          app_status_updates?: boolean
+          billing_alerts?: boolean
+          new_applicants?: boolean
+          push_enabled?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          app_status_updates?: boolean
+          billing_alerts?: boolean
+          new_applicants?: boolean
+          push_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          data: Json
+          id: string
+          read: boolean
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          data?: Json
+          id?: string
+          read?: boolean
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          data?: Json
+          id?: string
+          read?: boolean
+          title?: string
+          type?: Database["public"]["Enums"]["notification_type"]
+          user_id?: string
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -152,15 +537,174 @@ export type Database = {
         }
         Relationships: []
       }
+      push_tokens: {
+        Row: {
+          created_at: string
+          platform: string | null
+          token: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          platform?: string | null
+          token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          platform?: string | null
+          token?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      skills: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_custom: boolean
+          name: string
+          name_normalized: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_custom?: boolean
+          name: string
+          name_normalized: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_custom?: boolean
+          name?: string
+          name_normalized?: string
+        }
+        Relationships: []
+      }
+      subscriptions: {
+        Row: {
+          billing_cycle: string | null
+          cancel_at_period_end: boolean
+          current_period_end: string | null
+          employer_id: string
+          plan: string
+          status: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          trial_ends_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          billing_cycle?: string | null
+          cancel_at_period_end?: boolean
+          current_period_end?: string | null
+          employer_id: string
+          plan?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          trial_ends_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          billing_cycle?: string | null
+          cancel_at_period_end?: boolean
+          current_period_end?: string | null
+          employer_id?: string
+          plan?: string
+          status?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          trial_ends_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: true
+            referencedRelation: "employer_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      work_experience: {
+        Row: {
+          company: string
+          created_at: string
+          description: string | null
+          end_date: string | null
+          id: string
+          is_current: boolean
+          profile_id: string
+          start_date: string
+          title: string
+        }
+        Insert: {
+          company: string
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          is_current?: boolean
+          profile_id: string
+          start_date: string
+          title: string
+        }
+        Update: {
+          company?: string
+          created_at?: string
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          is_current?: boolean
+          profile_id?: string
+          start_date?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_experience_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      add_or_link_skill: { Args: { p_name: string }; Returns: string }
+      check_current_user: { Args: never; Returns: string }
+      check_session_user: { Args: never; Returns: string }
       delete_own_account: { Args: never; Returns: undefined }
+      guard_profile_privileged_columns_test: { Args: never; Returns: string }
     }
     Enums: {
       account_status: "active" | "suspended"
+      application_status:
+        | "submitted"
+        | "under_review"
+        | "shortlisted"
+        | "rejected"
+        | "hired"
+      employment_type: "full_time" | "part_time" | "contract" | "freelance"
+      job_status: "active" | "paused" | "closed"
+      location_mode: "on_site" | "remote" | "hybrid"
+      notification_type:
+        | "application_received"
+        | "status_update"
+        | "subscription_activated"
+        | "payment_failed"
+        | "subscription_canceled"
+        | "broadcast"
       user_role: "job_seeker" | "employer" | "admin"
     }
     CompositeTypes: {
@@ -293,6 +837,24 @@ export const Constants = {
   public: {
     Enums: {
       account_status: ["active", "suspended"],
+      application_status: [
+        "submitted",
+        "under_review",
+        "shortlisted",
+        "rejected",
+        "hired",
+      ],
+      employment_type: ["full_time", "part_time", "contract", "freelance"],
+      job_status: ["active", "paused", "closed"],
+      location_mode: ["on_site", "remote", "hybrid"],
+      notification_type: [
+        "application_received",
+        "status_update",
+        "subscription_activated",
+        "payment_failed",
+        "subscription_canceled",
+        "broadcast",
+      ],
       user_role: ["job_seeker", "employer", "admin"],
     },
   },

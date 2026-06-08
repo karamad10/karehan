@@ -1,26 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
-import ws from "ws";
-
-const URL = process.env.SUPABASE_URL ?? "http://127.0.0.1:54321";
-const ANON = process.env.SUPABASE_ANON_KEY!; // export before running
-
-const rnd = () => Math.random().toString(36).slice(2);
-
-async function makeUser(role: "job_seeker" | "employer") {
-  // Pass ws as the WebSocket transport for Node.js < 22 compatibility
-  const client = createClient(URL, ANON, {
-    realtime: { transport: ws as unknown as typeof WebSocket },
-  });
-  const email = `${rnd()}@example.com`;
-  const { error } = await client.auth.signUp({
-    email, password: "Sup3rSecret", options: { data: { role } },
-  });
-  if (error) throw error;
-  // local stack auto-confirms when email confirmations are disabled in config
-  await client.auth.signInWithPassword({ email, password: "Sup3rSecret" });
-  const { data } = await client.auth.getUser();
-  return { client, id: data.user!.id };
-}
+import { makeUser } from "./helpers";
 
 it("creates the right profile + extension on signup", async () => {
   const seeker = await makeUser("job_seeker");

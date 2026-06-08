@@ -7,10 +7,16 @@ type Props = {
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
-  accent?: "seeker" | "employer";
+  accent?: "seeker" | "employer" | "danger";
 };
 
-export function Button({ label, onPress, disabled, loading, accent = "seeker" }: Props) {
+export function Button({
+  label,
+  onPress,
+  disabled,
+  loading,
+  accent = "seeker",
+}: Props) {
   const t = useTheme();
   const bg = disabled ? t.color.border : t.color[accent];
   return (
@@ -18,9 +24,18 @@ export function Button({ label, onPress, disabled, loading, accent = "seeker" }:
       accessibilityRole="button"
       disabled={disabled || loading}
       onPress={onPress}
-      style={{ backgroundColor: bg, padding: t.spacing.md, borderRadius: t.radius.md, alignItems: "center" }}
+      style={{
+        backgroundColor: bg,
+        padding: t.spacing.md,
+        borderRadius: t.radius.md,
+        alignItems: "center",
+      }}
     >
-      {loading ? <ActivityIndicator color="#fff" /> : <Text style={{ color: "#fff", fontWeight: "700" }}>{label}</Text>}
+      {loading ? (
+        <ActivityIndicator color="#fff" />
+      ) : (
+        <Text style={{ color: "#fff", fontWeight: "700" }}>{label}</Text>
+      )}
     </Pressable>
   );
 }

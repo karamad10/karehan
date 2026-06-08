@@ -11,6 +11,7 @@ import { oauthProviderFor, type SocialButton } from "./socialSignIn";
 type AuthValue = {
   status: AuthStatus;
   role: Role | null;
+  userId: string | null;
   signUpWithEmail: (email: string, password: string, role: SignupRole) => Promise<{ error?: string }>;
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ error?: string }>;
@@ -27,7 +28,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<Role | null>(null);
+  const [accountStatus, setAccountStatus] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
+  const [profileLoaded, setProfileLoaded] = useState(false);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -43,19 +46,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!session) {
-      Promise.resolve().then(() => setRole(null));
+      Promise.resolve().then(() => { setRole(null); setAccountStatus(null); setProfileLoaded(false); });
       return;
     }
-    supabase.from("profiles").select("role").eq("id", session.user.id).single()
-      .then(({ data }) => setRole((data?.role as Role) ?? null));
+    Promise.resolve().then(() => setProfileLoaded(false));
+    supabase.from("profiles").select("role, status").eq("id", session.user.id).single()
+      .then(({ data }) => { setRole((data?.role as Role) ?? null); setAccountStatus(data?.status ?? null); setProfileLoaded(true); });
   }, [session]);
 
   const emailConfirmed = !!session?.user?.email_confirmed_at;
   const status = deriveStatus({ initialized, session, emailConfirmed, recovering });
+  const effectiveStatus =
+    status === "signedIn" && !profileLoaded ? "loading"
+    : status === "signedIn" && accountStatus === "suspended" ? "suspended"
+    : status;
 
   const value: AuthValue = {
-    status,
+    status: effectiveStatus,
     role,
+    userId: session?.user?.id ?? null,
     signUpWithEmail: async (email, password, role) => {
       const { error } = await supabase.auth.signUp({ email, password, options: { data: { role } } });
       return { error: error?.message };

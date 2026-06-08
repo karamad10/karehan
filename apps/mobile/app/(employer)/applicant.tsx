@@ -1,0 +1,47 @@
+import { ScrollView, View, Pressable, Linking } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { Display, Text, SectionCard, Chip, Avatar, TimelineItem, StatusPill, Button } from "../../src/ui";
+import { useTheme } from "../../src/theme/useTheme";
+import { useApplicant } from "../../src/applications/useApplicant";
+import { useApplicantProfile } from "../../src/applications/useApplicantProfile";
+import { APPLICATION_STATUSES, statusMeta, type ApplicationStatus } from "@karehan/shared";
+
+export default function ApplicantScreen() {
+  const t = useTheme();
+  const { applicationId } = useLocalSearchParams<{ applicationId: string }>();
+  const { data: appData, isLoading, setStatus } = useApplicant(applicationId);
+  const seekerId = appData?.app?.seeker_id;
+  const { data: prof } = useApplicantProfile(seekerId);
+  if (isLoading || !appData?.app) return <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md }}><Text>Loading…</Text></ScrollView>;
+  const current = appData.app.status as ApplicationStatus;
+  const name = prof?.base?.full_name ?? "Applicant";
+  return (
+    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <Avatar uri={prof?.base?.avatar_url} monogram={(name[0] ?? "•").toUpperCase()} />
+        <View style={{ flex: 1 }}>
+          <Display style={{ fontSize: t.font.size.lg }}>{name}</Display>
+          <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{prof?.seeker?.headline ?? ""}</Text>
+        </View>
+        <StatusPill status={current} />
+      </View>
+      <SectionCard label="Set status">
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+          {APPLICATION_STATUSES.map((s) => (
+            <Pressable key={s} onPress={() => setStatus(s)}>
+              <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: s === current ? t.color.indigo : t.color.line, backgroundColor: s === current ? t.color.indigoTint : "transparent" }}>
+                <Text style={{ fontSize: t.font.size.meta, color: s === current ? t.color.indigoDeep : t.color.muted }}>{statusMeta(s).label}</Text>
+              </View>
+            </Pressable>
+          ))}
+        </View>
+      </SectionCard>
+      {appData.cvUrl ? <Button label="Open CV" accent="employer" onPress={() => Linking.openURL(appData.cvUrl!)} /> : <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>No CV provided.</Text>}
+      {appData.app.cover_letter ? <SectionCard label="Cover letter"><Text style={{ color: "#4A4339" }}>{appData.app.cover_letter}</Text></SectionCard> : null}
+      {prof?.seeker?.bio ? <SectionCard label="About"><Text style={{ color: "#4A4339" }}>{prof.seeker.bio}</Text></SectionCard> : null}
+      {(prof?.experience ?? []).length ? <SectionCard label="Experience">{prof!.experience.map((e: any) => <TimelineItem key={e.id} title={e.title} meta={`${e.company} · ${e.start_date?.slice(0,4)}`} />)}</SectionCard> : null}
+      {(prof?.education ?? []).length ? <SectionCard label="Education">{prof!.education.map((e: any) => <TimelineItem key={e.id} title={e.degree || e.institution} meta={`${e.institution} · ${e.end_year ?? ""}`} />)}</SectionCard> : null}
+      {(prof?.skills ?? []).length ? <SectionCard label="Skills"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{prof!.skills.map((s: any) => <Chip key={s.id} label={s.name} />)}</View></SectionCard> : null}
+    </ScrollView>
+  );
+}
