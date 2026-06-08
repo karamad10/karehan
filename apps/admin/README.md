@@ -28,3 +28,16 @@ pnpm dlx vercel --prod --archive=tgz
 ```
 
 Production is deployed at `https://karehan-admin.vercel.app`. Use the same env values for `preview` when testing pull requests or preview deployments.
+
+## E2E smoke tests
+
+Playwright covers admin login/access control, overview navigation, filters, user suspend/reactivate, job hide/unhide/close/reopen, category create/rename/delete, custom skill promote/delete, broadcast sending, and sign-out. It saves full-page screenshots under `apps/admin/e2e/screenshots/`.
+
+```bash
+ADMIN_E2E_BASE_URL=https://karehan-admin.vercel.app \
+ADMIN_E2E_EMAIL=<admin-email> \
+ADMIN_E2E_PASSWORD=<admin-password> \
+pnpm --filter @karehan/admin e2e
+```
+
+See `apps/admin/e2e/README.md` for local-run details and native mobile E2E notes.

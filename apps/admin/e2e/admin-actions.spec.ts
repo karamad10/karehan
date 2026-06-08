@@ -1,0 +1,212 @@
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import path from "node:path";
+import { adminE2EEnv, createAuthUser, deleteAuthUser, normalized, supabaseAdminForE2E } from "./support/supabase";
+
+const email = process.env.ADMIN_E2E_EMAIL;
+const password = process.env.ADMIN_E2E_PASSWORD;
+const canRunSeededTests = Boolean(email && password && adminE2EEnv().available);
+
+function screenshotPath(testInfo: TestInfo, name: string) {
+  const safeName = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+  return path.resolve("e2e", "screenshots", testInfo.project.name, `${safeName}.png`);
+}
+
+async function capture(page: Page, testInfo: TestInfo, name: string) {
+  await page.screenshot({ path: screenshotPath(testInfo, name), fullPage: true });
+}
+
+async function login(page: Page) {
+  if (!email || !password) throw new Error("Set ADMIN_E2E_EMAIL and ADMIN_E2E_PASSWORD.");
+  await page.goto("/login");
+  await page.getByPlaceholder("Email").fill(email);
+  await page.getByPlaceholder("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+}
+
+async function rowByText(page: Page, text: string) {
+  const row = page.locator("tr").filter({ hasText: text }).first();
+  await expect(row).toBeVisible();
+  return row;
+}
+
+async function listItemByText(page: Page, text: string) {
+  const item = page.locator("li").filter({ hasText: text }).first();
+  await expect(item).toBeVisible();
+  return item;
+}
+
+async function categoryInputByValue(page: Page, value: string) {
+  const escapedValue = value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+  const input = page.locator(`input[name="name"][value="${escapedValue}"]`).first();
+  await expect(input).toBeVisible();
+  return input;
+}
+
+test.describe("admin seeded action flows", () => {
+  test.skip(!canRunSeededTests, "Set ADMIN_E2E_EMAIL, ADMIN_E2E_PASSWORD and Supabase service-role env to run seeded action flows.");
+  test.describe.configure({ mode: "serial" });
+
+  const runId = `pw-${Date.now()}`;
+  const testPassword = `Test-${runId}-A1!`;
+  const db = supabaseAdminForE2E();
+  const seeded = {
+    employerId: "",
+    seekerId: "",
+    jobId: "",
+    categoryId: "",
+    promotedSkillId: "",
+    deletedSkillId: "",
+    broadcastTitle: `PW Broadcast ${runId}`,
+    categoryName: `PW Category ${runId}`,
+    renamedCategoryName: `PW Category Renamed ${runId}`,
+    jobTitle: `PW QA Job ${runId}`,
+    seekerName: `Seeker ${runId}`,
+    employerName: `Employer ${runId}`,
+    seekerEmail: `seeker-${runId}@example.com`,
+    employerEmail: `employer-${runId}@example.com`,
+    promotedSkill: `PW Skill Promote ${runId}`,
+    deletedSkill: `PW Skill Delete ${runId}`,
+  };
+
+  test.beforeAll(async () => {
+    const [employer, seeker] = await Promise.all([
+      createAuthUser(db, { email: seeded.employerEmail, password: testPassword, role: "employer", fullName: seeded.employerName }),
+      createAuthUser(db, { email: seeded.seekerEmail, password: testPassword, role: "job_seeker", fullName: seeded.seekerName }),
+    ]);
+    seeded.employerId = employer.id;
+    seeded.seekerId = seeker.id;
+
+    const { data: job, error: jobError } = await db.from("jobs").insert({
+      employer_id: seeded.employerId,
+      title: seeded.jobTitle,
+      category: "Engineering",
+      employment_type: "full_time",
+      location_mode: "remote",
+      location_text: "Riyadh",
+      description: "Temporary Playwright seeded job.",
+      application_deadline: "2099-12-31",
+      status: "active",
+      is_featured: false,
+    }).select("id").single();
+    if (jobError) throw jobError;
+    seeded.jobId = job.id;
+
+    const { data: skills, error: skillError } = await db.from("skills").insert([
+      { name: seeded.promotedSkill, name_normalized: normalized(seeded.promotedSkill), is_custom: true, created_by: seeded.seekerId },
+      { name: seeded.deletedSkill, name_normalized: normalized(seeded.deletedSkill), is_custom: true, created_by: seeded.seekerId },
+    ]).select("id, name");
+    if (skillError) throw skillError;
+    seeded.promotedSkillId = skills.find((s: { name: string }) => s.name === seeded.promotedSkill)?.id ?? "";
+    seeded.deletedSkillId = skills.find((s: { name: string }) => s.name === seeded.deletedSkill)?.id ?? "";
+  });
+
+  test.afterAll(async () => {
+    await db.from("broadcasts").delete().ilike("title", `PW Broadcast ${runId}%`);
+    await db.from("notifications").delete().ilike("title", `PW Broadcast ${runId}%`);
+    await db.from("job_categories").delete().in("name_normalized", [normalized(seeded.categoryName), normalized(seeded.renamedCategoryName)]);
+    await db.from("skills").delete().in("id", [seeded.promotedSkillId, seeded.deletedSkillId].filter(Boolean));
+    await deleteAuthUser(db, seeded.seekerId);
+    await deleteAuthUser(db, seeded.employerId);
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await login(page);
+  });
+
+  test("filters users and toggles a seeded user suspension", async ({ page }, testInfo) => {
+    await page.getByRole("link", { name: "Users" }).click();
+    await page.getByPlaceholder("Search name or email").fill(seeded.seekerName);
+    await page.getByRole("button", { name: "Filter" }).click();
+    const row = await rowByText(page, seeded.seekerEmail);
+    await expect(row.getByText("active")).toBeVisible();
+    await capture(page, testInfo, "11-seeded-user-active");
+
+    await row.getByRole("button", { name: "Suspend" }).click();
+    const suspendedRow = await rowByText(page, seeded.seekerEmail);
+    await expect(suspendedRow.getByText("suspended")).toBeVisible();
+    await expect(suspendedRow.getByRole("button", { name: "Reactivate" })).toBeVisible();
+    await capture(page, testInfo, "12-seeded-user-suspended");
+
+    await suspendedRow.getByRole("button", { name: "Reactivate" }).click();
+    const activeRow = await rowByText(page, seeded.seekerEmail);
+    await expect(activeRow.getByText("active")).toBeVisible();
+    await capture(page, testInfo, "13-seeded-user-reactivated");
+  });
+
+  test("filters jobs and toggles hide plus close/reopen actions", async ({ page }, testInfo) => {
+    await page.getByRole("link", { name: "Jobs" }).click();
+    await page.getByPlaceholder("Search title").fill(seeded.jobTitle);
+    await page.getByRole("button", { name: "Filter" }).click();
+    const row = await rowByText(page, seeded.jobTitle);
+    await expect(row.getByText("active")).toBeVisible();
+    await capture(page, testInfo, "14-seeded-job-active");
+
+    await row.getByRole("button", { name: "Hide" }).click();
+    const hiddenRow = await rowByText(page, seeded.jobTitle);
+    await expect(hiddenRow.getByText("hidden")).toBeVisible();
+    await expect(hiddenRow.getByRole("button", { name: "Unhide" })).toBeVisible();
+    await capture(page, testInfo, "15-seeded-job-hidden");
+
+    await hiddenRow.getByRole("button", { name: "Unhide" }).click();
+    const unhiddenRow = await rowByText(page, seeded.jobTitle);
+    await expect(unhiddenRow.getByRole("button", { name: "Hide" })).toBeVisible();
+
+    await unhiddenRow.getByRole("button", { name: "Close" }).click();
+    const closedRow = await rowByText(page, seeded.jobTitle);
+    await expect(closedRow.getByText("closed")).toBeVisible();
+    await expect(closedRow.getByRole("button", { name: "Reopen" })).toBeVisible();
+    await capture(page, testInfo, "16-seeded-job-closed");
+
+    await closedRow.getByRole("button", { name: "Reopen" }).click();
+    const reopenedRow = await rowByText(page, seeded.jobTitle);
+    await expect(reopenedRow.getByText("active")).toBeVisible();
+    await capture(page, testInfo, "17-seeded-job-reopened");
+  });
+
+  test("creates renames and deletes a category", async ({ page }, testInfo) => {
+    await page.getByRole("link", { name: "Content" }).click();
+    await page.getByPlaceholder("New category").fill(seeded.categoryName);
+    await page.getByRole("button", { name: "Add" }).click();
+    let input = await categoryInputByValue(page, seeded.categoryName);
+    await capture(page, testInfo, "18-category-created");
+
+    await input.fill(seeded.renamedCategoryName);
+    await input.locator("xpath=ancestor::li[1]").getByRole("button", { name: "Save" }).click();
+    input = await categoryInputByValue(page, seeded.renamedCategoryName);
+    await expect(input).toHaveValue(seeded.renamedCategoryName);
+    await capture(page, testInfo, "19-category-renamed");
+
+    await input.locator("xpath=ancestor::li[1]").getByRole("button", { name: "Delete" }).click();
+    await expect(page.locator(`input[name="name"][value="${seeded.renamedCategoryName}"]`)).toHaveCount(0);
+    await capture(page, testInfo, "20-category-deleted");
+  });
+
+  test("promotes and deletes custom skills awaiting review", async ({ page }, testInfo) => {
+    await page.getByRole("link", { name: "Content" }).click();
+    await expect(page.getByText(seeded.promotedSkill)).toBeVisible();
+    await expect(page.getByText(seeded.deletedSkill)).toBeVisible();
+    await capture(page, testInfo, "21-custom-skills-pending");
+
+    const promoteRow = await listItemByText(page, seeded.promotedSkill);
+    await promoteRow.getByRole("button", { name: "Promote" }).click();
+    await expect(page.getByText(seeded.promotedSkill)).toHaveCount(0);
+    await capture(page, testInfo, "22-custom-skill-promoted");
+
+    const deleteRow = await listItemByText(page, seeded.deletedSkill);
+    await deleteRow.getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByText(seeded.deletedSkill)).toHaveCount(0);
+    await capture(page, testInfo, "23-custom-skill-deleted");
+  });
+
+  test("sends a broadcast to seekers and records history", async ({ page }, testInfo) => {
+    await page.getByRole("link", { name: "Broadcasts" }).click();
+    await page.getByPlaceholder("Title").fill(seeded.broadcastTitle);
+    await page.getByPlaceholder("Message").fill(`Temporary broadcast for ${runId}`);
+    await page.locator('select[name="segment"]').selectOption("seekers");
+    await page.getByRole("button", { name: "Send broadcast" }).click();
+    const row = await rowByText(page, seeded.broadcastTitle);
+    await expect(row.getByText("seekers")).toBeVisible();
+    await capture(page, testInfo, "24-broadcast-sent");
+  });
+});

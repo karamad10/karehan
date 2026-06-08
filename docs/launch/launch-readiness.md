@@ -1,6 +1,6 @@
 # Karehan — Launch-Readiness Checklist
 
-One consolidated view of everything between "code complete" and "live in the stores." Status as of **2026-06-06**. ✅ done · ⏳ partly done / needs verification/input · ⛔ blocked on external accounts/credentials.
+One consolidated view of everything between "code complete" and "live in the stores." Status as of **2026-06-08**. ✅ done · ⏳ partly done / needs verification/input · ⛔ blocked on external accounts/credentials.
 
 > Hosted Supabase, Expo/EAS, and Stripe test mode are now connected. This file is the single launch scoreboard; secret values stay in git-ignored env/temp files, never in docs.
 
@@ -81,7 +81,8 @@ One consolidated view of everything between "code complete" and "live in the sto
 - ✅ Vercel project linked/created: `karamad10s-projects/karehan-admin`.
 - ✅ Vercel env vars set for production and preview: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_PRO_MONTHLY_PRICE`, `ADMIN_PRO_YEARLY_PRICE`.
 - ✅ Admin dashboard deployed: `https://karehan-admin.vercel.app`.
-- ⏳ Promote/create the first hosted admin user and verify admin login on the deployed dashboard.
+- ✅ Playwright admin E2E suite added with screenshots for login, overview, users, jobs, content, broadcasts, filters, user/job moderation, content actions, broadcast sending, and sign-out.
+- ✅ First hosted admin user created and deployed login verified by Playwright.
 
 ## 8. Store listings & assets
 - ✅ Listing copy drafted (`docs/launch/store-listing.md`).
@@ -100,6 +101,7 @@ One consolidated view of everything between "code complete" and "live in the sto
 - ⏳ `employer_profiles` public-column view (snippet read policy currently exposes contact columns).
 - ⏳ Sign in with Apple config / OAuth role propagation if social login ships.
 - ⏳ Confirm the Vercel admin deployment is protected by the `admin` role and server-only service-role env.
+- ⏳ Add native mobile E2E automation (Maestro/Detox) after Play/Apple testing builds are stable; Playwright covers only browser-reachable admin flows.
 - ⏳ Accessibility pass; E2E smoke tests.
 
 ---
@@ -107,11 +109,10 @@ One consolidated view of everything between "code complete" and "live in the sto
 ### The critical path, shortest version
 1. **Enroll** Apple + Google (today — longest lead times).
 2. Finish Supabase push DB GUCs and rotate the Stripe test secret.
-3. Create/promote the first hosted admin and verify login on `https://karehan-admin.vercel.app`.
-4. Run real-device UAT: sign up, seeker feed, employer profile, checkout, application flow, push notification, admin moderation.
-5. **Legal**: finalize + host privacy/ToS.
-6. **EAS**: credentials, first development/preview build, then production build settings.
-7. **Assets + listings** (+ demo accounts) → build → submit → review → release.
+3. Run real-device UAT: sign up, seeker feed, employer profile, checkout, application flow, push notification, admin moderation.
+4. **Legal**: finalize + host privacy/ToS.
+5. **EAS**: credentials, first development/preview build, then production build settings.
+6. **Assets + listings** (+ demo accounts) → build → submit → review → release.
 
 ---
 
