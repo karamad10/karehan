@@ -5,9 +5,11 @@ import { Display, Text, SectionCard } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";
 import { useAuth } from "../../src/auth/useAuth";
+import { useI18n } from "../../src/i18n/useI18n";
 
 export default function Applicants() {
   const t = useTheme(); const router = useRouter();
+  const i18n = useI18n();
   const { userId } = useAuth(); const uid = userId ?? undefined;
   const { data, isLoading } = useQuery({
     queryKey: ["jobs-with-counts", uid], enabled: !!uid,
@@ -22,8 +24,8 @@ export default function Applicants() {
       <Display style={{ fontSize: t.font.size.display }}>Applicants</Display>
       {(data ?? []).length === 0 ? <Text style={{ color: t.color.muted }}>No jobs yet.</Text> : null}
       {(data ?? []).map((j: any) => (
-        <SectionCard key={j.id} label={`${j.count} applicant${j.count === 1 ? "" : "s"}`} action="View" onAction={() => router.push({ pathname: "/(employer)/job-applicants", params: { jobId: j.id, title: j.title } })}>
-          <Text style={{ fontSize: t.font.size.title, fontWeight: "700" }}>{j.title}</Text>
+        <SectionCard key={j.id} label={i18n.t(j.count === 1 ? "{count} applicant" : "{count} applicants", { count: j.count })} action="View" onAction={() => router.push({ pathname: "/(employer)/job-applicants", params: { jobId: j.id, title: j.title } })}>
+          <Text raw style={{ fontSize: t.font.size.title, fontWeight: "700" }}>{j.title}</Text>
         </SectionCard>
       ))}
     </ScrollView>

@@ -1,6 +1,7 @@
 import { Pressable, View } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { Text } from "./Text";
+import { useI18n } from "../i18n/useI18n";
 export function FileRow({
   name,
   sub,
@@ -13,8 +14,9 @@ export function FileRow({
   onAction: () => void;
 }) {
   const t = useTheme();
+  const i18n = useI18n();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 11 }}>
+    <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 11 }}>
       <View
         style={{
           width: 38,

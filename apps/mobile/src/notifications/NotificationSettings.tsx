@@ -2,6 +2,7 @@ import { ScrollView, View, Switch } from "react-native";
 import { Display, Text, SectionCard } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useNotificationPreferences } from "./useNotificationPreferences";
+import { useI18n } from "../i18n/useI18n";
 
 function Row({
   label,
@@ -17,9 +18,10 @@ function Row({
   disabled?: boolean;
 }) {
   const t = useTheme();
+  const i18n = useI18n();
   return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12 }}>
-      <View style={{ flex: 1, paddingRight: 12 }}>
+    <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: "space-between", alignItems: "center", paddingVertical: 12 }}>
+      <View style={{ flex: 1, paddingRight: i18n.isRTL ? 0 : 12, paddingLeft: i18n.isRTL ? 12 : 0 }}>
         <Text style={{ fontSize: t.font.size.body, color: disabled ? t.color.muted : t.color.ink }}>{label}</Text>
         {sub ? <Text style={{ fontSize: t.font.size.micro, color: t.color.muted }}>{sub}</Text> : null}
       </View>

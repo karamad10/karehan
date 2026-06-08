@@ -1,15 +1,17 @@
 import { Tabs } from "expo-router";
 import { JobFiltersProvider } from "../../src/jobs/JobFiltersContext";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { useI18n } from "../../src/i18n/useI18n";
 
 export default function SeekerLayout() {
+  const { t } = useI18n();
   return (
     <JobFiltersProvider>
       <Tabs screenOptions={{ headerRight: () => <NotificationBellButton to="/(seeker)/notifications" /> }}>
-        <Tabs.Screen name="jobs" options={{ title: "Jobs" }} />
-        <Tabs.Screen name="saved" options={{ title: "Saved" }} />
-        <Tabs.Screen name="applications" options={{ title: "Applications" }} />
-        <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+        <Tabs.Screen name="jobs" options={{ title: t("Jobs") }} />
+        <Tabs.Screen name="saved" options={{ title: t("Saved") }} />
+        <Tabs.Screen name="applications" options={{ title: t("Applications") }} />
+        <Tabs.Screen name="profile" options={{ title: t("Profile") }} />
         <Tabs.Screen name="p-about" options={{ href: null }} />
         <Tabs.Screen name="p-experience" options={{ href: null }} />
         <Tabs.Screen name="p-education" options={{ href: null }} />

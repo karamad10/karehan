@@ -3,8 +3,10 @@ import { useRouter } from "expo-router";
 import { Display, Text, SectionCard, StatusPill } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useMyApplications } from "../../src/applications/useMyApplications";
+import { useI18n } from "../../src/i18n/useI18n";
 export default function Applications() {
   const t = useTheme(); const router = useRouter();
+  const i18n = useI18n();
   const { data, isLoading, withdraw } = useMyApplications();
   if (isLoading) return <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md }}><Text>Loading…</Text></ScrollView>;
   return (
@@ -14,7 +16,7 @@ export default function Applications() {
       {(data ?? []).map((a: any) => (
         <SectionCard key={a.id} label={a.company ?? "Application"}>
           <Text style={{ fontSize: t.font.size.title, fontWeight: "700" }} onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: a.job_id } })}>{a.title}</Text>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+          <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
             <StatusPill status={a.status} />
             {a.status === "submitted" ? <Text onPress={() => withdraw(a.id)} style={{ color: t.color.danger, fontSize: t.font.size.micro }}>Withdraw</Text> : <Text style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{new Date(a.created_at).toLocaleDateString()}</Text>}
           </View>

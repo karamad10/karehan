@@ -1,13 +1,15 @@
 import { Tabs } from "expo-router";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { useI18n } from "../../src/i18n/useI18n";
 
 export default function EmployerLayout() {
+  const { t } = useI18n();
   return (
     <Tabs screenOptions={{ headerRight: () => <NotificationBellButton to="/(employer)/notifications" /> }}>
-      <Tabs.Screen name="dashboard" options={{ title: "Dashboard" }} />
-      <Tabs.Screen name="jobs" options={{ title: "My Jobs" }} />
-      <Tabs.Screen name="applicants" options={{ title: "Applicants" }} />
-      <Tabs.Screen name="profile" options={{ title: "Profile" }} />
+      <Tabs.Screen name="dashboard" options={{ title: t("Dashboard") }} />
+      <Tabs.Screen name="jobs" options={{ title: t("My Jobs") }} />
+      <Tabs.Screen name="applicants" options={{ title: t("Applicants") }} />
+      <Tabs.Screen name="profile" options={{ title: t("Profile") }} />
       <Tabs.Screen name="c-about" options={{ href: null }} />
       <Tabs.Screen name="c-details" options={{ href: null }} />
       <Tabs.Screen name="c-contact" options={{ href: null }} />

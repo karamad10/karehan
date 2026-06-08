@@ -4,13 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { newPasswordSchema } from "@karehan/shared";
 import { Screen, Text, Input, Button } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
-
-// TODO: On-device deep-link token exchange (parsing the recovery URL that opens
-// the app and calling supabase.auth.setSession with the tokens from the URL) is
-// handled by device/native behavior and expo-linking. This wiring should be
-// verified on-device (similar to OAuth). The in-app flow (this screen + the
-// "recovering" state machine) is complete; only the initial URL token exchange
-// from the email link to a live recovery session remains as an on-device task.
+import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
 type FormInput = { password: string; confirm: string };
 
@@ -38,6 +32,7 @@ export default function SetNewPasswordScreen() {
   if (succeeded) {
     return (
       <Screen>
+        <LanguageSwitcher />
         <Text style={{ fontSize: 22, fontWeight: "800" }}>Password updated!</Text>
         <Text style={{ color: "#6b7280" }}>You are now signed in with your new password.</Text>
       </Screen>
@@ -46,6 +41,7 @@ export default function SetNewPasswordScreen() {
 
   return (
     <Screen>
+      <LanguageSwitcher />
       <Text style={{ fontSize: 22, fontWeight: "800" }}>Set new password</Text>
       <Controller
         control={control}
@@ -73,7 +69,7 @@ export default function SetNewPasswordScreen() {
           />
         )}
       />
-      {serverError ? <Text style={{ color: "#ff3b30" }}>{serverError}</Text> : null}
+      {serverError ? <Text raw style={{ color: "#ff3b30" }}>{serverError}</Text> : null}
       <Button label="Update password" loading={formState.isSubmitting} onPress={onSubmit} />
     </Screen>
   );

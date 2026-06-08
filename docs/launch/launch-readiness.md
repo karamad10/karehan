@@ -13,8 +13,10 @@ One consolidated view of everything between "code complete" and "live in the sto
 - ✅ `eas.json` scaffolded (build + submit profiles).
 - ✅ Expo project linked in `app.json`: `@karehans-organization/karehan`, project ID `ba84af4d-35a9-4804-b698-1b7c4d4dee7a`.
 - ✅ New seeker job feed now falls back to recommended/interesting jobs instead of showing a blank first screen for new users.
+- ✅ Password-reset deep-link session exchange is wired in the mobile auth provider.
+- ✅ Notification icon/color configured for `expo-notifications`.
+- ✅ In-app English/Arabic language switcher with persisted Arabic UI support.
 - ⏳ **Confirm `com.karehan.app`** is the final bundle ID (permanent once published).
-- ⏳ Add a notification icon/color for `expo-notifications` (optional polish).
 
 ## 2. Backend (production)
 - ✅ Hosted Supabase project created: `Karehan`, ref `mosozzwqubqrbarrpijn`, URL `https://mosozzwqubqrbarrpijn.supabase.co`.
@@ -73,6 +75,7 @@ One consolidated view of everything between "code complete" and "live in the sto
 - ⛔ **APNs key** (`.p8`) uploaded to Expo for iOS push.
 - ⛔ iOS signing (EAS-managed) + Android **upload keystore** (EAS-managed; back it up).
 - ⏳ Run first EAS development/preview build against hosted Supabase and install it on a real device.
+- ⏳ Verify password-reset email link → app deep link → set-new-password on a real device/dev build.
 
 ## 7b. Admin dashboard deployment
 - ✅ Admin dashboard is built as a separate Next.js app under `apps/admin`.
@@ -109,7 +112,7 @@ One consolidated view of everything between "code complete" and "live in the sto
 ### The critical path, shortest version
 1. **Enroll** Apple + Google (today — longest lead times).
 2. Finish Supabase push DB GUCs and rotate the Stripe test secret.
-3. Run real-device UAT: sign up, seeker feed, employer profile, checkout, application flow, push notification, admin moderation.
+3. Run real-device UAT: sign up, password reset, seeker feed, employer profile, checkout, application flow, push notification, admin moderation.
 4. **Legal**: finalize + host privacy/ToS.
 5. **EAS**: credentials, first development/preview build, then production build settings.
 6. **Assets + listings** (+ demo accounts) → build → submit → review → release.

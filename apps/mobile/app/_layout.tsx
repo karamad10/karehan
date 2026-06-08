@@ -4,6 +4,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
 import { ThemeProvider } from "../src/theme/ThemeProvider";
+import { I18nProvider } from "../src/i18n/I18nProvider";
 import { AuthProvider } from "../src/auth/AuthProvider";
 import { useAuth } from "../src/auth/useAuth";
 import { usePushRegistration } from "../src/notifications/usePushRegistration";
@@ -38,9 +39,11 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <AuthProvider>
-            <Guard />
-          </AuthProvider>
+          <I18nProvider>
+            <AuthProvider>
+              <Guard />
+            </AuthProvider>
+          </I18nProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </SafeAreaProvider>

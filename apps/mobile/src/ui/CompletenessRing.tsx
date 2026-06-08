@@ -2,6 +2,7 @@ import { View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { useTheme } from "../theme/useTheme";
 import { Text } from "./Text";
+import { useI18n } from "../i18n/useI18n";
 
 export function CompletenessRing({
   percent,
@@ -13,12 +14,13 @@ export function CompletenessRing({
   color?: string;
 }) {
   const t = useTheme();
+  const i18n = useI18n();
   const r = (size - 8) / 2;
   const c = 2 * Math.PI * r;
   const clamped = Math.max(0, Math.min(100, percent));
   return (
     <View
-      accessibilityLabel={`Profile ${clamped}% complete`}
+      accessibilityLabel={i18n.t("Profile {percent}% complete", { percent: clamped })}
       style={{ width: size, alignItems: "center" }}
     >
       <Svg width={size} height={size}>

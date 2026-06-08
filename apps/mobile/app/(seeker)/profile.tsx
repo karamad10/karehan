@@ -5,26 +5,29 @@ import { Screen, Text, Display, SectionCard, Chip, TimelineItem, FileRow, Avatar
 import { useTheme } from "../../src/theme/useTheme";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useAuth } from "../../src/auth/useAuth";
+import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
+import { useI18n } from "../../src/i18n/useI18n";
 import { missingSections } from "@karehan/shared";
 
 export default function SeekerProfile() {
   const t = useTheme();
   const router = useRouter();
   const { signOut, deleteAccount } = useAuth();
+  const { t: translate, isRTL } = useI18n();
   const { data, completeness, persistCompleteness, isLoading } = useSeekerProfile();
 
   const confirmDelete = () =>
     Alert.alert(
-      "Delete your account?",
-      "This permanently removes your profile, applications, and saved jobs. This cannot be undone.",
+      translate("Delete your account?"),
+      translate("This permanently removes your profile, applications, and saved jobs. This cannot be undone."),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: translate("Cancel"), style: "cancel" },
         {
-          text: "Delete",
+          text: translate("Delete"),
           style: "destructive",
           onPress: async () => {
             const { error } = await deleteAccount();
-            if (error) Alert.alert("Couldn't delete account", error);
+            if (error) Alert.alert(translate("Couldn't delete account"), error);
           },
         },
       ],
@@ -42,12 +45,12 @@ export default function SeekerProfile() {
 
   return (
     <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+      <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
         <Avatar uri={base?.avatar_url} monogram={(name[0] ?? "U").toUpperCase()} />
         <View style={{ flex: 1 }}>
-          <Display style={{ fontSize: 22 }}>{name}</Display>
-          <Text style={{ color: t.color.muted }}>{seeker?.headline ?? "Add a headline"}</Text>
-          <Text style={{ color: t.color.muted, fontSize: 11 }}>{seeker?.location ?? ""}</Text>
+          <Display raw style={{ fontSize: 22 }}>{name}</Display>
+          <Text raw style={{ color: t.color.muted }}>{seeker?.headline ?? translate("Add a headline")}</Text>
+          <Text raw style={{ color: t.color.muted, fontSize: 11 }}>{seeker?.location ?? ""}</Text>
         </View>
         <View style={{ backgroundColor: t.color.emerald, borderRadius: 12, padding: 6 }}>
           <CompletenessRing percent={completeness} />
@@ -55,7 +58,7 @@ export default function SeekerProfile() {
       </View>
 
       <SectionCard label="About" action="Edit" onAction={() => router.push("/(seeker)/p-about")}>
-        <Text style={{ color: "#4A4339" }}>{seeker?.bio ?? "Tell employers about yourself."}</Text>
+        <Text raw style={{ color: "#4A4339" }}>{seeker?.bio ?? translate("Tell employers about yourself.")}</Text>
       </SectionCard>
 
       <SectionCard label="Experience" action="+ Add" onAction={() => router.push("/(seeker)/p-experience")}>
@@ -83,7 +86,7 @@ export default function SeekerProfile() {
       </SectionCard>
 
       <SectionCard label="Links" action="Edit" onAction={() => router.push("/(seeker)/p-links")}>
-        <Text style={{ color: "#4A4339" }}>{[seeker?.linkedin_url, seeker?.github_url, seeker?.website_url].filter(Boolean).join("  ·  ") || "Add LinkedIn, GitHub, or a website."}</Text>
+        <Text raw style={{ color: "#4A4339" }}>{[seeker?.linkedin_url, seeker?.github_url, seeker?.website_url].filter(Boolean).join("  ·  ") || translate("Add LinkedIn, GitHub, or a website.")}</Text>
       </SectionCard>
 
       {missing.length ? (
@@ -94,6 +97,7 @@ export default function SeekerProfile() {
 
       <SectionCard label="Account">
         <View style={{ gap: 10 }}>
+          <LanguageSwitcher />
           <Button label="Sign out" accent="seeker" onPress={signOut} />
           <Button label="Delete account" accent="danger" onPress={confirmDelete} />
         </View>

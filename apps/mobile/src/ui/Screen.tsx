@@ -7,6 +7,8 @@ export function Screen({ children }: { children: ReactNode }) {
   const t = useTheme();
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.color.paper }}>
+      {/* RTL layout is handled per-row via flexDirection "row-reverse"; setting a
+          Yoga `direction` here would double-flip those rows back to LTR. */}
       <View style={{ flex: 1, padding: t.spacing.lg, gap: t.spacing.md }}>{children}</View>
     </SafeAreaView>
   );
