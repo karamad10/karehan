@@ -10,7 +10,7 @@ export function LanguageSwitcher() {
 
   return (
     <View style={{ gap: theme.spacing.xs }}>
-      <Text style={{ fontSize: theme.font.sm, color: theme.color.muted }}>{t("Language")}</Text>
+      <Text raw style={{ fontSize: theme.font.sm, color: theme.color.muted }}>{t("Language")}</Text>
       <View
         style={{
           alignSelf: "stretch",
@@ -40,6 +40,7 @@ export function LanguageSwitcher() {
               }}
             >
               <Text
+                raw
                 style={{
                   color: selected ? "#fff" : theme.color.ink,
                   fontSize: theme.font.sm,

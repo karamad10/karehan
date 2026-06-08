@@ -2,6 +2,15 @@ import { Text as RNText, type TextProps } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 
+/**
+ * `raw` opts a Text/Display out of auto-translation. Use it for dynamic,
+ * user-supplied content (names, company names, job titles, descriptions) that
+ * must never be run through the translation table — otherwise a value that
+ * happens to equal a UI key (e.g. a company literally named "Open") would be
+ * silently replaced with its Arabic translation.
+ */
+type AppTextProps = TextProps & { raw?: boolean };
+
 function translateChildren(children: TextProps["children"], t: (key: string) => string) {
   if (typeof children === "string") return t(children);
   if (Array.isArray(children)) {
@@ -10,7 +19,7 @@ function translateChildren(children: TextProps["children"], t: (key: string) => 
   return children;
 }
 
-export function Text({ style, children, ...rest }: TextProps) {
+export function Text({ style, children, raw, ...rest }: AppTextProps) {
   const t = useTheme();
   const i18n = useI18n();
   return (
@@ -27,12 +36,12 @@ export function Text({ style, children, ...rest }: TextProps) {
       ]}
       {...rest}
     >
-      {translateChildren(children, i18n.t)}
+      {raw ? children : translateChildren(children, i18n.t)}
     </RNText>
   );
 }
 
-export function Display({ style, children, ...rest }: TextProps) {
+export function Display({ style, children, raw, ...rest }: AppTextProps) {
   const t = useTheme();
   const i18n = useI18n();
   return (
@@ -49,7 +58,7 @@ export function Display({ style, children, ...rest }: TextProps) {
       ]}
       {...rest}
     >
-      {translateChildren(children, i18n.t)}
+      {raw ? children : translateChildren(children, i18n.t)}
     </RNText>
   );
 }

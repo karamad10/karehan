@@ -35,7 +35,7 @@ export default function SignUpScreen() {
         <Input label="Password" value={field.value} onChangeText={field.onChange}
           secureTextEntry error={fieldState.error?.message} />
       )} />
-      {serverError ? <Text style={{ color: "#ff3b30" }}>{serverError}</Text> : null}
+      {serverError ? <Text raw style={{ color: "#ff3b30" }}>{serverError}</Text> : null}
       <Button label="Create account" accent={role === "employer" ? "employer" : "seeker"}
         loading={formState.isSubmitting} onPress={onSubmit} />
       <Button label="I already have an account" accent="seeker" onPress={() => router.push("/(auth)/login")} />

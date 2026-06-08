@@ -64,8 +64,8 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
             }}
           />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={{ fontSize: t.font.size.body, fontWeight: "700" }}>{n.title}</Text>
-            <Text style={{ fontSize: t.font.size.meta, color: t.color.muted, marginTop: 1 }}>{n.body}</Text>
+            <Text raw style={{ fontSize: t.font.size.body, fontWeight: "700" }}>{n.title}</Text>
+            <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted, marginTop: 1 }}>{n.body}</Text>
             <Text style={{ fontSize: t.font.size.micro, color: t.color.muted, marginTop: 3 }}>
               {new Date(n.created_at).toLocaleString()}
             </Text>

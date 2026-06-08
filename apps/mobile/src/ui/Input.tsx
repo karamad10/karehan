@@ -19,7 +19,7 @@ export function Input({ label, error, ...input }: Props) {
   const translatedLabel = i18n.t(label);
   return (
     <View style={{ gap: t.spacing.xs }}>
-      <Text style={{ fontSize: t.font.sm, color: t.color.muted }}>{translatedLabel}</Text>
+      <Text raw style={{ fontSize: t.font.sm, color: t.color.muted }}>{translatedLabel}</Text>
       <TextInput
         accessibilityLabel={translatedLabel}
         style={{
@@ -30,7 +30,7 @@ export function Input({ label, error, ...input }: Props) {
         }}
         {...input}
       />
-      {error ? <Text style={{ color: t.color.danger, fontSize: t.font.sm }}>{error}</Text> : null}
+      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.sm }}>{error}</Text> : null}
     </View>
   );
 }

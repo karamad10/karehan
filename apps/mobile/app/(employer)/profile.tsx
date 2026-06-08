@@ -41,8 +41,8 @@ export default function EmployerProfile() {
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
         <Avatar uri={c.logo_url} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
         <View style={{ flex: 1 }}>
-          <Display style={{ fontSize: 20 }}>{c.company_name ?? "Your company"}</Display>
-          <Text style={{ color: t.color.muted, fontSize: 12 }}>
+          <Display raw style={{ fontSize: 20 }}>{c.company_name ?? translate("Your company")}</Display>
+          <Text raw style={{ color: t.color.muted, fontSize: 12 }}>
             {[c.industry, c.size, c.hq_location].filter(Boolean).join(" · ")}
           </Text>
         </View>
@@ -63,7 +63,7 @@ export default function EmployerProfile() {
         </View>
       ) : null}
       <SectionCard label="About" action="Edit" onAction={() => router.push("/(employer)/c-about")}>
-        <Text style={{ color: "#4A4339" }}>{c.description ?? "Describe your company."}</Text>
+        <Text raw style={{ color: "#4A4339" }}>{c.description ?? translate("Describe your company.")}</Text>
       </SectionCard>
       <SectionCard
         label="Company details"

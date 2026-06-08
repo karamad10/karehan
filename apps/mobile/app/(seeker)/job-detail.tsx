@@ -35,14 +35,14 @@ export default function JobDetail() {
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
     >
-      <Display style={{ fontSize: t.font.size.display }}>{j.title}</Display>
+      <Display raw style={{ fontSize: t.font.size.display }}>{j.title}</Display>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Avatar
           uri={c.logo_url}
           monogram={(c.company_name?.[0] ?? "•").toUpperCase()}
           size={44}
         />
-        <Text style={{ color: t.color.muted }}>
+        <Text raw style={{ color: t.color.muted }}>
           {[c.company_name, j.location_text].filter(Boolean).join(" · ")}
         </Text>
       </View>
@@ -51,7 +51,7 @@ export default function JobDetail() {
         {j.application_deadline}
       </Text>
       <SectionCard label="Description">
-        <Text style={{ color: "#4A4339" }}>{j.description}</Text>
+        <Text raw style={{ color: "#4A4339" }}>{j.description}</Text>
       </SectionCard>
       {data.skills.length ? (
         <SectionCard label="Required skills">
@@ -64,7 +64,7 @@ export default function JobDetail() {
       ) : null}
       {c.description ? (
         <SectionCard label={`About ${c.company_name ?? "the company"}`}>
-          <Text style={{ color: "#4A4339" }}>{c.description}</Text>
+          <Text raw style={{ color: "#4A4339" }}>{c.description}</Text>
         </SectionCard>
       ) : null}
       <Button

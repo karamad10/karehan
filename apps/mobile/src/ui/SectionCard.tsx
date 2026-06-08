@@ -9,8 +9,8 @@ export function SectionCard({ label, action, onAction, children }: { label: stri
   return (
     <View style={{ backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, padding: t.spacing.md }}>
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: "space-between", alignItems: "center", marginBottom: t.spacing.sm }}>
-        <Text style={{ fontSize: 10, letterSpacing: 1.4, color: t.color.muted, fontFamily: t.font.family.uiBold }}>{i18n.t(label).toUpperCase()}</Text>
-        {action ? <Pressable accessibilityRole="button" onPress={onAction}><Text style={{ color: t.color.emerald, fontSize: 12, fontFamily: t.font.family.uiBold }}>{i18n.t(action)}</Text></Pressable> : null}
+        <Text raw style={{ fontSize: 10, letterSpacing: 1.4, color: t.color.muted, fontFamily: t.font.family.uiBold }}>{i18n.t(label).toUpperCase()}</Text>
+        {action ? <Pressable accessibilityRole="button" onPress={onAction}><Text raw style={{ color: t.color.emerald, fontSize: 12, fontFamily: t.font.family.uiBold }}>{i18n.t(action)}</Text></Pressable> : null}
       </View>
       {children}
     </View>

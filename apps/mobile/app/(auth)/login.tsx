@@ -33,7 +33,7 @@ export default function LoginScreen() {
         <Input label="Password" value={field.value} onChangeText={field.onChange}
           secureTextEntry error={fieldState.error?.message} />
       )} />
-      {serverError ? <Text style={{ color: "#ff3b30" }}>{serverError}</Text> : null}
+      {serverError ? <Text raw style={{ color: "#ff3b30" }}>{serverError}</Text> : null}
       <Button label="Log in" loading={formState.isSubmitting} onPress={onSubmit} />
       <Button label="Forgot password?" accent="seeker" onPress={() => router.push("/(auth)/forgot-password")} />
       <Button label="Continue with Google" accent="seeker" onPress={() => signInWithOAuth("google")} />

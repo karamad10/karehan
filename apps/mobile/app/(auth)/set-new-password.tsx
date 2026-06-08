@@ -69,7 +69,7 @@ export default function SetNewPasswordScreen() {
           />
         )}
       />
-      {serverError ? <Text style={{ color: "#ff3b30" }}>{serverError}</Text> : null}
+      {serverError ? <Text raw style={{ color: "#ff3b30" }}>{serverError}</Text> : null}
       <Button label="Update password" loading={formState.isSubmitting} onPress={onSubmit} />
     </Screen>
   );

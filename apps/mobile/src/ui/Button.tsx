@@ -36,7 +36,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color="#fff" />
       ) : (
-        <Text style={{ color: "#fff", fontWeight: "700", textAlign: "center" }}>{i18n.t(label)}</Text>
+        <Text raw style={{ color: "#fff", fontWeight: "700", textAlign: "center" }}>{i18n.t(label)}</Text>
       )}
     </Pressable>
   );

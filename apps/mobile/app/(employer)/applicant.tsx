@@ -20,8 +20,8 @@ export default function ApplicantScreen() {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Avatar uri={prof?.base?.avatar_url} monogram={(name[0] ?? "•").toUpperCase()} />
         <View style={{ flex: 1 }}>
-          <Display style={{ fontSize: t.font.size.lg }}>{name}</Display>
-          <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{prof?.seeker?.headline ?? ""}</Text>
+          <Display raw style={{ fontSize: t.font.size.lg }}>{name}</Display>
+          <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{prof?.seeker?.headline ?? ""}</Text>
         </View>
         <StatusPill status={current} />
       </View>
@@ -37,8 +37,8 @@ export default function ApplicantScreen() {
         </View>
       </SectionCard>
       {appData.cvUrl ? <Button label="Open CV" accent="employer" onPress={() => Linking.openURL(appData.cvUrl!)} /> : <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>No CV provided.</Text>}
-      {appData.app.cover_letter ? <SectionCard label="Cover letter"><Text style={{ color: "#4A4339" }}>{appData.app.cover_letter}</Text></SectionCard> : null}
-      {prof?.seeker?.bio ? <SectionCard label="About"><Text style={{ color: "#4A4339" }}>{prof.seeker.bio}</Text></SectionCard> : null}
+      {appData.app.cover_letter ? <SectionCard label="Cover letter"><Text raw style={{ color: "#4A4339" }}>{appData.app.cover_letter}</Text></SectionCard> : null}
+      {prof?.seeker?.bio ? <SectionCard label="About"><Text raw style={{ color: "#4A4339" }}>{prof.seeker.bio}</Text></SectionCard> : null}
       {(prof?.experience ?? []).length ? <SectionCard label="Experience">{prof!.experience.map((e: any) => <TimelineItem key={e.id} title={e.title} meta={`${e.company} · ${e.start_date?.slice(0,4)}`} />)}</SectionCard> : null}
       {(prof?.education ?? []).length ? <SectionCard label="Education">{prof!.education.map((e: any) => <TimelineItem key={e.id} title={e.degree || e.institution} meta={`${e.institution} · ${e.end_year ?? ""}`} />)}</SectionCard> : null}
       {(prof?.skills ?? []).length ? <SectionCard label="Skills"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{prof!.skills.map((s: any) => <Chip key={s.id} label={s.name} />)}</View></SectionCard> : null}

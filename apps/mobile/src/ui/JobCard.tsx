@@ -18,8 +18,8 @@ export function JobCard({ job, company, bookmarked, onPress, onBookmark }: {
           <Text style={{ fontSize: t.font.size.lg, color: t.color.emeraldDeep, fontFamily: t.font.family.display }}>{(company?.name?.[0] ?? "•").toUpperCase()}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: t.font.size.title, fontWeight: "700" }}>{job.title}</Text>
-          <Text style={{ fontSize: t.font.size.meta, color: t.color.muted, marginTop: 3 }}>{[company?.name, job.location_text].filter(Boolean).join(" · ")}</Text>
+          <Text raw style={{ fontSize: t.font.size.title, fontWeight: "700" }}>{job.title}</Text>
+          <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted, marginTop: 3 }}>{[company?.name, job.location_text].filter(Boolean).join(" · ")}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Save job")} onPress={onBookmark}>
           <Text style={{ fontSize: t.font.size.lg, color: bookmarked ? t.color.emerald : t.color.muted }}>🔖</Text>

@@ -21,7 +21,7 @@ export default function Apply() {
       <Text style={{ color: t.color.muted }}>{title ? `for ${title}` : ""} — using your profile{hasCv ? " + CV" : ""}.</Text>
       {!hasCv ? <Text style={{ color: t.color.ochre, fontSize: t.font.size.meta }}>Add a CV in your profile to strengthen your application (optional).</Text> : null}
       <Input label="Cover letter (optional)" value={cover} onChangeText={setCover} />
-      {error ? <Text style={{ color: t.color.danger }}>{error}</Text> : null}
+      {error ? <Text raw style={{ color: t.color.danger }}>{error}</Text> : null}
       <Button label="Submit application" accent="seeker" loading={submitting} onPress={onSubmit} />
     </Screen>
   );

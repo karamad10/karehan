@@ -29,7 +29,7 @@ export function Chip({
         borderRadius: t.radius.pill,
       }}
     >
-      <Text style={{ color: fg, fontSize: 12 }}>{label}</Text>
+      <Text raw style={{ color: fg, fontSize: 12 }}>{label}</Text>
       {onRemove ? (
         <Pressable
           accessibilityRole="button"

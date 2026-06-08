@@ -25,7 +25,7 @@ export default function Applicants() {
       {(data ?? []).length === 0 ? <Text style={{ color: t.color.muted }}>No jobs yet.</Text> : null}
       {(data ?? []).map((j: any) => (
         <SectionCard key={j.id} label={i18n.t(j.count === 1 ? "{count} applicant" : "{count} applicants", { count: j.count })} action="View" onAction={() => router.push({ pathname: "/(employer)/job-applicants", params: { jobId: j.id, title: j.title } })}>
-          <Text style={{ fontSize: t.font.size.title, fontWeight: "700" }}>{j.title}</Text>
+          <Text raw style={{ fontSize: t.font.size.title, fontWeight: "700" }}>{j.title}</Text>
         </SectionCard>
       ))}
     </ScrollView>

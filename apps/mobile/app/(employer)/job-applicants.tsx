@@ -11,7 +11,7 @@ export default function JobApplicants() {
   return (
     <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}>
       <Display style={{ fontSize: t.font.size.display }}>Applicants</Display>
-      <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{title}</Text>
+      <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{title}</Text>
       {isLoading ? <Text>Loading…</Text> : null}
       {!isLoading && (data ?? []).length === 0 ? <Text style={{ color: t.color.muted }}>No applicants yet.</Text> : null}
       {(data ?? []).map((a: any) => (
@@ -20,8 +20,8 @@ export default function JobApplicants() {
             <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
               <Avatar uri={a.avatar_url} monogram={(a.name?.[0] ?? "•").toUpperCase()} size={44} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={{ fontSize: t.font.size.body, fontWeight: "700" }}>{a.name ?? "Applicant"}</Text>
-                <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{a.headline ?? ""}</Text>
+                <Text raw style={{ fontSize: t.font.size.body, fontWeight: "700" }}>{a.name ?? "Applicant"}</Text>
+                <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{a.headline ?? ""}</Text>
               </View>
             </View>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 11 }}>

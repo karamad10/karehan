@@ -48,9 +48,9 @@ export default function SeekerProfile() {
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
         <Avatar uri={base?.avatar_url} monogram={(name[0] ?? "U").toUpperCase()} />
         <View style={{ flex: 1 }}>
-          <Display style={{ fontSize: 22 }}>{name}</Display>
-          <Text style={{ color: t.color.muted }}>{seeker?.headline ?? "Add a headline"}</Text>
-          <Text style={{ color: t.color.muted, fontSize: 11 }}>{seeker?.location ?? ""}</Text>
+          <Display raw style={{ fontSize: 22 }}>{name}</Display>
+          <Text raw style={{ color: t.color.muted }}>{seeker?.headline ?? translate("Add a headline")}</Text>
+          <Text raw style={{ color: t.color.muted, fontSize: 11 }}>{seeker?.location ?? ""}</Text>
         </View>
         <View style={{ backgroundColor: t.color.emerald, borderRadius: 12, padding: 6 }}>
           <CompletenessRing percent={completeness} />
@@ -58,7 +58,7 @@ export default function SeekerProfile() {
       </View>
 
       <SectionCard label="About" action="Edit" onAction={() => router.push("/(seeker)/p-about")}>
-        <Text style={{ color: "#4A4339" }}>{seeker?.bio ?? "Tell employers about yourself."}</Text>
+        <Text raw style={{ color: "#4A4339" }}>{seeker?.bio ?? translate("Tell employers about yourself.")}</Text>
       </SectionCard>
 
       <SectionCard label="Experience" action="+ Add" onAction={() => router.push("/(seeker)/p-experience")}>
@@ -86,7 +86,7 @@ export default function SeekerProfile() {
       </SectionCard>
 
       <SectionCard label="Links" action="Edit" onAction={() => router.push("/(seeker)/p-links")}>
-        <Text style={{ color: "#4A4339" }}>{[seeker?.linkedin_url, seeker?.github_url, seeker?.website_url].filter(Boolean).join("  ·  ") || "Add LinkedIn, GitHub, or a website."}</Text>
+        <Text raw style={{ color: "#4A4339" }}>{[seeker?.linkedin_url, seeker?.github_url, seeker?.website_url].filter(Boolean).join("  ·  ") || translate("Add LinkedIn, GitHub, or a website.")}</Text>
       </SectionCard>
 
       {missing.length ? (

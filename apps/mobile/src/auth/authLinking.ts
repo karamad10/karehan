@@ -39,3 +39,24 @@ export function authParamsFromUrl(url: string): AuthLinkParams {
 export function isRecoveryLink(params: AuthLinkParams) {
   return params.type === "recovery";
 }
+
+export type AuthExchange =
+  | { kind: "session"; accessToken: string; refreshToken: string }
+  | { kind: "code"; code: string }
+  | { kind: "none" };
+
+/**
+ * Decides how to turn callback params into a session. The implicit flow returns
+ * both tokens in the fragment; PKCE returns a one-time code. Anything else
+ * (e.g. an access token with no refresh token and no code) is not exchangeable
+ * — returning "none" keeps the caller from passing `undefined` to Supabase.
+ */
+export function authExchangeFor(params: AuthLinkParams): AuthExchange {
+  if (params.accessToken && params.refreshToken) {
+    return { kind: "session", accessToken: params.accessToken, refreshToken: params.refreshToken };
+  }
+  if (params.code) {
+    return { kind: "code", code: params.code };
+  }
+  return { kind: "none" };
+}

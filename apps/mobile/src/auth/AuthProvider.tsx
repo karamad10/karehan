@@ -8,7 +8,7 @@ import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { makeRedirectUri } from "expo-auth-session";
 import { oauthProviderFor, type SocialButton } from "./socialSignIn";
-import { authParamsFromUrl, isRecoveryLink } from "./authLinking";
+import { authExchangeFor, authParamsFromUrl, isRecoveryLink } from "./authLinking";
 
 type AuthValue = {
   status: AuthStatus;
@@ -38,23 +38,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const createSessionFromUrl = useCallback(async (url: string | null) => {
     if (!url || handledUrlRef.current === url) return;
     const params = authParamsFromUrl(url);
-    if (!params.accessToken && !params.code) return;
+    const exchange = authExchangeFor(params);
+    if (exchange.kind === "none" && !params.errorCode) return;
     handledUrlRef.current = url;
 
     if (params.errorCode) {
       console.warn("Auth callback failed", params.errorDescription ?? params.errorCode);
+      handledUrlRef.current = null;
+      return;
+    }
+    if (exchange.kind === "none") {
+      // Access token without a refresh token (and no code) — not exchangeable.
+      console.warn("Auth callback missing exchangeable tokens");
+      handledUrlRef.current = null;
       return;
     }
 
-    const result = params.accessToken && params.refreshToken
+    const result = exchange.kind === "session"
       ? await supabase.auth.setSession({
-        access_token: params.accessToken,
-        refresh_token: params.refreshToken,
+        access_token: exchange.accessToken,
+        refresh_token: exchange.refreshToken,
       })
-      : await supabase.auth.exchangeCodeForSession(params.code!);
+      : await supabase.auth.exchangeCodeForSession(exchange.code);
 
     if (result.error) {
       console.warn("Auth callback session exchange failed", result.error.message);
+      handledUrlRef.current = null;
       return;
     }
     if (result.data.session) setSession(result.data.session);

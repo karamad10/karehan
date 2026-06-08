@@ -22,7 +22,7 @@ export default function MyJobs() {
         const label = isExpired(j.application_deadline) ? "Expired" : j.status;
         return (
           <SectionCard key={j.id} label={label} action="Edit" onAction={() => router.push({ pathname: "/(employer)/post-job", params: { id: j.id } })}>
-            <Text style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold }}>{j.title}</Text>
+            <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold }}>{j.title}</Text>
             <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{j.employment_type?.replace("_", " ")} · {j.location_mode} · closes {j.application_deadline}</Text>
             <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 14, marginTop: 8 }}>
               {j.status !== "closed" ? <Text onPress={() => setStatus(j.id, j.status === "paused" ? "active" : "paused")} style={{ color: t.color.indigo, fontSize: t.font.size.meta }}>{j.status === "paused" ? "Resume" : "Pause"}</Text> : null}
