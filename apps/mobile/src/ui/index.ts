@@ -2,6 +2,7 @@ export * from "./Text";
 export * from "./Button";
 export * from "./Input";
 export * from "./Screen";
+export * from "./AuthNotice";
 export * from "./NotificationBell";
 export * from "./CompletenessRing";
 export * from "./Chip";
