@@ -1,12 +1,14 @@
-import { createContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { Role, SignupRole } from "@karehan/shared";
 import { supabase } from "../lib/supabase";
 import { deriveStatus } from "./deriveStatus";
 import type { AuthStatus } from "../lib/routeForStatus";
 import * as WebBrowser from "expo-web-browser";
+import * as Linking from "expo-linking";
 import { makeRedirectUri } from "expo-auth-session";
 import { oauthProviderFor, type SocialButton } from "./socialSignIn";
+import { authParamsFromUrl, isRecoveryLink } from "./authLinking";
 
 type AuthValue = {
   status: AuthStatus;
@@ -31,6 +33,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [accountStatus, setAccountStatus] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
+  const handledUrlRef = useRef<string | null>(null);
+
+  const createSessionFromUrl = useCallback(async (url: string | null) => {
+    if (!url || handledUrlRef.current === url) return;
+    const params = authParamsFromUrl(url);
+    if (!params.accessToken && !params.code) return;
+    handledUrlRef.current = url;
+
+    if (params.errorCode) {
+      console.warn("Auth callback failed", params.errorDescription ?? params.errorCode);
+      return;
+    }
+
+    const result = params.accessToken && params.refreshToken
+      ? await supabase.auth.setSession({
+        access_token: params.accessToken,
+        refresh_token: params.refreshToken,
+      })
+      : await supabase.auth.exchangeCodeForSession(params.code!);
+
+    if (result.error) {
+      console.warn("Auth callback session exchange failed", result.error.message);
+      return;
+    }
+    if (result.data.session) setSession(result.data.session);
+    if (isRecoveryLink(params)) setRecovering(true);
+  }, []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -43,6 +72,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    Linking.getInitialURL().then(createSessionFromUrl);
+    const sub = Linking.addEventListener("url", ({ url }) => {
+      void createSessionFromUrl(url);
+    });
+    return () => sub.remove();
+  }, [createSessionFromUrl]);
 
   useEffect(() => {
     if (!session) {
@@ -100,7 +137,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         options: { redirectTo, skipBrowserRedirect: true, queryParams: role ? { role } : undefined },
       });
       if (error) return { error: error.message };
-      if (data?.url) await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+      if (data?.url) {
+        const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+        if (result.type === "success") await createSessionFromUrl(result.url);
+      }
       return {};
     },
   };

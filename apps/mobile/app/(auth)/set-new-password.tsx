@@ -5,13 +5,6 @@ import { newPasswordSchema } from "@karehan/shared";
 import { Screen, Text, Input, Button } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 
-// TODO: On-device deep-link token exchange (parsing the recovery URL that opens
-// the app and calling supabase.auth.setSession with the tokens from the URL) is
-// handled by device/native behavior and expo-linking. This wiring should be
-// verified on-device (similar to OAuth). The in-app flow (this screen + the
-// "recovering" state machine) is complete; only the initial URL token exchange
-// from the email link to a live recovery session remains as an on-device task.
-
 type FormInput = { password: string; confirm: string };
 
 export default function SetNewPasswordScreen() {
