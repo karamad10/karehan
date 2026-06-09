@@ -10,11 +10,16 @@ begin
     into v_seeker, v_employer, v_job
     from public.applications a join public.jobs j on j.id = a.job_id
     where a.id = new.application_id;
+  if not found then
+    return new;
+  end if;
 
   if new.sender_id = v_seeker then
     v_recipient := v_employer; v_recipient_role := 'employer';
-  else
+  elsif new.sender_id = v_employer then
     v_recipient := v_seeker; v_recipient_role := 'job_seeker';
+  else
+    return new;  -- sender is not a participant (shouldn't happen under RLS); skip
   end if;
 
   select full_name into v_sender_name from public.profiles where id = new.sender_id;

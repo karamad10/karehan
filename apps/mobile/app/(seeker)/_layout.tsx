@@ -21,6 +21,7 @@ export default function SeekerLayout() {
         <Tabs.Screen name="apply" options={{ href: null }} />
         <Tabs.Screen name="notifications" options={{ href: null }} />
         <Tabs.Screen name="notification-settings" options={{ href: null }} />
+        <Tabs.Screen name="conversation" options={{ href: null }} />
       </Tabs>
     </JobFiltersProvider>
   );

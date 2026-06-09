@@ -16,7 +16,21 @@ export default function Applications() {
           <Text style={{ fontSize: t.font.size.title, fontWeight: "700" }} onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: a.job_id } })}>{a.title}</Text>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
             <StatusPill status={a.status} />
-            {a.status === "submitted" ? <Text onPress={() => withdraw(a.id)} style={{ color: t.color.danger, fontSize: t.font.size.micro }}>Withdraw</Text> : <Text style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{new Date(a.created_at).toLocaleDateString()}</Text>}
+            <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
+              <Text
+                accessibilityRole="button"
+                accessibilityLabel={`Message ${a.company ?? "Employer"}`}
+                onPress={() => router.push({ pathname: "/(seeker)/conversation", params: { applicationId: a.id, peerName: a.company ?? "Employer" } })}
+                style={{ color: t.color.emerald, fontSize: t.font.size.micro }}
+              >
+                Message
+              </Text>
+              {a.status === "submitted" ? (
+                <Text onPress={() => withdraw(a.id)} style={{ color: t.color.danger, fontSize: t.font.size.micro }}>Withdraw</Text>
+              ) : (
+                <Text style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{new Date(a.created_at).toLocaleDateString()}</Text>
+              )}
+            </View>
           </View>
         </SectionCard>
       ))}

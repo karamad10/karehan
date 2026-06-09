@@ -468,6 +468,48 @@ export type Database = {
         }
         Relationships: []
       }
+      messages: {
+        Row: {
+          application_id: string
+          body: string
+          created_at: string
+          id: string
+          read_at: string | null
+          sender_id: string
+        }
+        Insert: {
+          application_id: string
+          body: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id: string
+        }
+        Update: {
+          application_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          read_at?: string | null
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           body: string
@@ -705,6 +747,7 @@ export type Database = {
         | "payment_failed"
         | "subscription_canceled"
         | "broadcast"
+        | "message_received"
       user_role: "job_seeker" | "employer" | "admin"
     }
     CompositeTypes: {
@@ -854,6 +897,7 @@ export const Constants = {
         "payment_failed",
         "subscription_canceled",
         "broadcast",
+        "message_received",
       ],
       user_role: ["job_seeker", "employer", "admin"],
     },

@@ -13,3 +13,14 @@ it("routes payment notifications to the employer billing screen", () => {
     expect(notificationRoute({ type, data: {} })).toBe("/(employer)/billing");
   }
 });
+it("routes message_received to the recipient's conversation screen", () => {
+  expect(
+    notificationRoute({ type: "message_received", data: { applicationId: "app-1", recipientRole: "employer" } }),
+  ).toBe("/(employer)/conversation?applicationId=app-1");
+
+  expect(
+    notificationRoute({ type: "message_received", data: { applicationId: "app-1", recipientRole: "job_seeker" } }),
+  ).toBe("/(seeker)/conversation?applicationId=app-1");
+
+  expect(notificationRoute({ type: "message_received", data: {} })).toBeNull();
+});

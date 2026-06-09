@@ -151,7 +151,11 @@ it("sending a message notifies the other participant with role + ids", async () 
     .eq("user_id", seeker.id);
   expect(
     seekerNotifs!.some(
-      (n: any) => n.type === "message_received" && n.data.recipientRole === "job_seeker",
+      (n: any) =>
+        n.type === "message_received" &&
+        n.data.applicationId === applicationId &&
+        n.data.jobId === jobId &&
+        n.data.recipientRole === "job_seeker",
     ),
   ).toBe(true);
 });

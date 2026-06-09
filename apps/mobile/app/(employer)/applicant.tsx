@@ -1,5 +1,5 @@
 import { ScrollView, View, Pressable, Linking } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Display, Text, SectionCard, Chip, Avatar, TimelineItem, StatusPill, Button } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useApplicant } from "../../src/applications/useApplicant";
@@ -8,6 +8,7 @@ import { APPLICATION_STATUSES, statusMeta, type ApplicationStatus } from "@kareh
 
 export default function ApplicantScreen() {
   const t = useTheme();
+  const router = useRouter();
   const { applicationId } = useLocalSearchParams<{ applicationId: string }>();
   const { data: appData, isLoading, setStatus } = useApplicant(applicationId);
   const seekerId = appData?.app?.seeker_id;
@@ -25,6 +26,11 @@ export default function ApplicantScreen() {
         </View>
         <StatusPill status={current} />
       </View>
+      <Button
+        label="Message applicant"
+        accent="employer"
+        onPress={() => router.push({ pathname: "/(employer)/conversation", params: { applicationId, peerName: name } })}
+      />
       <SectionCard label="Set status">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
           {APPLICATION_STATUSES.map((s) => (
