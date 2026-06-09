@@ -27,5 +27,5 @@ export async function middleware(req: NextRequest) {
 export const config = {
   // Note: this is a first gate (authenticated?) only. `requireAdmin()` in the
   // dashboard layout AND each page is the authoritative admin-role check.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|login$).*)"],
+  matcher: ["/((?!monitoring|_next/static|_next/image|favicon.ico|login$).*)"],
 };

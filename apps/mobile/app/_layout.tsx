@@ -9,6 +9,19 @@ import { useAuth } from "../src/auth/useAuth";
 import { usePushRegistration } from "../src/notifications/usePushRegistration";
 import { routeForStatus } from "../src/lib/routeForStatus";
 import { fontMap } from "../src/theme/fonts";
+import * as Sentry from "@sentry/react-native";
+import { isRunningInExpoGo } from "expo";
+
+// Error monitoring + tracing. Stays disabled until EXPO_PUBLIC_SENTRY_DSN is set,
+// so it's a no-op (no noise) until the Sentry project + DSN exist. Session replay
+// / profiling can be layered on later — they need a native build to exercise.
+Sentry.init({
+  dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+  enabled: !!process.env.EXPO_PUBLIC_SENTRY_DSN,
+  environment: __DEV__ ? "development" : "production",
+  tracesSampleRate: __DEV__ ? 1.0 : 0.2,
+  enableNativeFramesTracking: !isRunningInExpoGo(),
+});
 
 const queryClient = new QueryClient();
 
@@ -30,7 +43,7 @@ function Guard() {
   return <Slot />;
 }
 
-export default function RootLayout() {
+function RootLayout() {
   const [fontsLoaded] = useFonts(fontMap);
   if (!fontsLoaded) return null;
 
@@ -46,3 +59,6 @@ export default function RootLayout() {
     </SafeAreaProvider>
   );
 }
+
+// Sentry.wrap enables the React error boundary + native crash linkage.
+export default Sentry.wrap(RootLayout);
