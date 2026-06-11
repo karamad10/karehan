@@ -1,4 +1,4 @@
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { Screen, Display, Text, Button, SectionCard } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
@@ -10,6 +10,9 @@ export default function MyJobs() {
   const t = useTheme(); const router = useRouter();
   const i18n = useI18n();
   const { data, isLoading, setStatus } = useEmployerJobs();
+  const changeStatus = (id: string, status: "active" | "paused" | "closed") => {
+    setStatus(id, status).catch(() => Alert.alert(i18n.t("Couldn't update the job"), i18n.t("Please try again.")));
+  };
   if (isLoading) return <Screen><Text>Loading…</Text></Screen>;
   return (
     <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
@@ -25,8 +28,8 @@ export default function MyJobs() {
             <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold }}>{j.title}</Text>
             <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{j.employment_type?.replace("_", " ")} · {j.location_mode} · closes {j.application_deadline}</Text>
             <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 14, marginTop: 8 }}>
-              {j.status !== "closed" ? <Text onPress={() => setStatus(j.id, j.status === "paused" ? "active" : "paused")} style={{ color: t.color.indigo, fontSize: t.font.size.meta }}>{j.status === "paused" ? "Resume" : "Pause"}</Text> : null}
-              {j.status !== "closed" ? <Text onPress={() => setStatus(j.id, "closed")} style={{ color: t.color.danger, fontSize: t.font.size.meta }}>Close</Text> : null}
+              {j.status !== "closed" ? <Text onPress={() => changeStatus(j.id, j.status === "paused" ? "active" : "paused")} style={{ color: t.color.indigo, fontSize: t.font.size.meta }}>{j.status === "paused" ? "Resume" : "Pause"}</Text> : null}
+              {j.status !== "closed" ? <Text onPress={() => changeStatus(j.id, "closed")} style={{ color: t.color.danger, fontSize: t.font.size.meta }}>Close</Text> : null}
             </View>
           </SectionCard>
         );

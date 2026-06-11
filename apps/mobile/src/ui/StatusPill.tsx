@@ -4,8 +4,8 @@ import { useTheme } from "../theme/useTheme";
 import { Text } from "./Text";
 
 const COLORS: Record<string, { bg: string; fg: string }> = {
-  neutral: { bg: "#EFE9DF", fg: "#7A6F59" }, review: { bg: "#FBEFD8", fg: "#BC8118" },
-  shortlist: { bg: "#E3EDE6", fg: "#164C3F" }, rejected: { bg: "#F3DEDA", fg: "#B4453A" }, hired: { bg: "#1F6F5C", fg: "#FFFFFF" },
+  neutral: { bg: "#EEF1F5", fg: "#5D6675" }, review: { bg: "#FEF3C7", fg: "#B45309" },
+  shortlist: { bg: "#D9F0E5", fg: "#065F46" }, rejected: { bg: "#FEE2E2", fg: "#B91C1C" }, hired: { bg: "#047857", fg: "#FFFFFF" },
 };
 
 export function StatusPill({ status }: { status: ApplicationStatus }) {

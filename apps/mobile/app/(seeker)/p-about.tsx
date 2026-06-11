@@ -37,8 +37,15 @@ export default function EditAbout() {
       allowsEditing: true,
       aspect: [1, 1],
     });
-    if (!r.canceled && uid) {
-      setPhoto(await uploadPublicImage("avatars", uid, r.assets[0].uri));
+    if (r.canceled || !uid) return;
+    try {
+      const url = await uploadPublicImage("avatars", uid, r.assets[0].uri);
+      setPhoto(url);
+      const { error } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", uid);
+      if (error) throw error;
+      invalidate();
+    } catch (e: any) {
+      Alert.alert(t("Couldn't upload the photo"), e?.message ?? t("Please try again."));
     }
   };
 
@@ -53,22 +60,27 @@ export default function EditAbout() {
       Alert.alert(t("File too large"), t("CV must be 5 MB or smaller."));
       return;
     }
-    const path = await uploadCv(uid, file.uri);
-    await supabase
-      .from("job_seeker_profiles")
-      .update({ cv_url: path })
-      .eq("profile_id", uid);
-    invalidate();
-    Alert.alert(t("CV uploaded"));
+    try {
+      const path = await uploadCv(uid, file.uri);
+      const { error } = await supabase
+        .from("job_seeker_profiles")
+        .update({ cv_url: path })
+        .eq("profile_id", uid);
+      if (error) throw error;
+      invalidate();
+      Alert.alert(t("CV uploaded"));
+    } catch (e: any) {
+      Alert.alert(t("Couldn't upload the CV"), e?.message ?? t("Please try again."));
+    }
   };
 
   const onSubmit = handleSubmit(async (v) => {
     if (!uid) return;
-    await supabase
+    const { error: profileError } = await supabase
       .from("profiles")
       .update({ avatar_url: photo ?? null })
       .eq("id", uid);
-    await supabase
+    const { error: seekerError } = await supabase
       .from("job_seeker_profiles")
       .update({
         headline: v.headline,
@@ -77,6 +89,8 @@ export default function EditAbout() {
         phone: v.phone,
       })
       .eq("profile_id", uid);
+    const error = profileError ?? seekerError;
+    if (error) { Alert.alert(t("Couldn't save"), error.message); return; }
     invalidate();
     router.back();
   });
@@ -89,7 +103,7 @@ export default function EditAbout() {
           uri={photo}
           monogram={(data?.base?.full_name?.[0] ?? "U").toUpperCase()}
         />
-        <Text style={{ color: "#1F6F5C", fontSize: 12, marginTop: 4 }}>
+        <Text style={{ color: "#047857", fontSize: 13, marginTop: 4 }}>
           Change photo
         </Text>
       </Pressable>

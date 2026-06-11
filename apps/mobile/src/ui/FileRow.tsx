@@ -22,7 +22,7 @@ export function FileRow({
           width: 38,
           height: 38,
           borderRadius: 11,
-          backgroundColor: "#FBEFD8",
+          backgroundColor: "#FEF3C7",
           alignItems: "center",
           justifyContent: "center",
         }}
@@ -30,18 +30,18 @@ export function FileRow({
         <Text style={{ color: t.color.ochre, fontSize: 17 }}>▤</Text>
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 13, fontFamily: t.font.family.uiBold }}>
+        <Text style={{ fontSize: 14, fontFamily: t.font.family.uiBold }}>
           {name}
         </Text>
         {sub ? (
-          <Text style={{ fontSize: 11, color: t.color.muted }}>{sub}</Text>
+          <Text style={{ fontSize: 12, color: t.color.muted }}>{sub}</Text>
         ) : null}
       </View>
       <Pressable accessibilityRole="button" onPress={onAction}>
         <Text
           style={{
             color: t.color.emerald,
-            fontSize: 11.5,
+            fontSize: 13,
             fontFamily: t.font.family.uiBold,
           }}
         >

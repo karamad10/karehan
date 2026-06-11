@@ -24,7 +24,7 @@ export function Avatar({
         width: size,
         height: size,
         borderRadius: 20,
-        backgroundColor: "#EFE7D6",
+        backgroundColor: t.color.tint,
         alignItems: "center",
         justifyContent: "center",
       }}

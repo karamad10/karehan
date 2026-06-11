@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, Alert } from "react-native";
 import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { experienceSchema, type ExperienceInput } from "@karehan/shared";
@@ -7,11 +7,14 @@ import { Display, Text, Input, Button, TimelineItem } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
+import { formatDateInput } from "../../src/lib/dateInput";
+import { useI18n } from "../../src/i18n/useI18n";
 
 const EMPTY: ExperienceInput = { title: "", company: "", start_date: "", end_date: "", is_current: false, description: "" };
 
 export default function EditExperience() {
   const t = useTheme();
+  const i18n = useI18n();
   const { uid, data, invalidate } = useSeekerProfile();
   const [editingId, setEditingId] = useState<string | null>(null);
   const { control, handleSubmit, reset, formState } = useForm<ExperienceInput>({
@@ -28,14 +31,21 @@ export default function EditExperience() {
   const submit = handleSubmit(async (v) => {
     if (!uid) return;
     const payload = { title: v.title, company: v.company, start_date: v.start_date, end_date: v.is_current ? null : (v.end_date || null), is_current: v.is_current, description: v.description };
-    if (editingId) await supabase.from("work_experience").update(payload).eq("id", editingId);
-    else await supabase.from("work_experience").insert({ profile_id: uid, ...payload });
+    const { error } = editingId
+      ? await supabase.from("work_experience").update(payload).eq("id", editingId)
+      : await supabase.from("work_experience").insert({ profile_id: uid, ...payload });
+    if (error) { Alert.alert(i18n.t("Couldn't save"), error.message); return; }
     cancel(); invalidate();
   });
-  const remove = async (id: string) => { await supabase.from("work_experience").delete().eq("id", id); if (editingId === id) cancel(); invalidate(); };
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("work_experience").delete().eq("id", id);
+    if (error) { Alert.alert(i18n.t("Couldn't delete"), error.message); return; }
+    if (editingId === id) cancel();
+    invalidate();
+  };
 
   return (
-    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}>
+    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }} keyboardShouldPersistTaps="handled">
       <Display style={{ fontSize: 22 }}>Work experience</Display>
       {(data?.experience ?? []).map((e: any) => (
         <View key={e.id} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -45,11 +55,11 @@ export default function EditExperience() {
         </View>
       ))}
       <Display style={{ fontSize: 16, marginTop: 10 }}>{editingId ? "Edit entry" : "Add an entry"}</Display>
-      <Controller control={control} name="title" render={({ field, fieldState }) => (<Input label="Job title" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
-      <Controller control={control} name="company" render={({ field, fieldState }) => (<Input label="Company" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
-      <Controller control={control} name="start_date" render={({ field, fieldState }) => (<Input label="Start date (YYYY-MM-DD)" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
-      <Controller control={control} name="end_date" render={({ field }) => (<Input label="End date (blank if current)" value={field.value ?? ""} onChangeText={field.onChange} />)} />
-      <Controller control={control} name="description" render={({ field }) => (<Input label="Description" value={field.value ?? ""} onChangeText={field.onChange} />)} />
+      <Controller control={control} name="title" render={({ field, fieldState }) => (<Input label="Job title" value={field.value} onChangeText={field.onChange} maxLength={120} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="company" render={({ field, fieldState }) => (<Input label="Company" value={field.value} onChangeText={field.onChange} maxLength={120} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="start_date" render={({ field, fieldState }) => (<Input label="Start date (YYYY-MM-DD)" value={field.value} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2022-01-15" error={fieldState.error?.message} />)} />
+      <Controller control={control} name="end_date" render={({ field, fieldState }) => (<Input label="End date (blank if current)" value={field.value ?? ""} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2024-06-30" error={fieldState.error?.message} />)} />
+      <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value ?? ""} onChangeText={field.onChange} multiline maxLength={600} error={fieldState.error?.message} />)} />
       <Button label={editingId ? "Save changes" : "Add experience"} loading={formState.isSubmitting} onPress={submit} />
       {editingId ? <Button label="Cancel" accent="seeker" onPress={cancel} /> : null}
     </ScrollView>

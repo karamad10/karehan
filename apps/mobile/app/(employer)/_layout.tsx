@@ -5,7 +5,7 @@ import { useI18n } from "../../src/i18n/useI18n";
 export default function EmployerLayout() {
   const { t } = useI18n();
   return (
-    <Tabs screenOptions={{ headerRight: () => <NotificationBellButton to="/(employer)/notifications" /> }}>
+    <Tabs backBehavior="history" screenOptions={{ headerRight: () => <NotificationBellButton to="/(employer)/notifications" /> }}>
       <Tabs.Screen name="dashboard" options={{ title: t("Dashboard") }} />
       <Tabs.Screen name="jobs" options={{ title: t("My Jobs") }} />
       <Tabs.Screen name="applicants" options={{ title: t("Applicants") }} />

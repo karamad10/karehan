@@ -1,12 +1,20 @@
 import { z } from "zod";
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const isRealDate = (s: string) => {
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+};
+
 export const experienceSchema = z.object({
-  title: z.string().min(1, "Job title is required"),
-  company: z.string().min(1, "Company is required"),
-  start_date: z.string().min(1, "Start date is required"),
-  end_date: z.string().optional().nullable(),
+  title: z.string().trim().min(1, "Job title is required").max(120, "Keep the title under 120 characters"),
+  company: z.string().trim().min(1, "Company is required").max(120, "Keep the company under 120 characters"),
+  start_date: z.string().min(1, "Start date is required").regex(ISO_DATE, "Use the YYYY-MM-DD format").refine(isRealDate, "That date doesn't exist"),
+  end_date: z.string().optional().nullable().refine((s) => !s || (ISO_DATE.test(s) && isRealDate(s)), "Use the YYYY-MM-DD format"),
   is_current: z.boolean().default(false),
-  description: z.string().optional().nullable(),
+  description: z.string().max(600, "Keep the description under 600 characters").optional().nullable(),
+}).refine((v) => !v.end_date || v.end_date >= v.start_date, {
+  message: "End date must be on or after the start date", path: ["end_date"],
 });
 export type ExperienceInput = z.infer<typeof experienceSchema>;
 

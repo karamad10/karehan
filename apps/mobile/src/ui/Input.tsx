@@ -10,10 +10,13 @@ type Props = {
   error?: string;
   secureTextEntry?: boolean;
   autoCapitalize?: "none" | "sentences";
-  keyboardType?: "default" | "email-address";
+  keyboardType?: "default" | "email-address" | "number-pad";
+  placeholder?: string;
+  maxLength?: number;
+  multiline?: boolean;
 };
 
-export function Input({ label, error, ...input }: Props) {
+export function Input({ label, error, multiline, ...input }: Props) {
   const t = useTheme();
   const i18n = useI18n();
   const translatedLabel = i18n.t(label);
@@ -22,11 +25,16 @@ export function Input({ label, error, ...input }: Props) {
       <Text raw style={{ fontSize: t.font.sm, color: t.color.muted }}>{translatedLabel}</Text>
       <TextInput
         accessibilityLabel={translatedLabel}
+        placeholderTextColor={t.color.muted}
+        multiline={multiline}
         style={{
           borderWidth: 1, borderColor: error ? t.color.danger : t.color.border,
-          borderRadius: t.radius.sm, padding: t.spacing.sm, backgroundColor: t.color.surface,
+          borderRadius: t.radius.md, paddingVertical: 12, paddingHorizontal: 14,
+          backgroundColor: t.color.surface,
+          fontSize: t.font.md, fontFamily: t.font.family.ui, color: t.color.ink,
           textAlign: i18n.isRTL ? "right" : "left",
           writingDirection: i18n.isRTL ? "rtl" : "ltr",
+          ...(multiline ? { minHeight: 120, textAlignVertical: "top" as const } : null),
         }}
         {...input}
       />

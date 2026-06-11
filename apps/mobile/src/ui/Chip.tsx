@@ -24,12 +24,12 @@ export function Chip({
         backgroundColor: bg,
         borderColor: t.color.line,
         borderWidth: 1,
-        paddingVertical: 5,
-        paddingHorizontal: 11,
+        paddingVertical: 6,
+        paddingHorizontal: 12,
         borderRadius: t.radius.pill,
       }}
     >
-      <Text raw style={{ color: fg, fontSize: 12 }}>{label}</Text>
+      <Text raw style={{ color: fg, fontSize: 13 }}>{label}</Text>
       {onRemove ? (
         <Pressable
           accessibilityRole="button"
