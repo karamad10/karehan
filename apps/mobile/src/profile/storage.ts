@@ -25,6 +25,17 @@ export async function uploadPublicImage(
   return `${data.publicUrl}?v=${Date.now()}`;
 }
 
+export async function uploadPostImage(uid: string, uri: string): Promise<string> {
+  const bytes = await readFileBytes(uri);
+  const path = `${uid}/${Date.now()}.jpg`;
+  const { error } = await supabase.storage
+    .from("post-images")
+    .upload(path, bytes, { contentType: "image/jpeg" });
+  if (error) throw error;
+  const { data } = supabase.storage.from("post-images").getPublicUrl(path);
+  return data.publicUrl;
+}
+
 export async function uploadCv(uid: string, uri: string): Promise<string> {
   const bytes = await readFileBytes(uri);
   const path = `${uid}/cv.pdf`;

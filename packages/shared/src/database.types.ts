@@ -537,6 +537,56 @@ export type Database = {
         }
         Relationships: []
       }
+      posts: {
+        Row: {
+          author_avatar_url: string | null
+          author_id: string
+          author_name: string | null
+          author_role: Database["public"]["Enums"]["user_role"]
+          body: string
+          created_at: string
+          id: string
+          image_layout: string
+          image_url: string | null
+          is_highlighted: boolean
+          updated_at: string
+        }
+        Insert: {
+          author_avatar_url?: string | null
+          author_id: string
+          author_name?: string | null
+          author_role?: Database["public"]["Enums"]["user_role"]
+          body: string
+          created_at?: string
+          id?: string
+          image_layout?: string
+          image_url?: string | null
+          is_highlighted?: boolean
+          updated_at?: string
+        }
+        Update: {
+          author_avatar_url?: string | null
+          author_id?: string
+          author_name?: string | null
+          author_role?: Database["public"]["Enums"]["user_role"]
+          body?: string
+          created_at?: string
+          id?: string
+          image_layout?: string
+          image_url?: string | null
+          is_highlighted?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       push_tokens: {
         Row: {
           created_at: string
@@ -859,4 +909,3 @@ export const Constants = {
     },
   },
 } as const
-

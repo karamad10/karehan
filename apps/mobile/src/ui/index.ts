@@ -12,3 +12,4 @@ export * from "./FileRow";
 export * from "./Avatar";
 export * from "./JobCard";
 export * from "./StatusPill";
+export * from "./TabIcon";

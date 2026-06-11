@@ -34,6 +34,11 @@ export function TabIcon({ symbol, color, focused, size = 24 }: TabIconProps) {
 }
 
 export const tabSymbols = {
+  home: {
+    ios: { active: "house.fill", inactive: "house" },
+    android: "home",
+    web: "home",
+  },
   jobs: {
     ios: { active: "briefcase.fill", inactive: "briefcase" },
     android: "work",

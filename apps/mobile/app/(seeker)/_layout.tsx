@@ -20,6 +20,15 @@ export default function SeekerLayout() {
         }}
       >
         <Tabs.Screen
+          name="home"
+          options={{
+            title: t("Home"),
+            tabBarIcon: ({ color, focused, size }) => (
+              <TabIcon symbol={tabSymbols.home} color={color} focused={focused} size={size} />
+            ),
+          }}
+        />
+        <Tabs.Screen
           name="jobs"
           options={{
             title: t("Jobs"),
