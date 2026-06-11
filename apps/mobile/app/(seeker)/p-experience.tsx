@@ -50,7 +50,7 @@ export default function EditExperience() {
       {(data?.experience ?? []).map((e: any) => (
         <View key={e.id} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <View style={{ flex: 1 }}><TimelineItem title={e.title} meta={`${e.company} · ${e.start_date?.slice(0,4)}`} /></View>
-          <Text onPress={() => startEdit(e)} style={{ color: t.color.emerald, fontSize: 12, paddingHorizontal: 8 }}>Edit</Text>
+          <Text onPress={() => startEdit(e)} style={{ color: t.color.primary, fontSize: 12, paddingHorizontal: 8 }}>Edit</Text>
           <Text onPress={() => remove(e.id)} style={{ color: t.color.danger, fontSize: 12 }}>Delete</Text>
         </View>
       ))}
@@ -61,7 +61,7 @@ export default function EditExperience() {
       <Controller control={control} name="end_date" render={({ field, fieldState }) => (<Input label="End date (blank if current)" value={field.value ?? ""} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2024-06-30" error={fieldState.error?.message} />)} />
       <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value ?? ""} onChangeText={field.onChange} multiline maxLength={600} error={fieldState.error?.message} />)} />
       <Button label={editingId ? "Save changes" : "Add experience"} loading={formState.isSubmitting} onPress={submit} />
-      {editingId ? <Button label="Cancel" accent="seeker" onPress={cancel} /> : null}
+      {editingId ? <Button label="Cancel" variant="secondary" onPress={cancel} /> : null}
     </ScrollView>
   );
 }

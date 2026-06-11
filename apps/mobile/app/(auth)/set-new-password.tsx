@@ -2,14 +2,16 @@ import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { newPasswordSchema } from "@karehan/shared";
-import { Screen, Text, Input, Button } from "../../src/ui";
+import { Screen, Display, Text, Input, Button, ServerError } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
+import { useTheme } from "../../src/theme/useTheme";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
 type FormInput = { password: string; confirm: string };
 
 export default function SetNewPasswordScreen() {
   const { setNewPassword } = useAuth();
+  const theme = useTheme();
   const [serverError, setServerError] = useState<string>();
   const [succeeded, setSucceeded] = useState(false);
 
@@ -33,8 +35,8 @@ export default function SetNewPasswordScreen() {
     return (
       <Screen>
         <LanguageSwitcher />
-        <Text style={{ fontSize: 22, fontWeight: "800" }}>Password updated!</Text>
-        <Text style={{ color: "#6b7280" }}>You are now signed in with your new password.</Text>
+        <Display style={{ fontSize: 28, letterSpacing: -0.5 }}>Password updated!</Display>
+        <Text style={{ color: theme.color.muted }}>You are now signed in with your new password.</Text>
       </Screen>
     );
   }
@@ -42,7 +44,7 @@ export default function SetNewPasswordScreen() {
   return (
     <Screen>
       <LanguageSwitcher />
-      <Text style={{ fontSize: 22, fontWeight: "800" }}>Set new password</Text>
+      <Display style={{ fontSize: 28, letterSpacing: -0.5 }}>Set new password</Display>
       <Controller
         control={control}
         name="password"
@@ -69,7 +71,7 @@ export default function SetNewPasswordScreen() {
           />
         )}
       />
-      {serverError ? <Text raw style={{ color: "#ff3b30" }}>{serverError}</Text> : null}
+      {serverError ? <ServerError message={serverError} /> : null}
       <Button label="Update password" loading={formState.isSubmitting} onPress={onSubmit} />
     </Screen>
   );

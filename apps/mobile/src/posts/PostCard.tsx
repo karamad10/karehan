@@ -1,66 +1,82 @@
-import { Image, Pressable, View } from "react-native";
+import { Image, View } from "react-native";
 import { Text } from "../ui/Text";
 import { Avatar } from "../ui/Avatar";
+import { Card } from "../ui/Card";
+import { RoleBadge } from "../ui/RoleBadge";
+import { Button } from "../ui/Button";
+import { Icon } from "../ui/Icon";
 import { useTheme } from "../theme/useTheme";
 import type { UserPost } from "./types";
 
 export function PostCard({ post, canMessage, onMessage }: { post: UserPost; canMessage?: boolean; onMessage?: () => void }) {
   const t = useTheme();
   const name = post.author_name || (post.author_role === "employer" ? "Employer" : "Job seeker");
+  const role = post.author_role === "employer" ? "employer" : post.author_role === "admin" ? "admin" : "seeker";
 
   return (
-    <View
-      style={{
-        backgroundColor: t.color.surface,
-        borderColor: post.is_highlighted ? t.color.ochre : t.color.line,
-        borderWidth: post.is_highlighted ? 2 : 1,
-        borderRadius: t.radius.md,
-        overflow: "hidden",
-      }}
-    >
+    <Card padded={false} highlighted={post.is_highlighted}>
+      <View style={{ padding: t.spacing.md, gap: t.spacing.sm }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.spacing.sm }}>
+          <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Avatar uri={post.author_avatar_url} monogram={(name[0] ?? "•").toUpperCase()} size={40} />
+            <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+              <Text raw style={{ fontFamily: t.font.family.uiBold }}>{name}</Text>
+              <RoleBadge role={role} />
+            </View>
+          </View>
+          {post.is_highlighted ? (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 4,
+                backgroundColor: t.color.accentTint,
+                borderRadius: t.radius.pill,
+                paddingVertical: 3,
+                paddingHorizontal: 9,
+              }}
+            >
+              <Icon name="premium" size={11} color={t.color.accent} />
+              <Text style={{ color: t.color.accent, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>
+                Premium
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <Text raw style={{ color: t.color.ink, fontSize: t.font.size.body, lineHeight: 22 }}>{post.body}</Text>
+      </View>
       {post.image_url ? (
         <Image
           source={{ uri: post.image_url }}
           resizeMode="cover"
+          accessibilityIgnoresInvertColors
           style={{
-            width: "100%",
-            height: post.image_layout === "large" ? undefined : 180,
+            marginHorizontal: t.spacing.md,
+            borderRadius: t.radius.md,
+            width: undefined,
+            height: post.image_layout === "large" ? undefined : 200,
             aspectRatio: post.image_layout === "large" ? 1 : undefined,
             backgroundColor: t.color.line,
           }}
         />
       ) : null}
-      <View style={{ padding: t.spacing.md, gap: t.spacing.sm }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.spacing.sm }}>
-          <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Avatar uri={post.author_avatar_url} monogram={(name[0] ?? "•").toUpperCase()} size={38} />
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text raw style={{ fontFamily: t.font.family.uiBold }}>{name}</Text>
-              <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
-                {post.author_role === "employer" ? "Employer" : post.author_role === "admin" ? "Admin" : "Job seeker"}
-              </Text>
-            </View>
-          </View>
-          <View style={{ alignItems: "flex-end", gap: 6 }}>
-            {post.is_highlighted ? (
-              <Text raw style={{ color: t.color.ochre, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
-                Premium
-              </Text>
-            ) : null}
-            {canMessage ? (
-              <Pressable accessibilityRole="button" onPress={onMessage} hitSlop={8}>
-                <Text style={{ color: t.color.emerald, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
-                  Message
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        </View>
-        <Text raw style={{ color: t.color.ink, lineHeight: 21 }}>{post.body}</Text>
+      <View
+        style={{
+          paddingHorizontal: t.spacing.md,
+          paddingVertical: t.spacing.sm + 2,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: t.spacing.sm,
+        }}
+      >
         <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
           {new Date(post.created_at).toLocaleDateString()}
         </Text>
+        {canMessage && onMessage ? (
+          <Button label="Message" icon="message" onPress={onMessage} variant="secondary" size="sm" />
+        ) : null}
       </View>
-    </View>
+    </Card>
   );
 }

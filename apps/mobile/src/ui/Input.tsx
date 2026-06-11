@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { TextInput, View } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { Text } from "./Text";
@@ -19,16 +20,22 @@ type Props = {
 export function Input({ label, error, multiline, ...input }: Props) {
   const t = useTheme();
   const i18n = useI18n();
+  const [focused, setFocused] = useState(false);
   const translatedLabel = i18n.t(label);
   return (
     <View style={{ gap: t.spacing.xs }}>
-      <Text raw style={{ fontSize: t.font.sm, color: t.color.muted }}>{translatedLabel}</Text>
+      <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
+        {translatedLabel}
+      </Text>
       <TextInput
         accessibilityLabel={translatedLabel}
         placeholderTextColor={t.color.muted}
         multiline={multiline}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         style={{
-          borderWidth: 1, borderColor: error ? t.color.danger : t.color.border,
+          borderWidth: 1,
+          borderColor: error ? t.color.danger : focused ? t.color.primary : t.color.line,
           borderRadius: t.radius.md, paddingVertical: 12, paddingHorizontal: 14,
           backgroundColor: t.color.surface,
           fontSize: t.font.md, fontFamily: t.font.family.ui, color: t.color.ink,

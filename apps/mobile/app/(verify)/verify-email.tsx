@@ -9,7 +9,7 @@ export default function VerifyEmailScreen() {
         title="Verify your email"
         body="We sent you a confirmation link. Open it on this device, then reopen the app."
       >
-        <Button label="Use a different account" accent="seeker" onPress={signOut} />
+        <Button label="Use a different account" variant="secondary" onPress={signOut} />
       </AuthNotice>
     </Screen>
   );

@@ -36,13 +36,13 @@ export function LanguageSwitcher() {
                 borderRadius: theme.radius.sm,
                 paddingVertical: 9,
                 alignItems: "center",
-                backgroundColor: selected ? theme.color.ink : "transparent",
+                backgroundColor: selected ? theme.color.primary : "transparent",
               }}
             >
               <Text
                 raw
                 style={{
-                  color: selected ? "#fff" : theme.color.ink,
+                  color: selected ? theme.color.onPrimary : theme.color.ink,
                   fontSize: theme.font.sm,
                   fontFamily: theme.font.family.uiBold,
                 }}

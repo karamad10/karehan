@@ -22,12 +22,12 @@ export function FileRow({
           width: 38,
           height: 38,
           borderRadius: 11,
-          backgroundColor: "#FEF3C7",
+          backgroundColor: t.color.accentTint,
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <Text style={{ color: t.color.ochre, fontSize: 17 }}>▤</Text>
+        <Text style={{ color: t.color.accent, fontSize: 17 }}>▤</Text>
       </View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 14, fontFamily: t.font.family.uiBold }}>
@@ -40,7 +40,7 @@ export function FileRow({
       <Pressable accessibilityRole="button" onPress={onAction}>
         <Text
           style={{
-            color: t.color.emerald,
+            color: t.color.primary,
             fontSize: 13,
             fontFamily: t.font.family.uiBold,
           }}

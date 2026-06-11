@@ -1,13 +1,20 @@
-import { Pressable, ActivityIndicator } from "react-native";
+import { Pressable, ActivityIndicator, View } from "react-native";
 import { useTheme } from "../theme/useTheme";
+import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
 import { useI18n } from "../i18n/useI18n";
+
+type Variant = "primary" | "secondary" | "ghost" | "destructive";
 
 type Props = {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
+  variant?: Variant;
+  size?: "md" | "sm";
+  icon?: IconName;
+  /** @deprecated role accents are gone — both roles share the primary; "danger" maps to the destructive variant */
   accent?: "seeker" | "employer" | "danger";
 };
 
@@ -16,27 +23,60 @@ export function Button({
   onPress,
   disabled,
   loading,
-  accent = "seeker",
+  variant,
+  size = "md",
+  icon,
+  accent,
 }: Props) {
   const t = useTheme();
   const i18n = useI18n();
-  const bg = disabled ? t.color.border : t.color[accent];
+  const v: Variant = variant ?? (accent === "danger" ? "destructive" : "primary");
+  const colors = {
+    primary: { bg: t.color.primary, fg: t.color.onPrimary },
+    secondary: { bg: t.color.primaryTint, fg: t.color.primaryDeep },
+    ghost: { bg: "transparent", fg: t.color.primary },
+    destructive: { bg: t.color.danger, fg: t.color.onDanger },
+  }[v];
+  const bg = disabled ? (v === "ghost" ? "transparent" : t.color.line) : colors.bg;
+  const fg = disabled ? t.color.muted : colors.fg;
   return (
     <Pressable
       accessibilityRole="button"
       disabled={disabled || loading}
       onPress={onPress}
-      style={{
-        backgroundColor: bg,
-        padding: t.spacing.md,
-        borderRadius: t.radius.md,
+      style={({ pressed }) => ({
+        minHeight: size === "sm" ? 38 : 50,
+        paddingHorizontal: size === "sm" ? t.spacing.md : t.spacing.lg,
+        borderRadius: t.radius.pill,
         alignItems: "center",
-      }}
+        justifyContent: "center",
+        backgroundColor: bg,
+        opacity: pressed ? 0.85 : 1,
+      })}
     >
       {loading ? (
-        <ActivityIndicator color="#fff" />
+        <ActivityIndicator color={fg} />
       ) : (
-        <Text raw style={{ color: "#fff", fontWeight: "700", textAlign: "center" }}>{i18n.t(label)}</Text>
+        <View
+          style={{
+            flexDirection: i18n.isRTL ? "row-reverse" : "row",
+            alignItems: "center",
+            gap: 7,
+          }}
+        >
+          {icon ? <Icon name={icon} size={size === "sm" ? 14 : 17} color={fg} /> : null}
+          <Text
+            raw
+            style={{
+              color: fg,
+              fontFamily: t.font.family.uiBold,
+              fontSize: size === "sm" ? t.font.size.meta : t.font.size.body,
+              textAlign: "center",
+            }}
+          >
+            {i18n.t(label)}
+          </Text>
+        </View>
       )}
     </Pressable>
   );

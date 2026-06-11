@@ -10,12 +10,11 @@ import { useMessageThread } from "./useMessages";
 export function ThreadScreen() {
   const t = useTheme();
   const i18n = useI18n();
-  const { userId, role } = useAuth();
+  const { userId } = useAuth();
   const { threadId } = useLocalSearchParams<{ threadId: string }>();
   const { data, isLoading, send } = useMessageThread(threadId);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
-  const accent = role === "employer" ? "employer" : "seeker";
 
   const onSend = async () => {
     if (!body.trim()) return;
@@ -59,8 +58,8 @@ export function ThreadScreen() {
             <View
               style={{
                 maxWidth: "86%",
-                backgroundColor: mine ? t.color.tint : t.color.surface,
-                borderColor: mine ? t.color.emerald : t.color.line,
+                backgroundColor: mine ? t.color.primaryTint : t.color.surface,
+                borderColor: mine ? t.color.primary : t.color.line,
                 borderWidth: 1,
                 borderRadius: t.radius.lg,
                 padding: t.spacing.sm,
@@ -77,7 +76,7 @@ export function ThreadScreen() {
           </View>
         );
       })}
-      <SectionCard label="Reply">
+      <SectionCard label="Reply" icon="message">
         <View style={{ gap: t.spacing.sm }}>
           <Input
             label="Message"
@@ -87,7 +86,7 @@ export function ThreadScreen() {
             maxLength={2000}
             placeholder="Write a message"
           />
-          <Button label="Send" accent={accent} loading={sending} disabled={!body.trim()} onPress={onSend} />
+          <Button label="Send" icon="send" loading={sending} disabled={!body.trim()} onPress={onSend} />
         </View>
       </SectionCard>
     </ScrollView>

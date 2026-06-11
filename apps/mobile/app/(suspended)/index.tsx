@@ -11,7 +11,7 @@ export default function Suspended() {
       <View style={{ flex: 1, justifyContent: "center", gap: 12, padding: t.spacing.md }}>
         <Display style={{ fontSize: t.font.size.display }}>Account suspended</Display>
         <Text style={{ color: t.color.muted }}>Your account has been suspended. If you think this is a mistake, contact support.</Text>
-        <Button label="Sign out" accent="seeker" onPress={signOut} />
+        <Button label="Sign out" variant="secondary" onPress={signOut} />
       </View>
     </Screen>
   );

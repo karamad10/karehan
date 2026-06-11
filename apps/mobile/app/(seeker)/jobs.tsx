@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Display, Text, Input, JobCard } from "../../src/ui";
+import { EmptyState, Icon, PageTitle, Text, Input, JobCard } from "../../src/ui";
+import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
 import { useJobFeed } from "../../src/jobs/useJobFeed";
 import { useRecommendedJobFeed } from "../../src/jobs/useRecommendedJobFeed";
@@ -35,10 +37,10 @@ export default function JobsFeed() {
           alignItems: "center",
           paddingVertical: 10,
           borderRadius: t.radius.md,
-          backgroundColor: active ? t.color.emerald : "transparent",
+          backgroundColor: active ? t.color.primary : "transparent",
         }}
       >
-        <Text style={{ color: active ? "#fff" : t.color.muted, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
+        <Text style={{ color: active ? t.color.onPrimary : t.color.muted, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
           {label}
         </Text>
       </Pressable>
@@ -46,11 +48,12 @@ export default function JobsFeed() {
   };
 
   return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
     <ScrollView
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}
     >
-      <Display style={{ fontSize: t.font.size.display }}>Find your next role</Display>
+      <PageTitle title="Find your next role" right={<NotificationBellButton to="/(seeker)/notifications" />} />
       <View
         style={{
           flexDirection: "row",
@@ -73,16 +76,19 @@ export default function JobsFeed() {
             onChangeText={setKeyword}
             autoCapitalize="none"
           />
-          <Text
-            onPress={() => router.push("/(seeker)/job-filters")}
-            style={{
-              color: t.color.emerald,
-              fontSize: t.font.size.meta,
-              fontFamily: t.font.family.uiBold,
-            }}
-          >
-            ⚑ Filters{activeCount ? ` (${activeCount})` : ""}
-          </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+            <Icon name="filter" size={14} color={t.color.primary} />
+            <Text
+              onPress={() => router.push("/(seeker)/job-filters")}
+              style={{
+                color: t.color.primary,
+                fontSize: t.font.size.meta,
+                fontFamily: t.font.family.uiBold,
+              }}
+            >
+              Filters{activeCount ? ` (${activeCount})` : ""}
+            </Text>
+          </View>
         </>
       ) : null}
       {mode === "browse" && isDefaultFeed && !isLoading ? (
@@ -102,11 +108,12 @@ export default function JobsFeed() {
         />
       ))}
       {!isLoading && (data ?? []).length === 0 && mode === "browse" ? (
-        <Text style={{ color: t.color.muted }}>{isDefaultFeed ? "No active jobs are available yet." : "No jobs match your search."}</Text>
+        <EmptyState icon="briefcase" title={isDefaultFeed ? "No active jobs yet" : "No matches"} body={isDefaultFeed ? "New roles will appear here as soon as they are posted." : "Try different keywords or clear your filters."} />
       ) : null}
       {!isLoading && (data ?? []).length === 0 && mode === "saved" ? (
-        <Text style={{ color: t.color.muted }}>No saved jobs yet.</Text>
+        <EmptyState icon="bookmark" title="No saved jobs" body="Tap the bookmark on any job to keep it here." />
       ) : null}
     </ScrollView>
+    </SafeAreaView>
   );
 }

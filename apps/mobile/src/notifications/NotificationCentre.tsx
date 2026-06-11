@@ -27,7 +27,7 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
         <Display style={{ fontSize: t.font.size.display }}>Notifications</Display>
         <Text
           onPress={markAllRead}
-          style={{ color: t.color.emerald, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
+          style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
         >
           Mark all read
         </Text>
@@ -51,7 +51,7 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
             gap: 11,
             padding: 12,
             borderRadius: 14,
-            backgroundColor: n.read ? "transparent" : "#FBF6EC",
+            backgroundColor: n.read ? "transparent" : t.color.primaryTint,
           }}
         >
           <View
@@ -60,7 +60,7 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
               height: 8,
               borderRadius: 4,
               marginTop: 6,
-              backgroundColor: n.read ? "transparent" : t.color.emerald,
+              backgroundColor: n.read ? "transparent" : t.color.primary,
             }}
           />
           <View style={{ flex: 1, minWidth: 0 }}>

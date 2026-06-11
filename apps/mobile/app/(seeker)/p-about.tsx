@@ -11,10 +11,12 @@ import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { uploadPublicImage, uploadCv } from "../../src/profile/storage";
 import { useI18n } from "../../src/i18n/useI18n";
+import { useTheme } from "../../src/theme/useTheme";
 
 export default function EditAbout() {
   const router = useRouter();
   const { t } = useI18n();
+  const theme = useTheme();
   const { uid, data, invalidate } = useSeekerProfile();
   const [photo, setPhoto] = useState<string | undefined>(
     data?.base?.avatar_url ?? undefined,
@@ -103,7 +105,7 @@ export default function EditAbout() {
           uri={photo}
           monogram={(data?.base?.full_name?.[0] ?? "U").toUpperCase()}
         />
-        <Text style={{ color: "#047857", fontSize: 13, marginTop: 4 }}>
+        <Text style={{ color: theme.color.primary, fontSize: 13, marginTop: 4 }}>
           Change photo
         </Text>
       </Pressable>
@@ -158,7 +160,7 @@ export default function EditAbout() {
             ? "Replace CV"
             : "Upload CV (PDF, ≤5 MB)"
         }
-        accent="seeker"
+       
         onPress={pickCv}
       />
       <Button

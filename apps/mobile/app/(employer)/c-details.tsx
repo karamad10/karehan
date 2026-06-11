@@ -10,10 +10,12 @@ import { supabase } from "../../src/lib/supabase";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { uploadPublicImage } from "../../src/profile/storage";
 import { useI18n } from "../../src/i18n/useI18n";
+import { useTheme } from "../../src/theme/useTheme";
 
 export default function CompanyDetails() {
   const router = useRouter();
   const { t } = useI18n();
+  const theme = useTheme();
   const { uid, data, invalidate } = useEmployerProfile();
   const c: any = data ?? {};
   const [logo, setLogo] = useState<string | undefined>(c.logo_url ?? undefined);
@@ -70,7 +72,7 @@ export default function CompanyDetails() {
       <Display style={{ fontSize: 22 }}>Company details</Display>
       <Pressable onPress={pickLogo} style={{ alignSelf: "flex-start" }}>
         <Avatar uri={logo} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
-        <Text style={{ color: "#1E40AF", fontSize: 13, marginTop: 4 }}>Change logo</Text>
+        <Text style={{ color: theme.color.primary, fontSize: 13, marginTop: 4 }}>Change logo</Text>
       </Pressable>
       <Controller
         control={control}
@@ -118,7 +120,7 @@ export default function CompanyDetails() {
           />
         )}
       />
-      <Button label="Save" accent="employer" loading={formState.isSubmitting} onPress={onSubmit} />
+      <Button label="Save" loading={formState.isSubmitting} onPress={onSubmit} />
     </Screen>
   );
 }

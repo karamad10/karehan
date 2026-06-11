@@ -37,24 +37,24 @@ export default function ApplicantScreen() {
         </View>
         <StatusPill status={current} />
       </View>
-      <Button label="Message applicant" accent="employer" onPress={openMessages} />
+      <Button label="Message applicant" icon="message" onPress={openMessages} />
       <SectionCard label="Set status">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
           {APPLICATION_STATUSES.map((s) => (
             <Pressable key={s} onPress={() => setStatus(s)}>
-              <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: s === current ? t.color.indigo : t.color.line, backgroundColor: s === current ? t.color.indigoTint : "transparent" }}>
-                <Text style={{ fontSize: t.font.size.meta, color: s === current ? t.color.indigoDeep : t.color.muted }}>{statusMeta(s).label}</Text>
+              <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: s === current ? t.color.primary : t.color.line, backgroundColor: s === current ? t.color.primaryTint : "transparent" }}>
+                <Text style={{ fontSize: t.font.size.meta, color: s === current ? t.color.primaryDeep : t.color.muted }}>{statusMeta(s).label}</Text>
               </View>
             </Pressable>
           ))}
         </View>
       </SectionCard>
-      {appData.cvUrl ? <Button label="Open CV" accent="employer" onPress={() => Linking.openURL(appData.cvUrl!)} /> : <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>No CV provided.</Text>}
-      {appData.app.cover_letter ? <SectionCard label="Cover letter"><Text raw style={{ color: "#4A4339" }}>{appData.app.cover_letter}</Text></SectionCard> : null}
-      {prof?.seeker?.bio ? <SectionCard label="About"><Text raw style={{ color: "#4A4339" }}>{prof.seeker.bio}</Text></SectionCard> : null}
-      {(prof?.experience ?? []).length ? <SectionCard label="Experience">{prof!.experience.map((e: any) => <TimelineItem key={e.id} title={e.title} meta={`${e.company} · ${e.start_date?.slice(0,4)}`} />)}</SectionCard> : null}
-      {(prof?.education ?? []).length ? <SectionCard label="Education">{prof!.education.map((e: any) => <TimelineItem key={e.id} title={e.degree || e.institution} meta={`${e.institution} · ${e.end_year ?? ""}`} />)}</SectionCard> : null}
-      {(prof?.skills ?? []).length ? <SectionCard label="Skills"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{prof!.skills.map((s: any) => <Chip key={s.id} label={s.name} />)}</View></SectionCard> : null}
+      {appData.cvUrl ? <Button label="Open CV" icon="doc" onPress={() => Linking.openURL(appData.cvUrl!)} /> : <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>No CV provided.</Text>}
+      {appData.app.cover_letter ? <SectionCard label="Cover letter" icon="doc"><Text raw style={{ color: t.color.ink }}>{appData.app.cover_letter}</Text></SectionCard> : null}
+      {prof?.seeker?.bio ? <SectionCard label="About" icon="person"><Text raw style={{ color: t.color.ink }}>{prof.seeker.bio}</Text></SectionCard> : null}
+      {(prof?.experience ?? []).length ? <SectionCard label="Experience" icon="briefcase">{prof!.experience.map((e: any) => <TimelineItem key={e.id} title={e.title} meta={`${e.company} · ${e.start_date?.slice(0,4)}`} />)}</SectionCard> : null}
+      {(prof?.education ?? []).length ? <SectionCard label="Education" icon="education">{prof!.education.map((e: any) => <TimelineItem key={e.id} title={e.degree || e.institution} meta={`${e.institution} · ${e.end_year ?? ""}`} />)}</SectionCard> : null}
+      {(prof?.skills ?? []).length ? <SectionCard label="Skills" icon="skills"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{prof!.skills.map((s: any) => <Chip key={s.id} label={s.name} />)}</View></SectionCard> : null}
     </ScrollView>
   );
 }

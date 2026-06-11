@@ -1,14 +1,16 @@
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { SymbolView } from "expo-symbols";
-import { Display, Text } from "../ui";
+import { Card, Chip, EmptyState, PageTitle, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useAuth } from "../auth/useAuth";
 import { useSubscription } from "../billing/useSubscription";
 import { useStartPostMessageThread } from "../messages/useMessages";
+import { NotificationBellButton } from "../notifications/NotificationBellButton";
 import { useCreatePost, usePosts } from "./usePosts";
 import { useJobNews } from "./useJobNews";
 import { PostCard } from "./PostCard";
@@ -40,7 +42,7 @@ function mixFeed(posts: UserPost[], news: JobNewsItem[]): FeedItem[] {
   return items;
 }
 
-export function HomeFeed({ accent }: { accent: "seeker" | "employer" }) {
+export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
   const t = useTheme();
   const i18n = useI18n();
   const router = useRouter();
@@ -85,7 +87,7 @@ export function HomeFeed({ accent }: { accent: "seeker" | "employer" }) {
     try {
       const threadId = await postMessages.start(postId);
       router.push({
-        pathname: accent === "employer" ? "/(employer)/message-thread" : "/(seeker)/message-thread",
+        pathname: appRole === "employer" ? "/(employer)/message-thread" : "/(seeker)/message-thread",
         params: { threadId },
       });
     } catch (error: any) {
@@ -94,24 +96,16 @@ export function HomeFeed({ accent }: { accent: "seeker" | "employer" }) {
   };
 
   return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
     <ScrollView
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
     >
-      <Display style={{ fontSize: t.font.size.display }}>Home</Display>
-      <View
-        style={{
-          backgroundColor: t.color.surface,
-          borderColor: t.color.line,
-          borderWidth: 1,
-          borderRadius: t.radius.md,
-          padding: t.spacing.sm,
-          gap: t.spacing.sm,
-        }}
-      >
-        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
-          Write a post
-        </Text>
+      <PageTitle
+        title="Home"
+        right={<NotificationBellButton to={appRole === "employer" ? "/(employer)/notifications" : "/(seeker)/notifications"} />}
+      />
+      <Card style={{ gap: t.spacing.sm }}>
         <TextInput
           accessibilityLabel={i18n.t("Write a post")}
           value={body}
@@ -121,13 +115,8 @@ export function HomeFeed({ accent }: { accent: "seeker" | "employer" }) {
           placeholder={i18n.t("Share hiring updates, career wins, or job-search advice.")}
           placeholderTextColor={t.color.muted}
           style={{
-            borderColor: t.color.border,
-            borderWidth: 1,
-            borderRadius: t.radius.md,
             minHeight: 62,
             maxHeight: 110,
-            paddingHorizontal: 12,
-            paddingVertical: 10,
             color: t.color.ink,
             fontFamily: t.font.family.ui,
             fontSize: t.font.size.body,
@@ -149,41 +138,15 @@ export function HomeFeed({ accent }: { accent: "seeker" | "employer" }) {
                 </Text>
               </Pressable>
             </View>
-            <View
-              style={{
-                flexDirection: "row",
-                alignSelf: "flex-start",
-                borderColor: t.color.border,
-                borderWidth: 1,
-                borderRadius: t.radius.pill,
-                overflow: "hidden",
-              }}
-            >
-              {(["cropped", "large"] as const).map((layout) => {
-                const active = imageLayout === layout;
-                return (
-                  <Pressable
-                    key={layout}
-                    accessibilityRole="button"
-                    onPress={() => setImageLayout(layout)}
-                    style={{
-                      backgroundColor: active ? t.color[accent] : t.color.surface,
-                      paddingHorizontal: t.spacing.md,
-                      paddingVertical: 7,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: active ? "#fff" : t.color.muted,
-                        fontSize: t.font.size.meta,
-                        fontFamily: t.font.family.uiBold,
-                      }}
-                    >
-                      {layout === "cropped" ? "Cropped" : "Large"}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+            <View style={{ flexDirection: "row", gap: t.spacing.xs }}>
+              {(["cropped", "large"] as const).map((layout) => (
+                <Chip
+                  key={layout}
+                  label={i18n.t(layout === "cropped" ? "Cropped" : "Large")}
+                  selected={imageLayout === layout}
+                  onPress={() => setImageLayout(layout)}
+                />
+              ))}
             </View>
           </View>
         ) : null}
@@ -195,41 +158,51 @@ export function HomeFeed({ accent }: { accent: "seeker" | "employer" }) {
                 value={highlighted && canHighlight}
                 disabled={!canHighlight}
                 onValueChange={setHighlighted}
-                trackColor={{ true: t.color.ochre, false: t.color.border }}
+                trackColor={{ true: t.color.accent, false: t.color.line }}
                 thumbColor="#fff"
               />
             </View>
             {!canHighlight ? (
               <Text
                 onPress={() => router.push("/(employer)/billing")}
-                style={{ color: t.color.employer, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
+                style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
               >
                 Upgrade to Pro to highlight posts.
               </Text>
             ) : null}
           </View>
         ) : null}
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: t.spacing.sm }}>
+        <View
+          style={{
+            borderTopColor: t.color.line,
+            borderTopWidth: 1,
+            marginHorizontal: -t.spacing.md,
+            paddingHorizontal: t.spacing.md,
+            paddingTop: t.spacing.sm,
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            gap: t.spacing.sm,
+          }}
+        >
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={i18n.t("Add image")}
             onPress={pickImage}
             style={{
-              width: 42,
-              height: 42,
+              width: 40,
+              height: 40,
               borderRadius: t.radius.pill,
-              borderColor: t.color.border,
-              borderWidth: 1,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: t.color.paper,
+              backgroundColor: t.color.primaryTint,
             }}
           >
             <SymbolView
               name={{ ios: "photo", android: "image", web: "image" }}
-              tintColor={t.color[accent]}
-              size={22}
-              style={{ width: 22, height: 22 }}
+              tintColor={t.color.primaryDeep}
+              size={20}
+              style={{ width: 20, height: 20 }}
             />
           </Pressable>
           <Pressable
@@ -240,22 +213,29 @@ export function HomeFeed({ accent }: { accent: "seeker" | "employer" }) {
               minWidth: 96,
               minHeight: 40,
               borderRadius: t.radius.pill,
-              backgroundColor: !body.trim() ? t.color.border : t.color[accent],
+              backgroundColor: !body.trim() ? t.color.line : t.color.primary,
               alignItems: "center",
               justifyContent: "center",
               paddingHorizontal: t.spacing.md,
             }}
           >
             {createPost.isPending ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={t.color.onPrimary} />
             ) : (
-              <Text raw style={{ color: "#fff", fontFamily: t.font.family.uiBold, fontSize: t.font.size.meta }}>
+              <Text
+                raw
+                style={{
+                  color: !body.trim() ? t.color.muted : t.color.onPrimary,
+                  fontFamily: t.font.family.uiBold,
+                  fontSize: t.font.size.meta,
+                }}
+              >
                 {i18n.t("Post")}
               </Text>
             )}
           </Pressable>
         </View>
-      </View>
+      </Card>
       {posts.isLoading ? <Text>Loading…</Text> : null}
       {feed.map((item) => (
         item.kind === "post"
@@ -270,8 +250,9 @@ export function HomeFeed({ accent }: { accent: "seeker" | "employer" }) {
           : <NewsCard key={`news-${item.news.id}`} item={item.news} />
       ))}
       {!posts.isLoading && !feed.length ? (
-        <Text style={{ color: t.color.muted }}>No posts yet.</Text>
+        <EmptyState icon="news" title="No posts yet" body="Be the first to share a hiring update or career win." />
       ) : null}
     </ScrollView>
+    </SafeAreaView>
   );
 }

@@ -1,9 +1,11 @@
 import {
-  HankenGrotesk_500Medium,
-  HankenGrotesk_700Bold,
-} from "@expo-google-fonts/hanken-grotesk";
+  Inter_500Medium,
+  Inter_700Bold,
+  Inter_800ExtraBold,
+} from "@expo-google-fonts/inter";
 
 export const fontMap = {
-  HankenGrotesk_500Medium,
-  HankenGrotesk_700Bold,
+  Inter_500Medium,
+  Inter_700Bold,
+  Inter_800ExtraBold,
 };

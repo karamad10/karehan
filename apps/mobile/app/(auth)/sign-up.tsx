@@ -3,7 +3,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { signUpSchema, type SignUpInput, type SignupRole } from "@karehan/shared";
-import { Screen, Text, Input, Button } from "../../src/ui";
+import { Screen, Display, Input, Button, ServerError } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
@@ -26,7 +26,7 @@ export default function SignUpScreen() {
   return (
     <Screen>
       <LanguageSwitcher />
-      <Text style={{ fontSize: 24, fontWeight: "800" }}>Create your account</Text>
+      <Display style={{ fontSize: 28, letterSpacing: -0.5 }}>Create your account</Display>
       <Controller control={control} name="email" render={({ field, fieldState }) => (
         <Input label="Email" value={field.value} onChangeText={field.onChange}
           autoCapitalize="none" keyboardType="email-address" error={fieldState.error?.message} />
@@ -35,12 +35,11 @@ export default function SignUpScreen() {
         <Input label="Password" value={field.value} onChangeText={field.onChange}
           secureTextEntry error={fieldState.error?.message} />
       )} />
-      {serverError ? <Text raw style={{ color: "#ff3b30" }}>{serverError}</Text> : null}
-      <Button label="Create account" accent={role === "employer" ? "employer" : "seeker"}
-        loading={formState.isSubmitting} onPress={onSubmit} />
-      <Button label="I already have an account" accent="seeker" onPress={() => router.push("/(auth)/login")} />
-      <Button label="Continue with Google" accent="seeker" onPress={() => signInWithOAuth("google", role)} />
-      <Button label="Continue with Apple" accent="employer" onPress={() => signInWithOAuth("apple", role)} />
+      {serverError ? <ServerError message={serverError} /> : null}
+      <Button label="Create account" loading={formState.isSubmitting} onPress={onSubmit} />
+      <Button label="I already have an account" variant="ghost" onPress={() => router.push("/(auth)/login")} />
+      <Button label="Continue with Google" variant="secondary" onPress={() => signInWithOAuth("google", role)} />
+      <Button label="Continue with Apple" variant="secondary" onPress={() => signInWithOAuth("apple", role)} />
     </Screen>
   );
 }

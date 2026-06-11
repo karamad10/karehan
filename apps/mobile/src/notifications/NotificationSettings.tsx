@@ -1,5 +1,5 @@
 import { ScrollView, View, Switch } from "react-native";
-import { Display, Text, SectionCard } from "../ui";
+import { Text, SectionCard } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useNotificationPreferences } from "./useNotificationPreferences";
 import { useI18n } from "../i18n/useI18n";
@@ -25,7 +25,7 @@ function Row({
         <Text style={{ fontSize: t.font.size.body, color: disabled ? t.color.muted : t.color.ink }}>{label}</Text>
         {sub ? <Text style={{ fontSize: t.font.size.micro, color: t.color.muted }}>{sub}</Text> : null}
       </View>
-      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: t.color.emerald }} />
+      <Switch value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: t.color.primary }} />
     </View>
   );
 }
@@ -50,8 +50,7 @@ export function NotificationSettings() {
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
     >
-      <Display style={{ fontSize: t.font.size.display }}>Notifications</Display>
-      <SectionCard label="General">
+      <SectionCard label="General" icon="settings">
         <Row
           label="Push notifications"
           sub="Master switch for this device"
@@ -59,7 +58,7 @@ export function NotificationSettings() {
           onChange={(v) => set({ push_enabled: v })}
         />
       </SectionCard>
-      <SectionCard label="What to notify me about">
+      <SectionCard label="What to notify me about" icon="bell">
         <Row
           label="Application updates"
           sub="Status changes on your applications"

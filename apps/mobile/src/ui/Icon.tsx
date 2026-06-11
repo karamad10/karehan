@@ -1,0 +1,65 @@
+import { SymbolView, type AndroidSymbol, type SFSymbol } from "expo-symbols";
+import { type ColorValue } from "react-native";
+import { useTheme } from "../theme/useTheme";
+
+type IconSpec = { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
+
+/** Every icon in the app comes from this map so pages stay consistent. */
+export const icons = {
+  company: { ios: "building.2", android: "apartment", web: "apartment" },
+  briefcase: { ios: "briefcase", android: "work", web: "work" },
+  location: { ios: "mappin.and.ellipse", android: "location_on", web: "location_on" },
+  salary: { ios: "banknote", android: "payments", web: "payments" },
+  clock: { ios: "clock", android: "schedule", web: "schedule" },
+  calendar: { ios: "calendar", android: "calendar_month", web: "calendar_month" },
+  message: { ios: "bubble.left", android: "chat_bubble", web: "chat_bubble" },
+  send: { ios: "paperplane.fill", android: "send", web: "send" },
+  edit: { ios: "pencil", android: "edit", web: "edit" },
+  add: { ios: "plus", android: "add", web: "add" },
+  trash: { ios: "trash", android: "delete", web: "delete" },
+  doc: { ios: "doc.text", android: "description", web: "description" },
+  link: { ios: "link", android: "link", web: "link" },
+  education: { ios: "graduationcap", android: "school", web: "school" },
+  skills: { ios: "wrench.and.screwdriver", android: "construction", web: "construction" },
+  person: { ios: "person", android: "person", web: "person" },
+  people: { ios: "person.3", android: "group", web: "group" },
+  premium: { ios: "sparkles", android: "auto_awesome", web: "auto_awesome" },
+  verified: { ios: "checkmark.seal", android: "verified", web: "verified" },
+  news: { ios: "newspaper", android: "newspaper", web: "newspaper" },
+  settings: { ios: "gearshape", android: "settings", web: "settings" },
+  search: { ios: "magnifyingglass", android: "search", web: "search" },
+  filter: { ios: "line.3.horizontal.decrease", android: "filter_list", web: "filter_list" },
+  withdraw: { ios: "arrow.uturn.backward", android: "undo", web: "undo" },
+  billing: { ios: "creditcard", android: "credit_card", web: "credit_card" },
+  chart: { ios: "chart.bar", android: "bar_chart", web: "bar_chart" },
+  signout: { ios: "rectangle.portrait.and.arrow.right", android: "logout", web: "logout" },
+  bookmark: { ios: "bookmark", android: "bookmark", web: "bookmark" },
+  globe: { ios: "globe", android: "language", web: "language" },
+  pause: { ios: "pause.circle", android: "pause_circle", web: "pause_circle" },
+  play: { ios: "play.circle", android: "play_circle", web: "play_circle" },
+  close: { ios: "xmark.circle", android: "cancel", web: "cancel" },
+  bell: { ios: "bell", android: "notifications", web: "notifications" },
+} satisfies Record<string, IconSpec>;
+
+export type IconName = keyof typeof icons;
+
+export function Icon({
+  name,
+  size = 16,
+  color,
+}: {
+  name: IconName;
+  size?: number;
+  color?: ColorValue;
+}) {
+  const t = useTheme();
+  const spec = icons[name];
+  return (
+    <SymbolView
+      name={{ ios: spec.ios, android: spec.android, web: spec.web }}
+      tintColor={color ?? t.color.muted}
+      size={size}
+      style={{ width: size, height: size }}
+    />
+  );
+}

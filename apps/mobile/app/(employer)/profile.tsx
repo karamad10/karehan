@@ -1,10 +1,13 @@
 import { ScrollView, View, Alert } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Screen, Text, Display, SectionCard, Avatar, Button } from "../../src/ui";
+import { Screen, Text, Display, PageTitle, SectionCard, Avatar, Button } from "../../src/ui";
+import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
+import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
 
 export default function EmployerProfile() {
@@ -34,10 +37,12 @@ export default function EmployerProfile() {
   if (isLoading) return <Screen><Text>Loading…</Text></Screen>;
   const c: any = data ?? {};
   return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
     <ScrollView
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
     >
+      <PageTitle title="Profile" right={<NotificationBellButton to="/(employer)/notifications" />} />
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
         <Avatar uri={c.logo_url} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
         <View style={{ flex: 1 }}>
@@ -50,27 +55,28 @@ export default function EmployerProfile() {
       {!c.description ? (
         <View
           style={{
-            backgroundColor: "#FFFBEB",
-            borderColor: "#FDE68A",
+            backgroundColor: t.color.accentTint,
+            borderColor: t.color.accent,
             borderWidth: 1,
             borderRadius: t.radius.lg,
             padding: t.spacing.md,
           }}
         >
-          <Text style={{ color: "#92610A", fontSize: 12 }}>
+          <Text style={{ color: t.color.accent, fontSize: 12 }}>
             Add a description &amp; contact to start posting jobs.
           </Text>
         </View>
       ) : null}
-      <SectionCard label="About" action="Edit" onAction={() => router.push("/(employer)/c-about")}>
-        <Text raw style={{ color: "#4A4339" }}>{c.description ?? translate("Describe your company.")}</Text>
+      <SectionCard label="About" icon="company" action="Edit" onAction={() => router.push("/(employer)/c-about")}>
+        <Text raw style={{ color: t.color.ink }}>{c.description ?? translate("Describe your company.")}</Text>
       </SectionCard>
       <SectionCard
         label="Company details"
+        icon="doc"
         action="Edit"
         onAction={() => router.push("/(employer)/c-details")}
       >
-        <Text style={{ color: "#4A4339" }}>
+        <Text style={{ color: t.color.ink }}>
           {[
             c.industry && `Industry: ${c.industry}`,
             c.size && `Size: ${c.size}`,
@@ -81,16 +87,16 @@ export default function EmployerProfile() {
             .join("\n") || "Add company details."}
         </Text>
       </SectionCard>
-      <SectionCard label="Contact" action="Edit" onAction={() => router.push("/(employer)/c-contact")}>
-        <Text style={{ color: "#4A4339" }}>
+      <SectionCard label="Contact" icon="message" action="Edit" onAction={() => router.push("/(employer)/c-contact")}>
+        <Text style={{ color: t.color.ink }}>
           {[c.contact_name, c.contact_email, c.contact_phone].filter(Boolean).join("\n") ||
             "Add a contact."}
         </Text>
       </SectionCard>
-      <SectionCard label="Verification">
+      <SectionCard label="Verification" icon="verified">
         <Text
           style={{
-            color: c.email_domain_verified ? t.color.emeraldDeep : t.color.muted,
+            color: c.email_domain_verified ? t.color.successDeep : t.color.muted,
             fontSize: 12.5,
           }}
         >
@@ -99,16 +105,18 @@ export default function EmployerProfile() {
             : "Not verified yet — verification coming later."}
         </Text>
       </SectionCard>
-      <SectionCard label="Subscription" action="Open" onAction={() => router.push("/(employer)/billing")}>
-        <Text style={{ color: "#4A4339" }}>Manage your plan, featured listings, and invoices.</Text>
+      <SectionCard label="Subscription" icon="billing" action="Open" onAction={() => router.push("/(employer)/billing")}>
+        <Text style={{ color: t.color.ink }}>Manage your plan, featured listings, and invoices.</Text>
       </SectionCard>
-      <SectionCard label="Account">
+      <SectionCard label="Account" icon="settings">
         <View style={{ gap: 10 }}>
           <LanguageSwitcher />
-          <Button label="Sign out" accent="employer" onPress={signOut} />
-          <Button label="Delete account" accent="danger" onPress={confirmDelete} />
+          <ThemeSwitcher />
+          <Button label="Sign out" icon="signout" variant="secondary" onPress={signOut} />
+          <Button label="Delete account" icon="trash" variant="destructive" onPress={confirmDelete} />
         </View>
       </SectionCard>
     </ScrollView>
+    </SafeAreaView>
   );
 }

@@ -18,6 +18,7 @@
   "dependencies": {
     "@expo-google-fonts/fraunces": "^0.4.1",
     "@expo-google-fonts/hanken-grotesk": "^0.4.3",
+    "@expo-google-fonts/inter": "^0.4.2",
     "@hookform/resolvers": "^5.4.0",
     "@karehan/shared": "workspace:*",
     "@supabase/supabase-js": "^2.45.4",

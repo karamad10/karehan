@@ -1,6 +1,8 @@
 import { ScrollView, View, Alert } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Screen, Display, Text, Button, SectionCard } from "../../src/ui";
+import { Screen, PageTitle, Text, Button, EmptyState, Icon, SectionCard } from "../../src/ui";
+import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 import { useI18n } from "../../src/i18n/useI18n";
@@ -15,25 +17,35 @@ export default function MyJobs() {
   };
   if (isLoading) return <Screen><Text>Loading…</Text></Screen>;
   return (
-    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: "space-between", alignItems: "center" }}>
-        <Display style={{ fontSize: t.font.size.display }}>My jobs</Display>
-        <Button label="+ Post" accent="employer" onPress={() => router.push("/(employer)/post-job")} />
-      </View>
-      {(data ?? []).length === 0 ? <Text style={{ color: t.color.muted }}>No listings yet.</Text> : null}
-      {(data ?? []).map((j: any) => {
-        const label = isExpired(j.application_deadline) ? "Expired" : j.status;
-        return (
-          <SectionCard key={j.id} label={label} action="Edit" onAction={() => router.push({ pathname: "/(employer)/post-job", params: { id: j.id } })}>
-            <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold }}>{j.title}</Text>
-            <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{j.employment_type?.replace("_", " ")} · {j.location_mode} · closes {j.application_deadline}</Text>
-            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 14, marginTop: 8 }}>
-              {j.status !== "closed" ? <Text onPress={() => changeStatus(j.id, j.status === "paused" ? "active" : "paused")} style={{ color: t.color.indigo, fontSize: t.font.size.meta }}>{j.status === "paused" ? "Resume" : "Pause"}</Text> : null}
-              {j.status !== "closed" ? <Text onPress={() => changeStatus(j.id, "closed")} style={{ color: t.color.danger, fontSize: t.font.size.meta }}>Close</Text> : null}
-            </View>
-          </SectionCard>
-        );
-      })}
-    </ScrollView>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
+      <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+        <PageTitle title="My jobs" right={<NotificationBellButton to="/(employer)/notifications" />} />
+        <Button label="Post a job" icon="add" onPress={() => router.push("/(employer)/post-job")} />
+        {(data ?? []).length === 0 ? <EmptyState icon="briefcase" title="No listings yet" body="Post your first job to start receiving applications." /> : null}
+        {(data ?? []).map((j: any) => {
+          const label = isExpired(j.application_deadline) ? "Expired" : j.status;
+          return (
+            <SectionCard key={j.id} label={label} icon="briefcase" action="Edit" onAction={() => router.push({ pathname: "/(employer)/post-job", params: { id: j.id } })}>
+              <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold }}>{j.title}</Text>
+              <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{j.employment_type?.replace("_", " ")} · {j.location_mode} · closes {j.application_deadline}</Text>
+              <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 14, marginTop: 8 }}>
+                {j.status !== "closed" ? (
+                  <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
+                    <Icon name={j.status === "paused" ? "play" : "pause"} size={13} color={t.color.primary} />
+                    <Text onPress={() => changeStatus(j.id, j.status === "paused" ? "active" : "paused")} style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>{j.status === "paused" ? "Resume" : "Pause"}</Text>
+                  </View>
+                ) : null}
+                {j.status !== "closed" ? (
+                  <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
+                    <Icon name="close" size={13} color={t.color.danger} />
+                    <Text onPress={() => changeStatus(j.id, "closed")} style={{ color: t.color.danger, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>Close</Text>
+                  </View>
+                ) : null}
+              </View>
+            </SectionCard>
+          );
+        })}
+      </ScrollView>
+    </SafeAreaView>
   );
 }

@@ -54,7 +54,7 @@ export default function EditEducation() {
       {(data?.education ?? []).map((e: any) => (
         <View key={e.id} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <View style={{ flex: 1 }}><TimelineItem title={e.degree || e.institution} meta={`${e.institution} · ${e.end_year ?? ""}`} /></View>
-          <Text onPress={() => startEdit(e)} style={{ color: t.color.emerald, fontSize: 12, paddingHorizontal: 8 }}>Edit</Text>
+          <Text onPress={() => startEdit(e)} style={{ color: t.color.primary, fontSize: 12, paddingHorizontal: 8 }}>Edit</Text>
           <Text onPress={() => remove(e.id)} style={{ color: t.color.danger, fontSize: 12 }}>Delete</Text>
         </View>
       ))}
@@ -64,7 +64,7 @@ export default function EditEducation() {
       <Controller control={control} name="field_of_study" render={({ field }) => (<Input label="Field of study" value={field.value ?? ""} onChangeText={field.onChange} />)} />
       <Controller control={control} name="end_year" render={({ field, fieldState }) => (<Input label="Graduation year" value={field.value ? String(field.value) : ""} onChangeText={(x) => field.onChange(parseYear(x))} keyboardType="number-pad" maxLength={4} placeholder="2024" error={fieldState.error?.message} />)} />
       <Button label={editingId ? "Save changes" : "Add education"} loading={formState.isSubmitting} onPress={submit} />
-      {editingId ? <Button label="Cancel" accent="seeker" onPress={cancel} /> : null}
+      {editingId ? <Button label="Cancel" variant="secondary" onPress={cancel} /> : null}
     </ScrollView>
   );
 }

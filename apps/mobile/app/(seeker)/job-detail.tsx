@@ -50,11 +50,11 @@ export default function JobDetail() {
         {j.employment_type?.replace("_", " ")} · {j.location_mode} · {sal} · closes{" "}
         {j.application_deadline}
       </Text>
-      <SectionCard label="Description">
-        <Text raw style={{ color: "#4A4339" }}>{j.description}</Text>
+      <SectionCard label="Description" icon="doc">
+        <Text raw style={{ color: t.color.ink }}>{j.description}</Text>
       </SectionCard>
       {data.skills.length ? (
-        <SectionCard label="Required skills">
+        <SectionCard label="Required skills" icon="skills">
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
             {data.skills.map((s: string) => (
               <Chip key={s} label={s} />
@@ -63,13 +63,14 @@ export default function JobDetail() {
         </SectionCard>
       ) : null}
       {c.description ? (
-        <SectionCard label={`About ${c.company_name ?? "the company"}`}>
-          <Text raw style={{ color: "#4A4339" }}>{c.description}</Text>
+        <SectionCard label={`About ${c.company_name ?? "the company"}`} icon="company">
+          <Text raw style={{ color: t.color.ink }}>{c.description}</Text>
         </SectionCard>
       ) : null}
       <Button
-        label={isBookmarked(j.id) ? "Saved ✓" : "Save job"}
-        accent="seeker"
+        label={isBookmarked(j.id) ? "Saved" : "Save job"}
+        icon="bookmark"
+        variant="secondary"
         onPress={() => toggle(j.id)}
       />
       {myApp ? (
@@ -77,10 +78,10 @@ export default function JobDetail() {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <Text style={{ color: t.color.muted }}>Applied ·</Text><StatusPill status={myApp.status} />
           </View>
-          {myApp.status === "submitted" ? <Button label="Withdraw" accent="seeker" onPress={async () => { await withdraw(myApp.id); }} /> : null}
+          {myApp.status === "submitted" ? <Button label="Withdraw" variant="secondary" onPress={async () => { await withdraw(myApp.id); }} /> : null}
         </>
       ) : (
-        <Button label="Apply" accent="seeker" onPress={() => router.push({ pathname: "/(seeker)/apply", params: { jobId: j.id, title: j.title } })} />
+        <Button label="Apply" icon="send" onPress={() => router.push({ pathname: "/(seeker)/apply", params: { jobId: j.id, title: j.title } })} />
       )}
     </ScrollView>
   );

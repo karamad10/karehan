@@ -40,8 +40,8 @@ function Picker({ label, value, options, onPick, theme: t, error }: PickerProps)
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
         {options.map((o) => (
           <Pressable key={o} onPress={() => onPick(o)}>
-            <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: value === o ? t.color.indigo : error ? t.color.danger : t.color.line, backgroundColor: value === o ? t.color.indigoTint : "transparent" }}>
-              <Text style={{ fontSize: t.font.size.meta, color: value === o ? t.color.indigoDeep : t.color.muted }}>{o.replace("_", " ")}</Text>
+            <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: value === o ? t.color.primary : error ? t.color.danger : t.color.line, backgroundColor: value === o ? t.color.primaryTint : "transparent" }}>
+              <Text style={{ fontSize: t.font.size.meta, color: value === o ? t.color.primaryDeep : t.color.muted }}>{o.replace("_", " ")}</Text>
             </View>
           </Pressable>
         ))}
@@ -119,9 +119,9 @@ export default function PostJob() {
       <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value} onChangeText={field.onChange} multiline maxLength={5000} placeholder={i18n.t("Describe the role, responsibilities, and requirements")} error={fieldState.error?.message} />)} />
       <Controller control={control} name="application_deadline" render={({ field, fieldState }) => (<Input label="Application deadline (YYYY-MM-DD)" value={field.value} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2026-12-31" error={fieldState.error?.message} />)} />
       <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>Required skills</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{skills.map((s) => <Chip key={s.id} label={s.name} accent="indigo" onRemove={() => removeJobSkill(s.id)} />)}</View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{skills.map((s) => <Chip key={s.id} label={s.name} onRemove={() => removeJobSkill(s.id)} />)}</View>
       <Input label="Search skills" value={skillTerm} onChangeText={onSkillSearch} autoCapitalize="none" />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{skillResults.map((r) => <Text key={r.id} onPress={() => addJobSkill(r)} style={{ color: t.color.indigo, fontSize: t.font.size.meta }}>+ {r.name}</Text>)}</View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{skillResults.map((r) => <Text key={r.id} onPress={() => addJobSkill(r)} style={{ color: t.color.primary, fontSize: t.font.size.meta }}>+ {r.name}</Text>)}</View>
       <View style={{ backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, padding: t.spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <View style={{ flex: 1, paddingRight: 12 }}>
           <Text style={{ fontSize: t.font.size.body, fontWeight: "700", color: featuredAllowed ? t.color.ink : t.color.muted }}>Feature this listing</Text>
@@ -131,17 +131,17 @@ export default function PostJob() {
           value={isFeatured && featuredAllowed}
           disabled={!featuredAllowed}
           onValueChange={setIsFeatured}
-          trackColor={{ true: t.color.indigo }}
+          trackColor={{ true: t.color.primary }}
         />
       </View>
       {!featuredAllowed ? (
-        <Pressable onPress={() => router.push("/(employer)/billing")} style={{ backgroundColor: t.color.indigoTint, borderRadius: t.radius.md, padding: 11 }}>
-          <Text style={{ fontSize: t.font.size.micro, color: t.color.indigoDeep }}>🔒 Featured listings are a Pro feature. Upgrade to promote your jobs.</Text>
+        <Pressable onPress={() => router.push("/(employer)/billing")} style={{ backgroundColor: t.color.primaryTint, borderRadius: t.radius.md, padding: 11 }}>
+          <Text style={{ fontSize: t.font.size.micro, color: t.color.primaryDeep }}>🔒 Featured listings are a Pro feature. Upgrade to promote your jobs.</Text>
         </Pressable>
       ) : null}
       {submitError ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.body }}>{submitError}</Text> : null}
       {formState.isSubmitted && !formState.isValid ? <Text style={{ color: t.color.danger, fontSize: t.font.size.meta }}>Please fix the highlighted fields above.</Text> : null}
-      <Button label={id ? "Save changes" : "Post job"} accent="employer" loading={formState.isSubmitting} onPress={onSubmit} />
+      <Button label={id ? "Save changes" : "Post job"} loading={formState.isSubmitting} onPress={onSubmit} />
     </ScrollView>
   );
 }
