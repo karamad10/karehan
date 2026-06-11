@@ -2,16 +2,59 @@ import { Tabs } from "expo-router";
 import { JobFiltersProvider } from "../../src/jobs/JobFiltersContext";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useI18n } from "../../src/i18n/useI18n";
+import { tokens } from "../../src/theme/tokens";
+import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
 
 export default function SeekerLayout() {
   const { t } = useI18n();
   return (
     <JobFiltersProvider>
-      <Tabs backBehavior="history" screenOptions={{ headerRight: () => <NotificationBellButton to="/(seeker)/notifications" /> }}>
-        <Tabs.Screen name="jobs" options={{ title: t("Jobs") }} />
-        <Tabs.Screen name="saved" options={{ title: t("Saved") }} />
-        <Tabs.Screen name="applications" options={{ title: t("Applications") }} />
-        <Tabs.Screen name="profile" options={{ title: t("Profile") }} />
+      <Tabs
+        backBehavior="history"
+        screenOptions={{
+          headerRight: () => <NotificationBellButton to="/(seeker)/notifications" />,
+          tabBarActiveTintColor: tokens.color.seeker,
+          tabBarInactiveTintColor: tokens.color.muted,
+          tabBarLabelStyle: { fontFamily: tokens.font.family.uiBold, fontSize: 11 },
+          tabBarStyle: { borderTopColor: tokens.color.line },
+        }}
+      >
+        <Tabs.Screen
+          name="jobs"
+          options={{
+            title: t("Jobs"),
+            tabBarIcon: ({ color, focused, size }) => (
+              <TabIcon symbol={tabSymbols.jobs} color={color} focused={focused} size={size} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="saved"
+          options={{
+            title: t("Saved"),
+            tabBarIcon: ({ color, focused, size }) => (
+              <TabIcon symbol={tabSymbols.saved} color={color} focused={focused} size={size} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="applications"
+          options={{
+            title: t("Applications"),
+            tabBarIcon: ({ color, focused, size }) => (
+              <TabIcon symbol={tabSymbols.applications} color={color} focused={focused} size={size} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="profile"
+          options={{
+            title: t("Profile"),
+            tabBarIcon: ({ color, focused, size }) => (
+              <TabIcon symbol={tabSymbols.profile} color={color} focused={focused} size={size} />
+            ),
+          }}
+        />
         <Tabs.Screen name="p-about" options={{ href: null }} />
         <Tabs.Screen name="p-experience" options={{ href: null }} />
         <Tabs.Screen name="p-education" options={{ href: null }} />
