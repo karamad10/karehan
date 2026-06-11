@@ -1,20 +1,32 @@
-import { ScrollView, View, Pressable, Linking } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { Alert, ScrollView, View, Pressable, Linking } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Display, Text, SectionCard, Chip, Avatar, TimelineItem, StatusPill, Button } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useApplicant } from "../../src/applications/useApplicant";
 import { useApplicantProfile } from "../../src/applications/useApplicantProfile";
+import { useStartMessageThread } from "../../src/messages/useMessages";
 import { APPLICATION_STATUSES, statusMeta, type ApplicationStatus } from "@karehan/shared";
 
 export default function ApplicantScreen() {
   const t = useTheme();
+  const router = useRouter();
   const { applicationId } = useLocalSearchParams<{ applicationId: string }>();
   const { data: appData, isLoading, setStatus } = useApplicant(applicationId);
   const seekerId = appData?.app?.seeker_id;
   const { data: prof } = useApplicantProfile(seekerId);
+  const { start } = useStartMessageThread();
   if (isLoading || !appData?.app) return <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md }}><Text>Loading…</Text></ScrollView>;
-  const current = appData.app.status as ApplicationStatus;
+  const app = appData.app;
+  const current = app.status as ApplicationStatus;
   const name = prof?.base?.full_name ?? "Applicant";
+  const openMessages = async () => {
+    try {
+      const threadId = await start(app.id);
+      router.push({ pathname: "/(employer)/message-thread", params: { threadId } });
+    } catch (e: any) {
+      Alert.alert("Couldn't open messages", e?.message ?? "Please try again.");
+    }
+  };
   return (
     <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
@@ -25,6 +37,7 @@ export default function ApplicantScreen() {
         </View>
         <StatusPill status={current} />
       </View>
+      <Button label="Message applicant" accent="employer" onPress={openMessages} />
       <SectionCard label="Set status">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
           {APPLICATION_STATUSES.map((s) => (

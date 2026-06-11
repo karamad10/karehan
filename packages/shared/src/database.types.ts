@@ -209,6 +209,127 @@ export type Database = {
           },
         ]
       }
+      message_threads: {
+        Row: {
+          created_at: string
+          employer_id: string | null
+          id: string
+          job_id: string | null
+          participant_a_id: string
+          participant_b_id: string
+          post_id: string | null
+          premium_pinned: boolean
+          seeker_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          employer_id?: string | null
+          id?: string
+          job_id?: string | null
+          participant_a_id: string
+          participant_b_id: string
+          post_id?: string | null
+          premium_pinned?: boolean
+          seeker_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          employer_id?: string | null
+          id?: string
+          job_id?: string | null
+          participant_a_id?: string
+          participant_b_id?: string
+          post_id?: string | null
+          premium_pinned?: boolean
+          seeker_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_threads_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "employer_profiles"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "message_threads_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_threads_participant_a_id_fkey"
+            columns: ["participant_a_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_threads_participant_b_id_fkey"
+            columns: ["participant_b_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_threads_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_threads_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          sender_id: string
+          thread_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          sender_id: string
+          thread_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          sender_id?: string
+          thread_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "message_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_bookmarks: {
         Row: {
           created_at: string
@@ -735,6 +856,14 @@ export type Database = {
       check_current_user: { Args: never; Returns: string }
       check_session_user: { Args: never; Returns: string }
       delete_own_account: { Args: never; Returns: undefined }
+      get_or_create_message_thread: {
+        Args: { p_application_id: string }
+        Returns: string
+      }
+      get_or_create_post_message_thread: {
+        Args: { p_post_id: string }
+        Returns: string
+      }
       guard_profile_privileged_columns_test: { Args: never; Returns: string }
     }
     Enums: {

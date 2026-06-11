@@ -49,6 +49,11 @@ export const tabSymbols = {
     android: "bookmark",
     web: "bookmark",
   },
+  messages: {
+    ios: { active: "message.fill", inactive: "message" },
+    android: "message",
+    web: "message",
+  },
   applications: {
     ios: { active: "list.bullet.clipboard.fill", inactive: "list.bullet.clipboard" },
     android: "assignment",

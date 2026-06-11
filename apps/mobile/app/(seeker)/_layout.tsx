@@ -38,11 +38,11 @@ export default function SeekerLayout() {
           }}
         />
         <Tabs.Screen
-          name="saved"
+          name="messages"
           options={{
-            title: t("Saved"),
+            title: t("Messages"),
             tabBarIcon: ({ color, focused, size }) => (
-              <TabIcon symbol={tabSymbols.saved} color={color} focused={focused} size={size} />
+              <TabIcon symbol={tabSymbols.messages} color={color} focused={focused} size={size} />
             ),
           }}
         />
@@ -73,6 +73,8 @@ export default function SeekerLayout() {
         <Tabs.Screen name="job-filters" options={{ href: null }} />
         <Tabs.Screen name="job-detail" options={{ href: null }} />
         <Tabs.Screen name="apply" options={{ href: null }} />
+        <Tabs.Screen name="saved" options={{ href: null }} />
+        <Tabs.Screen name="message-thread" options={{ href: null }} />
         <Tabs.Screen name="notifications" options={{ href: null }} />
         <Tabs.Screen name="notification-settings" options={{ href: null }} />
       </Tabs>

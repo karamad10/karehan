@@ -8,6 +8,7 @@ import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useAuth } from "../auth/useAuth";
 import { useSubscription } from "../billing/useSubscription";
+import { useStartPostMessageThread } from "../messages/useMessages";
 import { useCreatePost, usePosts } from "./usePosts";
 import { useJobNews } from "./useJobNews";
 import { PostCard } from "./PostCard";
@@ -43,11 +44,12 @@ export function HomeFeed({ accent }: { accent: "seeker" | "employer" }) {
   const t = useTheme();
   const i18n = useI18n();
   const router = useRouter();
-  const { role } = useAuth();
+  const { role, userId } = useAuth();
   const subscription = useSubscription();
   const posts = usePosts();
   const news = useJobNews();
   const createPost = useCreatePost();
+  const postMessages = useStartPostMessageThread();
   const [body, setBody] = useState("");
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [imageLayout, setImageLayout] = useState<"cropped" | "large">("cropped");
@@ -76,6 +78,18 @@ export function HomeFeed({ accent }: { accent: "seeker" | "employer" }) {
       setHighlighted(false);
     } catch (error: any) {
       Alert.alert(i18n.t("Couldn't publish"), error?.message ?? i18n.t("Please try again."));
+    }
+  };
+
+  const openPostMessages = async (postId: string) => {
+    try {
+      const threadId = await postMessages.start(postId);
+      router.push({
+        pathname: accent === "employer" ? "/(employer)/message-thread" : "/(seeker)/message-thread",
+        params: { threadId },
+      });
+    } catch (error: any) {
+      Alert.alert(i18n.t("Couldn't open messages"), error?.message ?? i18n.t("Please try again."));
     }
   };
 
@@ -245,7 +259,14 @@ export function HomeFeed({ accent }: { accent: "seeker" | "employer" }) {
       {posts.isLoading ? <Text>Loading…</Text> : null}
       {feed.map((item) => (
         item.kind === "post"
-          ? <PostCard key={`post-${item.post.id}`} post={item.post} />
+          ? (
+            <PostCard
+              key={`post-${item.post.id}`}
+              post={item.post}
+              canMessage={item.post.author_id !== userId}
+              onMessage={() => openPostMessages(item.post.id)}
+            />
+          )
           : <NewsCard key={`news-${item.news.id}`} item={item.news} />
       ))}
       {!posts.isLoading && !feed.length ? (

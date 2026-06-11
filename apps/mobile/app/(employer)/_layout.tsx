@@ -36,6 +36,15 @@ export default function EmployerLayout() {
         }}
       />
       <Tabs.Screen
+        name="messages"
+        options={{
+          title: t("Messages"),
+          tabBarIcon: ({ color, focused, size }) => (
+            <TabIcon symbol={tabSymbols.messages} color={color} focused={focused} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="jobs"
         options={{
           title: t("My Jobs"),
@@ -68,6 +77,7 @@ export default function EmployerLayout() {
       <Tabs.Screen name="post-job" options={{ href: null }} />
       <Tabs.Screen name="job-applicants" options={{ href: null }} />
       <Tabs.Screen name="applicant" options={{ href: null }} />
+      <Tabs.Screen name="message-thread" options={{ href: null }} />
       <Tabs.Screen name="notifications" options={{ href: null }} />
       <Tabs.Screen name="notification-settings" options={{ href: null }} />
       <Tabs.Screen name="billing" options={{ href: null }} />
