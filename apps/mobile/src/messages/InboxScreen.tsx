@@ -1,7 +1,7 @@
-import { ScrollView, View } from "react-native";
+import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Avatar, Card, EmptyState, PageTitle, Text } from "../ui";
+import { Avatar, Card, EmptyState, ErrorState, PageTitle, SkeletonList, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useAuth } from "../auth/useAuth";
 import { useI18n } from "../i18n/useI18n";
@@ -13,7 +13,7 @@ export function InboxScreen() {
   const router = useRouter();
   const i18n = useI18n();
   const { role } = useAuth();
-  const { data, isLoading } = useMessageThreads();
+  const { data, isLoading, isError, isRefetching, refetch } = useMessageThreads();
   const threadPath = role === "employer" ? "/(employer)/message-thread" : "/(seeker)/message-thread";
   const bellPath = role === "employer" ? "/(employer)/notifications" : "/(seeker)/notifications";
 
@@ -22,10 +22,12 @@ export function InboxScreen() {
       <ScrollView
         style={{ backgroundColor: t.color.paper }}
         contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}
+        refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
       >
         <PageTitle title="Messages" right={<NotificationBellButton to={bellPath} />} />
-        {isLoading ? <Text>Loading…</Text> : null}
-        {!isLoading && (data ?? []).length === 0 ? (
+        {isLoading ? <SkeletonList count={4} /> : null}
+        {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
+        {!isLoading && !isError && (data ?? []).length === 0 ? (
           <EmptyState icon="message" title="No messages yet" body="Conversations with employers and applicants will appear here." />
         ) : null}
         {(data ?? []).map((thread) => (

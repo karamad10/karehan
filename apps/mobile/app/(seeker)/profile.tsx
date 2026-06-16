@@ -2,7 +2,7 @@ import { ScrollView, View, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
-import { Screen, Text, Display, PageTitle, SectionCard, Chip, TimelineItem, FileRow, Avatar, CompletenessRing, Button } from "../../src/ui";
+import { Screen, Text, Display, PageTitle, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Avatar, CompletenessRing, Button } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
@@ -41,7 +41,7 @@ export default function SeekerProfile() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- persistCompleteness is a mutation object that changes every render; including it would cause an infinite loop
   }, [completeness, data]);
 
-  if (isLoading || !data) return <Screen><Text>Loading…</Text></Screen>;
+  if (isLoading || !data) return <Screen><SkeletonList count={3} /></Screen>;
   const { base, seeker, experience, education, skills } = data;
   const name = base?.full_name ?? "Your profile";
   const missing = missingSections({ hasPhoto:!!base?.avatar_url, hasHeadline:!!seeker?.headline, hasBio:!!seeker?.bio, experienceCount:experience.length, educationCount:education.length, skillCount:skills.length, hasCv:!!seeker?.cv_url });

@@ -2,11 +2,14 @@ import { Tabs } from "expo-router";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
+import { useMessagesRealtime, useUnreadMessageCount } from "../../src/messages/useMessages";
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
 
 export default function EmployerLayout() {
   const { t } = useI18n();
   const theme = useTheme();
+  useMessagesRealtime();
+  const unread = useUnreadMessageCount();
   return (
     <Tabs
       backBehavior="history"
@@ -20,6 +23,7 @@ export default function EmployerLayout() {
         tabBarInactiveTintColor: theme.color.muted,
         tabBarLabelStyle: { fontFamily: theme.font.family.uiBold, fontSize: 11 },
         tabBarStyle: { backgroundColor: theme.color.surface, borderTopColor: theme.color.line },
+        tabBarBadgeStyle: { backgroundColor: theme.color.primary, color: theme.color.onPrimary, fontFamily: theme.font.family.uiBold },
       }}
     >
       <Tabs.Screen
@@ -47,6 +51,7 @@ export default function EmployerLayout() {
         options={{
           title: t("Messages"),
           headerShown: false,
+          tabBarBadge: unread || undefined,
           tabBarIcon: ({ color, focused, size }) => (
             <TabIcon symbol={tabSymbols.messages} color={color} focused={focused} size={size} />
           ),

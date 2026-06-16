@@ -1,6 +1,11 @@
+import { useCallback, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import * as SecureStore from "expo-secure-store";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
+
+const readsKey = "karehan.msgreads";
+let nextMessagesChannelId = 0;
 
 type ThreadRow = {
   id: string;
@@ -32,6 +37,7 @@ export type InboxThread = {
   postPreview?: string | null;
   lastBody?: string;
   lastAt: string;
+  lastSenderId?: string | null;
   premiumPinned: boolean;
 };
 
@@ -87,6 +93,7 @@ function mapThread(row: ThreadRow, viewerId: string | null, viewerRole: string |
     postPreview: row.posts?.body,
     lastBody: last?.body,
     lastAt: last?.created_at ?? row.updated_at,
+    lastSenderId: last?.sender_id ?? null,
     premiumPinned: row.premium_pinned,
   };
 }
@@ -108,12 +115,53 @@ export function useMessageThreads() {
   });
 }
 
+/**
+ * App-wide live updates for messaging. Subscribe once inside each authed area
+ * (the tab layouts) so the inbox, the open conversation, and the unread badge
+ * all stay current. Requires `public.messages` to be in the `supabase_realtime`
+ * publication — see the messages_realtime migration.
+ */
+export function useMessagesRealtime() {
+  const { userId } = useAuth();
+  const qc = useQueryClient();
+  useEffect(() => {
+    if (!userId) return;
+    const channelId = ++nextMessagesChannelId;
+    const channel = supabase
+      .channel(`messages:${userId}:${channelId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, (payload) => {
+        const threadId = (payload.new as { thread_id?: string })?.thread_id;
+        qc.invalidateQueries({ queryKey: ["message-threads"] });
+        if (threadId) qc.invalidateQueries({ queryKey: ["message-thread", threadId] });
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "message_threads" }, () => {
+        qc.invalidateQueries({ queryKey: ["message-threads"] });
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [userId, qc]);
+}
+
+type ThreadMessage = {
+  id: string;
+  sender_id: string;
+  body: string;
+  created_at: string;
+  profiles?: { full_name?: string | null; avatar_url?: string | null } | null;
+};
+
 export function useMessageThread(threadId?: string) {
   const { userId, role } = useAuth();
   const qc = useQueryClient();
+  const queryKey = ["message-thread", threadId, role] as const;
   const query = useQuery({
-    queryKey: ["message-thread", threadId, role],
+    queryKey,
     enabled: !!threadId,
+    // Safety net so an open conversation stays live even before the realtime
+    // publication is enabled; cheap because it only runs while a thread is open.
+    refetchInterval: 10000,
     queryFn: async () => {
       const [threadResult, messagesResult] = await Promise.all([
         supabase.from("message_threads").select(threadSelect).eq("id", threadId!).single(),
@@ -127,13 +175,7 @@ export function useMessageThread(threadId?: string) {
       if (messagesResult.error) throw messagesResult.error;
       return {
         thread: mapThread(threadResult.data as unknown as ThreadRow, userId, role),
-        messages: (messagesResult.data ?? []) as unknown as {
-          id: string;
-          sender_id: string;
-          body: string;
-          created_at: string;
-          profiles?: { full_name?: string | null; avatar_url?: string | null } | null;
-        }[],
+        messages: (messagesResult.data ?? []) as unknown as ThreadMessage[],
       };
     },
   });
@@ -142,19 +184,98 @@ export function useMessageThread(threadId?: string) {
     if (!threadId || !userId) return;
     const trimmed = body.trim();
     if (!trimmed) return;
+
+    // Optimistically append so the bubble appears instantly; reconciled by the
+    // realtime/refetch that follows. Snapshot for rollback on failure.
+    const previous = qc.getQueryData<{ thread: InboxThread; messages: ThreadMessage[] }>(queryKey);
+    const optimistic: ThreadMessage = {
+      id: `temp-${Date.now()}`,
+      sender_id: userId,
+      body: trimmed,
+      created_at: new Date().toISOString(),
+    };
+    if (previous) {
+      qc.setQueryData(queryKey, { ...previous, messages: [...previous.messages, optimistic] });
+    }
+
     const { error } = await supabase.from("messages").insert({
       thread_id: threadId,
       sender_id: userId,
       body: trimmed,
     });
-    if (error) throw error;
+    if (error) {
+      if (previous) qc.setQueryData(queryKey, previous);
+      throw error;
+    }
+    await markThreadReadNow(qc, threadId);
     await Promise.all([
       qc.invalidateQueries({ queryKey: ["message-thread", threadId] }),
-      qc.invalidateQueries({ queryKey: ["message-threads", userId] }),
+      qc.invalidateQueries({ queryKey: ["message-threads"] }),
     ]);
   }
 
   return { ...query, send };
+}
+
+// ---- unread tracking (client-side; persisted in SecureStore) ----
+
+type ReadMap = Record<string, string>;
+const readsQueryKey = ["thread-reads"] as const;
+
+async function loadReads(): Promise<ReadMap> {
+  try {
+    const raw = await SecureStore.getItemAsync(readsKey);
+    return raw ? (JSON.parse(raw) as ReadMap) : {};
+  } catch {
+    return {};
+  }
+}
+
+async function persistReads(reads: ReadMap) {
+  // Keep only the 100 most-recently-read threads so we stay well under
+  // SecureStore's per-item size limit.
+  const pruned = Object.fromEntries(
+    Object.entries(reads)
+      .sort((a, b) => b[1].localeCompare(a[1]))
+      .slice(0, 100),
+  );
+  try {
+    await SecureStore.setItemAsync(readsKey, JSON.stringify(pruned));
+  } catch {
+    /* best-effort */
+  }
+  return pruned;
+}
+
+async function markThreadReadNow(qc: ReturnType<typeof useQueryClient>, threadId: string) {
+  const current = qc.getQueryData<ReadMap>(readsQueryKey) ?? (await loadReads());
+  const next = { ...current, [threadId]: new Date().toISOString() };
+  const pruned = await persistReads(next);
+  qc.setQueryData(readsQueryKey, pruned);
+}
+
+function useThreadReads() {
+  const qc = useQueryClient();
+  const query = useQuery({ queryKey: readsQueryKey, queryFn: loadReads, staleTime: Infinity });
+  const markRead = useCallback((threadId: string) => markThreadReadNow(qc, threadId), [qc]);
+  return { reads: query.data ?? {}, markRead };
+}
+
+/** Number of threads whose newest message is from someone else and unseen. */
+export function useUnreadMessageCount() {
+  const { userId } = useAuth();
+  const threads = useMessageThreads();
+  const { reads } = useThreadReads();
+  return (threads.data ?? []).filter((thread) => {
+    if (!thread.lastSenderId || thread.lastSenderId === userId) return false;
+    const seenAt = reads[thread.id];
+    return !seenAt || thread.lastAt > seenAt;
+  }).length;
+}
+
+export function useMarkThreadRead() {
+  const { markRead } = useThreadReads();
+  return markRead;
 }
 
 export function useStartMessageThread() {

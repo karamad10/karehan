@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, Switch, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Image, Pressable, RefreshControl, Switch, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { SymbolView } from "expo-symbols";
-import { Card, Chip, EmptyState, PageTitle, Text } from "../ui";
+import { Card, Chip, EmptyState, ErrorState, PageTitle, SkeletonList, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useAuth } from "../auth/useAuth";
@@ -95,12 +95,8 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
     }
   };
 
-  return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-    <ScrollView
-      style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
-    >
+  const header = (
+    <View style={{ gap: t.spacing.md, marginBottom: t.spacing.md }}>
       <PageTitle
         title="Home"
         right={<NotificationBellButton to={appRole === "employer" ? "/(employer)/notifications" : "/(seeker)/notifications"} />}
@@ -127,7 +123,7 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
         />
         {imageUri ? (
           <View style={{ gap: t.spacing.sm }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: t.spacing.sm }}>
+            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.sm }}>
               <Image
                 source={{ uri: imageUri }}
                 style={{ width: 44, height: 44, borderRadius: t.radius.sm, backgroundColor: t.color.line }}
@@ -138,7 +134,7 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
                 </Text>
               </Pressable>
             </View>
-            <View style={{ flexDirection: "row", gap: t.spacing.xs }}>
+            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.xs }}>
               {(["cropped", "large"] as const).map((layout) => (
                 <Chip
                   key={layout}
@@ -152,7 +148,7 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
         ) : null}
         {showPremium ? (
           <View style={{ gap: t.spacing.xs }}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.spacing.md }}>
+            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: t.spacing.md }}>
               <Text style={{ flex: 1 }}>Premium highlight</Text>
               <Switch
                 value={highlighted && canHighlight}
@@ -179,7 +175,7 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
             marginHorizontal: -t.spacing.md,
             paddingHorizontal: t.spacing.md,
             paddingTop: t.spacing.sm,
-            flexDirection: "row",
+            flexDirection: i18n.isRTL ? "row-reverse" : "row",
             justifyContent: "space-between",
             alignItems: "center",
             gap: t.spacing.sm,
@@ -236,23 +232,47 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
           </Pressable>
         </View>
       </Card>
-      {posts.isLoading ? <Text>Loading…</Text> : null}
-      {feed.map((item) => (
-        item.kind === "post"
-          ? (
+    </View>
+  );
+
+  const empty = posts.isLoading ? (
+    <SkeletonList count={3} />
+  ) : posts.isError ? (
+    <ErrorState onRetry={() => { posts.refetch(); news.refetch(); }} />
+  ) : (
+    <EmptyState icon="news" title="No posts yet" body="Be the first to share a hiring update or career win." />
+  );
+
+  return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
+      <FlatList
+        style={{ backgroundColor: t.color.paper }}
+        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
+        data={feed}
+        keyExtractor={(item) => (item.kind === "post" ? `post-${item.post.id}` : `news-${item.news.id}`)}
+        ListHeaderComponent={header}
+        ListEmptyComponent={empty}
+        keyboardShouldPersistTaps="handled"
+        removeClippedSubviews
+        refreshControl={
+          <RefreshControl
+            tintColor={t.color.primary}
+            refreshing={posts.isRefetching || news.isRefetching}
+            onRefresh={() => { posts.refetch(); news.refetch(); }}
+          />
+        }
+        renderItem={({ item }) =>
+          item.kind === "post" ? (
             <PostCard
-              key={`post-${item.post.id}`}
               post={item.post}
               canMessage={item.post.author_id !== userId}
               onMessage={() => openPostMessages(item.post.id)}
             />
+          ) : (
+            <NewsCard item={item.news} />
           )
-          : <NewsCard key={`news-${item.news.id}`} item={item.news} />
-      ))}
-      {!posts.isLoading && !feed.length ? (
-        <EmptyState icon="news" title="No posts yet" body="Be the first to share a hiring update or career win." />
-      ) : null}
-    </ScrollView>
+        }
+      />
     </SafeAreaView>
   );
 }

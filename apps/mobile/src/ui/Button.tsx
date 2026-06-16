@@ -3,6 +3,7 @@ import { useTheme } from "../theme/useTheme";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
 import { useI18n } from "../i18n/useI18n";
+import { tapLight } from "../lib/haptics";
 
 type Variant = "primary" | "secondary" | "ghost" | "destructive";
 
@@ -43,7 +44,10 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       disabled={disabled || loading}
-      onPress={onPress}
+      onPress={() => {
+        tapLight();
+        onPress();
+      }}
       style={({ pressed }) => ({
         minHeight: size === "sm" ? 38 : 50,
         paddingHorizontal: size === "sm" ? t.spacing.md : t.spacing.lg,
@@ -52,6 +56,7 @@ export function Button({
         justifyContent: "center",
         backgroundColor: bg,
         opacity: pressed ? 0.85 : 1,
+        transform: [{ scale: pressed ? 0.98 : 1 }],
       })}
     >
       {loading ? (

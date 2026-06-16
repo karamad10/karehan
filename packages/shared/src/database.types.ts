@@ -79,6 +79,86 @@ export type Database = {
           },
         ]
       }
+      application_notes: {
+        Row: {
+          application_id: string
+          body: string
+          employer_id: string
+          updated_at: string
+        }
+        Insert: {
+          application_id: string
+          body: string
+          employer_id: string
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          body?: string
+          employer_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_notes_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: true
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "application_notes_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      saved_searches: {
+        Row: {
+          category: string | null
+          created_at: string
+          employment_type: string | null
+          id: string
+          keyword: string | null
+          label: string
+          location_mode: string | null
+          salary_min: number | null
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          employment_type?: string | null
+          id?: string
+          keyword?: string | null
+          label: string
+          location_mode?: string | null
+          salary_min?: number | null
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          employment_type?: string | null
+          id?: string
+          keyword?: string | null
+          label?: string
+          location_mode?: string | null
+          salary_min?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_searches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       broadcasts: {
         Row: {
           body: string
@@ -884,6 +964,7 @@ export type Database = {
         | "payment_failed"
         | "subscription_canceled"
         | "broadcast"
+        | "job_alert"
       user_role: "job_seeker" | "employer" | "admin"
     }
     CompositeTypes: {
@@ -1033,6 +1114,7 @@ export const Constants = {
         "payment_failed",
         "subscription_canceled",
         "broadcast",
+        "job_alert",
       ],
       user_role: ["job_seeker", "employer", "admin"],
     },

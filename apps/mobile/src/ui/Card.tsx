@@ -31,7 +31,11 @@ export function Card({ children, onPress, padded = true, highlighted, style }: P
   };
   if (onPress) {
     return (
-      <Pressable accessibilityRole="button" onPress={onPress} style={[shell, style]}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => [shell, style, { transform: [{ scale: pressed ? 0.99 : 1 }], opacity: pressed ? 0.96 : 1 }]}
+      >
         {children}
       </Pressable>
     );

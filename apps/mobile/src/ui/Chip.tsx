@@ -2,6 +2,7 @@ import { Pressable, View } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { Text } from "./Text";
 import { useI18n } from "../i18n/useI18n";
+import { tapSelection } from "../lib/haptics";
 export function Chip({
   label,
   onRemove,
@@ -45,7 +46,7 @@ export function Chip({
   );
   if (onPress) {
     return (
-      <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress}>
+      <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={() => { tapSelection(); onPress(); }}>
         {body}
       </Pressable>
     );

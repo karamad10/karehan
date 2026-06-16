@@ -1,5 +1,5 @@
 import { ScrollView, View, Switch } from "react-native";
-import { Text, SectionCard } from "../ui";
+import { SkeletonList, Text, SectionCard } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useNotificationPreferences } from "./useNotificationPreferences";
 import { useI18n } from "../i18n/useI18n";
@@ -40,7 +40,7 @@ export function NotificationSettings() {
         style={{ backgroundColor: t.color.paper }}
         contentContainerStyle={{ padding: t.spacing.md }}
       >
-        <Text>Loading…</Text>
+        <SkeletonList count={2} />
       </ScrollView>
     );
   }

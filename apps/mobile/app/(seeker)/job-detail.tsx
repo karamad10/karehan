@@ -1,25 +1,33 @@
-import { ScrollView, View } from "react-native";
+import { Share, ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Screen, Display, Text, Button, Chip, SectionCard, Avatar, StatusPill } from "../../src/ui";
+import * as Linking from "expo-linking";
+import { Screen, Display, Text, Button, Chip, JobCard, SectionCard, SkeletonList, Avatar, StatusPill } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
+import { useI18n } from "../../src/i18n/useI18n";
 import { useJob } from "../../src/jobs/useJob";
+import { useJobFeed } from "../../src/jobs/useJobFeed";
 import { useBookmarks } from "../../src/jobs/useBookmarks";
 import { useApplicationForJob } from "../../src/applications/useApplicationForJob";
 import { useMyApplications } from "../../src/applications/useMyApplications";
 
 export default function JobDetail() {
   const t = useTheme();
+  const i18n = useI18n();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { data, isLoading } = useJob(id);
   const { isBookmarked, toggle } = useBookmarks();
   const { data: myApp } = useApplicationForJob(id);
   const { withdraw } = useMyApplications();
+  const category = (data?.job as any)?.category;
+  const similar = useJobFeed({ category }, { enabled: !!category });
 
   if (isLoading || !data?.job) {
     return (
       <Screen>
-        <Text>Loading…</Text>
+        <SkeletonList count={2} />
       </Screen>
     );
   }
@@ -29,60 +37,120 @@ export default function JobDetail() {
   const sal = j.salary_min
     ? `${j.salary_currency ?? ""} ${j.salary_min}${j.salary_max ? `–${j.salary_max}` : ""}`.trim()
     : "Not disclosed";
+  const similarJobs = (similar.data ?? []).filter((s: any) => s.id !== j.id).slice(0, 4);
+
+  const onShare = async () => {
+    const url = Linking.createURL("/(seeker)/job-detail", { queryParams: { id: j.id } });
+    const where = c.company_name ? ` at ${c.company_name}` : "";
+    try {
+      await Share.share({ message: `${j.title}${where}\n${url}`, url });
+    } catch {
+      /* user dismissed */
+    }
+  };
 
   return (
-    <ScrollView
-      style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
-    >
-      <Display raw style={{ fontSize: t.font.size.display }}>{j.title}</Display>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Avatar
-          uri={c.logo_url}
-          monogram={(c.company_name?.[0] ?? "•").toUpperCase()}
-          size={44}
-        />
-        <Text raw style={{ color: t.color.muted }}>
-          {[c.company_name, j.location_text].filter(Boolean).join(" · ")}
+    <View style={{ flex: 1, backgroundColor: t.color.paper }}>
+      <ScrollView
+        style={{ backgroundColor: t.color.paper }}
+        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: 120 }}
+      >
+        <Display raw style={{ fontSize: t.font.size.display }}>{j.title}</Display>
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12 }}>
+          <Avatar uri={c.logo_url} monogram={(c.company_name?.[0] ?? "•").toUpperCase()} size={44} />
+          <Text raw style={{ color: t.color.muted }}>
+            {[c.company_name, j.location_text].filter(Boolean).join(" · ")}
+          </Text>
+        </View>
+        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+          {j.employment_type?.replace("_", " ")} · {j.location_mode} · {sal} · closes {j.application_deadline}
         </Text>
-      </View>
-      <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
-        {j.employment_type?.replace("_", " ")} · {j.location_mode} · {sal} · closes{" "}
-        {j.application_deadline}
-      </Text>
-      <SectionCard label="Description" icon="doc">
-        <Text raw style={{ color: t.color.ink }}>{j.description}</Text>
-      </SectionCard>
-      {data.skills.length ? (
-        <SectionCard label="Required skills" icon="skills">
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
-            {data.skills.map((s: string) => (
-              <Chip key={s} label={s} />
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <Button
+              label={isBookmarked(j.id) ? "Saved" : "Save job"}
+              icon="bookmark"
+              variant="secondary"
+              size="sm"
+              onPress={() => toggle(j.id)}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button label="Share" icon="link" variant="secondary" size="sm" onPress={onShare} />
+          </View>
+        </View>
+        <SectionCard label="Description" icon="doc">
+          <Text raw style={{ color: t.color.ink }}>{j.description}</Text>
+        </SectionCard>
+        {data.skills.length ? (
+          <SectionCard label="Required skills" icon="skills">
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+              {data.skills.map((s: string) => (
+                <Chip key={s} label={s} />
+              ))}
+            </View>
+          </SectionCard>
+        ) : null}
+        {c.description ? (
+          <SectionCard label={`About ${c.company_name ?? "the company"}`} icon="company">
+            <Text raw style={{ color: t.color.ink }}>{c.description}</Text>
+          </SectionCard>
+        ) : null}
+        {similarJobs.length ? (
+          <View style={{ gap: t.spacing.sm }}>
+            <Text style={{ fontSize: 10, letterSpacing: 1.4, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
+              {i18n.t("Similar jobs").toUpperCase()}
+            </Text>
+            {similarJobs.map((s: any) => (
+              <JobCard
+                key={s.id}
+                job={s}
+                company={s.company}
+                bookmarked={isBookmarked(s.id)}
+                onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: s.id } })}
+                onBookmark={() => toggle(s.id)}
+              />
             ))}
           </View>
-        </SectionCard>
-      ) : null}
-      {c.description ? (
-        <SectionCard label={`About ${c.company_name ?? "the company"}`} icon="company">
-          <Text raw style={{ color: t.color.ink }}>{c.description}</Text>
-        </SectionCard>
-      ) : null}
-      <Button
-        label={isBookmarked(j.id) ? "Saved" : "Save job"}
-        icon="bookmark"
-        variant="secondary"
-        onPress={() => toggle(j.id)}
-      />
-      {myApp ? (
-        <>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Text style={{ color: t.color.muted }}>Applied ·</Text><StatusPill status={myApp.status} />
+        ) : null}
+      </ScrollView>
+
+      <View
+        style={{
+          flexDirection: i18n.isRTL ? "row-reverse" : "row",
+          alignItems: "center",
+          gap: t.spacing.md,
+          paddingHorizontal: t.spacing.md,
+          paddingTop: t.spacing.sm,
+          paddingBottom: Math.max(insets.bottom, t.spacing.sm),
+          backgroundColor: t.color.surface,
+          borderTopColor: t.color.line,
+          borderTopWidth: 1,
+        }}
+      >
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 10, letterSpacing: 1.2, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
+            {i18n.t("Salary").toUpperCase()}
+          </Text>
+          <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold }}>{sal}</Text>
+        </View>
+        {myApp ? (
+          myApp.status === "submitted" ? (
+            <View style={{ flexShrink: 0 }}>
+              <Button label="Withdraw" variant="secondary" onPress={async () => { await withdraw(myApp.id); }} />
+            </View>
+          ) : (
+            <View style={{ alignItems: i18n.isRTL ? "flex-start" : "flex-end", gap: 4 }}>
+              <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{i18n.t("Applied")}</Text>
+              <StatusPill status={myApp.status} />
+            </View>
+          )
+        ) : (
+          <View style={{ flexShrink: 0 }}>
+            <Button label="Apply" icon="send" onPress={() => router.push({ pathname: "/(seeker)/apply", params: { jobId: j.id, title: j.title } })} />
           </View>
-          {myApp.status === "submitted" ? <Button label="Withdraw" variant="secondary" onPress={async () => { await withdraw(myApp.id); }} /> : null}
-        </>
-      ) : (
-        <Button label="Apply" icon="send" onPress={() => router.push({ pathname: "/(seeker)/apply", params: { jobId: j.id, title: j.title } })} />
-      )}
-    </ScrollView>
+        )}
+      </View>
+    </View>
   );
 }

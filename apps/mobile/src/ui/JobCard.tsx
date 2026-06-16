@@ -5,6 +5,7 @@ import { Card } from "./Card";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
 import { useI18n } from "../i18n/useI18n";
+import { tapLight } from "../lib/haptics";
 
 export function JobCard({ job, company, bookmarked, onPress, onBookmark }: {
   job: any; company?: { name?: string; logo_url?: string } | null; bookmarked: boolean; onPress: () => void; onBookmark: () => void;
@@ -27,7 +28,7 @@ export function JobCard({ job, company, bookmarked, onPress, onBookmark }: {
             <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted }} numberOfLines={1}>{[company?.name, job.location_text].filter(Boolean).join(" · ")}</Text>
           </View>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Save job")} onPress={onBookmark} hitSlop={8}>
+        <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Save job")} onPress={() => { tapLight(); onBookmark(); }} hitSlop={8}>
           <SymbolView
             name={{
               ios: bookmarked ? "bookmark.fill" : "bookmark",

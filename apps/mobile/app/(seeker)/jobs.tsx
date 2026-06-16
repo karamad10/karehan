@@ -1,22 +1,26 @@
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Alert, FlatList, Pressable, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { EmptyState, Icon, PageTitle, Text, Input, JobCard } from "../../src/ui";
+import { Chip, EmptyState, ErrorState, Icon, PageTitle, SkeletonList, Text, Input, JobCard } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
+import { useI18n } from "../../src/i18n/useI18n";
 import { useJobFeed } from "../../src/jobs/useJobFeed";
 import { useRecommendedJobFeed } from "../../src/jobs/useRecommendedJobFeed";
 import { useBookmarks } from "../../src/jobs/useBookmarks";
 import { useJobFilters } from "../../src/jobs/JobFiltersContext";
+import { useSavedSearches, savedSearchToFilters, type SavedSearch } from "../../src/jobs/useSavedSearches";
 
 export default function JobsFeed() {
   const t = useTheme();
   const router = useRouter();
-  const { filters } = useJobFilters();
+  const i18n = useI18n();
+  const { filters, setFilters } = useJobFilters();
   const [keyword, setKeyword] = useState("");
   const [mode, setMode] = useState<"browse" | "saved">("browse");
   const bookmarks = useBookmarks();
+  const savedSearches = useSavedSearches();
   const { isBookmarked, toggle } = bookmarks;
   const activeCount = Object.values(filters).filter((v) => v !== undefined).length;
   const isDefaultFeed = activeCount === 0 && !keyword.trim();
@@ -26,6 +30,29 @@ export default function JobsFeed() {
   const feedLoading = isDefaultFeed ? recommended.isLoading : filtered.isLoading;
   const data = mode === "saved" ? bookmarks.data : feedData;
   const isLoading = mode === "saved" ? bookmarks.isLoading : feedLoading;
+  const isError = mode === "saved" ? bookmarks.isError : isDefaultFeed ? recommended.isError : filtered.isError;
+  const refetch = () => {
+    if (mode === "saved") bookmarks.refetch();
+    else if (isDefaultFeed) recommended.refetch();
+    else filtered.refetch();
+  };
+  const canSaveSearch = !!keyword.trim() || activeCount > 0;
+  const onSaveSearch = async () => {
+    const label =
+      keyword.trim() || filters.category || filters.employmentType || filters.locationMode || "All jobs";
+    try {
+      await savedSearches.create({ label, keyword, filters });
+      Alert.alert(i18n.t("Alert saved"), i18n.t("We'll notify you when matching jobs are posted."));
+    } catch (e: any) {
+      Alert.alert(i18n.t("Couldn't save"), e?.message ?? i18n.t("Please try again."));
+    }
+  };
+  const applySaved = (s: SavedSearch) => {
+    const next = savedSearchToFilters(s);
+    setKeyword(next.keyword);
+    setFilters(next.filters);
+    setMode("browse");
+  };
   const modeButton = (value: "browse" | "saved", label: string) => {
     const active = mode === value;
     return (
@@ -47,12 +74,8 @@ export default function JobsFeed() {
     );
   };
 
-  return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-    <ScrollView
-      style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}
-    >
+  const header = (
+    <View style={{ gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
       <PageTitle title="Find your next role" right={<NotificationBellButton to="/(seeker)/notifications" />} />
       <View
         style={{
@@ -76,44 +99,104 @@ export default function JobsFeed() {
             onChangeText={setKeyword}
             autoCapitalize="none"
           />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-            <Icon name="filter" size={14} color={t.color.primary} />
-            <Text
-              onPress={() => router.push("/(seeker)/job-filters")}
-              style={{
-                color: t.color.primary,
-                fontSize: t.font.size.meta,
-                fontFamily: t.font.family.uiBold,
-              }}
-            >
-              Filters{activeCount ? ` (${activeCount})` : ""}
-            </Text>
+          <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: 5 }}>
+            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
+              <Icon name="filter" size={14} color={t.color.primary} />
+              <Text
+                onPress={() => router.push("/(seeker)/job-filters")}
+                style={{
+                  color: t.color.primary,
+                  fontSize: t.font.size.meta,
+                  fontFamily: t.font.family.uiBold,
+                }}
+              >
+                Filters{activeCount ? ` (${activeCount})` : ""}
+              </Text>
+            </View>
+            {canSaveSearch ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={onSaveSearch}
+                disabled={savedSearches.isSaving}
+                style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}
+              >
+                <Icon name="bell" size={14} color={t.color.primary} />
+                <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
+                  Save search
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         </>
       ) : null}
-      {mode === "browse" && isDefaultFeed && !isLoading ? (
+      {savedSearches.data.length ? (
+        <View style={{ gap: 5 }}>
+          <Text style={{ fontSize: 10, letterSpacing: 1.4, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
+            {i18n.t("Job alerts").toUpperCase()}
+          </Text>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.spacing.xs }}>
+            {savedSearches.data.map((s) => (
+              <Chip
+                key={s.id}
+                label={s.label}
+                selected={false}
+                onPress={() => applySaved(s)}
+                onRemove={() => savedSearches.remove(s.id)}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
+      {mode === "browse" && isDefaultFeed && !isLoading && (data ?? []).length > 0 ? (
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
           Recommended for you
         </Text>
       ) : null}
-      {isLoading ? <Text>Loading…</Text> : null}
-      {(data ?? []).map((j: any) => (
-        <JobCard
-          key={j.id}
-          job={j}
-          company={j.company}
-          bookmarked={isBookmarked(j.id)}
-          onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: j.id } })}
-          onBookmark={() => toggle(j.id)}
-        />
-      ))}
-      {!isLoading && (data ?? []).length === 0 && mode === "browse" ? (
-        <EmptyState icon="briefcase" title={isDefaultFeed ? "No active jobs yet" : "No matches"} body={isDefaultFeed ? "New roles will appear here as soon as they are posted." : "Try different keywords or clear your filters."} />
-      ) : null}
-      {!isLoading && (data ?? []).length === 0 && mode === "saved" ? (
-        <EmptyState icon="bookmark" title="No saved jobs" body="Tap the bookmark on any job to keep it here." />
-      ) : null}
-    </ScrollView>
+    </View>
+  );
+
+  const empty = isLoading ? (
+    <SkeletonList count={3} />
+  ) : isError ? (
+    <ErrorState onRetry={refetch} />
+  ) : mode === "saved" ? (
+    <EmptyState icon="bookmark" title="No saved jobs" body="Tap the bookmark on any job to keep it here." />
+  ) : (
+    <EmptyState
+      icon="briefcase"
+      title={isDefaultFeed ? "No active jobs yet" : "No matches"}
+      body={isDefaultFeed ? "New roles will appear here as soon as they are posted." : "Try different keywords or clear your filters."}
+    />
+  );
+
+  return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
+      <FlatList
+        style={{ backgroundColor: t.color.paper }}
+        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}
+        data={(data ?? []) as any[]}
+        keyExtractor={(j) => j.id}
+        ListHeaderComponent={header}
+        ListEmptyComponent={empty}
+        keyboardShouldPersistTaps="handled"
+        removeClippedSubviews
+        refreshControl={
+          <RefreshControl
+            tintColor={t.color.primary}
+            refreshing={recommended.isRefetching || filtered.isRefetching || bookmarks.isRefetching}
+            onRefresh={refetch}
+          />
+        }
+        renderItem={({ item: j }) => (
+          <JobCard
+            job={j}
+            company={j.company}
+            bookmarked={isBookmarked(j.id)}
+            onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: j.id } })}
+            onBookmark={() => toggle(j.id)}
+          />
+        )}
+      />
     </SafeAreaView>
   );
 }

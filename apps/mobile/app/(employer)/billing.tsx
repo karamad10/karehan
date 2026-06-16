@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ScrollView, View, Pressable } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { Display, Text } from "../../src/ui";
+import { Display, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSubscription } from "../../src/billing/useSubscription";
 
@@ -21,7 +21,7 @@ export default function Billing() {
   if (isLoading) {
     return (
       <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md }}>
-        <Text>Loading…</Text>
+        <SkeletonList count={2} />
       </ScrollView>
     );
   }

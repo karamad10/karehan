@@ -1,7 +1,7 @@
-import { Alert, ScrollView, View } from "react-native";
+import { Alert, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Button, EmptyState, Icon, PageTitle, Text, SectionCard, StatusPill } from "../../src/ui";
+import { Button, EmptyState, ErrorState, Icon, PageTitle, SkeletonList, Text, SectionCard, StatusPill } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
 import { useMyApplications } from "../../src/applications/useMyApplications";
@@ -10,7 +10,7 @@ import { useStartMessageThread } from "../../src/messages/useMessages";
 export default function Applications() {
   const t = useTheme(); const router = useRouter();
   const i18n = useI18n();
-  const { data, isLoading, withdraw } = useMyApplications();
+  const { data, isLoading, isError, isRefetching, refetch, withdraw } = useMyApplications();
   const { start } = useStartMessageThread();
   const openMessages = async (applicationId: string) => {
     try {
@@ -22,10 +22,11 @@ export default function Applications() {
   };
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-      <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}>
+      <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }} refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}>
         <PageTitle title="Applications" right={<NotificationBellButton to="/(seeker)/notifications" />} />
-        {isLoading ? <Text>Loading…</Text> : null}
-        {!isLoading && (data ?? []).length === 0 ? <EmptyState icon="doc" title="No applications yet" body="Jobs you apply to will show up here with their status." /> : null}
+        {isLoading ? <SkeletonList count={3} /> : null}
+        {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
+        {!isLoading && !isError && (data ?? []).length === 0 ? <EmptyState icon="doc" title="No applications yet" body="Jobs you apply to will show up here with their status." /> : null}
         {(data ?? []).map((a: any) => (
           <SectionCard key={a.id} label={a.company ?? "Application"} icon="company">
             <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold }} onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: a.job_id } })}>{a.title}</Text>

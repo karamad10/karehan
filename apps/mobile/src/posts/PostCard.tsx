@@ -1,4 +1,5 @@
-import { Image, View } from "react-native";
+import { View } from "react-native";
+import { Image } from "expo-image";
 import { Text } from "../ui/Text";
 import { Avatar } from "../ui/Avatar";
 import { Card } from "../ui/Card";
@@ -6,18 +7,20 @@ import { RoleBadge } from "../ui/RoleBadge";
 import { Button } from "../ui/Button";
 import { Icon } from "../ui/Icon";
 import { useTheme } from "../theme/useTheme";
+import { useI18n } from "../i18n/useI18n";
 import type { UserPost } from "./types";
 
 export function PostCard({ post, canMessage, onMessage }: { post: UserPost; canMessage?: boolean; onMessage?: () => void }) {
   const t = useTheme();
+  const { isRTL } = useI18n();
   const name = post.author_name || (post.author_role === "employer" ? "Employer" : "Job seeker");
   const role = post.author_role === "employer" ? "employer" : post.author_role === "admin" ? "admin" : "seeker";
 
   return (
     <Card padded={false} highlighted={post.is_highlighted}>
       <View style={{ padding: t.spacing.md, gap: t.spacing.sm }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.spacing.sm }}>
-          <View style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: t.spacing.sm }}>
+          <View style={{ flex: 1, minWidth: 0, flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 10 }}>
             <Avatar uri={post.author_avatar_url} monogram={(name[0] ?? "•").toUpperCase()} size={40} />
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <Text raw style={{ fontFamily: t.font.family.uiBold }}>{name}</Text>
@@ -27,7 +30,7 @@ export function PostCard({ post, canMessage, onMessage }: { post: UserPost; canM
           {post.is_highlighted ? (
             <View
               style={{
-                flexDirection: "row",
+                flexDirection: isRTL ? "row-reverse" : "row",
                 alignItems: "center",
                 gap: 4,
                 backgroundColor: t.color.accentTint,
@@ -48,7 +51,8 @@ export function PostCard({ post, canMessage, onMessage }: { post: UserPost; canM
       {post.image_url ? (
         <Image
           source={{ uri: post.image_url }}
-          resizeMode="cover"
+          contentFit="cover"
+          transition={250}
           accessibilityIgnoresInvertColors
           style={{
             marginHorizontal: t.spacing.md,
@@ -64,7 +68,7 @@ export function PostCard({ post, canMessage, onMessage }: { post: UserPost; canM
         style={{
           paddingHorizontal: t.spacing.md,
           paddingVertical: t.spacing.sm + 2,
-          flexDirection: "row",
+          flexDirection: isRTL ? "row-reverse" : "row",
           alignItems: "center",
           justifyContent: "space-between",
           gap: t.spacing.sm,

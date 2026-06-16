@@ -1,7 +1,7 @@
 import { ScrollView, View, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Screen, Text, Display, PageTitle, SectionCard, Avatar, Button } from "../../src/ui";
+import { Screen, Text, Display, PageTitle, SectionCard, SkeletonList, Avatar, Button } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
@@ -34,7 +34,7 @@ export default function EmployerProfile() {
       ],
     );
 
-  if (isLoading) return <Screen><Text>Loading…</Text></Screen>;
+  if (isLoading) return <Screen><SkeletonList count={3} /></Screen>;
   const c: any = data ?? {};
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>

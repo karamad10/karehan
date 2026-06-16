@@ -1,7 +1,7 @@
-import { ScrollView, View, Alert } from "react-native";
+import { Alert, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Screen, PageTitle, Text, Button, EmptyState, Icon, SectionCard } from "../../src/ui";
+import { Screen, PageTitle, Text, Button, EmptyState, ErrorState, Icon, SectionCard, SkeletonList } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
@@ -11,14 +11,15 @@ import { isExpired } from "@karehan/shared";
 export default function MyJobs() {
   const t = useTheme(); const router = useRouter();
   const i18n = useI18n();
-  const { data, isLoading, setStatus } = useEmployerJobs();
+  const { data, isLoading, isError, isRefetching, refetch, setStatus } = useEmployerJobs();
   const changeStatus = (id: string, status: "active" | "paused" | "closed") => {
     setStatus(id, status).catch(() => Alert.alert(i18n.t("Couldn't update the job"), i18n.t("Please try again.")));
   };
-  if (isLoading) return <Screen><Text>Loading…</Text></Screen>;
+  if (isLoading) return <Screen><SkeletonList count={3} /></Screen>;
+  if (isError) return <Screen><ErrorState onRetry={refetch} /></Screen>;
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-      <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+      <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }} refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}>
         <PageTitle title="My jobs" right={<NotificationBellButton to="/(employer)/notifications" />} />
         <Button label="Post a job" icon="add" onPress={() => router.push("/(employer)/post-job")} />
         {(data ?? []).length === 0 ? <EmptyState icon="briefcase" title="No listings yet" body="Post your first job to start receiving applications." /> : null}

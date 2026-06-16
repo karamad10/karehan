@@ -46,7 +46,8 @@
           "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#146C5A"
         }
-      ]
+      ],
+      "expo-image"
     ],
     "experiments": {
       "typedRoutes": true

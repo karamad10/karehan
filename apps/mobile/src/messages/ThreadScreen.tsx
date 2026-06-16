@@ -1,20 +1,28 @@
-import { useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Alert, RefreshControl, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { Button, Display, Input, SectionCard, Text } from "../ui";
+import { Button, Display, Input, SectionCard, SkeletonList, Text } from "../ui";
 import { useAuth } from "../auth/useAuth";
 import { useI18n } from "../i18n/useI18n";
 import { useTheme } from "../theme/useTheme";
-import { useMessageThread } from "./useMessages";
+import { useMarkThreadRead, useMessageThread } from "./useMessages";
 
 export function ThreadScreen() {
   const t = useTheme();
   const i18n = useI18n();
   const { userId } = useAuth();
   const { threadId } = useLocalSearchParams<{ threadId: string }>();
-  const { data, isLoading, send } = useMessageThread(threadId);
+  const { data, isLoading, isRefetching, refetch, send } = useMessageThread(threadId);
+  const markThreadRead = useMarkThreadRead();
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
+
+  // Clear the unread badge for this thread, and re-clear whenever a new message
+  // lands while the conversation is open.
+  const messageCount = data?.messages.length ?? 0;
+  useEffect(() => {
+    if (threadId && messageCount > 0) markThreadRead(threadId);
+  }, [threadId, messageCount, markThreadRead]);
 
   const onSend = async () => {
     if (!body.trim()) return;
@@ -33,6 +41,7 @@ export function ThreadScreen() {
     <ScrollView
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}
+      refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
     >
       <Display raw style={{ fontSize: t.font.size.display }}>
         {data?.thread.otherName ?? "Messages"}
@@ -42,7 +51,7 @@ export function ThreadScreen() {
           {data.thread.jobTitle}
         </Text>
       ) : null}
-      {isLoading ? <Text>Loading…</Text> : null}
+      {isLoading ? <SkeletonList count={2} /> : null}
       {!isLoading && (data?.messages ?? []).length === 0 ? (
         <Text style={{ color: t.color.muted }}>No messages in this conversation yet.</Text>
       ) : null}
