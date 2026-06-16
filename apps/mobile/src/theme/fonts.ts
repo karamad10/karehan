@@ -1,11 +1,11 @@
-import { Fraunces_600SemiBold } from "@expo-google-fonts/fraunces";
 import {
-  HankenGrotesk_500Medium,
-  HankenGrotesk_700Bold,
-} from "@expo-google-fonts/hanken-grotesk";
+  Inter_500Medium,
+  Inter_700Bold,
+  Inter_800ExtraBold,
+} from "@expo-google-fonts/inter";
 
 export const fontMap = {
-  Fraunces_600SemiBold,
-  HankenGrotesk_500Medium,
-  HankenGrotesk_700Bold,
+  Inter_500Medium,
+  Inter_700Bold,
+  Inter_800ExtraBold,
 };

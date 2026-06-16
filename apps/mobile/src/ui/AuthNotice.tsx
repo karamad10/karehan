@@ -22,7 +22,7 @@ function EnvelopeMark({ color }: { color: string }) {
 /**
  * Centred brand hero shared by the auth "email" screens (check-your-email,
  * verify-email) so they read as one family with the transactional emails:
- * Fraunces wordmark, ochre hairline, emerald envelope emblem, then headline
+ * brand wordmark, amber hairline, tinted envelope emblem, then headline
  * + body. `title`/`body` stay translatable; the wordmark is `raw`.
  */
 export function AuthNotice({
@@ -40,11 +40,11 @@ export function AuthNotice({
       <View style={{ alignItems: "center", gap: 7 }}>
         <Text
           raw
-          style={{ fontFamily: t.font.family.display, fontSize: 20, color: t.color.emerald, letterSpacing: 0.3 }}
+          style={{ fontFamily: t.font.family.display, fontSize: 20, color: t.color.primary, letterSpacing: 0.3 }}
         >
           Karehan
         </Text>
-        <View style={{ width: 26, height: 2, borderRadius: 2, backgroundColor: t.color.ochre }} />
+        <View style={{ width: 26, height: 2, borderRadius: 2, backgroundColor: t.color.accent }} />
       </View>
 
       <View
@@ -52,7 +52,7 @@ export function AuthNotice({
           width: 76,
           height: 76,
           borderRadius: 38,
-          backgroundColor: t.color.tint,
+          backgroundColor: t.color.primaryTint,
           borderWidth: 1,
           borderColor: t.color.line,
           alignItems: "center",
@@ -60,7 +60,7 @@ export function AuthNotice({
           marginTop: t.spacing.sm,
         }}
       >
-        <EnvelopeMark color={t.color.emeraldDeep} />
+        <EnvelopeMark color={t.color.primaryDeep} />
       </View>
 
       <Display style={{ fontSize: 26, textAlign: "center", marginTop: t.spacing.xs }}>{title}</Display>

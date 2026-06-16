@@ -51,7 +51,7 @@ export default function EditSkills() {
       />
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
         {results.map((r) => (
-          <Text key={r.id} onPress={() => link(r.name)} style={{ color: t.color.emerald }}>
+          <Text key={r.id} onPress={() => link(r.name)} style={{ color: t.color.primary }}>
             + {r.name}
           </Text>
         ))}

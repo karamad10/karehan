@@ -1,18 +1,39 @@
 import { z } from "zod";
 import { EMPLOYMENT_TYPES, LOCATION_MODES } from "./job-types";
 
+// Postgres `int` columns cap at 2,147,483,647 — keep salaries well inside that.
+export const SALARY_LIMIT = 100_000_000;
+
+const salary = z
+  .number()
+  .int("Salary must be a whole number")
+  .positive("Salary must be greater than zero")
+  .max(SALARY_LIMIT, "Salary is too large")
+  .optional()
+  .nullable();
+
+const todayISO = () => new Date().toISOString().slice(0, 10);
+
 export const postJobSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  category: z.string().optional().nullable(),
+  title: z.string().trim().min(3, "Title must be at least 3 characters").max(120, "Keep the title under 120 characters"),
+  category: z.string().min(1, "Pick a category"),
   employment_type: z.enum(EMPLOYMENT_TYPES),
   location_mode: z.enum(LOCATION_MODES),
-  location_text: z.string().optional().nullable(),
-  salary_min: z.number().int().positive().optional().nullable(),
-  salary_max: z.number().int().positive().optional().nullable(),
+  location_text: z.string().trim().max(120, "Keep the location under 120 characters").optional().nullable(),
+  salary_min: salary,
+  salary_max: salary,
   salary_currency: z.string().optional().nullable(),
   salary_period: z.string().optional().nullable(),
-  description: z.string().min(1, "Description is required"),
-  application_deadline: z.string().min(1, "Deadline is required"),
+  description: z.string().trim().min(20, "Describe the role in at least 20 characters").max(5000, "Keep the description under 5000 characters"),
+  application_deadline: z
+    .string()
+    .min(1, "Deadline is required")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Use the YYYY-MM-DD format")
+    .refine((s) => {
+      const d = new Date(`${s}T00:00:00Z`);
+      return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+    }, "That date doesn't exist")
+    .refine((s) => s >= todayISO(), "Deadline must be today or later"),
 }).refine((v) => !(v.salary_min && v.salary_max) || v.salary_min <= v.salary_max, {
   message: "Minimum salary must be ≤ maximum", path: ["salary_max"],
 });

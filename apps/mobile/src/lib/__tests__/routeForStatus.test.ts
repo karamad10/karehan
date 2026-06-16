@@ -8,10 +8,10 @@ describe("routeForStatus", () => {
     expect(routeForStatus("unverified", null)).toBe("/(verify)/verify-email");
   });
   it("sends signed-in seekers to the seeker tabs", () => {
-    expect(routeForStatus("signedIn", "job_seeker")).toBe("/(seeker)/jobs");
+    expect(routeForStatus("signedIn", "job_seeker")).toBe("/(seeker)/home");
   });
   it("sends signed-in employers to the employer tabs", () => {
-    expect(routeForStatus("signedIn", "employer")).toBe("/(employer)/dashboard");
+    expect(routeForStatus("signedIn", "employer")).toBe("/(employer)/home");
   });
   it("returns null while loading", () => {
     expect(routeForStatus("loading", null)).toBeNull();

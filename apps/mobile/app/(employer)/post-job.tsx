@@ -11,8 +11,18 @@ import { useSubscription } from "../../src/billing/useSubscription";
 import { fetchCategories } from "../../src/jobs/categories";
 import { searchPredefined } from "../../src/profile/skills";
 import { supabase } from "../../src/lib/supabase";
+import { useI18n } from "../../src/i18n/useI18n";
+import { formatDateInput } from "../../src/lib/dateInput";
 
-const EMPTY: PostJobInput = { title: "", category: "", employment_type: "full_time", location_mode: "on_site", location_text: "", salary_min: null, salary_max: null, salary_currency: "", salary_period: "", description: "", application_deadline: "" } as PostJobInput;
+const CURRENCIES = ["SAR", "AED", "USD"] as const;
+
+const EMPTY: PostJobInput = { title: "", category: "", employment_type: "full_time", location_mode: "on_site", location_text: "", salary_min: null, salary_max: null, salary_currency: "SAR", salary_period: "", description: "", application_deadline: "" } as PostJobInput;
+
+// "32313123" → 32313123, "" → null; digits only, capped so it always fits a Postgres int.
+const parseSalary = (x: string): number | null => {
+  const digits = x.replace(/\D/g, "").slice(0, 9);
+  return digits ? parseInt(digits, 10) : null;
+};
 
 type PickerProps = {
   label: string;
@@ -20,27 +30,30 @@ type PickerProps = {
   options: readonly string[];
   onPick: (o: string) => void;
   theme: ReturnType<typeof useTheme>;
+  error?: string;
 };
 
-function Picker({ label, value, options, onPick, theme: t }: PickerProps) {
+function Picker({ label, value, options, onPick, theme: t, error }: PickerProps) {
   return (
     <View style={{ gap: 6 }}>
       <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{label}</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
         {options.map((o) => (
           <Pressable key={o} onPress={() => onPick(o)}>
-            <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: value === o ? t.color.indigo : t.color.line, backgroundColor: value === o ? t.color.indigoTint : "transparent" }}>
-              <Text style={{ fontSize: t.font.size.meta, color: value === o ? t.color.indigoDeep : t.color.muted }}>{o.replace("_", " ")}</Text>
+            <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: value === o ? t.color.primary : error ? t.color.danger : t.color.line, backgroundColor: value === o ? t.color.primaryTint : "transparent" }}>
+              <Text style={{ fontSize: t.font.size.meta, color: value === o ? t.color.primaryDeep : t.color.muted }}>{o.replace("_", " ")}</Text>
             </View>
           </Pressable>
         ))}
       </View>
+      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{error}</Text> : null}
     </View>
   );
 }
 
 export default function PostJob() {
   const t = useTheme(); const router = useRouter();
+  const i18n = useI18n();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { createJob, updateJob } = useEmployerJobs();
   const { plan } = useSubscription();
@@ -49,12 +62,14 @@ export default function PostJob() {
   const [categories, setCategories] = useState<string[]>([]);
   const [skills, setSkills] = useState<{ id: string; name: string }[]>([]);
   const [skillTerm, setSkillTerm] = useState(""); const [skillResults, setSkillResults] = useState<{ id: string; name: string }[]>([]);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const { control, handleSubmit, reset, setValue, formState } = useForm<PostJobInput>({
     resolver: zodResolver(postJobSchema) as Resolver<PostJobInput>, defaultValues: EMPTY,
   });
   const category = useWatch({ control, name: "category" });
   const employmentType = useWatch({ control, name: "employment_type" });
   const locationMode = useWatch({ control, name: "location_mode" });
+  const currency = useWatch({ control, name: "salary_currency" });
 
   useEffect(() => { fetchCategories().then(setCategories); }, []);
   useEffect(() => {
@@ -73,28 +88,40 @@ export default function PostJob() {
   const removeJobSkill = (sid: string) => setSkills(skills.filter((k) => k.id !== sid));
 
   const onSubmit = handleSubmit(async (v) => {
-    const skillIds = skills.map((s) => s.id);
-    if (id) await updateJob(id, v, skillIds, isFeatured && featuredAllowed);
-    else await createJob(v, skillIds, isFeatured && featuredAllowed);
-    router.back();
+    setSubmitError(null);
+    try {
+      const skillIds = skills.map((s) => s.id);
+      if (id) await updateJob(id, v, skillIds, isFeatured && featuredAllowed);
+      else await createJob(v, skillIds, isFeatured && featuredAllowed);
+      router.back();
+    } catch (e: any) {
+      setSubmitError(e?.message ? `${i18n.t("Couldn't save the job.")} ${e.message}` : i18n.t("Couldn't save the job. Please try again."));
+    }
   });
 
   return (
-    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }} keyboardShouldPersistTaps="handled">
       <Display style={{ fontSize: t.font.size.display }}>{id ? "Edit job" : "Post a job"}</Display>
-      <Controller control={control} name="title" render={({ field, fieldState }) => (<Input label="Job title" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
-      <Picker theme={t} label="Category" value={category ?? ""} options={categories} onPick={(o) => setValue("category", o)} />
-      <Picker theme={t} label="Employment type" value={employmentType} options={EMPLOYMENT_TYPES} onPick={(o) => setValue("employment_type", o as PostJobInput["employment_type"])} />
-      <Picker theme={t} label="Location" value={locationMode} options={LOCATION_MODES} onPick={(o) => setValue("location_mode", o as PostJobInput["location_mode"])} />
-      <Controller control={control} name="location_text" render={({ field }) => (<Input label="Location (city/country)" value={field.value ?? ""} onChangeText={field.onChange} />)} />
-      <Controller control={control} name="salary_min" render={({ field }) => (<Input label="Salary min (optional)" value={field.value ? String(field.value) : ""} onChangeText={(x) => field.onChange(x ? parseInt(x, 10) : null)} />)} />
-      <Controller control={control} name="salary_max" render={({ field, fieldState }) => (<Input label="Salary max (optional)" value={field.value ? String(field.value) : ""} onChangeText={(x) => field.onChange(x ? parseInt(x, 10) : null)} error={fieldState.error?.message} />)} />
-      <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
-      <Controller control={control} name="application_deadline" render={({ field, fieldState }) => (<Input label="Application deadline (YYYY-MM-DD)" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="title" render={({ field, fieldState }) => (<Input label="Job title" value={field.value} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
+      <Picker theme={t} label={i18n.t("Category")} value={category ?? ""} options={categories} onPick={(o) => setValue("category", o, { shouldValidate: formState.isSubmitted })} error={formState.errors.category?.message} />
+      <Picker theme={t} label={i18n.t("Employment type")} value={employmentType} options={EMPLOYMENT_TYPES} onPick={(o) => setValue("employment_type", o as PostJobInput["employment_type"])} />
+      <Picker theme={t} label={i18n.t("Location")} value={locationMode} options={LOCATION_MODES} onPick={(o) => setValue("location_mode", o as PostJobInput["location_mode"])} />
+      <Controller control={control} name="location_text" render={({ field, fieldState }) => (<Input label="Location (city/country)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Riyadh, Saudi Arabia")} error={fieldState.error?.message} />)} />
+      <Picker theme={t} label={i18n.t("Salary currency")} value={currency ?? "SAR"} options={CURRENCIES} onPick={(o) => setValue("salary_currency", o)} />
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
+        <View style={{ flex: 1 }}>
+          <Controller control={control} name="salary_min" render={({ field, fieldState }) => (<Input label="Salary min (optional)" value={field.value ? String(field.value) : ""} onChangeText={(x) => field.onChange(parseSalary(x))} keyboardType="number-pad" maxLength={9} placeholder="5000" error={fieldState.error?.message} />)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Controller control={control} name="salary_max" render={({ field, fieldState }) => (<Input label="Salary max (optional)" value={field.value ? String(field.value) : ""} onChangeText={(x) => field.onChange(parseSalary(x))} keyboardType="number-pad" maxLength={9} placeholder="9000" error={fieldState.error?.message} />)} />
+        </View>
+      </View>
+      <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value} onChangeText={field.onChange} multiline maxLength={5000} placeholder={i18n.t("Describe the role, responsibilities, and requirements")} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="application_deadline" render={({ field, fieldState }) => (<Input label="Application deadline (YYYY-MM-DD)" value={field.value} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2026-12-31" error={fieldState.error?.message} />)} />
       <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>Required skills</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{skills.map((s) => <Chip key={s.id} label={s.name} accent="indigo" onRemove={() => removeJobSkill(s.id)} />)}</View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{skills.map((s) => <Chip key={s.id} label={s.name} onRemove={() => removeJobSkill(s.id)} />)}</View>
       <Input label="Search skills" value={skillTerm} onChangeText={onSkillSearch} autoCapitalize="none" />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{skillResults.map((r) => <Text key={r.id} onPress={() => addJobSkill(r)} style={{ color: t.color.indigo, fontSize: t.font.size.meta }}>+ {r.name}</Text>)}</View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>{skillResults.map((r) => <Text key={r.id} onPress={() => addJobSkill(r)} style={{ color: t.color.primary, fontSize: t.font.size.meta }}>+ {r.name}</Text>)}</View>
       <View style={{ backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, padding: t.spacing.md, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <View style={{ flex: 1, paddingRight: 12 }}>
           <Text style={{ fontSize: t.font.size.body, fontWeight: "700", color: featuredAllowed ? t.color.ink : t.color.muted }}>Feature this listing</Text>
@@ -104,15 +131,17 @@ export default function PostJob() {
           value={isFeatured && featuredAllowed}
           disabled={!featuredAllowed}
           onValueChange={setIsFeatured}
-          trackColor={{ true: t.color.indigo }}
+          trackColor={{ true: t.color.primary }}
         />
       </View>
       {!featuredAllowed ? (
-        <Pressable onPress={() => router.push("/(employer)/billing")} style={{ backgroundColor: t.color.indigoTint, borderRadius: t.radius.md, padding: 11 }}>
-          <Text style={{ fontSize: t.font.size.micro, color: t.color.indigoDeep }}>🔒 Featured listings are a Pro feature. Upgrade to promote your jobs.</Text>
+        <Pressable onPress={() => router.push("/(employer)/billing")} style={{ backgroundColor: t.color.primaryTint, borderRadius: t.radius.md, padding: 11 }}>
+          <Text style={{ fontSize: t.font.size.micro, color: t.color.primaryDeep }}>🔒 Featured listings are a Pro feature. Upgrade to promote your jobs.</Text>
         </Pressable>
       ) : null}
-      <Button label={id ? "Save changes" : "Post job"} accent="employer" loading={formState.isSubmitting} onPress={onSubmit} />
+      {submitError ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.body }}>{submitError}</Text> : null}
+      {formState.isSubmitted && !formState.isValid ? <Text style={{ color: t.color.danger, fontSize: t.font.size.meta }}>Please fix the highlighted fields above.</Text> : null}
+      <Button label={id ? "Save changes" : "Post job"} loading={formState.isSubmitting} onPress={onSubmit} />
     </ScrollView>
   );
 }

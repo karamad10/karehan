@@ -1,7 +1,11 @@
 import { Pressable, View } from "react-native";
+import { SymbolView } from "expo-symbols";
 import { useTheme } from "../theme/useTheme";
+import { Card } from "./Card";
+import { Icon } from "./Icon";
 import { Text } from "./Text";
 import { useI18n } from "../i18n/useI18n";
+import { tapLight } from "../lib/haptics";
 
 export function JobCard({ job, company, bookmarked, onPress, onBookmark }: {
   job: any; company?: { name?: string; logo_url?: string } | null; bookmarked: boolean; onPress: () => void; onBookmark: () => void;
@@ -10,24 +14,49 @@ export function JobCard({ job, company, bookmarked, onPress, onBookmark }: {
   const i18n = useI18n();
   const sal = job.salary_min ? `${job.salary_currency ?? ""} ${job.salary_min}${job.salary_max ? `–${job.salary_max}` : ""}`.trim() : null;
   return (
-    <Pressable onPress={onPress} style={{ backgroundColor: t.color.surface, borderRadius: t.radius.lg, padding: t.spacing.md }}>
-      {job.is_featured ? <Text style={{ color: t.color.ochre, fontSize: t.font.size.micro, fontWeight: "700", marginBottom: 8 }}>★ {i18n.t("Featured").toUpperCase()}</Text> : null}
-      {job.recommendationReason ? <Text style={{ color: t.color.emerald, fontSize: t.font.size.micro, fontWeight: "700", marginBottom: 8 }}>{i18n.t(job.recommendationReason).toUpperCase()}</Text> : null}
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 12 }}>
-        <View style={{ width: 46, height: 46, borderRadius: 13, backgroundColor: t.color.tint, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ fontSize: t.font.size.lg, color: t.color.emeraldDeep, fontFamily: t.font.family.display }}>{(company?.name?.[0] ?? "•").toUpperCase()}</Text>
+    <Card onPress={onPress} highlighted={job.is_featured}>
+      {job.is_featured ? <Text style={{ color: t.color.accent, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold, letterSpacing: 0.6, marginBottom: 8 }}>★ {i18n.t("Featured").toUpperCase()}</Text> : null}
+      {job.recommendationReason ? <Text style={{ color: t.color.successDeep, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold, letterSpacing: 0.6, marginBottom: 8 }}>{i18n.t(job.recommendationReason).toUpperCase()}</Text> : null}
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 12, alignItems: "center" }}>
+        <View style={{ width: 48, height: 48, borderRadius: t.radius.md, backgroundColor: t.color.successTint, alignItems: "center", justifyContent: "center" }}>
+          <Text style={{ fontSize: t.font.size.lg, color: t.color.successDeep, fontFamily: t.font.family.uiBold }}>{(company?.name?.[0] ?? "•").toUpperCase()}</Text>
         </View>
         <View style={{ flex: 1 }}>
-          <Text raw style={{ fontSize: t.font.size.title, fontWeight: "700" }}>{job.title}</Text>
-          <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted, marginTop: 3 }}>{[company?.name, job.location_text].filter(Boolean).join(" · ")}</Text>
+          <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold, lineHeight: 22 }}>{job.title}</Text>
+          <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4, marginTop: 3 }}>
+            <Icon name="location" size={12} />
+            <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted }} numberOfLines={1}>{[company?.name, job.location_text].filter(Boolean).join(" · ")}</Text>
+          </View>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Save job")} onPress={onBookmark}>
-          <Text style={{ fontSize: t.font.size.lg, color: bookmarked ? t.color.emerald : t.color.muted }}>🔖</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Save job")} onPress={() => { tapLight(); onBookmark(); }} hitSlop={8}>
+          <SymbolView
+            name={{
+              ios: bookmarked ? "bookmark.fill" : "bookmark",
+              android: "bookmark",
+              web: "bookmark",
+            }}
+            tintColor={bookmarked ? t.color.primary : t.color.muted}
+            size={22}
+            style={{ width: 22, height: 22 }}
+          />
         </Pressable>
       </View>
-      <Text style={{ fontSize: t.font.size.meta, color: t.color.muted, marginTop: 11 }}>
-        {job.employment_type?.replace("_", " ")} · {job.location_mode}{sal ? "  ·  " : ""}{sal ? <Text style={{ color: t.color.ink, fontWeight: "600" }}>{sal}</Text> : null}
-      </Text>
-    </Pressable>
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.md, marginTop: 12, flexWrap: "wrap" }}>
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
+          <Icon name="clock" size={12} />
+          <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{job.employment_type?.replace("_", " ")}</Text>
+        </View>
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
+          <Icon name="globe" size={12} />
+          <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{job.location_mode}</Text>
+        </View>
+        {sal ? (
+          <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
+            <Icon name="salary" size={12} color={t.color.ink} />
+            <Text raw style={{ fontSize: t.font.size.meta, color: t.color.ink, fontFamily: t.font.family.uiBold }}>{sal}</Text>
+          </View>
+        ) : null}
+      </View>
+    </Card>
   );
 }

@@ -15,6 +15,6 @@ export function routeForStatus(status: AuthStatus, role: Role | null): string | 
     case "suspended":
       return "/(suspended)";
     case "signedIn":
-      return role === "employer" ? "/(employer)/dashboard" : "/(seeker)/jobs";
+      return role === "employer" ? "/(employer)/home" : "/(seeker)/home";
   }
 }

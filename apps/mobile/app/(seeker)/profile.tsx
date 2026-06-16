@@ -1,11 +1,14 @@
 import { ScrollView, View, Alert } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
-import { Screen, Text, Display, SectionCard, Chip, TimelineItem, FileRow, Avatar, CompletenessRing, Button } from "../../src/ui";
+import { Screen, Text, Display, PageTitle, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Avatar, CompletenessRing, Button } from "../../src/ui";
+import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
+import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
 import { missingSections } from "@karehan/shared";
 
@@ -38,13 +41,15 @@ export default function SeekerProfile() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- persistCompleteness is a mutation object that changes every render; including it would cause an infinite loop
   }, [completeness, data]);
 
-  if (isLoading || !data) return <Screen><Text>Loading…</Text></Screen>;
+  if (isLoading || !data) return <Screen><SkeletonList count={3} /></Screen>;
   const { base, seeker, experience, education, skills } = data;
   const name = base?.full_name ?? "Your profile";
   const missing = missingSections({ hasPhoto:!!base?.avatar_url, hasHeadline:!!seeker?.headline, hasBio:!!seeker?.bio, experienceCount:experience.length, educationCount:education.length, skillCount:skills.length, hasCv:!!seeker?.cv_url });
 
   return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
     <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+      <PageTitle title="Profile" right={<NotificationBellButton to="/(seeker)/notifications" />} />
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
         <Avatar uri={base?.avatar_url} monogram={(name[0] ?? "U").toUpperCase()} />
         <View style={{ flex: 1 }}>
@@ -52,56 +57,58 @@ export default function SeekerProfile() {
           <Text raw style={{ color: t.color.muted }}>{seeker?.headline ?? translate("Add a headline")}</Text>
           <Text raw style={{ color: t.color.muted, fontSize: 11 }}>{seeker?.location ?? ""}</Text>
         </View>
-        <View style={{ backgroundColor: t.color.emerald, borderRadius: 12, padding: 6 }}>
+        <View style={{ backgroundColor: t.color.primary, borderRadius: 12, padding: 6 }}>
           <CompletenessRing percent={completeness} />
         </View>
       </View>
 
-      <SectionCard label="About" action="Edit" onAction={() => router.push("/(seeker)/p-about")}>
-        <Text raw style={{ color: "#4A4339" }}>{seeker?.bio ?? translate("Tell employers about yourself.")}</Text>
+      <SectionCard label="About" icon="person" action="Edit" onAction={() => router.push("/(seeker)/p-about")}>
+        <Text raw style={{ color: t.color.ink }}>{seeker?.bio ?? translate("Tell employers about yourself.")}</Text>
       </SectionCard>
 
-      <SectionCard label="Experience" action="+ Add" onAction={() => router.push("/(seeker)/p-experience")}>
+      <SectionCard label="Experience" icon="briefcase" action="+ Add" onAction={() => router.push("/(seeker)/p-experience")}>
         {experience.length ? experience.map((e: any) => (
           <TimelineItem key={e.id} title={e.title} meta={`${e.company} · ${e.start_date?.slice(0,4)} — ${e.is_current ? "Present" : (e.end_date?.slice(0,4) ?? "")}`} />
         )) : <Text style={{ color: t.color.muted }}>No experience yet.</Text>}
       </SectionCard>
 
-      <SectionCard label="Education" action="+ Add" onAction={() => router.push("/(seeker)/p-education")}>
+      <SectionCard label="Education" icon="education" action="+ Add" onAction={() => router.push("/(seeker)/p-education")}>
         {education.length ? education.map((e: any) => (
           <TimelineItem key={e.id} title={e.degree ? `${e.degree}` : e.institution} meta={`${e.institution} · ${e.end_year ?? ""}`} />
         )) : <Text style={{ color: t.color.muted }}>No education yet.</Text>}
       </SectionCard>
 
-      <SectionCard label="Skills" action="+ Add" onAction={() => router.push("/(seeker)/p-skills")}>
+      <SectionCard label="Skills" icon="skills" action="+ Add" onAction={() => router.push("/(seeker)/p-skills")}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
           {skills.length ? skills.map((s: any) => <Chip key={s.id} label={s.name} />) : <Text style={{ color: t.color.muted }}>No skills yet.</Text>}
         </View>
       </SectionCard>
 
-      <SectionCard label="CV / Résumé" action={seeker?.cv_url ? "Replace" : undefined} onAction={() => router.push("/(seeker)/p-about")}>
+      <SectionCard label="CV / Résumé" icon="doc" action={seeker?.cv_url ? "Replace" : undefined} onAction={() => router.push("/(seeker)/p-about")}>
         {seeker?.cv_url
           ? <FileRow name="Your CV" sub="PDF" actionLabel="View" onAction={() => router.push("/(seeker)/cv-view")} />
           : <Text style={{ color: t.color.muted }} onPress={() => router.push("/(seeker)/cv-view")}>Upload a PDF CV (max 5 MB).</Text>}
       </SectionCard>
 
-      <SectionCard label="Links" action="Edit" onAction={() => router.push("/(seeker)/p-links")}>
-        <Text raw style={{ color: "#4A4339" }}>{[seeker?.linkedin_url, seeker?.github_url, seeker?.website_url].filter(Boolean).join("  ·  ") || translate("Add LinkedIn, GitHub, or a website.")}</Text>
+      <SectionCard label="Links" icon="link" action="Edit" onAction={() => router.push("/(seeker)/p-links")}>
+        <Text raw style={{ color: t.color.ink }}>{[seeker?.linkedin_url, seeker?.github_url, seeker?.website_url].filter(Boolean).join("  ·  ") || translate("Add LinkedIn, GitHub, or a website.")}</Text>
       </SectionCard>
 
       {missing.length ? (
-        <SectionCard label="Finish your profile">
+        <SectionCard label="Finish your profile" icon="verified">
           {missing.map((m) => (<Text key={m} style={{ color: t.color.muted, fontSize: 12.5, paddingVertical: 2 }}>• {m}</Text>))}
         </SectionCard>
       ) : null}
 
-      <SectionCard label="Account">
+      <SectionCard label="Account" icon="settings">
         <View style={{ gap: 10 }}>
           <LanguageSwitcher />
-          <Button label="Sign out" accent="seeker" onPress={signOut} />
-          <Button label="Delete account" accent="danger" onPress={confirmDelete} />
+          <ThemeSwitcher />
+          <Button label="Sign out" icon="signout" variant="secondary" onPress={signOut} />
+          <Button label="Delete account" icon="trash" variant="destructive" onPress={confirmDelete} />
         </View>
       </SectionCard>
     </ScrollView>
+    </SafeAreaView>
   );
 }

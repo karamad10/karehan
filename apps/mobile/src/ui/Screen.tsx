@@ -9,7 +9,7 @@ export function Screen({ children }: { children: ReactNode }) {
     <SafeAreaView style={{ flex: 1, backgroundColor: t.color.paper }}>
       {/* RTL layout is handled per-row via flexDirection "row-reverse"; setting a
           Yoga `direction` here would double-flip those rows back to LTR. */}
-      <View style={{ flex: 1, padding: t.spacing.lg, gap: t.spacing.md }}>{children}</View>
+      <View style={{ flex: 1, padding: t.spacing.md, gap: t.spacing.md }}>{children}</View>
     </SafeAreaView>
   );
 }

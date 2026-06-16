@@ -1,7 +1,7 @@
-import { ScrollView, View, Pressable } from "react-native";
+import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { notificationRoute } from "@karehan/shared";
-import { Display, Text } from "../ui";
+import { Display, EmptyState, ErrorState, SkeletonList, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useNotifications } from "./useNotifications";
 import { useI18n } from "../i18n/useI18n";
@@ -10,7 +10,7 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
   const t = useTheme();
   const i18n = useI18n();
   const router = useRouter();
-  const { data, isLoading, markRead, markAllRead } = useNotifications();
+  const { data, isLoading, isError, isRefetching, refetch, markRead, markAllRead } = useNotifications();
 
   const open = async (n: any) => {
     if (!n.read) await markRead(n.id);
@@ -22,12 +22,13 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
     <ScrollView
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: 6 }}
+      refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching ?? false} onRefresh={refetch} />}
     >
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: "space-between", alignItems: "baseline" }}>
         <Display style={{ fontSize: t.font.size.display }}>Notifications</Display>
         <Text
           onPress={markAllRead}
-          style={{ color: t.color.emerald, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
+          style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
         >
           Mark all read
         </Text>
@@ -38,9 +39,10 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
       >
         ⚙ Settings
       </Text>
-      {isLoading ? <Text>Loading…</Text> : null}
-      {!isLoading && (data ?? []).length === 0 ? (
-        <Text style={{ color: t.color.muted }}>No notifications yet.</Text>
+      {isLoading ? <SkeletonList count={4} /> : null}
+      {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
+      {!isLoading && !isError && (data ?? []).length === 0 ? (
+        <EmptyState icon="bell" title="No notifications yet" body="Updates about your applications and messages will land here." />
       ) : null}
       {(data ?? []).map((n: any) => (
         <Pressable
@@ -51,7 +53,7 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
             gap: 11,
             padding: 12,
             borderRadius: 14,
-            backgroundColor: n.read ? "transparent" : "#FBF6EC",
+            backgroundColor: n.read ? "transparent" : t.color.primaryTint,
           }}
         >
           <View
@@ -60,7 +62,7 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
               height: 8,
               borderRadius: 4,
               marginTop: 6,
-              backgroundColor: n.read ? "transparent" : t.color.emerald,
+              backgroundColor: n.read ? "transparent" : t.color.primary,
             }}
           />
           <View style={{ flex: 1, minWidth: 0 }}>

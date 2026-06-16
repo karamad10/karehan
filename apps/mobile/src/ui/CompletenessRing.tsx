@@ -7,7 +7,7 @@ import { useI18n } from "../i18n/useI18n";
 export function CompletenessRing({
   percent,
   size = 46,
-  color = "#F4D58A",
+  color = "#F1F7D4",
 }: {
   percent: number;
   size?: number;

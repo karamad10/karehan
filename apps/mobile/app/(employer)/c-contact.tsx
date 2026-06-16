@@ -71,7 +71,7 @@ export default function CompanyContact() {
           />
         )}
       />
-      <Button label="Save" accent="employer" loading={formState.isSubmitting} onPress={onSubmit} />
+      <Button label="Save" loading={formState.isSubmitting} onPress={onSubmit} />
     </Screen>
   );
 }

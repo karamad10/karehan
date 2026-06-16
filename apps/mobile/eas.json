@@ -18,9 +18,9 @@
   "submit": {
     "production": {
       "ios": {
-        "appleId": "REPLACE_WITH_APPLE_ID_EMAIL",
-        "ascAppId": "REPLACE_WITH_APP_STORE_CONNECT_APP_ID",
-        "appleTeamId": "REPLACE_WITH_APPLE_TEAM_ID"
+        "appleId": "karam.madrid.7@gmail.com",
+        "ascAppId": "6778230487",
+        "appleTeamId": "H6Y78Q6XSV"
       },
       "android": {
         "serviceAccountKeyPath": "./google-play-service-account.json",

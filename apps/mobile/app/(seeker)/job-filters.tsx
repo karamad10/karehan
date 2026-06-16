@@ -38,14 +38,14 @@ function FilterPicker({ label, k, options, selected, onToggle, t }: PickerProps)
                   paddingHorizontal: 12,
                   borderRadius: t.radius.pill,
                   borderWidth: 1,
-                  borderColor: on ? t.color.emerald : t.color.line,
-                  backgroundColor: on ? t.color.tint : "transparent",
+                  borderColor: on ? t.color.primary : t.color.line,
+                  backgroundColor: on ? t.color.primaryTint : "transparent",
                 }}
               >
                 <Text
                   style={{
                     fontSize: t.font.size.meta,
-                    color: on ? t.color.emeraldDeep : t.color.muted,
+                    color: on ? t.color.primaryDeep : t.color.muted,
                   }}
                 >
                   {o.replace("_", " ")}
@@ -134,8 +134,8 @@ export default function JobFiltersScreen() {
         onToggle={handleToggle}
         t={t}
       />
-      <Button label="Apply filters" accent="seeker" onPress={handleApply} />
-      <Button label="Clear" accent="seeker" onPress={handleClear} />
+      <Button label="Apply filters" onPress={handleApply} />
+      <Button label="Clear" variant="secondary" onPress={handleClear} />
     </ScrollView>
   );
 }

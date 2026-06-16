@@ -1,4 +1,5 @@
-import { Image, View } from "react-native";
+import { View } from "react-native";
+import { Image } from "expo-image";
 import { useTheme } from "../theme/useTheme";
 import { Text } from "./Text";
 export function Avatar({
@@ -15,7 +16,9 @@ export function Avatar({
     return (
       <Image
         source={{ uri }}
-        style={{ width: size, height: size, borderRadius: 20 }}
+        contentFit="cover"
+        transition={150}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: t.color.successTint }}
       />
     );
   return (
@@ -23,17 +26,18 @@ export function Avatar({
       style={{
         width: size,
         height: size,
-        borderRadius: 20,
-        backgroundColor: "#EFE7D6",
+        borderRadius: size / 2,
+        backgroundColor: t.color.successTint,
         alignItems: "center",
         justifyContent: "center",
       }}
     >
       <Text
+        raw
         style={{
           fontFamily: t.font.family.display,
           fontSize: size * 0.4,
-          color: t.color.emeraldDeep,
+          color: t.color.successDeep,
         }}
       >
         {monogram}
