@@ -2,16 +2,22 @@
   DRAFT TEMPLATE — NOT LEGAL ADVICE.
   Fill every [BRACKETED] placeholder, then have a lawyer review before publishing.
   Host the final version at a public URL (no login) and link it from the app
-  (onboarding / Account section) and the store listings. Governing-law and
+  Account/Profile area and the store listings. Governing-law and
   consumer-rights clauses MUST be confirmed for your jurisdiction (e.g. Saudi
   Arabia / UAE) and for any EU/other markets you serve.
+
+  App implementation notes as of 2026-06-16:
+  - Job seekers and employers can delete accounts in-app.
+  - Employer Pro uses Stripe hosted checkout/portal, not in-app card collection.
+  - Do not publish until the refund, jurisdiction, legal entity, and contact
+    placeholders are resolved.
 -->
 
-# Karehan — Terms of Service
+# TalentSouq — Terms of Service
 
-**Last updated:** [DATE]
+**Last updated:** 16 June 2026
 
-These Terms of Service ("Terms") are a binding agreement between you and **[LEGAL ENTITY NAME]** ("Karehan", "we", "us") governing your use of the Karehan mobile application and related services (the "Service") — a recruitment marketplace connecting job seekers and employers.
+These Terms of Service ("Terms") are a binding agreement between you and **TalentSouq L.L.C** ("TalentSouq", "we", "us") governing your use of the TalentSouq mobile application and related services (the "Service") — a recruitment marketplace connecting job seekers and employers.
 
 By creating an account or using the Service, you agree to these Terms and to our Privacy Policy. If you do not agree, do not use the Service.
 
@@ -28,7 +34,7 @@ By creating an account or using the Service, you agree to these Terms and to our
 
 ## 2. The Service & roles
 
-Karehan lets **job seekers** create profiles and apply to jobs, and lets **employers** post jobs and review applicants. Karehan is a neutral platform: **we do not employ, endorse, or guarantee any user, job, application, or hiring outcome**, and we are not a party to any employment relationship or agreement formed between users.
+TalentSouq lets **job seekers** create profiles and apply to jobs, and lets **employers** post jobs and review applicants. TalentSouq is a neutral platform: **we do not employ, endorse, or guarantee any user, job, application, or hiring outcome**, and we are not a party to any employment relationship or agreement formed between users.
 
 You are responsible for the accuracy, legality, and content of anything you post (profiles, CVs, job listings, messages, cover letters), and for your own hiring, application, and employment decisions.
 
@@ -49,7 +55,7 @@ We may remove content, and **suspend or terminate accounts**, that violate these
 
 ## 4. Your content & licence
 
-You retain ownership of the content you submit. You grant Karehan a non-exclusive, worldwide, royalty-free licence to host, store, display, and share that content **as needed to operate the Service** — for example, showing a job seeker's profile and CV to an employer whose job they applied to, and showing employer/company information to job seekers. You are responsible for having the rights to the content you submit.
+You retain ownership of the content you submit. You grant TalentSouq a non-exclusive, worldwide, royalty-free licence to host, store, display, and share that content **as needed to operate the Service** — for example, showing a job seeker's profile and CV to an employer whose job they applied to, and showing employer/company information to job seekers. You are responsible for having the rights to the content you submit.
 
 ---
 
@@ -60,7 +66,7 @@ You retain ownership of the content you submit. You grant Karehan a non-exclusiv
 - **Trial:** paid plans may include a free trial (e.g. 14 days). If you do not cancel before the trial ends, the subscription converts to paid at the then-current price.
 - **Billing & renewal:** subscriptions renew automatically each billing period (monthly or yearly) until cancelled. You authorise recurring charges for the applicable fees and taxes.
 - **Cancellation:** you may cancel at any time via the in-app billing/Stripe customer portal; cancellation takes effect at the end of the current billing period, and you retain Pro access until then.
-- **Refunds:** except where required by applicable law, fees are non-refundable. [CONFIRM/ADJUST YOUR REFUND POLICY HERE.]
+- **Refunds:** if you cancel during a free trial before any charge applies, no fee is due. Once a paid billing period has begun, that period's fee is non-refundable except where required by applicable law. To request an exception, contact privacy@talentsouq.com.
 - **Price changes:** we may change prices; we will give reasonable notice, and changes apply to subsequent billing periods.
 - Promotional/discount codes are subject to their own conditions and may be withdrawn.
 
@@ -86,13 +92,13 @@ The Service is provided **"as is" and "as available"** without warranties of any
 
 ## 9. Limitation of liability
 
-To the maximum extent permitted by applicable law, Karehan and its affiliates will not be liable for any indirect, incidental, special, consequential, or punitive damages, or for lost profits, data, or goodwill, arising from or relating to your use of the Service. Our total aggregate liability for any claim relating to the Service will not exceed the greater of **[AMOUNT, e.g. the fees you paid to Karehan in the 12 months before the claim]** or **[NOMINAL AMOUNT]**. Some jurisdictions do not allow certain limitations, so some of the above may not apply to you.
+To the maximum extent permitted by applicable law, TalentSouq and its affiliates will not be liable for any indirect, incidental, special, consequential, or punitive damages, or for lost profits, data, or goodwill, arising from or relating to your use of the Service. Our total aggregate liability for any claim relating to the Service will not exceed the greater of **the fees you paid to TalentSouq in the twelve (12) months immediately preceding the claim** or **AED 500**. Some jurisdictions do not allow certain limitations, so some of the above may not apply to you.
 
 ---
 
 ## 10. Indemnity
 
-You agree to indemnify and hold harmless Karehan and its affiliates from claims, damages, and expenses (including reasonable legal fees) arising from your content, your use of the Service, or your breach of these Terms or any law or third-party right.
+You agree to indemnify and hold harmless TalentSouq and its affiliates from claims, damages, and expenses (including reasonable legal fees) arising from your content, your use of the Service, or your breach of these Terms or any law or third-party right.
 
 ---
 
@@ -104,11 +110,24 @@ We may modify or discontinue features of the Service, and may update these Terms
 
 ## 12. Governing law & disputes
 
-These Terms are governed by the laws of **[GOVERNING JURISDICTION, e.g. the Kingdom of Saudi Arabia / the United Arab Emirates]**, without regard to conflict-of-laws rules. Disputes will be subject to **[COURTS / ARBITRATION VENUE]**, except where mandatory local consumer law provides otherwise. [CONFIRM WITH COUNSEL.]
+These Terms are governed by the laws of **the United Arab Emirates**, without regard to conflict-of-laws rules. Disputes will be subject to **the exclusive jurisdiction of the courts of Dubai, United Arab Emirates**, except where mandatory local consumer law provides otherwise. *(Note: TalentSouq L.L.C is incorporated in the Netherlands — confirm with counsel that UAE governing law is enforceable and that EU/Netherlands mandatory consumer-protection rules are addressed for any EU users.)*
 
 ---
 
 ## 13. Contact
 
-- **Email:** [SUPPORT/LEGAL CONTACT EMAIL]
-- **Postal:** [LEGAL ENTITY NAME], [REGISTERED ADDRESS], [COUNTRY]
+- **Email:** privacy@talentsouq.com
+- **Postal:** TalentSouq L.L.C, Amsterdam, Netherlands
+
+---
+
+## Store-review implementation checklist
+
+Before publishing these terms:
+
+- Replace every bracketed placeholder.
+- Confirm governing law, venue, refund policy, and consumer-rights language with counsel.
+- Host the terms at a public HTTPS URL that does not require login.
+- Link the terms from the mobile app Account/Profile area.
+- Use wording that matches the final employer subscription behavior and pricing.
+- Keep the "no guaranteed job/hire" language aligned with the store listing copy.

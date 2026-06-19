@@ -59,7 +59,8 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
   const canHighlight = role === "employer" && subscription.isPro;
   const showPremium = role === "employer";
 
-  const feed = useMemo(() => mixFeed(posts.data ?? [], news.data ?? []), [posts.data, news.data]);
+  const flatPosts = useMemo(() => posts.data?.pages.flat() ?? [], [posts.data]);
+  const feed = useMemo(() => mixFeed(flatPosts, news.data ?? []), [flatPosts, news.data]);
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -252,8 +253,17 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
         keyExtractor={(item) => (item.kind === "post" ? `post-${item.post.id}` : `news-${item.news.id}`)}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
+        ListFooterComponent={
+          posts.isFetchingNextPage
+            ? <ActivityIndicator color={t.color.primary} style={{ paddingVertical: t.spacing.md }} />
+            : null
+        }
         keyboardShouldPersistTaps="handled"
         removeClippedSubviews
+        onEndReachedThreshold={0.4}
+        onEndReached={() => {
+          if (posts.hasNextPage && !posts.isFetchingNextPage) posts.fetchNextPage();
+        }}
         refreshControl={
           <RefreshControl
             tintColor={t.color.primary}

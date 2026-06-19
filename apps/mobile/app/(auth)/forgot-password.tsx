@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { resetRequestSchema } from "@karehan/shared";
+import { resetRequestSchema } from "@talentsouq/shared";
 import { Screen, Text, Input, Button, AuthNotice } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";

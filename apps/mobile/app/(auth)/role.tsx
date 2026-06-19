@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { Screen, Display, Text, Card, Icon } from "../../src/ui";
 import type { IconName } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
-import type { SignupRole } from "@karehan/shared";
+import type { SignupRole } from "@talentsouq/shared";
 import { useI18n } from "../../src/i18n/useI18n";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
@@ -45,7 +45,7 @@ export default function RoleScreen() {
   return (
     <Screen>
       <LanguageSwitcher />
-      <Display style={{ fontSize: 28, letterSpacing: -0.5 }}>Welcome to Karehan</Display>
+      <Display style={{ fontSize: 28, letterSpacing: -0.5 }}>Welcome to TalentSouq</Display>
       <Text style={{ color: theme.color.muted }}>How will you use the app?</Text>
       <View style={{ gap: theme.spacing.md, marginTop: theme.spacing.xs }}>
         <RoleCard

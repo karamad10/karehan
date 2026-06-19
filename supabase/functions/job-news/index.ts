@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
 
   try {
     const response = await fetch(FEED_URL, {
-      headers: { "User-Agent": "Karehan/1.0 job-news" },
+      headers: { "User-Agent": "TalentSouq/1.0 job-news" },
     });
     if (!response.ok) {
       return new Response("news source unavailable", { status: 502, headers: corsHeaders });

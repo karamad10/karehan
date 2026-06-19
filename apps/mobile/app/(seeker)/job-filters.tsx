@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ScrollView, View, Pressable } from "react-native";
 import { useRouter } from "expo-router";
-import { EMPLOYMENT_TYPES, LOCATION_MODES, type JobFilterInput } from "@karehan/shared";
+import { EMPLOYMENT_TYPES, LOCATION_MODES, type JobFilterInput } from "@talentsouq/shared";
 import { Display, Text, Input, Button } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useJobFilters } from "../../src/jobs/JobFiltersContext";

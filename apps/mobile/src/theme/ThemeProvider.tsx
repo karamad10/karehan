@@ -17,7 +17,7 @@ export const ThemePreferenceContext = createContext<ThemePreferenceValue>({
   setPreference: async () => {},
 });
 
-const storageKey = "karehan.theme";
+const storageKey = "talentsouq.theme";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();

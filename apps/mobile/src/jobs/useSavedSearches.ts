@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { JobFilterInput } from "@karehan/shared";
+import type { JobFilterInput } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
 

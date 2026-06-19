@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { segmentRoles, type Segment } from "@karehan/shared";
+import { segmentRoles, type Segment } from "@talentsouq/shared";
 
 const schema = z.object({
   title: z.string().min(1).max(120),

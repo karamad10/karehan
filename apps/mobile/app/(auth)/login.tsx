@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
-import { loginSchema, type LoginInput } from "@karehan/shared";
+import { loginSchema, type LoginInput } from "@talentsouq/shared";
 import { Screen, Display, Input, Button, ServerError } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";

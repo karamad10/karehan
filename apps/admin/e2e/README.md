@@ -7,10 +7,10 @@ By default the suite is safe for hosted smoke testing: it checks access control,
 ## Run against the deployed dashboard
 
 ```bash
-ADMIN_E2E_BASE_URL=https://karehan-admin.vercel.app \
+ADMIN_E2E_BASE_URL=https://talentsouq-admin.vercel.app \
 ADMIN_E2E_EMAIL=<admin-email> \
 ADMIN_E2E_PASSWORD=<admin-password> \
-pnpm --filter @karehan/admin e2e
+pnpm --filter @talentsouq/admin e2e
 ```
 
 Screenshots are written to `apps/admin/e2e/screenshots/<project>/`.
@@ -31,7 +31,7 @@ In another terminal:
 ADMIN_E2E_BASE_URL=http://localhost:3000 \
 ADMIN_E2E_EMAIL=<admin-email> \
 ADMIN_E2E_PASSWORD=<admin-password> \
-pnpm --filter @karehan/admin e2e
+pnpm --filter @talentsouq/admin e2e
 ```
 
 If credentials are not provided, the unauthenticated/invalid-login checks still run and authenticated dashboard flows are skipped.
@@ -47,11 +47,11 @@ ADMIN_E2E_PASSWORD=<admin-password> \
 ADMIN_E2E_SUPABASE_URL=<test-supabase-url> \
 ADMIN_E2E_SUPABASE_SERVICE_ROLE_KEY=<test-service-role-key> \
 ADMIN_E2E_ALLOW_MUTATIONS=1 \
-pnpm --filter @karehan/admin e2e
+pnpm --filter @talentsouq/admin e2e
 ```
 
 To also test the real broadcast send path, add `ADMIN_E2E_ALLOW_BROADCASTS=1`. That flow inserts notifications for every seeker in the target database, so keep it off for production/UAT accounts with real testers.
 
 ## Native mobile flows
 
-The Karehan mobile app is iOS/Android native-only and cannot be fully driven by Playwright because web is intentionally disabled. Use EAS internal builds for real-device UAT, or add a native automation layer such as Maestro/Detox for app-store-grade mobile E2E.
+The TalentSouq mobile app is iOS/Android native-only and cannot be fully driven by Playwright because web is intentionally disabled. Use EAS internal builds for real-device UAT, or add a native automation layer such as Maestro/Detox for app-store-grade mobile E2E.

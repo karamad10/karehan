@@ -4,7 +4,7 @@ import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import { companyDetailsSchema, type CompanyDetailsInput } from "@karehan/shared";
+import { companyDetailsSchema, type CompanyDetailsInput } from "@talentsouq/shared";
 import { Screen, Display, Input, Button, Avatar, Text } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";

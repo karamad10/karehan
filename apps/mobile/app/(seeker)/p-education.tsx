@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ScrollView, View, Alert } from "react-native";
 import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { educationSchema, type EducationInput } from "@karehan/shared";
+import { educationSchema, type EducationInput } from "@talentsouq/shared";
 import { Display, Text, Input, Button, TimelineItem } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";

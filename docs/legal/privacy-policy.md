@@ -3,20 +3,27 @@
   Fill every [BRACKETED] placeholder, then have a lawyer review before publishing.
   Host the final version at a public URL (no login) and use that URL in the
   App Store Connect "Privacy Policy URL" and Google Play "Privacy Policy" fields,
-  and link it from the app (e.g. the Account section / onboarding).
+  and link it from the app Account/Profile area before review.
   Markets to confirm coverage for: Saudi PDPL, UAE PDPL (and GDPR if you serve EU users).
+
+  App implementation notes as of 2026-06-16:
+  - Account deletion exists in seeker and employer Profile screens.
+  - Push notifications are permission-based and category preferences exist.
+  - Employer payments are handled by Stripe hosted checkout/portal.
+  - CV PDFs, avatars, company logos, profiles, jobs, applications, messages,
+    notifications, and subscription mirrors are stored in Supabase.
 -->
 
-# Karehan — Privacy Policy
+# TalentSouq — Privacy Policy
 
-**Last updated:** [DATE]
+**Last updated:** 16 June 2026
 
-This Privacy Policy explains how **[LEGAL ENTITY NAME]** ("Karehan", "we", "us") collects, uses, shares, and protects your personal information when you use the Karehan mobile application and related services (the "Service") — a recruitment marketplace connecting job seekers and employers.
+This Privacy Policy explains how **TalentSouq L.L.C** ("TalentSouq", "we", "us") collects, uses, shares, and protects your personal information when you use the TalentSouq mobile application and related services (the "Service") — a recruitment marketplace connecting job seekers and employers.
 
 By creating an account or using the Service, you agree to this Policy. If you do not agree, please do not use the Service.
 
-- **Data controller:** [LEGAL ENTITY NAME], [REGISTERED ADDRESS], [COUNTRY].
-- **Contact:** [PRIVACY CONTACT EMAIL] (privacy enquiries and data-rights requests).
+- **Data controller:** TalentSouq L.L.C, Amsterdam, Netherlands.
+- **Contact:** privacy@talentsouq.com (privacy enquiries and data-rights requests).
 
 ---
 
@@ -72,8 +79,9 @@ We use personal information to:
   - **Supabase** — database, authentication, and file storage (your profile data, CVs, and logos are stored here). https://supabase.com/privacy
   - **Stripe** — payment processing for employer subscriptions. https://stripe.com/privacy
   - **Expo** — push-notification delivery. https://expo.dev/privacy
-- **Legal & safety:** we may disclose information if required by law, or to protect the rights, safety, and security of users, the public, or Karehan.
-- **Business transfers:** if Karehan is involved in a merger, acquisition, or asset sale, information may be transferred as part of that transaction.
+  - **Sentry** — crash reporting and error monitoring (non-personal diagnostic data only). https://sentry.io/privacy
+- **Legal & safety:** we may disclose information if required by law, or to protect the rights, safety, and security of users, the public, or TalentSouq.
+- **Business transfers:** if TalentSouq is involved in a merger, acquisition, or asset sale, information may be transferred as part of that transaction.
 
 We do **not** sell your personal information.
 
@@ -81,7 +89,7 @@ We do **not** sell your personal information.
 
 ## 5. International transfers
 
-Our service providers (Supabase, Stripe, Expo) may process and store data in countries outside your own, including outside the [GCC / your region]. Where required, we rely on appropriate safeguards for such transfers. By using the Service you acknowledge that your information may be processed in these locations.
+Our service providers (Supabase, Stripe, Expo, Sentry) may process and store data in countries outside your own, including outside the GCC region. Where required, we rely on appropriate safeguards for such transfers. By using the Service you acknowledge that your information may be processed in these locations.
 
 ---
 
@@ -106,7 +114,7 @@ Depending on your jurisdiction (including under the Saudi PDPL, UAE PDPL, and GD
 - **Withdraw consent** — e.g. disable push notifications in your device or in Notification settings.
 - **Object to or restrict** certain processing, and request **data portability**.
 
-To exercise any right, contact us at **[PRIVACY CONTACT EMAIL]**. We will respond within the period required by applicable law. You may also have the right to lodge a complaint with your local data-protection authority.
+To exercise any right, contact us at **privacy@talentsouq.com**. We will respond within the period required by applicable law. You may also have the right to lodge a complaint with your local data-protection authority.
 
 ---
 
@@ -131,5 +139,18 @@ We may update this Policy from time to time. We will update the "Last updated" d
 ## 12. Contact us
 
 Questions or requests about this Policy or your data:
-- **Email:** [PRIVACY CONTACT EMAIL]
-- **Postal:** [LEGAL ENTITY NAME], [REGISTERED ADDRESS], [COUNTRY]
+- **Email:** privacy@talentsouq.com
+- **Postal:** TalentSouq L.L.C, Amsterdam, Netherlands
+
+---
+
+## Store-review implementation checklist
+
+Before publishing this policy:
+
+- Replace every bracketed placeholder.
+- Host the policy at a public HTTPS URL that does not require login.
+- Add the URL to Google Play Console and App Store Connect.
+- Link the policy from the mobile app Account/Profile area.
+- Use this policy to complete Google Play Data safety and Apple App Privacy disclosures.
+- ✅ Sentry crash reporting is integrated — already reflected in Section 4 (service providers) and Section 5 (international transfers). Update the Google Play Data safety and Apple App Privacy forms accordingly.

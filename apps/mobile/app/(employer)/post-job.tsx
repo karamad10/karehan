@@ -3,7 +3,7 @@ import { ScrollView, View, Pressable, Switch } from "react-native";
 import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { postJobSchema, type PostJobInput, EMPLOYMENT_TYPES, LOCATION_MODES, canFeature } from "@karehan/shared";
+import { postJobSchema, type PostJobInput, EMPLOYMENT_TYPES, LOCATION_MODES, canFeature } from "@talentsouq/shared";
 import { Display, Text, Input, Button, Chip } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";

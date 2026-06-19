@@ -1,4 +1,4 @@
-import type { Role } from "@karehan/shared";
+import type { Role } from "@talentsouq/shared";
 
 export type AuthStatus = "loading" | "signedOut" | "unverified" | "signedIn" | "recovering" | "suspended";
 

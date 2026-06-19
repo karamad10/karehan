@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
-import { computeCompleteness } from "@karehan/shared";
+import { computeCompleteness } from "@talentsouq/shared";
 
 export function useSeekerProfile() {
   const { userId } = useAuth();

@@ -1,4 +1,4 @@
-import { ScrollView, View, Alert } from "react-native";
+import { ScrollView, View, Alert, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
@@ -10,7 +10,7 @@ import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
-import { missingSections } from "@karehan/shared";
+import { missingSections } from "@talentsouq/shared";
 
 export default function SeekerProfile() {
   const t = useTheme();
@@ -99,6 +99,23 @@ export default function SeekerProfile() {
           {missing.map((m) => (<Text key={m} style={{ color: t.color.muted, fontSize: 12.5, paddingVertical: 2 }}>• {m}</Text>))}
         </SectionCard>
       ) : null}
+
+      <SectionCard label="Legal" icon="doc">
+        <View style={{ gap: 8 }}>
+          <Text
+            style={{ color: t.color.primary, fontSize: t.font.size.body }}
+            onPress={() => Linking.openURL("https://talentsouq.com/privacy")}
+          >
+            {translate("Privacy Policy")}
+          </Text>
+          <Text
+            style={{ color: t.color.primary, fontSize: t.font.size.body }}
+            onPress={() => Linking.openURL("https://talentsouq.com/terms")}
+          >
+            {translate("Terms of Service")}
+          </Text>
+        </View>
+      </SectionCard>
 
       <SectionCard label="Account" icon="settings">
         <View style={{ gap: 10 }}>

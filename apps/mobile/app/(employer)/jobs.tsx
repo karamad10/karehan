@@ -6,7 +6,7 @@ import { NotificationBellButton } from "../../src/notifications/NotificationBell
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 import { useI18n } from "../../src/i18n/useI18n";
-import { isExpired } from "@karehan/shared";
+import { isExpired } from "@talentsouq/shared";
 
 export default function MyJobs() {
   const t = useTheme(); const router = useRouter();

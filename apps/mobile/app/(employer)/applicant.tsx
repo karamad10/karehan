@@ -7,7 +7,7 @@ import { useApplicant } from "../../src/applications/useApplicant";
 import { useApplicantProfile } from "../../src/applications/useApplicantProfile";
 import { useApplicantNote } from "../../src/applications/useApplicantNote";
 import { useStartMessageThread } from "../../src/messages/useMessages";
-import { APPLICATION_STATUSES, statusMeta, type ApplicationStatus } from "@karehan/shared";
+import { APPLICATION_STATUSES, statusMeta, type ApplicationStatus } from "@talentsouq/shared";
 
 export default function ApplicantScreen() {
   const t = useTheme();

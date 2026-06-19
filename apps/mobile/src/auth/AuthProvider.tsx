@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
-import type { Role, SignupRole } from "@karehan/shared";
+import type { Role, SignupRole } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
 import { deriveStatus } from "./deriveStatus";
 import type { AuthStatus } from "../lib/routeForStatus";
@@ -120,7 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: error?.message };
     },
     requestPasswordReset: async (email) => {
-      const redirectTo = makeRedirectUri({ scheme: "karehan", path: "set-new-password" });
+      const redirectTo = makeRedirectUri({ scheme: "talentsouq", path: "set-new-password" });
       const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
       return { error: error?.message };
     },
@@ -140,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: error?.message };
     },
     signInWithOAuth: async (b: SocialButton, role?: SignupRole) => {
-      const redirectTo = makeRedirectUri({ scheme: "karehan" });
+      const redirectTo = makeRedirectUri({ scheme: "talentsouq" });
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: oauthProviderFor(b),
         options: { redirectTo, skipBrowserRedirect: true, queryParams: role ? { role } : undefined },

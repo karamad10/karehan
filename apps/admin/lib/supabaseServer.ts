@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import type { CookieOptions } from "@supabase/ssr";
-import type { Database } from "@karehan/shared";
+import type { Database } from "@talentsouq/shared";
 
 export async function supabaseServer() {
   const cookieStore = await cookies();

@@ -1,6 +1,6 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
-import type { Database } from "@karehan/shared";
+import type { Database } from "@talentsouq/shared";
 
 export function supabaseAdmin() {
   return createClient<Database>(

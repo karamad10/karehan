@@ -29,7 +29,7 @@ test.describe("admin access control", () => {
   test("redirects protected pages to login and captures invalid login", async ({ page }, testInfo) => {
     await page.goto("/users");
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByRole("heading", { name: "Karehan Admin" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "TalentSouq Admin" })).toBeVisible();
     await capture(page, testInfo, "01-login");
 
     await page.getByPlaceholder("Email").fill("not-an-admin@example.com");
@@ -49,7 +49,7 @@ test.describe("admin dashboard flows", () => {
   });
 
   test("walks every admin section and saves screenshots", async ({ page }, testInfo) => {
-    await expect(page.getByText("Karehan", { exact: true })).toBeVisible();
+    await expect(page.getByText("TalentSouq", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Users" })).toBeVisible();
     await expect(page.getByText("Active jobs")).toBeVisible();
     await capture(page, testInfo, "03-overview");
@@ -90,7 +90,7 @@ test.describe("admin dashboard flows", () => {
 
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByRole("heading", { name: "Karehan Admin" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "TalentSouq Admin" })).toBeVisible();
     await capture(page, testInfo, "10-signed-out");
   });
 });

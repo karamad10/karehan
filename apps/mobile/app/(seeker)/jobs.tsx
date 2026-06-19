@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, FlatList, Pressable, RefreshControl, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Chip, EmptyState, ErrorState, Icon, PageTitle, SkeletonList, Text, Input, JobCard } from "../../src/ui";
@@ -26,11 +26,12 @@ export default function JobsFeed() {
   const isDefaultFeed = activeCount === 0 && !keyword.trim();
   const recommended = useRecommendedJobFeed({ enabled: isDefaultFeed });
   const filtered = useJobFeed({ ...filters, keyword }, { enabled: !isDefaultFeed });
-  const feedData = isDefaultFeed ? recommended.data : filtered.data;
+  const feedData = isDefaultFeed ? recommended.data : filtered.data?.pages.flat();
   const feedLoading = isDefaultFeed ? recommended.isLoading : filtered.isLoading;
   const data = mode === "saved" ? bookmarks.data : feedData;
   const isLoading = mode === "saved" ? bookmarks.isLoading : feedLoading;
   const isError = mode === "saved" ? bookmarks.isError : isDefaultFeed ? recommended.isError : filtered.isError;
+  const isFetchingNextPage = !isDefaultFeed && mode === "browse" && filtered.isFetchingNextPage;
   const refetch = () => {
     if (mode === "saved") bookmarks.refetch();
     else if (isDefaultFeed) recommended.refetch();
@@ -178,8 +179,19 @@ export default function JobsFeed() {
         keyExtractor={(j) => j.id}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
+        ListFooterComponent={
+          isFetchingNextPage
+            ? <ActivityIndicator color={t.color.primary} style={{ paddingVertical: t.spacing.md }} />
+            : null
+        }
         keyboardShouldPersistTaps="handled"
         removeClippedSubviews
+        onEndReachedThreshold={0.4}
+        onEndReached={() => {
+          if (!isDefaultFeed && filtered.hasNextPage && !filtered.isFetchingNextPage) {
+            filtered.fetchNextPage();
+          }
+        }}
         refreshControl={
           <RefreshControl
             tintColor={t.color.primary}

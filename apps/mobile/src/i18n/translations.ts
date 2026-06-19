@@ -74,7 +74,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Remove {label}": "إزالة {label}",
     "English": "English",
     "العربية": "العربية",
-    "Welcome to Karehan": "مرحباً بك في كاريهان",
+    "Welcome to TalentSouq": "مرحباً بك في تالنت سوق",
     "How will you use the app?": "كيف ستستخدم التطبيق؟",
     "I'm a Job Seeker": "أنا باحث عن عمل",
     "I'm an Employer": "أنا صاحب عمل",
@@ -301,5 +301,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Couldn't delete": "تعذر الحذف",
     "Couldn't upload the photo": "تعذر رفع الصورة",
     "Couldn't upload the CV": "تعذر رفع السيرة الذاتية",
+    "Privacy Policy": "سياسة الخصوصية",
+    "Terms of Service": "شروط الخدمة",
   },
 };

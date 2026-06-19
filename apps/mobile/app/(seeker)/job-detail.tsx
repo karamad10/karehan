@@ -37,7 +37,7 @@ export default function JobDetail() {
   const sal = j.salary_min
     ? `${j.salary_currency ?? ""} ${j.salary_min}${j.salary_max ? `–${j.salary_max}` : ""}`.trim()
     : "Not disclosed";
-  const similarJobs = (similar.data ?? []).filter((s: any) => s.id !== j.id).slice(0, 4);
+  const similarJobs = (similar.data?.pages.flat() ?? []).filter((s: any) => s.id !== j.id).slice(0, 4);
 
   const onShare = async () => {
     const url = Linking.createURL("/(seeker)/job-detail", { queryParams: { id: j.id } });

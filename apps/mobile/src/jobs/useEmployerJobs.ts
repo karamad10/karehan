@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
-import type { PostJobInput } from "@karehan/shared";
+import type { PostJobInput } from "@talentsouq/shared";
 
 export function useEmployerJobs() {
   const { userId } = useAuth();

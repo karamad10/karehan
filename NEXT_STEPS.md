@@ -1,4 +1,4 @@
-# Karehan — Next Steps
+# TalentSouq — Next Steps
 
 Refinement roadmap for the mobile app, ordered by perceived-quality-per-hour.
 (Tier 1 started 2026-06-12.)
@@ -50,11 +50,45 @@ grows; server-side unread state for cross-device sync.
       per applicant (`useApplicantNote` + editor in applicant.tsx).
       ⚠ Notes require applying `supabase/migrations/20260616093000_applicant_notes.sql`
       (table + RLS). Before it's applied the editor loads empty and saving errors.
-- [ ] **Job alerts** — saved searches + push notification when a matching job
-      is posted (notification infra already exists).
-- [ ] **Sentry + EAS Update** — crash reporting and OTA fixes before wider
-      distribution.
-- [ ] **Brand assets** — app icon + splash refresh to match the current theme.
+- [x] **Job alerts** (done 2026-06-16) — `job_alerts` preference column added to
+      `notification_preferences`; `notify_job_alerts` trigger respects it; toggle
+      enabled in NotificationSettings ("Job match alerts" row, sub "When a new job
+      matches one of your saved searches").
+      ⚠ Requires applying `supabase/migrations/20260616095000_job_alerts_pref.sql`.
+- [x] **Sentry + EAS Update** (done 2026-06-16) — `@sentry/react-native ~6.15.0`
+      + `expo-updates ~56.0.2` added; Sentry plugin wired in `app.json`; init in
+      `app/_layout.tsx` (disabled in dev, 20 % traces sample rate); EAS Update
+      URL + `runtimeVersion` policy in `app.json`; build channels
+      (`development` / `preview` / `production`) in `eas.json`.
+      ⚠ Before production build: add `SENTRY_DSN` secret in EAS (`eas secret:create
+      --name SENTRY_DSN --value <dsn>`) and run `pnpm install` in `apps/mobile`.
+- [x] **Brand assets** (done 2026-06-16) — adaptive icon `backgroundColor` updated
+      to dusk-purple `#4A4466`; Android notification tint updated to teal `#35768A`
+      (was old emerald `#146C5A`). Icon + splash artwork still needs final design
+      pass before store submission.
+
+## Launch readiness — Android first
+
+- [x] **Fix Expo Doctor warning** (done 2026-06-16) — `@expo/metro-runtime ~56.0.15`
+      pinned in `apps/mobile/package.json`. Run `pnpm install` then
+      `pnpm dlx expo-doctor` to confirm clean.
+- [ ] **Production Android build** — after `pnpm install` and `SENTRY_DSN` secret:
+      `cd apps/mobile && pnpm dlx eas-cli build --platform android --profile production --wait`
+      then download the `.aab`. *(manual)*
+- [ ] **Google Play service account** — add the uncommitted
+      `apps/mobile/google-play-service-account.json` only if using
+      `eas submit`; manual Play Console upload does not need it. *(manual)*
+- [x] **Legal links** (done 2026-06-16) — "Legal" SectionCard added to both seeker
+      and employer Profile screens; taps open `https://talentsouq.com/privacy` and
+      `https://talentsouq.com/terms` via `Linking.openURL`. AR translations added.
+      ⚠ Docs still need `[BRACKETED]` placeholders filled + lawyer review before
+      publishing. Update the two URLs once the docs are hosted.
+- [ ] **Play Console content** — app access/demo accounts, Data safety,
+      content rating, target audience, privacy policy URL, screenshots, and
+      1024x500 feature graphic. *(manual — use `docs/launch/` for store copy)*
+- [ ] **Real-device UAT** — verify auth, password reset deep link, seeker flow,
+      employer flow, push, Stripe checkout, messages, and account deletion on a
+      development or preview build. *(manual)*
 
 ## Design-system ground rules (do not regress)
 

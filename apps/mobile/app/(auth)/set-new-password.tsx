@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { newPasswordSchema } from "@karehan/shared";
+import { newPasswordSchema } from "@talentsouq/shared";
 import { Screen, Display, Text, Input, Button, ServerError } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { useTheme } from "../../src/theme/useTheme";

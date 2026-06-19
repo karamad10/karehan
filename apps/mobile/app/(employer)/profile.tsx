@@ -1,4 +1,4 @@
-import { ScrollView, View, Alert } from "react-native";
+import { ScrollView, View, Alert, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Screen, Text, Display, PageTitle, SectionCard, SkeletonList, Avatar, Button } from "../../src/ui";
@@ -108,6 +108,23 @@ export default function EmployerProfile() {
       <SectionCard label="Subscription" icon="billing" action="Open" onAction={() => router.push("/(employer)/billing")}>
         <Text style={{ color: t.color.ink }}>Manage your plan, featured listings, and invoices.</Text>
       </SectionCard>
+      <SectionCard label="Legal" icon="doc">
+        <View style={{ gap: 8 }}>
+          <Text
+            style={{ color: t.color.primary, fontSize: t.font.size.body }}
+            onPress={() => Linking.openURL("https://talentsouq.com/privacy")}
+          >
+            {translate("Privacy Policy")}
+          </Text>
+          <Text
+            style={{ color: t.color.primary, fontSize: t.font.size.body }}
+            onPress={() => Linking.openURL("https://talentsouq.com/terms")}
+          >
+            {translate("Terms of Service")}
+          </Text>
+        </View>
+      </SectionCard>
+
       <SectionCard label="Account" icon="settings">
         <View style={{ gap: 10 }}>
           <LanguageSwitcher />
