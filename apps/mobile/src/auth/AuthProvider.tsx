@@ -1,10 +1,13 @@
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Platform } from "react-native";
 import type { Session } from "@supabase/supabase-js";
 import type { Role, SignupRole } from "@talentsouq/shared";
 import { authErrorMessage, EMAIL_ALREADY_REGISTERED } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
 import { deriveStatus } from "./deriveStatus";
 import type { AuthStatus } from "../lib/routeForStatus";
+import * as AppleAuthentication from "expo-apple-authentication";
+import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { makeRedirectUri } from "expo-auth-session";
@@ -27,6 +30,23 @@ type AuthValue = {
 };
 
 export const AuthContext = createContext<AuthValue | null>(null);
+
+function errorCode(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error
+    ? String((error as { code?: unknown }).code)
+    : undefined;
+}
+
+function appleFullName(credential: AppleAuthentication.AppleAuthenticationCredential) {
+  const fullName = credential.fullName;
+  if (!fullName) return null;
+  const formatted = AppleAuthentication.formatFullName(fullName).trim();
+  return {
+    full_name: formatted || [fullName.givenName, fullName.familyName].filter(Boolean).join(" ").trim(),
+    given_name: fullName.givenName,
+    family_name: fullName.familyName,
+  };
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false);
@@ -169,6 +189,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: error?.message };
     },
     signInWithOAuth: async (b: SocialButton, role?: SignupRole) => {
+      if (b === "apple" && Platform.OS === "ios") {
+        try {
+          const isAvailable = await AppleAuthentication.isAvailableAsync();
+          if (isAvailable) {
+            const nonce = Crypto.randomUUID();
+            const credential = await AppleAuthentication.signInAsync({
+              nonce,
+              requestedScopes: [
+                AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+                AppleAuthentication.AppleAuthenticationScope.EMAIL,
+              ],
+            });
+
+            if (!credential.identityToken) {
+              return { error: "Apple did not return an identity token. Please try again." };
+            }
+
+            const { data, error } = await supabase.auth.signInWithIdToken({
+              provider: "apple",
+              token: credential.identityToken,
+              nonce,
+            });
+            if (error) return { error: authErrorMessage(error.message) };
+            if (data.session) setSession(data.session);
+
+            const name = appleFullName(credential);
+            if (name?.full_name || role) {
+              await supabase.auth.updateUser({
+                data: {
+                  ...(role ? { role } : {}),
+                  ...(name?.full_name ? name : {}),
+                },
+              });
+              if (name?.full_name) {
+                await supabase.from("profiles").update({ full_name: name.full_name }).eq("id", data.user.id);
+              }
+            }
+
+            return {};
+          }
+        } catch (error) {
+          if (errorCode(error) === "ERR_REQUEST_CANCELED") return {};
+          const message = error instanceof Error ? error.message : "Apple sign-in failed. Please try again.";
+          return { error: authErrorMessage(message) };
+        }
+      }
+
       const redirectTo = makeRedirectUri({ scheme: "talentsouq" });
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: oauthProviderFor(b),
