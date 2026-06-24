@@ -1,4 +1,4 @@
-import { ScrollView, View, Alert, Linking } from "react-native";
+import { ScrollView, View, Alert, Linking, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
@@ -51,7 +51,13 @@ export default function SeekerProfile() {
     <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
       <PageTitle title="Profile" right={<NotificationBellButton to="/(seeker)/notifications" />} />
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
-        <Avatar uri={base?.avatar_url} monogram={(name[0] ?? "U").toUpperCase()} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={translate("Change photo")}
+          onPress={() => router.push("/(seeker)/p-about")}
+        >
+          <Avatar uri={base?.avatar_url} monogram={(name[0] ?? "U").toUpperCase()} />
+        </Pressable>
         <View style={{ flex: 1 }}>
           <Display raw style={{ fontSize: 22 }}>{name}</Display>
           <Text raw style={{ color: t.color.muted }}>{seeker?.headline ?? translate("Add a headline")}</Text>
@@ -91,7 +97,33 @@ export default function SeekerProfile() {
       </SectionCard>
 
       <SectionCard label="Links" icon="link" action="Edit" onAction={() => router.push("/(seeker)/p-links")}>
-        <Text raw style={{ color: t.color.ink }}>{[seeker?.linkedin_url, seeker?.github_url, seeker?.website_url].filter(Boolean).join("  ·  ") || translate("Add LinkedIn, GitHub, or a website.")}</Text>
+        {(() => {
+          const links = [
+            { label: "LinkedIn", url: seeker?.linkedin_url },
+            { label: "GitHub", url: seeker?.github_url },
+            { label: "Website", url: seeker?.website_url },
+          ].filter((l): l is { label: string; url: string } => !!l.url);
+          if (!links.length)
+            return <Text raw style={{ color: t.color.muted }}>{translate("Add LinkedIn, GitHub, or a website.")}</Text>;
+          const open = (url: string) => {
+            const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+            Linking.openURL(href).catch(() => Alert.alert(translate("Couldn't open link")));
+          };
+          return (
+            <View style={{ gap: 8 }}>
+              {links.map((l) => (
+                <Text
+                  key={l.label}
+                  raw
+                  onPress={() => open(l.url)}
+                  style={{ color: t.color.primary, fontSize: t.font.size.body }}
+                >
+                  {l.label}
+                </Text>
+              ))}
+            </View>
+          );
+        })()}
       </SectionCard>
 
       {missing.length ? (

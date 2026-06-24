@@ -121,10 +121,12 @@ export default function JobFiltersScreen() {
       />
       <Input
         label="Minimum salary"
+        keyboardType="number-pad"
         value={local.salaryMin ? String(local.salaryMin) : ""}
-        onChangeText={(x) =>
-          setLocal((p) => ({ ...p, salaryMin: x ? parseInt(x, 10) : undefined }))
-        }
+        onChangeText={(x) => {
+          const digits = x.replace(/\D/g, "").slice(0, 9);
+          setLocal((p) => ({ ...p, salaryMin: digits ? parseInt(digits, 10) : undefined }));
+        }}
       />
       <FilterPicker
         label="Posted within"

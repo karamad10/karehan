@@ -22,7 +22,7 @@ export default function CompanyAbout() {
   };
 
   return (
-    <Screen>
+    <Screen scroll>
       <Display style={{ fontSize: 22 }}>About the company</Display>
       <Input label="Description" value={description} onChangeText={setDescription} />
       <Button label="Save" loading={saving} onPress={save} />

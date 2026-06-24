@@ -10,6 +10,7 @@ import { useJobFeed } from "../../src/jobs/useJobFeed";
 import { useBookmarks } from "../../src/jobs/useBookmarks";
 import { useApplicationForJob } from "../../src/applications/useApplicationForJob";
 import { useMyApplications } from "../../src/applications/useMyApplications";
+import { formatExperience } from "../../src/jobs/experience";
 
 export default function JobDetail() {
   const t = useTheme();
@@ -63,7 +64,13 @@ export default function JobDetail() {
           </Text>
         </View>
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
-          {j.employment_type?.replace("_", " ")} · {j.location_mode} · {sal} · closes {j.application_deadline}
+          {[
+            j.employment_type?.replace("_", " "),
+            j.location_mode,
+            formatExperience(j.experience_min, j.experience_max),
+            sal,
+            `closes ${j.application_deadline}`,
+          ].filter(Boolean).join(" · ")}
         </Text>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
           <View style={{ flex: 1 }}>

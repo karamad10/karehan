@@ -68,7 +68,7 @@ export default function CompanyDetails() {
   });
 
   return (
-    <Screen>
+    <Screen scroll>
       <Display style={{ fontSize: 22 }}>Company details</Display>
       <Pressable onPress={pickLogo} style={{ alignSelf: "flex-start" }}>
         <Avatar uri={logo} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />

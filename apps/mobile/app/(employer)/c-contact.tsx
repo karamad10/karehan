@@ -34,7 +34,7 @@ export default function CompanyContact() {
   });
 
   return (
-    <Screen>
+    <Screen scroll>
       <Display style={{ fontSize: 22 }}>Contact</Display>
       <Controller
         control={control}

@@ -24,16 +24,19 @@ export default function SignUpScreen() {
   });
 
   return (
-    <Screen>
+    <Screen scroll>
       <LanguageSwitcher />
       <Display style={{ fontSize: 28, letterSpacing: -0.5 }}>Create your account</Display>
       <Controller control={control} name="email" render={({ field, fieldState }) => (
         <Input label="Email" value={field.value} onChangeText={field.onChange}
-          autoCapitalize="none" keyboardType="email-address" error={fieldState.error?.message} />
+          autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
+          textContentType="username" autoComplete="email" returnKeyType="next"
+          error={fieldState.error?.message} />
       )} />
       <Controller control={control} name="password" render={({ field, fieldState }) => (
         <Input label="Password" value={field.value} onChangeText={field.onChange}
-          secureTextEntry error={fieldState.error?.message} />
+          secureTextEntry textContentType="newPassword" autoComplete="new-password"
+          returnKeyType="go" error={fieldState.error?.message} />
       )} />
       {serverError ? <ServerError message={serverError} /> : null}
       <Button label="Create account" loading={formState.isSubmitting} onPress={onSubmit} />

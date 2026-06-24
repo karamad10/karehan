@@ -33,7 +33,7 @@ export default function EditLinks() {
   });
 
   return (
-    <Screen>
+    <Screen scroll>
       <Display style={{ fontSize: 22 }}>Links</Display>
       <Controller
         control={control}

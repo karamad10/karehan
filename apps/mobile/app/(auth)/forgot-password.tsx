@@ -33,12 +33,13 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <Screen>
+    <Screen scroll>
       <LanguageSwitcher />
       <Text style={{ fontSize: 22, fontWeight: "800" }}>Reset your password</Text>
       <Controller control={control} name="email" render={({ field, fieldState }) => (
         <Input label="Email" value={field.value} onChangeText={field.onChange}
-          autoCapitalize="none" keyboardType="email-address" error={fieldState.error?.message} />
+          autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
+          textContentType="username" autoComplete="email" error={fieldState.error?.message} />
       )} />
       <Button label="Send reset link" loading={formState.isSubmitting} onPress={onSubmit} />
     </Screen>

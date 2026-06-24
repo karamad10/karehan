@@ -98,7 +98,7 @@ export default function EditAbout() {
   });
 
   return (
-    <Screen>
+    <Screen scroll>
       <Display style={{ fontSize: 22 }}>Edit profile</Display>
       <Pressable onPress={pickPhoto} style={{ alignSelf: "flex-start" }}>
         <Avatar

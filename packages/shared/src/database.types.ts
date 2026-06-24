@@ -576,6 +576,8 @@ export type Database = {
           description: string
           employer_id: string
           employment_type: Database["public"]["Enums"]["employment_type"]
+          experience_max: number | null
+          experience_min: number | null
           hidden_by_admin: boolean
           id: string
           is_featured: boolean
@@ -597,6 +599,8 @@ export type Database = {
           description: string
           employer_id: string
           employment_type: Database["public"]["Enums"]["employment_type"]
+          experience_max?: number | null
+          experience_min?: number | null
           hidden_by_admin?: boolean
           id?: string
           is_featured?: boolean
@@ -618,6 +622,8 @@ export type Database = {
           description?: string
           employer_id?: string
           employment_type?: Database["public"]["Enums"]["employment_type"]
+          experience_max?: number | null
+          experience_min?: number | null
           hidden_by_admin?: boolean
           id?: string
           is_featured?: boolean

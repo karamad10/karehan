@@ -15,6 +15,7 @@ import { useCreatePost, usePosts } from "./usePosts";
 import { useJobNews } from "./useJobNews";
 import { PostCard } from "./PostCard";
 import { NewsCard } from "./NewsCard";
+import { SeekerHomeBlocks } from "../home/SeekerHomeBlocks";
 import type { JobNewsItem, UserPost } from "./types";
 
 type FeedItem =
@@ -233,6 +234,7 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
           </Pressable>
         </View>
       </Card>
+      {appRole === "seeker" ? <SeekerHomeBlocks /> : null}
     </View>
   );
 

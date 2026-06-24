@@ -8,6 +8,7 @@ export * from "./job-types";
 export * from "./job-status";
 export * from "./jobs-query";
 export * from "./job-validation";
+export * from "./job-badges";
 export * from "./application-status";
 export * from "./notification-route";
 export * from "./push-policy";

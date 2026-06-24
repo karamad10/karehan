@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Chip, EmptyState, ErrorState, Icon, PageTitle, SkeletonList, Text, Input, JobCard } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
@@ -17,8 +17,9 @@ export default function JobsFeed() {
   const router = useRouter();
   const i18n = useI18n();
   const { filters, setFilters } = useJobFilters();
+  const { view } = useLocalSearchParams<{ view?: string }>();
   const [keyword, setKeyword] = useState("");
-  const [mode, setMode] = useState<"browse" | "saved">("browse");
+  const [mode, setMode] = useState<"browse" | "saved">(view === "saved" ? "saved" : "browse");
   const bookmarks = useBookmarks();
   const savedSearches = useSavedSearches();
   const { isBookmarked, toggle } = bookmarks;

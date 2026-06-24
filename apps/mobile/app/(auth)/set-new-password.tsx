@@ -42,7 +42,7 @@ export default function SetNewPasswordScreen() {
   }
 
   return (
-    <Screen>
+    <Screen scroll>
       <LanguageSwitcher />
       <Display style={{ fontSize: 28, letterSpacing: -0.5 }}>Set new password</Display>
       <Controller
@@ -54,6 +54,8 @@ export default function SetNewPasswordScreen() {
             value={field.value}
             onChangeText={field.onChange}
             secureTextEntry
+            textContentType="newPassword"
+            autoComplete="new-password"
             error={fieldState.error?.message}
           />
         )}
@@ -67,6 +69,8 @@ export default function SetNewPasswordScreen() {
             value={field.value}
             onChangeText={field.onChange}
             secureTextEntry
+            textContentType="newPassword"
+            autoComplete="new-password"
             error={fieldState.error?.message}
           />
         )}
