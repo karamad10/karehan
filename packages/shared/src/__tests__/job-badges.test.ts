@@ -5,8 +5,14 @@ const daysFromNow = (d: number) => new Date(NOW + d * 86_400_000).toISOString().
 const daysAgoISO = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
 
 describe("jobBadges", () => {
-  it("always includes Easy Apply", () => {
+  it("includes Easy Apply for in-app jobs", () => {
     expect(jobBadges({}, NOW).map((b) => b.key)).toContain("easy_apply");
+  });
+
+  it("shows External instead of Easy Apply when the job links off-platform", () => {
+    const keys = jobBadges({ apply_url: "https://x.com/jobs/1" }, NOW).map((b) => b.key);
+    expect(keys).toContain("external");
+    expect(keys).not.toContain("easy_apply");
   });
 
   it("marks New when posted within 7 days", () => {

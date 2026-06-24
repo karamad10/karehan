@@ -12,5 +12,15 @@ export function useApply() {
     qc.invalidateQueries({ queryKey: ["my-applications", uid] });
     return {};
   }
-  return { apply };
+  // Records that the seeker applied off-platform (so it shows under "External").
+  // The caller opens the URL; a repeat tap (unique violation) is not an error.
+  async function applyExternal(jobId: string) {
+    if (!uid) return { error: "Not signed in" };
+    const { error } = await supabase.from("applications").insert({ job_id: jobId, seeker_id: uid, is_external: true });
+    if (error && (error as { code?: string }).code !== "23505") return { error: error.message };
+    qc.invalidateQueries({ queryKey: ["application-for-job", uid, jobId] });
+    qc.invalidateQueries({ queryKey: ["my-applications", uid] });
+    return {};
+  }
+  return { apply, applyExternal };
 }

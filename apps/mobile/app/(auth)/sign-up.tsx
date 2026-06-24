@@ -20,7 +20,7 @@ export default function SignUpScreen() {
   const onSubmit = handleSubmit(async (values) => {
     const { error } = await signUpWithEmail(values.email, values.password, values.role);
     if (error) return setServerError(error);
-    router.replace("/(verify)/verify-email");
+    router.replace({ pathname: "/(verify)/verify-email", params: { email: values.email.trim().toLowerCase() } });
   });
 
   return (

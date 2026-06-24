@@ -9,6 +9,7 @@ function withCompany(job: any) {
     company: job.employer_profiles
       ? { name: job.employer_profiles.company_name, logo_url: job.employer_profiles.logo_url }
       : null,
+    skillNames: (job.job_skills ?? []).map((s: any) => s.skills?.name).filter(Boolean),
   };
 }
 

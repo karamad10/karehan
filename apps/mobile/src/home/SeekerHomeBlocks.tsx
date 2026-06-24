@@ -6,6 +6,7 @@ import { Card, Icon, Text, type IconName } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useMyApplications } from "../applications/useMyApplications";
+import { useMyInvites } from "../invites/useMyInvites";
 
 const QUICK_LINKS: { key: string; label: string; icon: IconName; to: Href }[] = [
   { key: "jobs", label: "Find jobs", icon: "search", to: "/(seeker)/jobs" },
@@ -23,6 +24,7 @@ export function SeekerHomeBlocks() {
   const i18n = useI18n();
   const router = useRouter();
   const { data } = useMyApplications();
+  const { pendingCount } = useMyInvites();
 
   const { counts, total } = useMemo(() => {
     const counts: Partial<Record<ApplicationStatus, number>> = {};
@@ -35,6 +37,19 @@ export function SeekerHomeBlocks() {
 
   return (
     <View style={{ gap: t.spacing.md }}>
+      {pendingCount > 0 ? (
+        <Card onPress={() => router.push("/(seeker)/invites")} style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.sm, borderColor: t.color.accent }}>
+          <View style={{ width: 38, height: 38, borderRadius: t.radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.accentTint }}>
+            <Icon name="send" size={18} color={t.color.accent} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: t.font.family.uiBold }}>
+              {pendingCount === 1 ? i18n.t("You have a new invitation") : `${pendingCount} ${i18n.t("new invitations")}`}
+            </Text>
+            <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{i18n.t("Employers invited you to apply")}</Text>
+          </View>
+        </Card>
+      ) : null}
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
         {QUICK_LINKS.map((link) => (
           <Pressable

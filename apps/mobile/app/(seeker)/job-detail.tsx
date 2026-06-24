@@ -10,7 +10,10 @@ import { useJobFeed } from "../../src/jobs/useJobFeed";
 import { useBookmarks } from "../../src/jobs/useBookmarks";
 import { useApplicationForJob } from "../../src/applications/useApplicationForJob";
 import { useMyApplications } from "../../src/applications/useMyApplications";
+import { useApply } from "../../src/applications/useApply";
+import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { formatExperience } from "../../src/jobs/experience";
+import { jobMatchScore } from "@talentsouq/shared";
 
 export default function JobDetail() {
   const t = useTheme();
@@ -22,6 +25,8 @@ export default function JobDetail() {
   const { isBookmarked, toggle } = useBookmarks();
   const { data: myApp } = useApplicationForJob(id);
   const { withdraw } = useMyApplications();
+  const { applyExternal } = useApply();
+  const seekerProfile = useSeekerProfile();
   const category = (data?.job as any)?.category;
   const similar = useJobFeed({ category }, { enabled: !!category });
 
@@ -39,6 +44,9 @@ export default function JobDetail() {
     ? `${j.salary_currency ?? ""} ${j.salary_min}${j.salary_max ? `–${j.salary_max}` : ""}`.trim()
     : "Not disclosed";
   const similarJobs = (similar.data?.pages.flat() ?? []).filter((s: any) => s.id !== j.id).slice(0, 4);
+  const seekerSkillNames = (seekerProfile.data?.skills ?? []).map((s: any) => s.name).filter(Boolean);
+  const seekerLocation = seekerProfile.data?.seeker?.location ?? null;
+  const match = jobMatchScore({ jobSkillIds: data.skills, seekerSkillIds: seekerSkillNames, jobLocationText: j.location_text, seekerLocation });
 
   const onShare = async () => {
     const url = Linking.createURL("/(seeker)/job-detail", { queryParams: { id: j.id } });
@@ -67,11 +75,21 @@ export default function JobDetail() {
           {[
             j.employment_type?.replace("_", " "),
             j.location_mode,
-            formatExperience(j.experience_min, j.experience_max),
+            formatExperience(j.experience_min, j.experience_max, i18n.t),
             sal,
             `closes ${j.application_deadline}`,
           ].filter(Boolean).join(" · ")}
         </Text>
+        {match > 0 ? (
+          <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 8 }}>
+            <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>{i18n.t("Job Match")}</Text>
+            <View style={{ flexDirection: "row", gap: 4 }}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <View key={n} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: n <= match ? t.color.accent : t.color.line }} />
+              ))}
+            </View>
+          </View>
+        ) : null}
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
           <View style={{ flex: 1 }}>
             <Button
@@ -114,6 +132,7 @@ export default function JobDetail() {
                 job={s}
                 company={s.company}
                 bookmarked={isBookmarked(s.id)}
+                match={jobMatchScore({ jobSkillIds: s.skillNames, seekerSkillIds: seekerSkillNames, jobLocationText: s.location_text, seekerLocation })}
                 onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: s.id } })}
                 onBookmark={() => toggle(s.id)}
               />
@@ -152,6 +171,17 @@ export default function JobDetail() {
               <StatusPill status={myApp.status} />
             </View>
           )
+        ) : j.apply_url ? (
+          <View style={{ flexShrink: 0 }}>
+            <Button
+              label="Apply on company site"
+              icon="globe"
+              onPress={async () => {
+                await applyExternal(j.id);
+                Linking.openURL(j.apply_url).catch(() => {});
+              }}
+            />
+          </View>
         ) : (
           <View style={{ flexShrink: 0 }}>
             <Button label="Apply" icon="send" onPress={() => router.push({ pathname: "/(seeker)/apply", params: { jobId: j.id, title: j.title } })} />

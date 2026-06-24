@@ -29,6 +29,14 @@ export const postJobSchema = z.object({
   employment_type: z.enum(EMPLOYMENT_TYPES),
   location_mode: z.enum(LOCATION_MODES),
   location_text: z.string().trim().max(120, "Keep the location under 120 characters").optional().nullable(),
+  apply_url: z
+    .string()
+    .trim()
+    .url("Enter a valid URL (https://…)")
+    .max(500, "URL is too long")
+    .optional()
+    .nullable()
+    .or(z.literal("")),
   salary_min: salary,
   salary_max: salary,
   salary_currency: z.string().optional().nullable(),

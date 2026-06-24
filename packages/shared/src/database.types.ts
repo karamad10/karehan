@@ -34,11 +34,44 @@ export type Database = {
   }
   public: {
     Tables: {
+      app_feedback: {
+        Row: {
+          created_at: string
+          helpful: boolean
+          topic: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          helpful: boolean
+          topic: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          helpful?: boolean
+          topic?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_feedback_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       applications: {
         Row: {
           cover_letter: string | null
           created_at: string
           id: string
+          is_external: boolean
           job_id: string
           seeker_id: string
           status: Database["public"]["Enums"]["application_status"]
@@ -48,6 +81,7 @@ export type Database = {
           cover_letter?: string | null
           created_at?: string
           id?: string
+          is_external?: boolean
           job_id: string
           seeker_id: string
           status?: Database["public"]["Enums"]["application_status"]
@@ -57,6 +91,7 @@ export type Database = {
           cover_letter?: string | null
           created_at?: string
           id?: string
+          is_external?: boolean
           job_id?: string
           seeker_id?: string
           status?: Database["public"]["Enums"]["application_status"]
@@ -538,6 +573,61 @@ export type Database = {
           },
         ]
       }
+      job_invites: {
+        Row: {
+          created_at: string
+          employer_id: string
+          id: string
+          job_id: string
+          message: string | null
+          seeker_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          employer_id: string
+          id?: string
+          job_id: string
+          message?: string | null
+          seeker_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          employer_id?: string
+          id?: string
+          job_id?: string
+          message?: string | null
+          seeker_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_invites_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "employer_profiles"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "job_invites_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_invites_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
       job_skills: {
         Row: {
           job_id: string
@@ -571,6 +661,7 @@ export type Database = {
       jobs: {
         Row: {
           application_deadline: string
+          apply_url: string | null
           category: string | null
           created_at: string
           description: string
@@ -594,6 +685,7 @@ export type Database = {
         }
         Insert: {
           application_deadline: string
+          apply_url?: string | null
           category?: string | null
           created_at?: string
           description: string
@@ -617,6 +709,7 @@ export type Database = {
         }
         Update: {
           application_deadline?: string
+          apply_url?: string | null
           category?: string | null
           created_at?: string
           description?: string
@@ -971,6 +1064,7 @@ export type Database = {
         | "subscription_canceled"
         | "broadcast"
         | "job_alert"
+        | "invite_received"
       user_role: "job_seeker" | "employer" | "admin"
     }
     CompositeTypes: {
@@ -1121,6 +1215,7 @@ export const Constants = {
         "subscription_canceled",
         "broadcast",
         "job_alert",
+        "invite_received",
       ],
       user_role: ["job_seeker", "employer", "admin"],
     },

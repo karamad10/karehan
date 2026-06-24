@@ -10,13 +10,13 @@ import { useI18n } from "../i18n/useI18n";
 import { tapLight } from "../lib/haptics";
 import { formatExperience } from "../jobs/experience";
 
-export function JobCard({ job, company, bookmarked, onPress, onBookmark }: {
-  job: any; company?: { name?: string; logo_url?: string } | null; bookmarked: boolean; onPress: () => void; onBookmark: () => void;
+export function JobCard({ job, company, bookmarked, match = 0, onPress, onBookmark }: {
+  job: any; company?: { name?: string; logo_url?: string } | null; bookmarked: boolean; match?: number; onPress: () => void; onBookmark: () => void;
 }) {
   const t = useTheme();
   const i18n = useI18n();
   const sal = job.salary_min ? `${job.salary_currency ?? ""} ${job.salary_min}${job.salary_max ? `–${job.salary_max}` : ""}`.trim() : null;
-  const exp = formatExperience(job.experience_min, job.experience_max);
+  const exp = formatExperience(job.experience_min, job.experience_max, i18n.t);
   const badges = jobBadges(job);
   const badgeColor: Record<JobBadgeTone, string> = { apply: t.color.primaryDeep, new: t.color.successDeep, soon: t.color.accent };
   const badgeBg: Record<JobBadgeTone, string> = { apply: t.color.primaryTint, new: t.color.successTint, soon: t.color.accentTint };
@@ -64,7 +64,7 @@ export function JobCard({ job, company, bookmarked, onPress, onBookmark }: {
         {exp ? (
           <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
             <Icon name="briefcase" size={12} />
-            <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{i18n.t(exp)}</Text>
+            <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{exp}</Text>
           </View>
         ) : null}
         {sal ? (
@@ -74,12 +74,22 @@ export function JobCard({ job, company, bookmarked, onPress, onBookmark }: {
           </View>
         ) : null}
       </View>
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
         {badges.map((b) => (
           <View key={b.key} style={{ backgroundColor: badgeBg[b.tone], borderRadius: t.radius.pill, paddingVertical: 3, paddingHorizontal: 9 }}>
             <Text style={{ color: badgeColor[b.tone], fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>{i18n.t(b.label)}</Text>
           </View>
         ))}
+        {match > 0 ? (
+          <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5, marginLeft: i18n.isRTL ? 0 : "auto", marginRight: i18n.isRTL ? "auto" : 0 }}>
+            <Text style={{ color: t.color.muted, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>{i18n.t("Job Match")}</Text>
+            <View style={{ flexDirection: "row", gap: 3 }}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <View key={n} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: n <= match ? t.color.accent : t.color.line }} />
+              ))}
+            </View>
+          </View>
+        ) : null}
       </View>
     </Card>
   );

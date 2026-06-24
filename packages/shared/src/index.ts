@@ -1,5 +1,6 @@
 export * from "./roles";
 export * from "./validation";
+export * from "./auth-errors";
 export * from "./supabase";
 export type { Database } from "./database.types";
 export * from "./completeness";
@@ -9,6 +10,7 @@ export * from "./job-status";
 export * from "./jobs-query";
 export * from "./job-validation";
 export * from "./job-badges";
+export * from "./job-match";
 export * from "./application-status";
 export * from "./notification-route";
 export * from "./push-policy";

@@ -9,16 +9,21 @@ const DAY_MS = 86_400_000;
 export type JobBadgeInput = {
   created_at?: string | null;
   application_deadline?: string | null;
+  apply_url?: string | null;
 };
 
 /**
  * Derives the badges shown on a job card.
- * - "Easy Apply": always (every job is applied to in-app today).
+ * - "External" when the job links off-platform, else "Easy Apply" (in-app).
  * - "New": posted within the last 7 days.
  * - "Closing soon": deadline is today..7 days out (not already past).
  */
 export function jobBadges(job: JobBadgeInput, now: number = Date.now()): JobBadge[] {
-  const badges: JobBadge[] = [{ key: "easy_apply", label: "Easy Apply", tone: "apply" }];
+  const badges: JobBadge[] = [
+    job.apply_url
+      ? { key: "external", label: "External", tone: "apply" }
+      : { key: "easy_apply", label: "Easy Apply", tone: "apply" },
+  ];
 
   if (job.created_at) {
     const age = now - new Date(job.created_at).getTime();

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import type { Role, SignupRole } from "@talentsouq/shared";
+import { authErrorMessage, EMAIL_ALREADY_REGISTERED } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
 import { deriveStatus } from "./deriveStatus";
 import type { AuthStatus } from "../lib/routeForStatus";
@@ -112,26 +113,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     role,
     userId: session?.user?.id ?? null,
     signUpWithEmail: async (email, password, role) => {
-      const { error } = await supabase.auth.signUp({ email, password, options: { data: { role } } });
-      return { error: error?.message };
+      const cleanEmail = email.trim().toLowerCase();
+      // emailRedirectTo deep-links the confirmation email back into the app so
+      // tapping the link confirms and signs the user in on-device.
+      const emailRedirectTo = makeRedirectUri({ scheme: "talentsouq", path: "verify-email" });
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: { data: { role }, emailRedirectTo },
+      });
+      if (error) return { error: authErrorMessage(error.message) };
+      // GoTrue hides "already registered" to prevent enumeration: it returns a
+      // user with an empty identities array instead of an error.
+      if (data.user && (data.user.identities?.length ?? 0) === 0) {
+        return { error: EMAIL_ALREADY_REGISTERED };
+      }
+      return {};
     },
     signInWithEmail: async (email, password) => {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      return { error: error?.message };
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      return { error: error ? authErrorMessage(error.message) : undefined };
     },
     requestPasswordReset: async (email) => {
       const redirectTo = makeRedirectUri({ scheme: "talentsouq", path: "set-new-password" });
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-      return { error: error?.message };
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
+      return { error: error ? authErrorMessage(error.message) : undefined };
     },
     resendVerification: async (email) => {
-      const { error } = await supabase.auth.resend({ type: "signup", email });
-      return { error: error?.message };
+      const emailRedirectTo = makeRedirectUri({ scheme: "talentsouq", path: "verify-email" });
+      const { error } = await supabase.auth.resend({ type: "signup", email: email.trim().toLowerCase(), options: { emailRedirectTo } });
+      return { error: error ? authErrorMessage(error.message) : undefined };
     },
     setNewPassword: async (password) => {
       const { error } = await supabase.auth.updateUser({ password });
       if (!error) setRecovering(false);
-      return { error: error?.message };
+      return { error: error ? authErrorMessage(error.message) : undefined };
     },
     signOut: async () => { await supabase.auth.signOut(); },
     deleteAccount: async () => {
@@ -145,7 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         provider: oauthProviderFor(b),
         options: { redirectTo, skipBrowserRedirect: true, queryParams: role ? { role } : undefined },
       });
-      if (error) return { error: error.message };
+      if (error) return { error: authErrorMessage(error.message) };
       if (data?.url) {
         const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
         if (result.type === "success") await createSessionFromUrl(result.url);

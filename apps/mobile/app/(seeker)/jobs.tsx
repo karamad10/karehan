@@ -11,6 +11,8 @@ import { useRecommendedJobFeed } from "../../src/jobs/useRecommendedJobFeed";
 import { useBookmarks } from "../../src/jobs/useBookmarks";
 import { useJobFilters } from "../../src/jobs/JobFiltersContext";
 import { useSavedSearches, savedSearchToFilters, type SavedSearch } from "../../src/jobs/useSavedSearches";
+import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
+import { jobMatchScore } from "@talentsouq/shared";
 
 export default function JobsFeed() {
   const t = useTheme();
@@ -23,6 +25,9 @@ export default function JobsFeed() {
   const bookmarks = useBookmarks();
   const savedSearches = useSavedSearches();
   const { isBookmarked, toggle } = bookmarks;
+  const seekerProfile = useSeekerProfile();
+  const seekerSkillNames = (seekerProfile.data?.skills ?? []).map((s: any) => s.name).filter(Boolean);
+  const seekerLocation = seekerProfile.data?.seeker?.location ?? null;
   const activeCount = Object.values(filters).filter((v) => v !== undefined).length;
   const isDefaultFeed = activeCount === 0 && !keyword.trim();
   const recommended = useRecommendedJobFeed({ enabled: isDefaultFeed });
@@ -205,6 +210,7 @@ export default function JobsFeed() {
             job={j}
             company={j.company}
             bookmarked={isBookmarked(j.id)}
+            match={jobMatchScore({ jobSkillIds: j.skillNames, seekerSkillIds: seekerSkillNames, jobLocationText: j.location_text, seekerLocation })}
             onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: j.id } })}
             onBookmark={() => toggle(j.id)}
           />
