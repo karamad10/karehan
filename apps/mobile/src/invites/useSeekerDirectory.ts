@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { jobMatchScore } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
 
 export type DirectorySeeker = {
@@ -8,6 +9,7 @@ export type DirectorySeeker = {
   location: string | null;
   avatarUrl: string | null;
   skills: string[];
+  lastActiveAt: string | null;
 };
 
 // Fetches a batch of seekers for the employer directory. Search is applied
@@ -19,7 +21,7 @@ export function useSeekerDirectory() {
     queryFn: async (): Promise<DirectorySeeker[]> => {
       const { data, error } = await supabase
         .from("job_seeker_profiles")
-        .select("profile_id, headline, location, profiles(full_name, avatar_url), job_seeker_skills(skills(name))")
+        .select("profile_id, headline, location, profiles(full_name, avatar_url, last_active_at), job_seeker_skills(skills(name))")
         .limit(60);
       if (error) throw error;
       return (data ?? []).map((s: any) => ({
@@ -29,6 +31,7 @@ export function useSeekerDirectory() {
         location: s.location,
         avatarUrl: s.profiles?.avatar_url ?? null,
         skills: (s.job_seeker_skills ?? []).map((j: any) => j.skills?.name).filter(Boolean),
+        lastActiveAt: s.profiles?.last_active_at ?? null,
       }));
     },
   });
@@ -43,4 +46,31 @@ export function filterSeekers(seekers: DirectorySeeker[], term: string): Directo
       .toLowerCase()
       .includes(q),
   );
+}
+
+export type RankedSeeker = DirectorySeeker & { match: number };
+const activityTs = (s: string | null) => (s ? Date.parse(s) : 0);
+
+/**
+ * Ranks seekers for an employer: best job-fit first, then most-recently-active
+ * as the tiebreaker (so active, well-matched candidates surface first — without
+ * letting raw activity bury a strong-but-passive match). When no job is selected
+ * (no skills/location), falls back to recency only.
+ */
+export function rankSeekers(
+  seekers: DirectorySeeker[],
+  jobSkillNames: string[],
+  jobLocation: string | null,
+): RankedSeeker[] {
+  return seekers
+    .map((s) => ({
+      ...s,
+      match: jobMatchScore({
+        jobSkillIds: jobSkillNames,
+        seekerSkillIds: s.skills,
+        jobLocationText: jobLocation,
+        seekerLocation: s.location,
+      }),
+    }))
+    .sort((a, b) => b.match - a.match || activityTs(b.lastActiveAt) - activityTs(a.lastActiveAt));
 }

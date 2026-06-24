@@ -119,6 +119,19 @@ it("a normal (in-app) apply still notifies the employer", async () => {
   expect((notifs ?? []).length).toBe(1);
 });
 
+it("seeker updates own last_active_at; employer can read it for ranking", async () => {
+  const emp = await makeUser("employer");
+  const seeker = await makeUser("job_seeker");
+
+  const ts = new Date().toISOString();
+  const { error } = await seeker.client.from("profiles").update({ last_active_at: ts }).eq("id", seeker.id);
+  expect(error).toBeNull();
+
+  // Employer reads the seeker's activity via the directory policy.
+  const { data } = await emp.client.from("profiles").select("last_active_at").eq("id", seeker.id).single();
+  expect(data?.last_active_at).not.toBeNull();
+});
+
 it("feedback is owner-only", async () => {
   const a = await makeUser("job_seeker");
   const b = await makeUser("job_seeker");

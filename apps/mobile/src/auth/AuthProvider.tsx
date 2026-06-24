@@ -19,6 +19,7 @@ type AuthValue = {
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ error?: string }>;
   resendVerification: (email: string) => Promise<{ error?: string }>;
+  verifyEmailOtp: (email: string, token: string) => Promise<{ error?: string }>;
   setNewPassword: (password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<{ error?: string }>;
@@ -35,6 +36,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [recovering, setRecovering] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const handledUrlRef = useRef<string | null>(null);
+  const touchedActivityFor = useRef<string | null>(null);
 
   const createSessionFromUrl = useCallback(async (url: string | null) => {
     if (!url || handledUrlRef.current === url) return;
@@ -97,8 +99,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     Promise.resolve().then(() => setProfileLoaded(false));
-    supabase.from("profiles").select("role, status").eq("id", session.user.id).single()
+    const uid = session.user.id;
+    supabase.from("profiles").select("role, status").eq("id", uid).single()
       .then(({ data }) => { setRole((data?.role as Role) ?? null); setAccountStatus(data?.status ?? null); setProfileLoaded(true); });
+    // Bump last_active_at once per app session ("actively using the app") so the
+    // employer directory can rank active candidates higher. Best-effort.
+    if (touchedActivityFor.current !== uid) {
+      touchedActivityFor.current = uid;
+      void supabase.from("profiles").update({ last_active_at: new Date().toISOString() }).eq("id", uid);
+    }
   }, [session]);
 
   const emailConfirmed = !!session?.user?.email_confirmed_at;
@@ -142,6 +151,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resendVerification: async (email) => {
       const emailRedirectTo = makeRedirectUri({ scheme: "talentsouq", path: "verify-email" });
       const { error } = await supabase.auth.resend({ type: "signup", email: email.trim().toLowerCase(), options: { emailRedirectTo } });
+      return { error: error ? authErrorMessage(error.message) : undefined };
+    },
+    verifyEmailOtp: async (email, token) => {
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: token.trim(), type: "signup" });
       return { error: error ? authErrorMessage(error.message) : undefined };
     },
     setNewPassword: async (password) => {
