@@ -8,8 +8,8 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Karehan Admin",
-  description: "Karehan super-admin dashboard",
+  title: "TalentSouq Admin",
+  description: "TalentSouq super-admin dashboard",
 };
 
 export default function RootLayout({

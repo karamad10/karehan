@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Alert, FlatList, Pressable, RefreshControl, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Chip, EmptyState, ErrorState, Icon, PageTitle, SkeletonList, Text, Input, JobCard } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
@@ -11,26 +11,33 @@ import { useRecommendedJobFeed } from "../../src/jobs/useRecommendedJobFeed";
 import { useBookmarks } from "../../src/jobs/useBookmarks";
 import { useJobFilters } from "../../src/jobs/JobFiltersContext";
 import { useSavedSearches, savedSearchToFilters, type SavedSearch } from "../../src/jobs/useSavedSearches";
+import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
+import { jobMatchScore } from "@talentsouq/shared";
 
 export default function JobsFeed() {
   const t = useTheme();
   const router = useRouter();
   const i18n = useI18n();
   const { filters, setFilters } = useJobFilters();
+  const { view } = useLocalSearchParams<{ view?: string }>();
   const [keyword, setKeyword] = useState("");
-  const [mode, setMode] = useState<"browse" | "saved">("browse");
+  const [mode, setMode] = useState<"browse" | "saved">(view === "saved" ? "saved" : "browse");
   const bookmarks = useBookmarks();
   const savedSearches = useSavedSearches();
   const { isBookmarked, toggle } = bookmarks;
+  const seekerProfile = useSeekerProfile();
+  const seekerSkillNames = (seekerProfile.data?.skills ?? []).map((s: any) => s.name).filter(Boolean);
+  const seekerLocation = seekerProfile.data?.seeker?.location ?? null;
   const activeCount = Object.values(filters).filter((v) => v !== undefined).length;
   const isDefaultFeed = activeCount === 0 && !keyword.trim();
   const recommended = useRecommendedJobFeed({ enabled: isDefaultFeed });
   const filtered = useJobFeed({ ...filters, keyword }, { enabled: !isDefaultFeed });
-  const feedData = isDefaultFeed ? recommended.data : filtered.data;
+  const feedData = isDefaultFeed ? recommended.data : filtered.data?.pages.flat();
   const feedLoading = isDefaultFeed ? recommended.isLoading : filtered.isLoading;
   const data = mode === "saved" ? bookmarks.data : feedData;
   const isLoading = mode === "saved" ? bookmarks.isLoading : feedLoading;
   const isError = mode === "saved" ? bookmarks.isError : isDefaultFeed ? recommended.isError : filtered.isError;
+  const isFetchingNextPage = !isDefaultFeed && mode === "browse" && filtered.isFetchingNextPage;
   const refetch = () => {
     if (mode === "saved") bookmarks.refetch();
     else if (isDefaultFeed) recommended.refetch();
@@ -178,8 +185,19 @@ export default function JobsFeed() {
         keyExtractor={(j) => j.id}
         ListHeaderComponent={header}
         ListEmptyComponent={empty}
+        ListFooterComponent={
+          isFetchingNextPage
+            ? <ActivityIndicator color={t.color.primary} style={{ paddingVertical: t.spacing.md }} />
+            : null
+        }
         keyboardShouldPersistTaps="handled"
         removeClippedSubviews
+        onEndReachedThreshold={0.4}
+        onEndReached={() => {
+          if (!isDefaultFeed && filtered.hasNextPage && !filtered.isFetchingNextPage) {
+            filtered.fetchNextPage();
+          }
+        }}
         refreshControl={
           <RefreshControl
             tintColor={t.color.primary}
@@ -192,6 +210,7 @@ export default function JobsFeed() {
             job={j}
             company={j.company}
             bookmarked={isBookmarked(j.id)}
+            match={jobMatchScore({ jobSkillIds: j.skillNames, seekerSkillIds: seekerSkillNames, jobLocationText: j.location_text, seekerLocation })}
             onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: j.id } })}
             onBookmark={() => toggle(j.id)}
           />

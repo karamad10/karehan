@@ -1,10 +1,7 @@
 import { useCallback, useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import * as SecureStore from "expo-secure-store";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
-
-const readsKey = "karehan.msgreads";
 let nextMessagesChannelId = 0;
 
 type ThreadRow = {
@@ -207,7 +204,7 @@ export function useMessageThread(threadId?: string) {
       if (previous) qc.setQueryData(queryKey, previous);
       throw error;
     }
-    await markThreadReadNow(qc, threadId);
+    await writeThreadRead(userId, threadId, new Date().toISOString());
     await Promise.all([
       qc.invalidateQueries({ queryKey: ["message-thread", threadId] }),
       qc.invalidateQueries({ queryKey: ["message-threads"] }),
@@ -217,47 +214,44 @@ export function useMessageThread(threadId?: string) {
   return { ...query, send };
 }
 
-// ---- unread tracking (client-side; persisted in SecureStore) ----
+// ---- unread tracking (server-side; synced via message_thread_reads table) ----
 
 type ReadMap = Record<string, string>;
 const readsQueryKey = ["thread-reads"] as const;
 
-async function loadReads(): Promise<ReadMap> {
-  try {
-    const raw = await SecureStore.getItemAsync(readsKey);
-    return raw ? (JSON.parse(raw) as ReadMap) : {};
-  } catch {
-    return {};
-  }
-}
-
-async function persistReads(reads: ReadMap) {
-  // Keep only the 100 most-recently-read threads so we stay well under
-  // SecureStore's per-item size limit.
-  const pruned = Object.fromEntries(
-    Object.entries(reads)
-      .sort((a, b) => b[1].localeCompare(a[1]))
-      .slice(0, 100),
-  );
-  try {
-    await SecureStore.setItemAsync(readsKey, JSON.stringify(pruned));
-  } catch {
-    /* best-effort */
-  }
-  return pruned;
-}
-
-async function markThreadReadNow(qc: ReturnType<typeof useQueryClient>, threadId: string) {
-  const current = qc.getQueryData<ReadMap>(readsQueryKey) ?? (await loadReads());
-  const next = { ...current, [threadId]: new Date().toISOString() };
-  const pruned = await persistReads(next);
-  qc.setQueryData(readsQueryKey, pruned);
+async function writeThreadRead(userId: string, threadId: string, now: string) {
+  await (supabase as any).from("message_thread_reads").upsert({ user_id: userId, thread_id: threadId, last_read_at: now });
 }
 
 function useThreadReads() {
+  const { userId } = useAuth();
   const qc = useQueryClient();
-  const query = useQuery({ queryKey: readsQueryKey, queryFn: loadReads, staleTime: Infinity });
-  const markRead = useCallback((threadId: string) => markThreadReadNow(qc, threadId), [qc]);
+  const query = useQuery({
+    queryKey: [...readsQueryKey, userId],
+    enabled: !!userId,
+    staleTime: 30_000,
+    queryFn: async () => {
+      const { data } = await (supabase as any)
+        .from("message_thread_reads")
+        .select("thread_id, last_read_at")
+        .eq("user_id", userId!);
+      const map: ReadMap = {};
+      for (const row of (data ?? []) as { thread_id: string; last_read_at: string }[]) map[row.thread_id] = row.last_read_at;
+      return map;
+    },
+  });
+
+  const markRead = useCallback(
+    async (threadId: string) => {
+      if (!userId) return;
+      const now = new Date().toISOString();
+      // Optimistic update so the badge clears instantly
+      qc.setQueryData<ReadMap>([...readsQueryKey, userId], (prev) => ({ ...(prev ?? {}), [threadId]: now }));
+      await writeThreadRead(userId, threadId, now);
+    },
+    [userId, qc],
+  );
+
   return { reads: query.data ?? {}, markRead };
 }
 

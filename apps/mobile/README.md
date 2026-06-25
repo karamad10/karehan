@@ -1,0 +1,199 @@
+# TalentSouq Mobile
+
+Expo / React Native app for the TalentSouq job seeker and employer experiences.
+
+The app is native-only (`ios` and `android` in `app.json`). Expo Go is not supported because TalentSouq uses custom native modules including `react-native-pdf`, `react-native-blob-util`, and push notifications. Use a local native build or an EAS development build.
+
+## Quick Start
+
+From the repo root:
+
+```bash
+corepack enable
+pnpm install
+pnpm dev:setup
+pnpm dev
+```
+
+`pnpm dev:setup` starts local Supabase, applies migrations, and writes `apps/mobile/.env` from the local stack. `pnpm dev` starts Metro for an installed development build.
+
+## Local Development Builds
+
+iOS Simulator:
+
+```bash
+pnpm --filter @talentsouq/mobile run:ios
+```
+
+Android emulator or connected device:
+
+```bash
+pnpm --filter @talentsouq/mobile run:android
+```
+
+Android emulator networking needs the host alias:
+
+```bash
+EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321
+```
+
+For a physical phone, use a hosted Supabase URL or expose the local stack on your LAN.
+
+## Verification
+
+Run from the repo root before a release build:
+
+```bash
+pnpm --filter @talentsouq/mobile typecheck
+pnpm --filter @talentsouq/mobile lint
+pnpm --filter @talentsouq/mobile test -- --runInBand
+cd apps/mobile && pnpm dlx expo-doctor
+```
+
+Current known Doctor item: `@expo/metro-runtime` should be `56.0.15` for `expo-router@56.2.11`. Fix with:
+
+```bash
+pnpm --filter @talentsouq/mobile add @expo/metro-runtime@56.0.15
+```
+
+## EAS Project
+
+- Expo owner: `talentsouqs-organization`
+- Project slug: `talentsouq`
+- EAS project ID: `ba84af4d-35a9-4804-b698-1b7c4d4dee7a`
+- Android package: `com.karehan.app`
+- iOS bundle ID: `com.talentsouq.app`
+- EAS version source: remote
+- Current Android remote `versionCode`: `4`
+
+Public production env values must exist in EAS before cloud builds:
+
+```bash
+cd apps/mobile
+pnpm dlx eas-cli env:push production --path .env
+pnpm dlx eas-cli env:list
+```
+
+The required public keys are:
+
+```bash
+EXPO_PUBLIC_SUPABASE_URL
+EXPO_PUBLIC_SUPABASE_ANON_KEY
+```
+
+## Android Release Build
+
+From the repo root:
+
+```bash
+pnpm install
+pnpm --filter @talentsouq/mobile typecheck
+pnpm --filter @talentsouq/mobile lint
+pnpm --filter @talentsouq/mobile test -- --runInBand
+
+cd apps/mobile
+pnpm dlx eas-cli login
+pnpm dlx eas-cli whoami
+pnpm dlx eas-cli env:push production --path .env
+pnpm dlx eas-cli build --platform android --profile production --wait
+```
+
+The production profile creates a store-ready Android App Bundle (`.aab`) for Google Play.
+
+Before starting a paid EAS build, run the local pre-build gate:
+
+```bash
+./scripts/prebuild-android-release-check.sh
+```
+
+This verifies the local Android package config and prints the exact EAS
+credential SHA1 that must be default before building. It also fails if the
+native Gradle release build is accidentally hardcoded to debug signing, which
+will bypass EAS upload credentials and produce a Play-rejected `.aab`.
+
+The project includes `./plugins/with-android-release-signing-fix.js` in `app.json`
+so Expo prebuild removes `signingConfig signingConfigs.debug` from release
+builds and imports `eas-build.gradle` before EAS injects the selected upload
+keystore.
+
+### Sentry uploads
+
+EAS build profiles currently set `SENTRY_DISABLE_AUTO_UPLOAD=true` and
+`SENTRY_DISABLE_NATIVE_DEBUG_UPLOAD=true`. This keeps Android builds from
+failing when Sentry upload credentials are not configured; runtime Sentry
+crash reporting can still use `SENTRY_DSN`.
+
+To upload release source maps/native symbols, remove those two env flags from
+the target EAS profile and configure `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and
+`SENTRY_PROJECT` in the EAS environment.
+
+Download the latest Android build:
+
+```bash
+pnpm dlx eas-cli build:list --platform android --status finished --limit 5
+pnpm dlx eas-cli build:download --build-id YOUR_BUILD_ID
+```
+
+Before uploading an `.aab` to Google Play, verify the package and upload
+certificate locally:
+
+```bash
+./scripts/check-android-aab.sh /path/to/application.aab
+```
+
+The script currently expects Android package `com.karehan.app` and upload
+certificate SHA1 `CB:09:BF:E7:94:9A:4F:03:8B:C6:21:0D:21:E4:2A:AC:5F:C4:43:98`.
+
+For quick installable tester builds, use the preview profile:
+
+```bash
+pnpm dlx eas-cli build --platform android --profile preview --wait
+```
+
+## Google Play Upload
+
+Manual upload:
+
+1. Build the production `.aab`.
+2. Open Play Console.
+3. Create or open the TalentSouq app with package `com.karehan.app`.
+4. Upload the `.aab` to internal testing, closed testing, or production.
+5. Complete app content, privacy policy, Data safety, content rating, target audience, screenshots, feature graphic, and reviewer credentials.
+
+Automated EAS Submit:
+
+```bash
+cd apps/mobile
+pnpm dlx eas-cli submit --platform android --profile production --latest --wait
+```
+
+This requires a Google Play service account key at:
+
+```bash
+apps/mobile/google-play-service-account.json
+```
+
+The key file is secret and must not be committed.
+
+## iOS Release Build
+
+```bash
+cd apps/mobile
+pnpm dlx eas-cli build --platform ios --profile production --wait
+pnpm dlx eas-cli submit --platform ios --profile production --latest --wait
+```
+
+iOS submission depends on App Store Connect setup, Apple team access, signing credentials, and review metadata.
+
+## Store-Readiness Checklist
+
+- Fix the `@expo/metro-runtime` Doctor warning.
+- Confirm `com.karehan.app` is the final permanent Android package.
+- Back up the Android upload keystore after the first production build.
+- Add `google-play-service-account.json` only if using EAS Submit.
+- Host the final privacy policy and terms.
+- Add legal links inside the app Account/Profile area.
+- Create production demo seeker and employer accounts for review.
+- Capture Android screenshots and Play feature graphic.
+- Complete Google Play Data safety and content-rating forms.
+- Verify push delivery and Stripe checkout on a real development or preview build.

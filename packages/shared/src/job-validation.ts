@@ -12,6 +12,15 @@ const salary = z
   .optional()
   .nullable();
 
+// Years of experience the role expects. Whole years, 0–60 is plenty.
+const experienceYears = z
+  .number()
+  .int("Experience must be a whole number of years")
+  .min(0, "Experience can't be negative")
+  .max(60, "Experience looks too large")
+  .optional()
+  .nullable();
+
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 export const postJobSchema = z.object({
@@ -20,10 +29,20 @@ export const postJobSchema = z.object({
   employment_type: z.enum(EMPLOYMENT_TYPES),
   location_mode: z.enum(LOCATION_MODES),
   location_text: z.string().trim().max(120, "Keep the location under 120 characters").optional().nullable(),
+  apply_url: z
+    .string()
+    .trim()
+    .url("Enter a valid URL (https://…)")
+    .max(500, "URL is too long")
+    .optional()
+    .nullable()
+    .or(z.literal("")),
   salary_min: salary,
   salary_max: salary,
   salary_currency: z.string().optional().nullable(),
   salary_period: z.string().optional().nullable(),
+  experience_min: experienceYears,
+  experience_max: experienceYears,
   description: z.string().trim().min(20, "Describe the role in at least 20 characters").max(5000, "Keep the description under 5000 characters"),
   application_deadline: z
     .string()
@@ -34,7 +53,15 @@ export const postJobSchema = z.object({
       return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
     }, "That date doesn't exist")
     .refine((s) => s >= todayISO(), "Deadline must be today or later"),
-}).refine((v) => !(v.salary_min && v.salary_max) || v.salary_min <= v.salary_max, {
-  message: "Minimum salary must be ≤ maximum", path: ["salary_max"],
-});
+})
+  .refine((v) => !(v.salary_min && v.salary_max) || v.salary_min <= v.salary_max, {
+    message: "Minimum salary must be ≤ maximum", path: ["salary_max"],
+  })
+  .refine(
+    (v) =>
+      v.experience_min == null ||
+      v.experience_max == null ||
+      v.experience_min <= v.experience_max,
+    { message: "Minimum experience must be ≤ maximum", path: ["experience_max"] },
+  );
 export type PostJobInput = z.infer<typeof postJobSchema>;

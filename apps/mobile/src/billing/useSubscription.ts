@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
-import { effectivePlan } from "@karehan/shared";
+import { effectivePlan } from "@talentsouq/shared";
 
 export function useSubscription() {
   const { userId } = useAuth();

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { TextInput, View } from "react-native";
+import { TextInput, View, type TextInputProps } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { Text } from "./Text";
 import { useI18n } from "../i18n/useI18n";
@@ -15,6 +15,11 @@ type Props = {
   placeholder?: string;
   maxLength?: number;
   multiline?: boolean;
+  // Native credential/email autofill (iOS Keychain + Android Autofill framework).
+  autoComplete?: TextInputProps["autoComplete"];
+  textContentType?: TextInputProps["textContentType"];
+  autoCorrect?: boolean;
+  returnKeyType?: TextInputProps["returnKeyType"];
 };
 
 export function Input({ label, error, multiline, ...input }: Props) {

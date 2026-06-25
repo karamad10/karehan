@@ -77,7 +77,12 @@ export function NotificationSettings() {
           value={data.billing_alerts ?? true}
           onChange={(v) => set({ billing_alerts: v })}
         />
-        <Row label="Job match alerts · soon" value={false} disabled />
+        <Row
+          label="Job match alerts"
+          sub="When a new job matches one of your saved searches"
+          value={(data as any).job_alerts ?? true}
+          onChange={(v) => set({ job_alerts: v })}
+        />
         <Row label="Expiry reminders · soon" value={false} disabled />
       </SectionCard>
     </ScrollView>

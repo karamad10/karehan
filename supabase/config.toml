@@ -243,19 +243,30 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
-# Branded Karehan email templates (warm-editorial: Fraunces wordmark, emerald, cream card).
+# Branded TalentSouq email templates (warm-editorial: Fraunces wordmark, emerald, cream card).
 [auth.email.template.recovery]
-subject = "Reset your Karehan password"
+subject = "Reset your TalentSouq password"
 content_path = "./supabase/templates/recovery.html"
 
 [auth.email.template.confirmation]
-subject = "Confirm your Karehan email"
+subject = "Confirm your TalentSouq email"
 content_path = "./supabase/templates/confirmation.html"
 
-# Uncomment to customize email template
-# [auth.email.template.invite]
-# subject = "You have been invited"
-# content_path = "./supabase/templates/invite.html"
+[auth.email.template.invite]
+subject = "You have been invited to TalentSouq"
+content_path = "./supabase/templates/invite.html"
+
+[auth.email.template.magic_link]
+subject = "Your TalentSouq sign-in link"
+content_path = "./supabase/templates/magic-link.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new TalentSouq email"
+content_path = "./supabase/templates/email-change.html"
+
+[auth.email.template.reauthentication]
+subject = "{{ .Token }} is your TalentSouq verification code"
+content_path = "./supabase/templates/reauthentication.html"
 
 # Uncomment to customize notification email template
 # [auth.email.notification.password_changed]

@@ -1,4 +1,4 @@
-import { ScrollView, View, Alert } from "react-native";
+import { ScrollView, View, Alert, Linking, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Screen, Text, Display, PageTitle, SectionCard, SkeletonList, Avatar, Button } from "../../src/ui";
@@ -44,7 +44,13 @@ export default function EmployerProfile() {
     >
       <PageTitle title="Profile" right={<NotificationBellButton to="/(employer)/notifications" />} />
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
-        <Avatar uri={c.logo_url} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={translate("Change logo")}
+          onPress={() => router.push("/(employer)/c-details")}
+        >
+          <Avatar uri={c.logo_url} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
+        </Pressable>
         <View style={{ flex: 1 }}>
           <Display raw style={{ fontSize: 20 }}>{c.company_name ?? translate("Your company")}</Display>
           <Text raw style={{ color: t.color.muted, fontSize: 12 }}>
@@ -108,6 +114,23 @@ export default function EmployerProfile() {
       <SectionCard label="Subscription" icon="billing" action="Open" onAction={() => router.push("/(employer)/billing")}>
         <Text style={{ color: t.color.ink }}>Manage your plan, featured listings, and invoices.</Text>
       </SectionCard>
+      <SectionCard label="Legal" icon="doc">
+        <View style={{ gap: 8 }}>
+          <Text
+            style={{ color: t.color.primary, fontSize: t.font.size.body }}
+            onPress={() => Linking.openURL("https://talentsouq.com/privacy")}
+          >
+            {translate("Privacy Policy")}
+          </Text>
+          <Text
+            style={{ color: t.color.primary, fontSize: t.font.size.body }}
+            onPress={() => Linking.openURL("https://talentsouq.com/terms")}
+          >
+            {translate("Terms of Service")}
+          </Text>
+        </View>
+      </SectionCard>
+
       <SectionCard label="Account" icon="settings">
         <View style={{ gap: 10 }}>
           <LanguageSwitcher />

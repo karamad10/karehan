@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { statusMeta, type ApplicationStatus } from "@karehan/shared";
+import { statusMeta, type ApplicationStatus } from "@talentsouq/shared";
 import { useTheme } from "../theme/useTheme";
 import { Text } from "./Text";
 

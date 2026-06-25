@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "./database.types";
 
-export type KarehanClient = SupabaseClient<Database>;
+export type TalentSouqClient = SupabaseClient<Database>;
 
 export type CreateClientOptions = {
   url: string;
@@ -14,7 +14,7 @@ export type CreateClientOptions = {
   };
 };
 
-export function createSupabaseClient(opts: CreateClientOptions): KarehanClient {
+export function createSupabaseClient(opts: CreateClientOptions): TalentSouqClient {
   return createClient<Database>(opts.url, opts.anonKey, {
     auth: {
       storage: opts.storage,

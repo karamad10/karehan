@@ -46,8 +46,8 @@ Deno.serve(async (req) => {
       line_items: [{ price, quantity: 1 }],
       subscription_data: { trial_period_days: 14, metadata: { employer_id: user.id } },
       allow_promotion_codes: true,
-      success_url: "karehan://billing?status=success",
-      cancel_url: "karehan://billing?status=cancel",
+      success_url: "talentsouq://billing?status=success",
+      cancel_url: "talentsouq://billing?status=cancel",
     });
 
     return new Response(JSON.stringify({ url: session.url }), {

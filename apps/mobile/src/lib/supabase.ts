@@ -1,5 +1,5 @@
 import * as SecureStore from "expo-secure-store";
-import { createSupabaseClient } from "@karehan/shared";
+import { createSupabaseClient } from "@talentsouq/shared";
 
 // NOTE: expo-secure-store has a ~2KB per-item limit. Supabase session tokens are
 // typically well under that, but if chunked storage is ever needed this adapter

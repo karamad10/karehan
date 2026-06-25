@@ -1,109 +1,249 @@
-<!--
-  DRAFT store-listing copy for Karehan. Review/tweak before submitting.
-  Character limits are noted per field (current store limits — verify when you submit).
-  STRONGLY consider an Arabic localization for the GCC market (App Store & Play both
-  support per-locale listings) — duplicate each field in Arabic with a translator.
--->
+# TalentSouq — Store Listing Copy And Assets
 
-# Karehan — App Store / Google Play listing copy (draft)
+Draft copy for App Store Connect and Google Play Console. Review the final text, localize it into Arabic for the GCC market, and verify store character limits at submission time.
 
-> Positioning: a dual-sided recruitment marketplace for the Gulf/GCC — job seekers find and apply to roles; employers post jobs and manage applicants. Honest, benefit-led, no overclaiming (no "guaranteed job" language — Apple/Google and our own ToS forbid it).
+Positioning: TalentSouq is a dual-sided recruitment marketplace for the Gulf/GCC. Job seekers find and apply to roles; employers post jobs and manage applicants. Keep claims honest. Do not promise guaranteed jobs, guaranteed hires, or guaranteed income.
 
----
+## Shared Store Basics
 
-## Shared basics
-- **Primary category:** Business (alt: Productivity).
-- **Secondary category (Play):** Business.
-- **Default language:** English. **Recommended:** add an Arabic (ar) localization for every field below.
-- **Support URL / email:** [SUPPORT URL or EMAIL]
-- **Marketing URL (optional):** [MARKETING SITE]
-- **Privacy Policy URL:** [HOSTED PRIVACY POLICY URL]  ← required (draft in `docs/legal/privacy-policy.md`)
+- App name/title: `TalentSouq: Jobs & Hiring`
+- Primary category: Business
+- Secondary category: Productivity or Business, depending on store options
+- Default language: English
+- Recommended localization: Arabic (`ar`)
+- Android package: `com.karehan.app`
+- iOS bundle identifier: `com.talentsouq.app`
+- Support URL/email: `[SUPPORT URL OR EMAIL]`
+- Marketing URL: `[MARKETING SITE, OPTIONAL]`
+- Privacy Policy URL: `[HOSTED PRIVACY POLICY URL]`
+- Terms URL: `[HOSTED TERMS URL]`
 
----
+The final privacy policy and terms drafts live in:
+
+- `docs/legal/privacy-policy.md`
+- `docs/legal/terms-of-service.md`
 
 ## Apple App Store
 
-**App name** (max 30 chars)
-```
-Karehan: Jobs & Hiring
-```
-(22 chars. Alternatives: `Karehan — Gulf Jobs` · `Karehan: Find Jobs`)
+App name, max 30 characters:
 
-**Subtitle** (max 30 chars)
+```text
+TalentSouq: Jobs & Hiring
 ```
+
+Subtitle, max 30 characters:
+
+```text
 Find jobs. Hire talent.
 ```
-(23 chars. Alt: `Jobs & recruitment, Gulf` · `Apply, hire, get hired`)
 
-**Promotional text** (max 170 chars — editable anytime without review)
-```
+Promotional text, max 170 characters:
+
+```text
 Your next role or your next hire, in one place. Browse Gulf jobs, apply in a tap, and track every application — or post a job and review applicants fast.
 ```
 
-**Description** (max 4000 chars)
-```
-Karehan is a recruitment marketplace built for the Gulf — connecting job seekers with employers in one clean, fast app.
+Description:
+
+```text
+TalentSouq is a recruitment marketplace built for the Gulf — connecting job seekers with employers in one clean, fast app.
 
 FOR JOB SEEKERS
 • Build a profile that stands out — headline, experience, education, skills, and a PDF CV.
 • Browse and search active jobs, filter by type and location, and save the ones you like.
 • Apply in a tap, add a cover letter, and track every application's status — from submitted to shortlisted to hired.
-• Get notified the moment an employer moves your application forward.
+• Get notified when an employer moves your application forward.
 
 FOR EMPLOYERS
 • Post jobs in minutes and manage them from a simple dashboard.
 • Review applicants with their full profile and CV in one place.
-• Move candidates through your hiring stages and keep everyone in sync.
-• Upgrade to Pro for unlimited active listings and featured placement that puts your roles in front of more candidates.
+• Move candidates through hiring stages and keep everyone in sync.
+• Upgrade to Pro for more active listings and featured placement.
 
-WHY KAREHAN
-• Made for the Gulf job market.
-• Clean, distraction-free design.
+WHY TALENTSOUQ
+• Built for the Gulf job market.
+• Clean, focused design.
 • Real-time updates so nothing slips through the cracks.
 • Your data is yours — manage notifications and delete your account anytime.
 
-Download Karehan and take the next step — whether that's your next role or your next great hire.
+Download TalentSouq and take the next step — whether that's your next role or your next great hire.
 ```
 
-**Keywords** (max 100 chars, comma-separated, no spaces needed; don't repeat the app name or category)
-```
-jobs,job search,hiring,recruitment,careers,employer,apply,CV,resume,vacancies,Gulf,GCC,hire,talent
-```
-(≈97 chars — trim to fit. Tip: singular forms; Apple auto-handles some plurals.)
+Keywords, max 100 characters, comma-separated:
 
-**Promotional/What's New (version notes)**
-```
-First release of Karehan — find jobs, apply, and track your applications; post jobs and manage applicants. We'd love your feedback.
+```text
+jobs,job search,hiring,recruitment,careers,employer,apply,CV,resume,vacancies,Gulf,GCC,hire
 ```
 
----
+What's New:
+
+```text
+First release of TalentSouq — find jobs, apply, and track your applications; post jobs and manage applicants. We'd love your feedback.
+```
 
 ## Google Play
 
-**App title** (max 30 chars)
+App title, max 30 characters:
+
+```text
+TalentSouq: Jobs & Hiring
 ```
-Karehan: Jobs & Hiring
+
+Short description, max 80 characters:
+
+```text
+Find Gulf jobs and apply in a tap, or post a job and manage applicants.
 ```
 
-**Short description** (max 80 chars)
+Full description:
+
+```text
+TalentSouq is a recruitment marketplace built for the Gulf — connecting job seekers with employers in one clean, fast app.
+
+For job seekers, TalentSouq helps you build a profile, upload your CV, browse jobs, save interesting roles, apply quickly, and track every application in one place.
+
+For employers, TalentSouq helps you post jobs, review applicants, manage hiring stages, and upgrade to Pro for more active listings and featured placement.
+
+Whether you're looking for your next role or your next hire, TalentSouq keeps the process focused and organized.
 ```
-Find Gulf jobs and apply in a tap, or post a job and manage applicants — fast.
+
+## Required Assets
+
+- App icon: 1024 x 1024 PNG, no alpha/transparency for Apple.
+- Android adaptive icons: already referenced in `apps/mobile/app.json`.
+- Google Play feature graphic: 1024 x 500 PNG or JPG.
+- Android screenshots: at least 2, up to 8. Recommended 1080 x 1920 or similar phone portrait.
+- iPhone screenshots: 6.7" and 6.5" sets for broad App Store coverage.
+- Optional app preview/video.
+
+Recommended screenshot set:
+
+1. Seeker home/jobs feed.
+2. Job detail with Apply.
+3. Applications tracker.
+4. Profile/CV screen.
+5. Employer post-job screen.
+6. Employer applicants pipeline.
+7. Messages or notifications.
+8. Billing/Pro, if shown during review.
+
+Use real app screens with seeded review-safe data. Avoid fake claims, fake salaries that look deceptive, or identifying real people without permission.
+
+## Google Play App Content
+
+Complete these before review:
+
+- App access: provide demo seeker and employer credentials if login is required.
+- Ads declaration: answer based on the final app behavior.
+- Content rating questionnaire.
+- Target audience and content.
+- Data safety form using the final privacy policy.
+- Privacy policy URL.
+- Government apps/news/financial features declarations if shown by Play Console.
+- Closed/internal testing setup if the account requires it.
+
+## Review Accounts
+
+Create production-backend demo accounts before submission:
+
+- Seeker: `[DEMO SEEKER EMAIL]`
+- Employer: `[DEMO EMPLOYER EMAIL]`
+- Admin, only if reviewers need admin access: `[DEMO ADMIN EMAIL]`
+
+Seed both seeker and employer with enough data to exercise the app without reviewers needing to create real job/profile content from scratch.
+
+## Arabic Localization — ar (ar-SA)
+
+Paste each block into the Arabic locale fields in App Store Connect and Google Play Console.
+Direction: RTL. Review character limits in the store dashboards — they count Unicode code points.
+
+### Apple App Store — Arabic
+
+App name, max 30 characters:
+
+```text
+TalentSouq: وظائف وتوظيف
 ```
-(78 chars.)
 
-**Full description** (max 4000 chars) — reuse the Apple description above (Play has no separate keyword field; it indexes the descriptions, so keep relevant terms — jobs, recruitment, hiring, careers, Gulf/GCC — naturally in the text).
+Subtitle, max 30 characters:
 
----
+```text
+ابحث عن عمل. وظِّف المواهب.
+```
 
-## Asset checklist (create separately)
-- **App icon:** 1024×1024 PNG, no alpha/transparency (Apple), plus the adaptive icon already in `app.json` for Android.
-- **Screenshots — iPhone:** 6.7" (1290×2796) and 6.5" (1242×2688) sets. Show: seeker job feed, job detail, applications tracker, employer post-job, applicants inbox, billing/Pro. Add short caption overlays.
-- **Screenshots — Android phone:** min 2 (up to 8), 1080×1920 or similar.
-- **Feature graphic (Play):** 1024×500.
-- (Optional) **App preview video.**
-- Use the warm-editorial theme (paper/sand, emerald for seeker, indigo for employer).
+Promotional text, max 170 characters:
 
-## Notes
-- **No "guaranteed job/hire" claims** — disallowed and inconsistent with the ToS.
-- **Account-based app:** both stores will ask for a **demo account** (a working seeker login AND an employer login) for review — create test accounts on the production backend before submitting.
-- **Arabic localization** is high-leverage for the GCC — localize title, descriptions, keywords, and screenshots.
+```text
+وظيفتك القادمة أو موظفك القادم، في مكان واحد. تصفَّح وظائف الخليج، وتقدَّم بلمسة واحدة، وتابع كل طلب — أو انشر وظيفتك واستعرض المتقدمين بسرعة.
+```
+
+Description:
+
+```text
+تالنت سوق هو سوق توظيف مبني لمنطقة الخليج — يربط الباحثين عن عمل بأصحاب العمل في تطبيق واحد نظيف وسريع.
+
+للباحثين عن عمل
+• أنشئ ملفًا شخصيًا مميزًا — العنوان، والخبرات، والتعليم، والمهارات، وسيرة ذاتية بصيغة PDF.
+• تصفَّح الوظائف النشطة وابحث فيها، وصفِّها حسب النوع والموقع، واحفظ ما يناسبك.
+• تقدَّم بلمسة واحدة، أضف خطاب تقديم، وتابع حالة كل طلب — من الإرسال إلى الاختيار إلى التوظيف.
+• احصل على إشعار فور تحديث صاحب العمل لحالة طلبك.
+
+لأصحاب العمل
+• انشر الوظائف في دقائق وأدِرها من لوحة تحكم بسيطة.
+• راجع المتقدمين مع ملفاتهم الشخصية وسيرهم الذاتية في مكان واحد.
+• حرِّك المرشحين عبر مراحل التوظيف وابقِ الجميع على اطلاع.
+• اشترك في Pro للحصول على مزيد من الإعلانات النشطة والتمييز المميز.
+
+لماذا تالنت سوق؟
+• مبني لسوق العمل في الخليج.
+• تصميم نظيف ومركَّز.
+• تحديثات فورية حتى لا يفوتك شيء.
+• بياناتك ملكك — أدِر الإشعارات واحذف حسابك في أي وقت.
+
+حمِّل تالنت سوق واتخذ خطوتك القادمة — سواء كانت وظيفتك أو موظفك المثالي.
+```
+
+Keywords, max 100 characters, comma-separated:
+
+```text
+وظائف,بحث عمل,توظيف,مسار مهني,تقديم,سيرة ذاتية,شواغر,خليج,خليجي,عمل
+```
+
+What's New:
+
+```text
+الإصدار الأول من تالنت سوق — ابحث عن وظائف وتقدَّم إليها وتابع طلباتك؛ أو انشر وظيفة وأدِر المتقدمين. نرحب بملاحظاتك.
+```
+
+### Google Play — Arabic
+
+App title, max 30 characters:
+
+```text
+TalentSouq: وظائف وتوظيف
+```
+
+Short description, max 80 characters:
+
+```text
+ابحث عن وظائف الخليج وتقدَّم بلمسة، أو انشر وظيفة وأدِر المتقدمين.
+```
+
+Full description:
+
+```text
+تالنت سوق هو سوق توظيف مبني لمنطقة الخليج — يربط الباحثين عن عمل بأصحاب العمل في تطبيق واحد نظيف وسريع.
+
+للباحثين عن عمل: يساعدك تالنت سوق على إنشاء ملفك الشخصي، ورفع سيرتك الذاتية، وتصفح الوظائف، وحفظ الفرص المناسبة، والتقديم بسرعة، ومتابعة كل طلب في مكان واحد.
+
+لأصحاب العمل: يساعدك تالنت سوق على نشر الوظائف، ومراجعة المتقدمين، وإدارة مراحل التوظيف، والترقية إلى Pro للحصول على مزيد من الإعلانات النشطة والتمييز المميز.
+
+سواء كنت تبحث عن فرصتك القادمة أو موظفك المثالي، يبقيك تالنت سوق منظمًا ومركَّزًا.
+```
+
+## Copy Rules
+
+- Do not use "guaranteed job", "guaranteed hire", "official government", or similar claims.
+- Do not imply TalentSouq is the employer or recruiter of record.
+- Mention subscriptions only in language that matches the final Pro feature set and pricing.
+- Arabic listing is complete — paste into ar-SA locale in both stores.

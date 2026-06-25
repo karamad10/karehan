@@ -42,7 +42,7 @@ export function AuthNotice({
           raw
           style={{ fontFamily: t.font.family.display, fontSize: 20, color: t.color.primary, letterSpacing: 0.3 }}
         >
-          Karehan
+          TalentSouq
         </Text>
         <View style={{ width: 26, height: 2, borderRadius: 2, backgroundColor: t.color.accent }} />
       </View>

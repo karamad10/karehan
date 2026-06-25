@@ -3,6 +3,7 @@ import { Slot, useRouter, useSegments } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useFonts } from "expo-font";
+import * as Sentry from "@sentry/react-native";
 import { ThemeProvider } from "../src/theme/ThemeProvider";
 import { I18nProvider } from "../src/i18n/I18nProvider";
 import { AuthProvider } from "../src/auth/AuthProvider";
@@ -10,6 +11,12 @@ import { useAuth } from "../src/auth/useAuth";
 import { usePushRegistration } from "../src/notifications/usePushRegistration";
 import { routeForStatus } from "../src/lib/routeForStatus";
 import { fontMap } from "../src/theme/fonts";
+
+Sentry.init({
+  dsn: process.env.SENTRY_DSN,
+  enabled: !__DEV__,
+  tracesSampleRate: 0.2,
+});
 
 const queryClient = new QueryClient();
 

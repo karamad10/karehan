@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { resetRequestSchema } from "@karehan/shared";
+import { resetRequestSchema } from "@talentsouq/shared";
 import { Screen, Text, Input, Button, AuthNotice } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
@@ -33,12 +33,13 @@ export default function ForgotPasswordScreen() {
   }
 
   return (
-    <Screen>
+    <Screen scroll>
       <LanguageSwitcher />
       <Text style={{ fontSize: 22, fontWeight: "800" }}>Reset your password</Text>
       <Controller control={control} name="email" render={({ field, fieldState }) => (
         <Input label="Email" value={field.value} onChangeText={field.onChange}
-          autoCapitalize="none" keyboardType="email-address" error={fieldState.error?.message} />
+          autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
+          textContentType="username" autoComplete="email" error={fieldState.error?.message} />
       )} />
       <Button label="Send reset link" loading={formState.isSubmitting} onPress={onSubmit} />
     </Screen>

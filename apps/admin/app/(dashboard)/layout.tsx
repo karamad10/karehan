@@ -1,12 +1,39 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { Sidebar } from "@/components/Sidebar";
+
+const MOBILE_LINKS = [
+  { href: "/", label: "Overview" },
+  { href: "/analytics", label: "Analytics" },
+  { href: "/users", label: "Users" },
+  { href: "/jobs", label: "Jobs" },
+  { href: "/content", label: "Content" },
+  { href: "/broadcasts", label: "Broadcasts" },
+];
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAdmin();
   return (
-    <div className="min-h-screen flex">
+    <div className="min-h-screen lg:flex">
       <Sidebar email={user.email ?? "admin"} />
-      <main className="flex-1 p-6 overflow-auto">{children}</main>
+      <div className="border-b border-line bg-surface px-4 py-3 lg:hidden">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div>
+            <div className="font-semibold leading-none">TalentSouq</div>
+            <div className="mt-1 text-xs text-muted">{user.email ?? "admin"}</div>
+          </div>
+        </div>
+        <nav className="flex gap-2 overflow-x-auto pb-1">
+          {MOBILE_LINKS.map((link) => (
+            <Link key={link.href} href={link.href} className="shrink-0 rounded-lg border border-line px-3 py-2 text-sm font-semibold text-ink">
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      <main className="min-w-0 flex-1 overflow-auto">
+        <div className="mx-auto w-full max-w-[1720px] px-4 py-5 sm:px-6 lg:px-8 lg:py-7">{children}</div>
+      </main>
     </div>
   );
 }

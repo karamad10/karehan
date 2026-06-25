@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { APPLICATION_STATUSES, statusMeta, type ApplicationStatus } from "@karehan/shared";
+import { APPLICATION_STATUSES, statusMeta, type ApplicationStatus } from "@talentsouq/shared";
 import { Chip, Display, EmptyState, ErrorState, Icon, SkeletonList, Text, SectionCard, Avatar, StatusPill } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";

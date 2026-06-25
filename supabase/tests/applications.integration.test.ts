@@ -39,12 +39,13 @@ it("seeker applies once; employer A reads it + applicant profile; employer B can
     .eq("job_id", jobId);
   expect(bSees ?? []).toEqual([]);
 
-  // Employer B cannot read the seeker's profile (no shared application)
+  // Employer B CAN read the seeker's profile via the directory (all seekers are
+  // searchable by employers), but still cannot see the application itself.
   const { data: bReadsProfile } = await b.client
     .from("job_seeker_profiles")
     .select("profile_id")
     .eq("profile_id", s.id);
-  expect(bReadsProfile ?? []).toEqual([]);
+  expect((bReadsProfile ?? []).length).toBe(1);
 });
 
 it("employer updates status; cover_letter is guarded; seeker withdraws only while submitted", async () => {

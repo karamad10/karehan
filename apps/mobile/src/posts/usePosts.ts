@@ -1,24 +1,29 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
 import { uploadPostImage } from "../profile/storage";
 import type { UserPost } from "./types";
 
+const PAGE_SIZE = 20;
 const postsKey = ["posts-feed"];
 
 export function usePosts() {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: postsKey,
-    queryFn: async () => {
+    initialPageParam: 0,
+    queryFn: async ({ pageParam }) => {
+      const offset = pageParam as number;
       const { data, error } = await supabase
         .from("posts")
         .select("id, author_id, author_role, author_name, author_avatar_url, body, image_url, image_layout, is_highlighted, created_at")
         .order("is_highlighted", { ascending: false })
         .order("created_at", { ascending: false })
-        .limit(40);
+        .range(offset, offset + PAGE_SIZE - 1);
       if (error) throw error;
       return (data ?? []) as UserPost[];
     },
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.length === PAGE_SIZE ? allPages.length * PAGE_SIZE : undefined,
   });
 }
 

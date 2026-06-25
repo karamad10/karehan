@@ -6,7 +6,7 @@ import { NotificationBellButton } from "../../src/notifications/NotificationBell
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 import { useI18n } from "../../src/i18n/useI18n";
-import { isExpired } from "@karehan/shared";
+import { isExpired } from "@talentsouq/shared";
 
 export default function MyJobs() {
   const t = useTheme(); const router = useRouter();
@@ -22,6 +22,7 @@ export default function MyJobs() {
       <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }} refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}>
         <PageTitle title="My jobs" right={<NotificationBellButton to="/(employer)/notifications" />} />
         <Button label="Post a job" icon="add" onPress={() => router.push("/(employer)/post-job")} />
+        <Button label="Find candidates" icon="people" variant="secondary" onPress={() => router.push("/(employer)/find-candidates")} />
         {(data ?? []).length === 0 ? <EmptyState icon="briefcase" title="No listings yet" body="Post your first job to start receiving applications." /> : null}
         {(data ?? []).map((j: any) => {
           const label = isExpired(j.application_deadline) ? "Expired" : j.status;

@@ -1,7 +1,7 @@
 import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
-import { contactSchema, type ContactInput } from "@karehan/shared";
+import { contactSchema, type ContactInput } from "@talentsouq/shared";
 import { Screen, Display, Input, Button } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
@@ -34,7 +34,7 @@ export default function CompanyContact() {
   });
 
   return (
-    <Screen>
+    <Screen scroll>
       <Display style={{ fontSize: 22 }}>Contact</Display>
       <Controller
         control={control}

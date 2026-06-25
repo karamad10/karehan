@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ScrollView, View, Pressable } from "react-native";
 import { useRouter } from "expo-router";
-import { EMPLOYMENT_TYPES, LOCATION_MODES, type JobFilterInput } from "@karehan/shared";
+import { EMPLOYMENT_TYPES, LOCATION_MODES, type JobFilterInput } from "@talentsouq/shared";
 import { Display, Text, Input, Button } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useJobFilters } from "../../src/jobs/JobFiltersContext";
@@ -121,10 +121,12 @@ export default function JobFiltersScreen() {
       />
       <Input
         label="Minimum salary"
+        keyboardType="number-pad"
         value={local.salaryMin ? String(local.salaryMin) : ""}
-        onChangeText={(x) =>
-          setLocal((p) => ({ ...p, salaryMin: x ? parseInt(x, 10) : undefined }))
-        }
+        onChangeText={(x) => {
+          const digits = x.replace(/\D/g, "").slice(0, 9);
+          setLocal((p) => ({ ...p, salaryMin: digits ? parseInt(digits, 10) : undefined }));
+        }}
       />
       <FilterPicker
         label="Posted within"

@@ -3,7 +3,7 @@ import { ScrollView, View, Pressable, Switch } from "react-native";
 import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { postJobSchema, type PostJobInput, EMPLOYMENT_TYPES, LOCATION_MODES, canFeature } from "@karehan/shared";
+import { postJobSchema, type PostJobInput, EMPLOYMENT_TYPES, LOCATION_MODES, canFeature } from "@talentsouq/shared";
 import { Display, Text, Input, Button, Chip } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
@@ -16,7 +16,13 @@ import { formatDateInput } from "../../src/lib/dateInput";
 
 const CURRENCIES = ["SAR", "AED", "USD"] as const;
 
-const EMPTY: PostJobInput = { title: "", category: "", employment_type: "full_time", location_mode: "on_site", location_text: "", salary_min: null, salary_max: null, salary_currency: "SAR", salary_period: "", description: "", application_deadline: "" } as PostJobInput;
+const EMPTY: PostJobInput = { title: "", category: "", employment_type: "full_time", location_mode: "on_site", location_text: "", apply_url: "", salary_min: null, salary_max: null, salary_currency: "SAR", salary_period: "", experience_min: null, experience_max: null, description: "", application_deadline: "" } as PostJobInput;
+
+// Years of experience: digits only, capped at two digits (0–60 enforced by schema).
+const parseYears = (x: string): number | null => {
+  const digits = x.replace(/\D/g, "").slice(0, 2);
+  return digits ? parseInt(digits, 10) : null;
+};
 
 // "32313123" → 32313123, "" → null; digits only, capped so it always fits a Postgres int.
 const parseSalary = (x: string): number | null => {
@@ -107,6 +113,7 @@ export default function PostJob() {
       <Picker theme={t} label={i18n.t("Employment type")} value={employmentType} options={EMPLOYMENT_TYPES} onPick={(o) => setValue("employment_type", o as PostJobInput["employment_type"])} />
       <Picker theme={t} label={i18n.t("Location")} value={locationMode} options={LOCATION_MODES} onPick={(o) => setValue("location_mode", o as PostJobInput["location_mode"])} />
       <Controller control={control} name="location_text" render={({ field, fieldState }) => (<Input label="Location (city/country)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Riyadh, Saudi Arabia")} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="apply_url" render={({ field, fieldState }) => (<Input label="External apply URL (optional)" value={field.value ?? ""} onChangeText={field.onChange} autoCapitalize="none" keyboardType="default" maxLength={500} placeholder="https://company.com/careers/123" error={fieldState.error?.message} />)} />
       <Picker theme={t} label={i18n.t("Salary currency")} value={currency ?? "SAR"} options={CURRENCIES} onPick={(o) => setValue("salary_currency", o)} />
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
         <View style={{ flex: 1 }}>
@@ -114,6 +121,14 @@ export default function PostJob() {
         </View>
         <View style={{ flex: 1 }}>
           <Controller control={control} name="salary_max" render={({ field, fieldState }) => (<Input label="Salary max (optional)" value={field.value ? String(field.value) : ""} onChangeText={(x) => field.onChange(parseSalary(x))} keyboardType="number-pad" maxLength={9} placeholder="9000" error={fieldState.error?.message} />)} />
+        </View>
+      </View>
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
+        <View style={{ flex: 1 }}>
+          <Controller control={control} name="experience_min" render={({ field, fieldState }) => (<Input label="Experience min (years)" value={field.value != null ? String(field.value) : ""} onChangeText={(x) => field.onChange(parseYears(x))} keyboardType="number-pad" maxLength={2} placeholder="5" error={fieldState.error?.message} />)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Controller control={control} name="experience_max" render={({ field, fieldState }) => (<Input label="Experience max (years)" value={field.value != null ? String(field.value) : ""} onChangeText={(x) => field.onChange(parseYears(x))} keyboardType="number-pad" maxLength={2} placeholder="7" error={fieldState.error?.message} />)} />
         </View>
       </View>
       <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value} onChangeText={field.onChange} multiline maxLength={5000} placeholder={i18n.t("Describe the role, responsibilities, and requirements")} error={fieldState.error?.message} />)} />

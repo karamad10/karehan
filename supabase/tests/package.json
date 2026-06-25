@@ -1,5 +1,5 @@
 {
-  "name": "@karehan/db-tests",
+  "name": "@talentsouq/db-tests",
   "private": true,
   "scripts": {
     "test:integration": "jest",

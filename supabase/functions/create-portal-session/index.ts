@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
 
     const session = await stripe.billingPortal.sessions.create({
       customer: sub.stripe_customer_id,
-      return_url: "karehan://billing",
+      return_url: "talentsouq://billing",
     });
 
     return new Response(JSON.stringify({ url: session.url }), {

@@ -30,6 +30,18 @@ export const educationSchema = z.object({
 export type EducationInput = z.infer<typeof educationSchema>;
 
 const optionalUrl = z.string().url().optional().or(z.literal("")).nullable();
+
+// Lenient international phone: optional leading +, then 7–19 digits, allowing
+// spaces, dashes and parens. Empty allowed (phone is optional).
+export const PHONE_RE = /^\+?[0-9][0-9\s\-()]{6,18}$/;
+const optionalPhone = z
+  .string()
+  .trim()
+  .regex(PHONE_RE, "Enter a valid phone number")
+  .optional()
+  .or(z.literal(""))
+  .nullable();
+
 export const linksSchema = z.object({
   linkedin_url: optionalUrl,
   website_url: optionalUrl,
@@ -41,7 +53,7 @@ export const aboutSchema = z.object({
   headline: z.string().max(120).optional().nullable(),
   bio: z.string().max(600).optional().nullable(),
   location: z.string().max(120).optional().nullable(),
-  phone: z.string().max(30).optional().nullable(),
+  phone: optionalPhone,
 });
 export type AboutInput = z.infer<typeof aboutSchema>;
 
@@ -57,7 +69,7 @@ export type CompanyDetailsInput = z.infer<typeof companyDetailsSchema>;
 export const contactSchema = z.object({
   contact_name: z.string().optional().nullable(),
   contact_email: z.string().email().optional().or(z.literal("")).nullable(),
-  contact_phone: z.string().optional().nullable(),
+  contact_phone: optionalPhone,
 });
 export type ContactInput = z.infer<typeof contactSchema>;
 

@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
-const DEFAULTS = { push_enabled: true, app_status_updates: true, new_applicants: true, billing_alerts: true };
+// job_alerts column added in migration 20260616095000_job_alerts_pref.sql — cast until types are regenerated
+const DEFAULTS: Record<string, any> = { push_enabled: true, app_status_updates: true, new_applicants: true, billing_alerts: true, job_alerts: true };
 export function useNotificationPreferences() {
   const { userId } = useAuth(); const uid = userId ?? undefined;
   const qc = useQueryClient(); const key = ["notification-prefs", uid];

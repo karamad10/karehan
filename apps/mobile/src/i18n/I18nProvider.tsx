@@ -19,7 +19,7 @@ const defaultValue: I18nValue = {
 
 export const I18nContext = createContext<I18nValue>(defaultValue);
 
-const storageKey = "karehan.language";
+const storageKey = "talentsouq.language";
 
 function interpolate(value: string, vars?: Record<string, string | number>) {
   if (!vars) return value;

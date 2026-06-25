@@ -2,7 +2,7 @@ import { useRouter } from "expo-router";
 import { Screen, PageTitle, Text, Button, SectionCard } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
-import { isVisibleToSeekers } from "@karehan/shared";
+import { isVisibleToSeekers } from "@talentsouq/shared";
 
 export default function Dashboard() {
   const router = useRouter();

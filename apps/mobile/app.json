@@ -1,11 +1,17 @@
 {
   "expo": {
-    "name": "Karehan",
+    "name": "TalentSouq",
     "slug": "karehan",
     "version": "1.0.0",
     "orientation": "portrait",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ba84af4d-35a9-4804-b698-1b7c4d4dee7a"
+    },
     "icon": "./assets/images/icon.png",
-    "scheme": "karehan",
+    "scheme": "talentsouq",
     "userInterfaceStyle": "automatic",
     "platforms": [
       "ios",
@@ -13,7 +19,8 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.karehan.app",
+      "bundleIdentifier": "com.talentsouq.app",
+      "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -21,7 +28,7 @@
     "android": {
       "package": "com.karehan.app",
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#4A4466",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -30,6 +37,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-apple-authentication",
       [
         "expo-splash-screen",
         {
@@ -44,10 +52,19 @@
         "expo-notifications",
         {
           "icon": "./assets/images/android-icon-monochrome.png",
-          "color": "#146C5A"
+          "color": "#35768A"
         }
       ],
-      "expo-image"
+      "expo-updates",
+      "expo-image",
+      "./plugins/with-android-release-signing-fix.js",
+      [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "note": "Set SENTRY_DSN in your EAS environment before building"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

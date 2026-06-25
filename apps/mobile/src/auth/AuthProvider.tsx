@@ -1,9 +1,13 @@
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { Platform } from "react-native";
 import type { Session } from "@supabase/supabase-js";
-import type { Role, SignupRole } from "@karehan/shared";
+import type { Role, SignupRole } from "@talentsouq/shared";
+import { authErrorMessage, EMAIL_ALREADY_REGISTERED } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
 import { deriveStatus } from "./deriveStatus";
 import type { AuthStatus } from "../lib/routeForStatus";
+import * as AppleAuthentication from "expo-apple-authentication";
+import * as Crypto from "expo-crypto";
 import * as WebBrowser from "expo-web-browser";
 import * as Linking from "expo-linking";
 import { makeRedirectUri } from "expo-auth-session";
@@ -18,6 +22,7 @@ type AuthValue = {
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ error?: string }>;
   resendVerification: (email: string) => Promise<{ error?: string }>;
+  verifyEmailOtp: (email: string, token: string) => Promise<{ error?: string }>;
   setNewPassword: (password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<{ error?: string }>;
@@ -25,6 +30,23 @@ type AuthValue = {
 };
 
 export const AuthContext = createContext<AuthValue | null>(null);
+
+function errorCode(error: unknown) {
+  return typeof error === "object" && error !== null && "code" in error
+    ? String((error as { code?: unknown }).code)
+    : undefined;
+}
+
+function appleFullName(credential: AppleAuthentication.AppleAuthenticationCredential) {
+  const fullName = credential.fullName;
+  if (!fullName) return null;
+  const formatted = AppleAuthentication.formatFullName(fullName).trim();
+  return {
+    full_name: formatted || [fullName.givenName, fullName.familyName].filter(Boolean).join(" ").trim(),
+    given_name: fullName.givenName,
+    family_name: fullName.familyName,
+  };
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false);
@@ -34,6 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [recovering, setRecovering] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const handledUrlRef = useRef<string | null>(null);
+  const touchedActivityFor = useRef<string | null>(null);
 
   const createSessionFromUrl = useCallback(async (url: string | null) => {
     if (!url || handledUrlRef.current === url) return;
@@ -96,8 +119,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     Promise.resolve().then(() => setProfileLoaded(false));
-    supabase.from("profiles").select("role, status").eq("id", session.user.id).single()
+    const uid = session.user.id;
+    supabase.from("profiles").select("role, status").eq("id", uid).single()
       .then(({ data }) => { setRole((data?.role as Role) ?? null); setAccountStatus(data?.status ?? null); setProfileLoaded(true); });
+    // Bump last_active_at once per app session ("actively using the app") so the
+    // employer directory can rank active candidates higher. Best-effort.
+    if (touchedActivityFor.current !== uid) {
+      touchedActivityFor.current = uid;
+      void supabase.from("profiles").update({ last_active_at: new Date().toISOString() }).eq("id", uid);
+    }
   }, [session]);
 
   const emailConfirmed = !!session?.user?.email_confirmed_at;
@@ -112,26 +142,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     role,
     userId: session?.user?.id ?? null,
     signUpWithEmail: async (email, password, role) => {
-      const { error } = await supabase.auth.signUp({ email, password, options: { data: { role } } });
-      return { error: error?.message };
+      const cleanEmail = email.trim().toLowerCase();
+      // emailRedirectTo deep-links the confirmation email back into the app so
+      // tapping the link confirms and signs the user in on-device.
+      const emailRedirectTo = makeRedirectUri({ scheme: "talentsouq", path: "verify-email" });
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: { data: { role }, emailRedirectTo },
+      });
+      if (error) return { error: authErrorMessage(error.message) };
+      // GoTrue hides "already registered" to prevent enumeration: it returns a
+      // user with an empty identities array instead of an error.
+      if (data.user && (data.user.identities?.length ?? 0) === 0) {
+        return { error: EMAIL_ALREADY_REGISTERED };
+      }
+      return {};
     },
     signInWithEmail: async (email, password) => {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      return { error: error?.message };
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      return { error: error ? authErrorMessage(error.message) : undefined };
     },
     requestPasswordReset: async (email) => {
-      const redirectTo = makeRedirectUri({ scheme: "karehan", path: "set-new-password" });
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
-      return { error: error?.message };
+      const redirectTo = makeRedirectUri({ scheme: "talentsouq", path: "set-new-password" });
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo });
+      return { error: error ? authErrorMessage(error.message) : undefined };
     },
     resendVerification: async (email) => {
-      const { error } = await supabase.auth.resend({ type: "signup", email });
-      return { error: error?.message };
+      const emailRedirectTo = makeRedirectUri({ scheme: "talentsouq", path: "verify-email" });
+      const { error } = await supabase.auth.resend({ type: "signup", email: email.trim().toLowerCase(), options: { emailRedirectTo } });
+      return { error: error ? authErrorMessage(error.message) : undefined };
+    },
+    verifyEmailOtp: async (email, token) => {
+      const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: token.trim(), type: "signup" });
+      return { error: error ? authErrorMessage(error.message) : undefined };
     },
     setNewPassword: async (password) => {
       const { error } = await supabase.auth.updateUser({ password });
       if (!error) setRecovering(false);
-      return { error: error?.message };
+      return { error: error ? authErrorMessage(error.message) : undefined };
     },
     signOut: async () => { await supabase.auth.signOut(); },
     deleteAccount: async () => {
@@ -140,12 +189,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: error?.message };
     },
     signInWithOAuth: async (b: SocialButton, role?: SignupRole) => {
-      const redirectTo = makeRedirectUri({ scheme: "karehan" });
+      if (b === "apple" && Platform.OS === "ios") {
+        try {
+          const isAvailable = await AppleAuthentication.isAvailableAsync();
+          if (isAvailable) {
+            const nonce = Crypto.randomUUID();
+            const credential = await AppleAuthentication.signInAsync({
+              nonce,
+              requestedScopes: [
+                AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+                AppleAuthentication.AppleAuthenticationScope.EMAIL,
+              ],
+            });
+
+            if (!credential.identityToken) {
+              return { error: "Apple did not return an identity token. Please try again." };
+            }
+
+            const { data, error } = await supabase.auth.signInWithIdToken({
+              provider: "apple",
+              token: credential.identityToken,
+              nonce,
+            });
+            if (error) return { error: authErrorMessage(error.message) };
+            if (data.session) setSession(data.session);
+
+            const name = appleFullName(credential);
+            if (name?.full_name || role) {
+              await supabase.auth.updateUser({
+                data: {
+                  ...(role ? { role } : {}),
+                  ...(name?.full_name ? name : {}),
+                },
+              });
+              if (name?.full_name) {
+                await supabase.from("profiles").update({ full_name: name.full_name }).eq("id", data.user.id);
+              }
+            }
+
+            return {};
+          }
+        } catch (error) {
+          if (errorCode(error) === "ERR_REQUEST_CANCELED") return {};
+          const message = error instanceof Error ? error.message : "Apple sign-in failed. Please try again.";
+          return { error: authErrorMessage(message) };
+        }
+      }
+
+      const redirectTo = makeRedirectUri({ scheme: "talentsouq" });
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: oauthProviderFor(b),
         options: { redirectTo, skipBrowserRedirect: true, queryParams: role ? { role } : undefined },
       });
-      if (error) return { error: error.message };
+      if (error) return { error: authErrorMessage(error.message) };
       if (data?.url) {
         const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
         if (result.type === "success") await createSessionFromUrl(result.url);

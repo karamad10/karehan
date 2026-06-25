@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { signUpSchema, type SignUpInput, type SignupRole } from "@karehan/shared";
+import { signUpSchema, type SignUpInput, type SignupRole } from "@talentsouq/shared";
 import { Screen, Display, Input, Button, ServerError } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
@@ -20,20 +20,23 @@ export default function SignUpScreen() {
   const onSubmit = handleSubmit(async (values) => {
     const { error } = await signUpWithEmail(values.email, values.password, values.role);
     if (error) return setServerError(error);
-    router.replace("/(verify)/verify-email");
+    router.replace({ pathname: "/(verify)/verify-email", params: { email: values.email.trim().toLowerCase() } });
   });
 
   return (
-    <Screen>
+    <Screen scroll>
       <LanguageSwitcher />
       <Display style={{ fontSize: 28, letterSpacing: -0.5 }}>Create your account</Display>
       <Controller control={control} name="email" render={({ field, fieldState }) => (
         <Input label="Email" value={field.value} onChangeText={field.onChange}
-          autoCapitalize="none" keyboardType="email-address" error={fieldState.error?.message} />
+          autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
+          textContentType="username" autoComplete="email" returnKeyType="next"
+          error={fieldState.error?.message} />
       )} />
       <Controller control={control} name="password" render={({ field, fieldState }) => (
         <Input label="Password" value={field.value} onChangeText={field.onChange}
-          secureTextEntry error={fieldState.error?.message} />
+          secureTextEntry textContentType="newPassword" autoComplete="new-password"
+          returnKeyType="go" error={fieldState.error?.message} />
       )} />
       {serverError ? <ServerError message={serverError} /> : null}
       <Button label="Create account" loading={formState.isSubmitting} onPress={onSubmit} />

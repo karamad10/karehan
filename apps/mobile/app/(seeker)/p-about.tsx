@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
-import { aboutSchema, type AboutInput } from "@karehan/shared";
+import { aboutSchema, type AboutInput } from "@talentsouq/shared";
 import { Screen, Display, Input, Button, Avatar, Text } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
@@ -98,7 +98,7 @@ export default function EditAbout() {
   });
 
   return (
-    <Screen>
+    <Screen scroll>
       <Display style={{ fontSize: 22 }}>Edit profile</Display>
       <Pressable onPress={pickPhoto} style={{ alignSelf: "flex-start" }}>
         <Avatar

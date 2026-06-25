@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
-import type { JobFilterInput } from "@karehan/shared";
+import type { JobFilterInput } from "@talentsouq/shared";
 
 const Ctx = createContext<{ filters: JobFilterInput; setFilters: (f: JobFilterInput) => void } | null>(null);
 

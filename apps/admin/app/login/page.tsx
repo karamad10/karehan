@@ -6,7 +6,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
       <form action={signInAction} className="w-full max-w-sm bg-surface border border-line rounded-2xl p-6 space-y-4">
-        <h1 className="text-2xl font-semibold text-indigoDeep">Karehan Admin</h1>
+        <h1 className="text-2xl font-semibold text-indigoDeep">TalentSouq Admin</h1>
         {msg ? <p className="text-sm text-danger">{msg}</p> : null}
         <input name="email" type="email" required placeholder="Email" className="w-full border border-line rounded-lg px-3 py-2" />
         <input name="password" type="password" required placeholder="Password" className="w-full border border-line rounded-lg px-3 py-2" />

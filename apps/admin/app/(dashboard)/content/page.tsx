@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { createCategory, renameCategory, deleteCategory, promoteSkill, deleteSkill } from "./actions";
 import { requireAdmin } from "@/lib/requireAdmin";
+import { EmptyState, KpiCard, PageHeader, Panel } from "@/components/ui";
 
 type CatRow = { id: string; name: string };
 type SkillRow = { id: string; name: string };
@@ -15,44 +16,60 @@ export default async function ContentPage() {
   const customSkills = (customSkillsRaw ?? []) as SkillRow[];
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Content</h1>
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Marketplace content"
+        title="Content"
+        description="Control job categories and review custom skills before they become standard taxonomy."
+      />
 
-      <section className="bg-surface border border-line rounded-2xl p-4">
-        <h3 className="font-bold mb-3">Job categories</h3>
-        <form action={createCategory} className="flex gap-2 mb-3">
-          <input name="name" placeholder="New category" className="border border-line rounded-lg px-3 py-1.5 text-sm" />
-          <button className="bg-indigo text-white rounded-lg px-3 py-1.5 text-sm">Add</button>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard label="Categories" value={cats.length.toLocaleString()} sub="Job taxonomy" />
+        <KpiCard label="Custom skills" value={customSkills.length.toLocaleString()} sub="Awaiting review" tone={customSkills.length > 0 ? "ochre" : "default"} />
+        <KpiCard label="Content queues" value={(cats.length + customSkills.length).toLocaleString()} sub="Visible controls" />
+        <KpiCard label="Review load" value={customSkills.length === 0 ? "Clear" : "Open"} sub={customSkills.length === 0 ? "No pending skills" : `${customSkills.length} pending`} tone={customSkills.length === 0 ? "emerald" : "ochre"} />
+      </div>
+
+      <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
+      <Panel title="Job categories" eyebrow={`${cats.length} total`}>
+        <form action={createCategory} className="mb-4 grid gap-2 sm:grid-cols-[minmax(240px,1fr)_auto]">
+          <input name="name" placeholder="New category" className="field" />
+          <button className="btn-primary">Add</button>
         </form>
-        <ul className="space-y-1.5">
+        {cats.length === 0 ? <EmptyState title="No categories yet" /> : null}
+        <ul className="space-y-2">
           {cats.map((c) => (
-            <li key={c.id} className="flex items-center gap-2">
-              <form action={renameCategory} className="flex gap-2 flex-1">
+            <li key={c.id} className="grid gap-2 rounded-lg border border-line bg-paper/35 p-2 sm:grid-cols-[minmax(180px,1fr)_auto_auto]">
+              <form id={`rename-${c.id}`} action={renameCategory} className="contents">
                 <input type="hidden" name="id" value={c.id} />
-                <input name="name" defaultValue={c.name} className="border border-line rounded-lg px-2 py-1 text-sm flex-1" />
-                <button className="text-indigo text-xs font-semibold">Save</button>
+                <input name="name" defaultValue={c.name} className="field py-1.5" />
               </form>
-              <form action={deleteCategory}><input type="hidden" name="id" value={c.id} /><input type="hidden" name="name" value={c.name} /><button className="text-danger text-xs font-semibold">Delete</button></form>
+              <button form={`rename-${c.id}`} className="btn-secondary min-h-9 px-3 py-1.5 text-xs" type="submit">Save</button>
+              <form id={`delete-${c.id}`} action={deleteCategory}>
+                <input type="hidden" name="id" value={c.id} />
+                <input type="hidden" name="name" value={c.name} />
+                <button className="btn-danger" type="submit">Delete</button>
+              </form>
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
 
-      <section className="bg-surface border border-line rounded-2xl p-4">
-        <h3 className="font-bold mb-3">Custom skills awaiting review</h3>
-        {customSkills.length === 0 ? <p className="text-sm text-muted">No custom skills.</p> : null}
-        <ul className="space-y-1.5">
+      <Panel title="Custom skills" eyebrow={`${customSkills.length} pending`}>
+        {customSkills.length === 0 ? <EmptyState title="No custom skills awaiting review" /> : null}
+        <ul className="space-y-2">
           {customSkills.map((s) => (
-            <li key={s.id} className="flex items-center justify-between">
-              <span className="text-sm">{s.name}</span>
-              <span className="space-x-3">
-                <form action={promoteSkill} className="inline"><input type="hidden" name="id" value={s.id} /><button className="text-indigo text-xs font-semibold">Promote</button></form>
-                <form action={deleteSkill} className="inline"><input type="hidden" name="id" value={s.id} /><button className="text-danger text-xs font-semibold">Delete</button></form>
+            <li key={s.id} className="flex flex-col gap-3 rounded-lg border border-line bg-paper/35 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <span className="font-medium">{s.name}</span>
+              <span className="flex gap-2">
+                <form action={promoteSkill}><input type="hidden" name="id" value={s.id} /><button className="btn-secondary min-h-9 px-3 py-1.5 text-xs">Promote</button></form>
+                <form action={deleteSkill}><input type="hidden" name="id" value={s.id} /><button className="btn-danger">Delete</button></form>
               </span>
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
+      </div>
     </div>
   );
 }

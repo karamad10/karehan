@@ -1,8 +1,9 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { Pill } from "@/components/ui";
+import { EmptyState, KpiCard, PageHeader, Panel, Pill } from "@/components/ui";
 import { Pager, PAGE } from "@/components/Pager";
 import { setUserStatus } from "./actions";
 import { requireAdmin } from "@/lib/requireAdmin";
+import { fmtDate } from "@/lib/format";
 
 type UserRow = {
   id: string;
@@ -10,7 +11,18 @@ type UserRow = {
   email: string;
   role: string;
   status: string;
+  onboarding_completed: boolean;
+  created_at: string;
 };
+
+async function metricCount(table: string, build?: (q: ReturnType<ReturnType<typeof supabaseAdmin>["from"]>) => ReturnType<ReturnType<typeof supabaseAdmin>["from"]>) {
+  const db = supabaseAdmin();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let q: any = db.from(table as "profiles").select("*", { count: "exact", head: true });
+  if (build) q = build(q);
+  const { count } = await q;
+  return count ?? 0;
+}
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; role?: string; status?: string; page?: string }> }) {
   await requireAdmin();
@@ -18,7 +30,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const page = Math.max(1, Number(sp.page ?? 1));
   const db = supabaseAdmin();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let q: any = db.from("profiles").select("id, full_name, email, role, status", { count: "exact" }).order("created_at", { ascending: false });
+  let q: any = db.from("profiles").select("id, full_name, email, role, status, onboarding_completed, created_at", { count: "exact" }).order("created_at", { ascending: false });
   if (sp.q) {
     const safe = sp.q.replace(/[%,()*.]/g, "");
     if (safe) q = q.or(`full_name.ilike.%${safe}%,email.ilike.%${safe}%`);
@@ -26,46 +38,77 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   if (sp.role) q = q.eq("role", sp.role);
   if (sp.status) q = q.eq("status", sp.status);
   q = q.range((page - 1) * PAGE, page * PAGE - 1);
-  const { data: rawRows, count } = await q;
+  const [{ data: rawRows, count }, totalUsers, seekers, employers, admins, activeUsers, suspendedUsers] = await Promise.all([
+    q,
+    metricCount("profiles"),
+    metricCount("profiles", (query) => query.eq("role", "job_seeker")),
+    metricCount("profiles", (query) => query.eq("role", "employer")),
+    metricCount("profiles", (query) => query.eq("role", "admin")),
+    metricCount("profiles", (query) => query.eq("status", "active")),
+    metricCount("profiles", (query) => query.eq("status", "suspended")),
+  ]);
   const rows = (rawRows ?? []) as UserRow[];
+  const filtered = count ?? 0;
+  const hasFilters = Boolean(sp.q || sp.role || sp.status);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Users</h1>
-      <form className="flex gap-2 flex-wrap">
-        <input name="q" defaultValue={sp.q} placeholder="Search name or email" className="border border-line rounded-lg px-3 py-1.5 text-sm" />
-        <select name="role" defaultValue={sp.role ?? ""} className="border border-line rounded-lg px-2 py-1.5 text-sm">
-          <option value="">All roles</option><option value="job_seeker">Seeker</option><option value="employer">Employer</option><option value="admin">Admin</option>
-        </select>
-        <select name="status" defaultValue={sp.status ?? ""} className="border border-line rounded-lg px-2 py-1.5 text-sm">
-          <option value="">Any status</option><option value="active">Active</option><option value="suspended">Suspended</option>
-        </select>
-        <button className="bg-indigo text-white rounded-lg px-3 py-1.5 text-sm">Filter</button>
-      </form>
-      <div className="bg-surface border border-line rounded-2xl overflow-hidden">
-        <table className="w-full text-sm">
-          <thead><tr className="text-left text-[11px] uppercase text-muted"><th className="p-3">Name</th><th className="p-3">Email</th><th className="p-3">Role</th><th className="p-3">Status</th><th className="p-3"></th></tr></thead>
-          <tbody>
-            {rows.map((u) => (
-              <tr key={u.id} className="border-t border-line">
-                <td className="p-3">{u.full_name ?? "—"}</td>
-                <td className="p-3">{u.email}</td>
-                <td className="p-3">{u.role}</td>
-                <td className="p-3"><Pill tone={u.status === "suspended" ? "danger" : "ok"}>{u.status}</Pill></td>
-                <td className="p-3 text-right">
-                  <form action={setUserStatus}>
-                    <input type="hidden" name="id" value={u.id} />
-                    <input type="hidden" name="status" value={u.status === "suspended" ? "active" : "suspended"} />
-                    <button className={u.status === "suspended" ? "text-indigo font-semibold text-xs" : "text-danger font-semibold text-xs"}>
-                      {u.status === "suspended" ? "Reactivate" : "Suspend"}
-                    </button>
-                  </form>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="space-y-5">
+      <PageHeader
+        eyebrow="Account control"
+        title="Users"
+        description="Search, segment, and moderate every account in the marketplace."
+      />
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard label="Total users" value={totalUsers.toLocaleString()} sub={`${activeUsers} active · ${suspendedUsers} suspended`} />
+        <KpiCard label="Job seekers" value={seekers.toLocaleString()} sub="Candidate accounts" />
+        <KpiCard label="Employers" value={employers.toLocaleString()} sub="Hiring accounts" />
+        <KpiCard label="Admins" value={admins.toLocaleString()} sub="Panel access" tone={admins > 0 ? "indigo" : "default"} />
       </div>
+
+      <Panel title="Directory" eyebrow={`${filtered.toLocaleString()} result${filtered === 1 ? "" : "s"}`}>
+        <form className="mb-4 grid gap-3 lg:grid-cols-[minmax(240px,1fr)_180px_180px_auto_auto]">
+          <input name="q" defaultValue={sp.q} placeholder="Search name or email" className="field" />
+          <select name="role" defaultValue={sp.role ?? ""} className="field">
+            <option value="">All roles</option><option value="job_seeker">Seeker</option><option value="employer">Employer</option><option value="admin">Admin</option>
+          </select>
+          <select name="status" defaultValue={sp.status ?? ""} className="field">
+            <option value="">Any status</option><option value="active">Active</option><option value="suspended">Suspended</option>
+          </select>
+          <button className="btn-primary">Filter</button>
+          {hasFilters ? <a href="/users" className="btn-secondary">Clear</a> : null}
+        </form>
+
+        {rows.length === 0 ? <EmptyState title="No users match this view" /> : null}
+        <div className="overflow-x-auto rounded-lg border border-line">
+          <table className="admin-table">
+            <thead>
+              <tr><th>Name</th><th>Email</th><th>Role</th><th>Profile</th><th>Status</th><th>Joined</th><th className="text-right">Action</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((u) => (
+                <tr key={u.id}>
+                  <td className="font-semibold">{u.full_name ?? "Unnamed user"}</td>
+                  <td className="text-muted">{u.email}</td>
+                  <td className="capitalize">{u.role.replace("_", " ")}</td>
+                  <td><Pill tone={u.onboarding_completed ? "ok" : "warn"}>{u.onboarding_completed ? "complete" : "incomplete"}</Pill></td>
+                  <td><Pill tone={u.status === "suspended" ? "danger" : "ok"}>{u.status}</Pill></td>
+                  <td className="text-muted">{fmtDate(u.created_at)}</td>
+                  <td className="text-right">
+                    <form action={setUserStatus}>
+                      <input type="hidden" name="id" value={u.id} />
+                      <input type="hidden" name="status" value={u.status === "suspended" ? "active" : "suspended"} />
+                      <button className={u.status === "suspended" ? "btn-secondary min-h-9 px-3 py-1.5 text-xs" : "btn-danger"}>
+                        {u.status === "suspended" ? "Reactivate" : "Suspend"}
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Panel>
       <Pager page={page} count={count ?? 0} params={sp} base="/users" />
     </div>
   );

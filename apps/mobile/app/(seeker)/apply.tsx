@@ -16,11 +16,11 @@ export default function Apply() {
     if (error) setError(error); else router.back();
   };
   return (
-    <Screen>
+    <Screen scroll>
       <Display style={{ fontSize: t.font.size.display }}>Apply</Display>
       <Text style={{ color: t.color.muted }}>{title ? `for ${title}` : ""} — using your profile{hasCv ? " + CV" : ""}.</Text>
       {!hasCv ? <Text style={{ color: t.color.accent, fontSize: t.font.size.meta }}>Add a CV in your profile to strengthen your application (optional).</Text> : null}
-      <Input label="Cover letter (optional)" value={cover} onChangeText={setCover} />
+      <Input label="Cover letter (optional)" value={cover} onChangeText={setCover} multiline maxLength={2000} />
       {error ? <Text raw style={{ color: t.color.danger }}>{error}</Text> : null}
       <Button label="Submit application" loading={submitting} onPress={onSubmit} />
     </Screen>

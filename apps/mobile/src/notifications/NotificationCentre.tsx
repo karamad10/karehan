@@ -1,6 +1,6 @@
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
-import { notificationRoute } from "@karehan/shared";
+import { notificationRoute } from "@talentsouq/shared";
 import { Display, EmptyState, ErrorState, SkeletonList, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useNotifications } from "./useNotifications";

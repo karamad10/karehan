@@ -1,5 +1,5 @@
 {
-  "name": "@karehan/admin",
+  "name": "@talentsouq/admin",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -14,7 +14,7 @@
     "e2e:ui": "playwright test --ui"
   },
   "dependencies": {
-    "@karehan/shared": "workspace:*",
+    "@talentsouq/shared": "workspace:*",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.45.4",
     "next": "16.2.7",
