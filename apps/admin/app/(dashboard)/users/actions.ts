@@ -10,4 +10,5 @@ export async function setUserStatus(formData: FormData) {
   if (status !== "active" && status !== "suspended") return;
   await supabaseAdmin().from("profiles").update({ status }).eq("id", id);
   revalidatePath("/users");
+  revalidatePath("/");
 }

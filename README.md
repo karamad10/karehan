@@ -11,6 +11,7 @@ A dual-sided **recruitment marketplace** for the Gulf/GCC, built as native iOS &
 ## ⛔️ NEVER regenerate the Android keystore. NEVER.
 
 > ## Google Play permanently expects the **upload key** with fingerprint:
+>
 > ## `SHA1: 5D:2E:49:7D:BF:57:C2:11:E5:A6:1B:97:F5:C1:1D:86:D3:EF:8E:C6`
 >
 > ## If a build is signed with any other key, Play rejects it: _"signed with the wrong key."_
@@ -20,7 +21,7 @@ A dual-sided **recruitment marketplace** for the Gulf/GCC, built as native iOS &
 ### Rules to keep this working forever:
 
 1. **DO NOT** run `eas credentials` and choose to create/replace/regenerate the Android keystore.
-2. **DO NOT** change `owner` or `slug` in `apps/mobile/app.json` (currently `karehans-organization` / `karehan`). Changing them splits EAS credentials and pulls a *different* keystore.
+2. **DO NOT** change `owner` or `slug` in `apps/mobile/app.json` (currently `karehans-organization` / `karehan`). Changing them splits EAS credentials and pulls a _different_ keystore.
 3. EAS reuses `5D:2E` automatically as long as credentials are left alone. Leave them alone.
 4. If Play ever rejects an upload again: check the build's signing fingerprint with
    `keytool -printcert -jarfile <file>.aab | grep SHA1` — it **must** be `5D:2E…`.
@@ -248,3 +249,21 @@ pnpm dlx eas-cli submit --platform android --profile production --latest --wait
 ```
 
 Current release notes are tracked in `apps/mobile/README.md` and `docs/launch/launch-readiness.md`.
+
+📋 Exact list to make login/register fully production-ready
+Code — done ✅ (above): deep-link confirmation, friendly errors, already-registered, normalization, resend.
+
+Supabase dashboard config (you must do — hosted project):
+
+Auth → URL Configuration → Redirect URLs: add talentsouq://, talentsouq://verify-email, talentsouq://set-new-password (and talentsouq://billing). Without these, confirmation/reset/OAuth links are rejected.
+Email confirmations: ON in hosted (keep OFF locally for tests — already the case).
+Customize email templates (Auth → Email Templates): branded confirmation + reset emails. Default Supabase sender is fine for testing but set up a custom SMTP (e.g. Resend/SES) before launch — the default has very low rate limits and "supabase.io" sender hurts deliverability/trust.
+Leaked-password protection: ON (Auth → Policies) — rejects pwned passwords (the weak password mapping is already handled).
+Rate limits: confirm the email/OTP send limits are sane for your volume.
+OAuth providers (Google + Apple) — required since both buttons exist: 6. Google: create OAuth client (iOS + Android + Web), add client IDs/secret in Supabase → Auth → Providers → Google. 7. Apple: Apple is mandatory for App Store approval because you offer Google sign-in. expo-apple-authentication is already a dependency but you're using the web OAuth flow. Recommended: switch Apple to native Sign in with Apple for a compliant, smooth UX; configure the Apple provider (Services ID, key) in Supabase either way. 8. Verify the OAuth redirect (talentsouq://) round-trips on a real device build (not Expo Go).
+
+Store / platform: 9. Deep-link verification: iOS associated domains / Android intent filters are handled by thess scheme, but test the full email-link → app-open flow on physical iOS and Android. 10. Minor: app.json has mismatched ids (com.karehan.app Android vs com.talentsouq.app iOS) — fine to ship, but align if you want consistency. 11. Account deletion is implemented (delete_own_account RPC) — good, Apple requires it.
+
+Nice-to-have (not blockers): 12. Show a password-strength hint on sign-up; optionally raise the 8-char minimum. 13. "Forgot password?" is wired; confirm the reset email deep-link round-trips on device.
+
+Want me to (a) switch Apple to native expo-apple-authentication, or (b) add the talentsouq:// redirect URLs and email templates via the Supabase config files in the repo?

@@ -1,5 +1,31 @@
+import type { Trend } from "@talentsouq/shared";
+import { Sparkline } from "./charts";
+
 function cn(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
+}
+
+export function DeltaPill({ trend, suffix }: { trend: Trend; suffix?: string }) {
+  const map = {
+    up: "bg-emeraldTint text-emerald",
+    down: "bg-dangerTint text-danger",
+    flat: "bg-paper text-muted ring-1 ring-line",
+  } as const;
+  const arrow = trend.dir === "up" ? "▲" : trend.dir === "down" ? "▼" : "▪";
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold leading-none", map[trend.dir])}>
+      {arrow} {trend.pct}%{suffix ? ` ${suffix}` : ""}
+    </span>
+  );
+}
+
+export function SectionTitle({ children, sub }: { children: React.ReactNode; sub?: string }) {
+  return (
+    <div className="mt-2">
+      <h2 className="text-lg font-bold tracking-tight text-ink">{children}</h2>
+      {sub ? <p className="text-sm text-muted">{sub}</p> : null}
+    </div>
+  );
 }
 
 const cardTone = {
@@ -67,6 +93,9 @@ export function KpiCard({
   accent,
   tone,
   meta,
+  delta,
+  spark,
+  sparkColor,
 }: {
   label: string;
   value: string;
@@ -74,15 +103,26 @@ export function KpiCard({
   accent?: boolean;
   tone?: keyof typeof cardTone;
   meta?: React.ReactNode;
+  delta?: Trend;
+  spark?: number[];
+  sparkColor?: string;
 }) {
   const selectedTone = accent ? "indigo" : tone ?? "default";
   const inverted = selectedTone !== "default";
   return (
-    <div className={cn("min-h-32 rounded-xl border p-4 shadow-sm", cardTone[selectedTone])}>
-      <div className={cn("text-[11px] font-bold uppercase tracking-wide", inverted ? "text-white/75" : "text-muted")}>{label}</div>
+    <div className={cn("relative min-h-32 overflow-hidden rounded-xl border p-4 shadow-sm", cardTone[selectedTone])}>
+      <div className="flex items-start justify-between gap-2">
+        <div className={cn("text-[11px] font-bold uppercase tracking-wide", inverted ? "text-white/75" : "text-muted")}>{label}</div>
+        {delta && !inverted ? <DeltaPill trend={delta} /> : null}
+      </div>
       <div className="mt-2 text-3xl font-semibold leading-none tracking-tight">{value}</div>
       {sub ? <div className={cn("mt-2 text-xs", inverted ? "text-white/80" : "text-muted")}>{sub}</div> : null}
-      {meta ? <div className={cn("mt-4 border-t pt-3 text-xs", inverted ? "border-white/20 text-white/85" : "border-line text-muted")}>{meta}</div> : null}
+      {spark && spark.length > 1 ? (
+        <div className="mt-3 -mb-1 opacity-90">
+          <Sparkline data={spark} width={240} height={32} color={inverted ? "rgba(255,255,255,0.85)" : sparkColor ?? "#2B3A67"} />
+        </div>
+      ) : null}
+      {meta ? <div className={cn("mt-3 border-t pt-3 text-xs", inverted ? "border-white/20 text-white/85" : "border-line text-muted")}>{meta}</div> : null}
     </div>
   );
 }

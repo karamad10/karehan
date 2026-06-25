@@ -4,6 +4,7 @@ import { Sidebar } from "@/components/Sidebar";
 
 const MOBILE_LINKS = [
   { href: "/", label: "Overview" },
+  { href: "/analytics", label: "Analytics" },
   { href: "/users", label: "Users" },
   { href: "/jobs", label: "Jobs" },
   { href: "/content", label: "Content" },

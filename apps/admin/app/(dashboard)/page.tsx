@@ -1,10 +1,31 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { estimateMrr, summarizeByStatus } from "@talentsouq/shared";
-import { BreakdownBar, EmptyState, KpiCard, PageHeader, Panel, Pill, ProgressRing, StatRow } from "@/components/ui";
-import { fmtDate, fmtMoney } from "@/lib/format";
+import {
+  estimateMrr,
+  summarizeByStatus,
+  bucketByDay,
+  trendDelta,
+  topCounts,
+  sumBuckets,
+} from "@talentsouq/shared";
+import {
+  BreakdownBar,
+  DeltaPill,
+  EmptyState,
+  KpiCard,
+  PageHeader,
+  Panel,
+  StatRow,
+} from "@/components/ui";
+import { AreaChart, Donut, Funnel, CHART } from "@/components/charts";
+import { fmtMoney } from "@/lib/format";
 import { requireAdmin } from "@/lib/requireAdmin";
+import { setJobHidden } from "./jobs/actions";
+import { setUserStatus } from "./users/actions";
 
-async function count(table: string, build?: (q: ReturnType<ReturnType<typeof supabaseAdmin>["from"]>) => ReturnType<ReturnType<typeof supabaseAdmin>["from"]>) {
+async function count(
+  table: string,
+  build?: (q: ReturnType<ReturnType<typeof supabaseAdmin>["from"]>) => ReturnType<ReturnType<typeof supabaseAdmin>["from"]>,
+) {
   const db = supabaseAdmin();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let q: any = db.from(table as "profiles").select("*", { count: "exact", head: true });
@@ -13,65 +34,50 @@ async function count(table: string, build?: (q: ReturnType<ReturnType<typeof sup
   return c ?? 0;
 }
 
-function weekAgoISO() {
-  return new Date(Date.now() - 7 * 864e5).toISOString();
-}
-
-function daysAgoISO(days: number) {
-  return new Date(Date.now() - days * 864e5).toISOString();
-}
-
-function pct(part: number, total: number) {
-  if (total <= 0) return 0;
-  return Math.round((part / total) * 100);
-}
-
-function labelStatus(status: string) {
-  return status.replaceAll("_", " ");
-}
+const daysAgoISO = (days: number) => new Date(Date.now() - days * 864e5).toISOString();
+const pct = (part: number, total: number) => (total <= 0 ? 0 : Math.round((part / total) * 100));
+const labelStatus = (s: string) => s.replaceAll("_", " ");
+const last7 = (b: { count: number }[]) => b.slice(-7).reduce((a, x) => a + x.count, 0);
+const prev7 = (b: { count: number }[]) => b.slice(-14, -7).reduce((a, x) => a + x.count, 0);
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 
 export default async function Overview() {
   await requireAdmin();
   const db = supabaseAdmin();
-  const weekAgo = weekAgoISO();
   const monthAgo = daysAgoISO(30);
 
-  const [
-    users,
-    seekers,
-    employers,
-    admins,
-    suspendedUsers,
-    newUsers,
-    newUsers30,
-    jobsTotal,
-    jobsActive,
-    jobsPaused,
-    jobsClosed,
-    jobsHidden,
-    jobsFeatured,
-    newJobs,
-    apps,
-    appsNew,
-  ] = await Promise.all([
-    count("profiles"),
-    count("profiles", (q) => q.eq("role", "job_seeker")),
-    count("profiles", (q) => q.eq("role", "employer")),
-    count("profiles", (q) => q.eq("role", "admin")),
-    count("profiles", (q) => q.eq("status", "suspended")),
-    count("profiles", (q) => q.gte("created_at", weekAgo)),
-    count("profiles", (q) => q.gte("created_at", monthAgo)),
-    count("jobs"),
-    count("jobs", (q) => q.eq("status", "active").eq("hidden_by_admin", false)),
-    count("jobs", (q) => q.eq("status", "paused")),
-    count("jobs", (q) => q.eq("status", "closed")),
-    count("jobs", (q) => q.eq("hidden_by_admin", true)),
-    count("jobs", (q) => q.eq("is_featured", true)),
-    count("jobs", (q) => q.gte("created_at", weekAgo)),
-    count("applications"),
-    count("applications", (q) => q.gte("created_at", weekAgo)),
-  ]);
+  const [users, seekers, employers, admins, suspendedUsers, jobsTotal, jobsActive, jobsPaused, jobsClosed, jobsHidden, jobsFeatured, apps] =
+    await Promise.all([
+      count("profiles"),
+      count("profiles", (q) => q.eq("role", "job_seeker")),
+      count("profiles", (q) => q.eq("role", "employer")),
+      count("profiles", (q) => q.eq("role", "admin")),
+      count("profiles", (q) => q.eq("status", "suspended")),
+      count("jobs"),
+      count("jobs", (q) => q.eq("status", "active").eq("hidden_by_admin", false)),
+      count("jobs", (q) => q.eq("status", "paused")),
+      count("jobs", (q) => q.eq("status", "closed")),
+      count("jobs", (q) => q.eq("hidden_by_admin", true)),
+      count("jobs", (q) => q.eq("is_featured", true)),
+      count("applications"),
+    ]);
 
+  // 30-day time series (created_at within window) for trend charts + deltas.
+  const [{ data: uTs }, { data: jTs }, { data: aTs }] = await Promise.all([
+    db.from("profiles").select("created_at").gte("created_at", monthAgo),
+    db.from("jobs").select("created_at").gte("created_at", monthAgo),
+    db.from("applications").select("created_at").gte("created_at", monthAgo),
+  ]);
+  const usersDaily = bucketByDay((uTs ?? []) as { created_at: string }[], 30);
+  const jobsDaily = bucketByDay((jTs ?? []) as { created_at: string }[], 30);
+  const appsDaily = bucketByDay((aTs ?? []) as { created_at: string }[], 30);
+  const labels = usersDaily.map((b) => shortDate(b.date));
+
+  const usersDelta = trendDelta(last7(usersDaily), prev7(usersDaily));
+  const jobsDelta = trendDelta(last7(jobsDaily), prev7(jobsDaily));
+  const appsDelta = trendDelta(last7(appsDaily), prev7(appsDaily));
+
+  // Subscriptions / revenue.
   const { data: subsRaw } = await db.from("subscriptions").select("status, billing_cycle, cancel_at_period_end");
   type SubRow = { status: string | null; billing_cycle: string | null; cancel_at_period_end: boolean | null };
   const subs = (subsRaw ?? []) as SubRow[];
@@ -81,112 +87,211 @@ export default async function Overview() {
   const prices = { monthly: Number(process.env.ADMIN_PRO_MONTHLY_PRICE ?? 150), yearly: Number(process.env.ADMIN_PRO_YEARLY_PRICE ?? 1440) };
   const mrr = estimateMrr(subs, prices);
   const arr = mrr * 12;
-
-  const { data: appRowsRaw } = await db.from("applications").select("status");
-  type AppRow = { status: string | null };
-  const appRows = (appRowsRaw ?? []) as AppRow[];
-  const appByStatus = summarizeByStatus(appRows, "status");
-
-  const { data: recentUsersRaw } = await db
-    .from("profiles")
-    .select("id, full_name, email, role, status, created_at")
-    .order("created_at", { ascending: false })
-    .limit(6);
-  type RecentUser = { id: string; full_name: string | null; email: string; role: string; status: string; created_at: string };
-  const recentUsers = (recentUsersRaw ?? []) as RecentUser[];
-
-  const { data: recentJobsRaw } = await db
-    .from("jobs")
-    .select("id, title, status, is_featured, hidden_by_admin, category, location_text, created_at")
-    .order("created_at", { ascending: false })
-    .limit(6);
-  type RecentJob = {
-    id: string;
-    title: string;
-    status: string;
-    is_featured: boolean;
-    hidden_by_admin: boolean;
-    category: string | null;
-    location_text: string | null;
-    created_at: string;
-  };
-  const recentJobs = (recentJobsRaw ?? []) as RecentJob[];
-
-  const maxRole = Math.max(seekers, employers, 1);
-  const maxJobs = Math.max(jobsActive, jobsPaused, jobsClosed, 1);
-  const maxApps = Math.max(...["submitted", "under_review", "shortlisted", "rejected", "hired"].map((s) => appByStatus[s] ?? 0), 1);
   const freeEmployers = Math.max(employers - proCount, 0);
 
+  // Applications funnel.
+  const { data: appRowsRaw } = await db.from("applications").select("status");
+  const appByStatus = summarizeByStatus((appRowsRaw ?? []) as { status: string | null }[], "status");
+  const funnelSteps = ["submitted", "under_review", "shortlisted", "hired"].map((s) => ({ label: s, value: appByStatus[s] ?? 0 }));
+  const hires = appByStatus.hired ?? 0;
+
+  // Top categories & locations & employers.
+  const { data: jobMeta } = await db.from("jobs").select("category, location_text, employer_id, employer_profiles(company_name)").eq("status", "active");
+  type JobMeta = { category: string | null; location_text: string | null; employer_id: string; employer_profiles: { company_name: string | null } | null };
+  const jobMetaRows = (jobMeta ?? []) as unknown as JobMeta[];
+  const topCategories = topCounts(jobMetaRows, "category", 6);
+  const topLocations = topCounts(jobMetaRows.map((j) => ({ loc: j.location_text })), "loc", 6, "Unspecified");
+  const employerNames = new Map<string, string>();
+  for (const j of jobMetaRows) employerNames.set(j.employer_id, j.employer_profiles?.company_name ?? "Unnamed company");
+  const employerCounts = new Map<string, number>();
+  for (const j of jobMetaRows) employerCounts.set(j.employer_id, (employerCounts.get(j.employer_id) ?? 0) + 1);
+  const topEmployers = [...employerCounts.entries()]
+    .map(([id, c]) => ({ id, name: employerNames.get(id) ?? "Unnamed", count: c }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+
+  // Moderation queue + recent activity.
+  const [{ data: hiddenJobs }, { data: suspendedList }, { data: liveJobs }] = await Promise.all([
+    db.from("jobs").select("id, title, moderation_reason, created_at").eq("hidden_by_admin", true).order("created_at", { ascending: false }).limit(5),
+    db.from("profiles").select("id, full_name, email, role, created_at").eq("status", "suspended").order("created_at", { ascending: false }).limit(5),
+    db.from("jobs").select("id, title, category, location_text, created_at").eq("status", "active").eq("hidden_by_admin", false).order("created_at", { ascending: false }).limit(5),
+  ]);
+  type HiddenJob = { id: string; title: string; moderation_reason: string | null; created_at: string };
+  type SuspendedUser = { id: string; full_name: string | null; email: string; role: string; created_at: string };
+  type LiveJob = { id: string; title: string; category: string | null; location_text: string | null; created_at: string };
+  const hidden = (hiddenJobs ?? []) as HiddenJob[];
+  const suspended = (suspendedList ?? []) as SuspendedUser[];
+  const live = (liveJobs ?? []) as LiveJob[];
+
+  const maxRole = Math.max(seekers, employers, 1);
+  const maxCat = Math.max(...topCategories.map((c) => c.count), 1);
+  const maxLoc = Math.max(...topLocations.map((c) => c.count), 1);
+  const maxEmp = Math.max(...topEmployers.map((c) => c.count), 1);
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
         eyebrow="Live admin overview"
         title="Overview"
-        description="Marketplace health, moderation queues, subscription signals, and the newest activity in one place."
+        description="Marketplace health, growth trends, subscription signals, moderation queues, and the newest activity — all in one place."
         actions={
           <>
-            <a href="/users" className="btn-secondary">Manage users</a>
-            <a href="/jobs?hidden=true" className="btn-secondary">Review hidden jobs</a>
+            <a href="/analytics" className="btn-secondary">Open analytics</a>
+            <a href="/jobs?hidden=true" className="btn-secondary">Review hidden</a>
             <a href="/broadcasts" className="btn-primary">New broadcast</a>
           </>
         }
       />
 
+      {/* Headline KPIs with weekly trend + sparkline */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          label="Total users"
-          value={users.toLocaleString()}
-          sub={`+${newUsers} this week · +${newUsers30} in 30 days`}
-          meta={`${seekers} seekers · ${employers} employers · ${admins} admins`}
-        />
-        <KpiCard
-          label="Open jobs"
-          value={jobsActive.toLocaleString()}
-          sub={`${jobsFeatured} featured · ${newJobs} new this week`}
-          meta={`${jobsHidden} hidden by admin · ${jobsTotal} total`}
-          tone={jobsHidden > 0 ? "ochre" : "default"}
-        />
-        <KpiCard
-          label="Applications"
-          value={apps.toLocaleString()}
-          sub={`+${appsNew} this week`}
-          meta={`${appByStatus.submitted ?? 0} submitted · ${appByStatus.under_review ?? 0} under review`}
-        />
+        <KpiCard label="Total users" value={users.toLocaleString()} sub={`+${last7(usersDaily)} this week`} delta={usersDelta} spark={usersDaily.map((b) => b.count)} sparkColor={CHART.indigo} meta={`${seekers} seekers · ${employers} employers · ${admins} admins`} />
+        <KpiCard label="Open jobs" value={jobsActive.toLocaleString()} sub={`+${last7(jobsDaily)} new this week`} delta={jobsDelta} spark={jobsDaily.map((b) => b.count)} sparkColor={CHART.emerald} meta={`${jobsFeatured} featured · ${jobsHidden} hidden · ${jobsTotal} total`} tone={jobsHidden > 0 ? "ochre" : "default"} />
+        <KpiCard label="Applications" value={apps.toLocaleString()} sub={`+${last7(appsDaily)} this week`} delta={appsDelta} spark={appsDaily.map((b) => b.count)} sparkColor={CHART.violet} meta={`${appByStatus.submitted ?? 0} submitted · ${appByStatus.under_review ?? 0} under review`} />
         <KpiCard label="Est. MRR" value={fmtMoney(mrr)} sub={`${fmtMoney(arr)} ARR · estimate`} meta={`${proCount} Pro · ${freeEmployers} free employers`} accent />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
-        <div className="grid gap-5 lg:grid-cols-2">
-          <Panel title="Users" eyebrow="Role mix">
-            <BreakdownBar label="Job seekers" value={seekers} max={maxRole} color="#1F6F5C" sub={`${pct(seekers, users)}% of all users`} />
-            <BreakdownBar label="Employers" value={employers} max={maxRole} color="#2B3A67" sub={`${pct(employers, users)}% of all users`} />
-            <StatRow label="Suspended accounts" value={suspendedUsers} tone={suspendedUsers > 0 ? "danger" : "ok"} />
-          </Panel>
+      {/* Secondary KPIs */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard label="Pro conversion" value={`${pct(proCount, employers)}%`} sub={`${proCount} of ${employers} employers`} />
+        <KpiCard label="Successful hires" value={hires.toLocaleString()} sub={`${pct(hires, apps)}% of applications`} />
+        <KpiCard label="Moderation queue" value={jobsHidden.toLocaleString()} sub="jobs hidden by admin" tone={jobsHidden > 0 ? "ochre" : "default"} />
+        <KpiCard label="Suspended" value={suspendedUsers.toLocaleString()} sub="accounts on hold" tone={suspendedUsers > 0 ? "danger" : "default"} />
+      </div>
 
-          <Panel title="Jobs" eyebrow="Inventory">
-            <BreakdownBar label="Active" value={jobsActive} max={maxJobs} color="#1F6F5C" />
-            <BreakdownBar label="Paused" value={jobsPaused} max={maxJobs} color="#BC8118" />
-            <BreakdownBar label="Closed" value={jobsClosed} max={maxJobs} color="#94897A" />
-            <StatRow label="Hidden by admin" value={jobsHidden} tone={jobsHidden > 0 ? "warn" : "ok"} />
-          </Panel>
-        </div>
-
-        <Panel title="Revenue mix" eyebrow="Subscriptions">
-          <div className="mb-4">
-            <ProgressRing value={pct(proCount, employers)} label="Pro employers" />
-          </div>
-          <StatRow label="Active" value={subByStatus.active ?? 0} tone="ok" />
-          <StatRow label="Trialing" value={subByStatus.trialing ?? 0} tone="warn" />
-          <StatRow label="Past due" value={subByStatus.past_due ?? 0} tone={(subByStatus.past_due ?? 0) > 0 ? "danger" : "mut"} />
-          <StatRow label="Canceling" value={canceling} tone={canceling > 0 ? "warn" : "mut"} />
-          <StatRow label="Free employers" value={freeEmployers} tone="info" />
+      {/* Growth trends */}
+      <div className="grid gap-5 xl:grid-cols-3">
+        <Panel title="New users" eyebrow="Last 30 days" actions={<DeltaPill trend={usersDelta} suffix="wk" />}>
+          <div className="mb-2 text-2xl font-semibold">{sumBuckets(usersDaily)}</div>
+          <AreaChart data={usersDaily.map((b) => b.count)} labels={labels} color={CHART.indigo} />
+        </Panel>
+        <Panel title="Jobs posted" eyebrow="Last 30 days" actions={<DeltaPill trend={jobsDelta} suffix="wk" />}>
+          <div className="mb-2 text-2xl font-semibold">{sumBuckets(jobsDaily)}</div>
+          <AreaChart data={jobsDaily.map((b) => b.count)} labels={labels} color={CHART.emerald} />
+        </Panel>
+        <Panel title="Applications" eyebrow="Last 30 days" actions={<DeltaPill trend={appsDelta} suffix="wk" />}>
+          <div className="mb-2 text-2xl font-semibold">{sumBuckets(appsDaily)}</div>
+          <AreaChart data={appsDaily.map((b) => b.count)} labels={labels} color={CHART.violet} />
         </Panel>
       </div>
 
+      {/* Funnel + revenue + role mix */}
+      <div className="grid gap-5 xl:grid-cols-3">
+        <Panel title="Hiring funnel" eyebrow="All applications">
+          <Funnel steps={funnelSteps} color={CHART.indigo} />
+        </Panel>
+        <Panel title="Subscriptions" eyebrow="Revenue mix">
+          <Donut
+            centerLabel={`${proCount}`}
+            centerSub="Pro"
+            segments={[
+              { label: "Active", value: subByStatus.active ?? 0, color: CHART.emerald },
+              { label: "Trialing", value: subByStatus.trialing ?? 0, color: CHART.ochre },
+              { label: "Past due", value: subByStatus.past_due ?? 0, color: CHART.rose },
+              { label: "Free", value: freeEmployers, color: CHART.muted },
+            ]}
+          />
+          <div className="mt-3 border-t border-line pt-3">
+            <StatRow label="Canceling at period end" value={canceling} tone={canceling > 0 ? "warn" : "mut"} />
+          </div>
+        </Panel>
+        <Panel title="Users" eyebrow="Role mix">
+          <BreakdownBar label="Job seekers" value={seekers} max={maxRole} color={CHART.emerald} sub={`${pct(seekers, users)}% of users`} />
+          <BreakdownBar label="Employers" value={employers} max={maxRole} color={CHART.indigo} sub={`${pct(employers, users)}% of users`} />
+          <StatRow label="Suspended accounts" value={suspendedUsers} tone={suspendedUsers > 0 ? "danger" : "ok"} />
+          <StatRow label="Active jobs / paused / closed" value={`${jobsActive} / ${jobsPaused} / ${jobsClosed}`} tone="info" />
+        </Panel>
+      </div>
+
+      {/* Top lists */}
+      <div className="grid gap-5 xl:grid-cols-3">
+        <Panel title="Top categories" eyebrow="Active jobs">
+          {topCategories.length === 0 ? <EmptyState title="No active jobs" /> : topCategories.map((c) => (
+            <BreakdownBar key={c.label} label={c.label} value={c.count} max={maxCat} color={CHART.teal} />
+          ))}
+        </Panel>
+        <Panel title="Top locations" eyebrow="Active jobs">
+          {topLocations.length === 0 ? <EmptyState title="No active jobs" /> : topLocations.map((c) => (
+            <BreakdownBar key={c.label} label={c.label} value={c.count} max={maxLoc} color={CHART.sky} />
+          ))}
+        </Panel>
+        <Panel title="Top employers" eyebrow="By active listings">
+          {topEmployers.length === 0 ? <EmptyState title="No active jobs" /> : topEmployers.map((e) => (
+            <BreakdownBar key={e.id} label={e.name} value={e.count} max={maxEmp} color={CHART.violet} />
+          ))}
+        </Panel>
+      </div>
+
+      {/* Moderation — act directly from here */}
+      <div className="grid gap-5 xl:grid-cols-3">
+        <Panel title="Hidden jobs" eyebrow="Unhide directly" actions={<a href="/jobs?hidden=true" className="text-xs font-bold text-indigo">All</a>}>
+          {hidden.length === 0 ? <EmptyState title="Nothing hidden" /> : (
+            <ul className="space-y-3">
+              {hidden.map((j) => (
+                <li key={j.id} className="flex items-center justify-between gap-3 border-b border-line pb-3 last:border-0 last:pb-0">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">{j.title}</div>
+                    <div className="truncate text-xs text-muted">{j.moderation_reason ?? "No reason given"}</div>
+                  </div>
+                  <form action={setJobHidden}>
+                    <input type="hidden" name="id" value={j.id} />
+                    <input type="hidden" name="hidden" value="false" />
+                    <button className="btn-secondary !min-h-8 !px-3 !py-1 text-xs" type="submit">Unhide</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title="Suspended users" eyebrow="Reactivate directly" actions={<a href="/users?status=suspended" className="text-xs font-bold text-indigo">All</a>}>
+          {suspended.length === 0 ? <EmptyState title="No suspended users" /> : (
+            <ul className="space-y-3">
+              {suspended.map((u) => (
+                <li key={u.id} className="flex items-center justify-between gap-3 border-b border-line pb-3 last:border-0 last:pb-0">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">{u.full_name ?? "Unnamed user"}</div>
+                    <div className="truncate text-xs text-muted">{u.email} · {labelStatus(u.role)}</div>
+                  </div>
+                  <form action={setUserStatus}>
+                    <input type="hidden" name="id" value={u.id} />
+                    <input type="hidden" name="status" value="active" />
+                    <button className="btn-secondary !min-h-8 !px-3 !py-1 text-xs" type="submit">Reactivate</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title="Newest live jobs" eyebrow="Hide if needed" actions={<a href="/jobs" className="text-xs font-bold text-indigo">All</a>}>
+          {live.length === 0 ? <EmptyState title="No active jobs" /> : (
+            <ul className="space-y-3">
+              {live.map((j) => (
+                <li key={j.id} className="flex items-center justify-between gap-3 border-b border-line pb-3 last:border-0 last:pb-0">
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">{j.title}</div>
+                    <div className="truncate text-xs text-muted">{j.category ?? "Uncategorized"}{j.location_text ? ` · ${j.location_text}` : ""}</div>
+                  </div>
+                  <form action={setJobHidden}>
+                    <input type="hidden" name="id" value={j.id} />
+                    <input type="hidden" name="hidden" value="true" />
+                    <input type="hidden" name="reason" value="Hidden from overview" />
+                    <button className="btn-danger" type="submit">Hide</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+
+      {/* Applications by status (kept, restyled) */}
       <Panel title="Applications by status" eyebrow="Pipeline">
         <div className="grid gap-3 md:grid-cols-5">
           {["submitted", "under_review", "shortlisted", "rejected", "hired"].map((s) => {
             const value = appByStatus[s] ?? 0;
+            const maxApps = Math.max(...["submitted", "under_review", "shortlisted", "rejected", "hired"].map((k) => appByStatus[k] ?? 0), 1);
             return (
               <div key={s} className="rounded-lg border border-line bg-paper/40 p-3">
                 <div className="text-2xl font-semibold">{value}</div>
@@ -199,60 +304,6 @@ export default async function Overview() {
           })}
         </div>
       </Panel>
-
-      <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="Recent users" eyebrow="Newest accounts" actions={<a href="/users" className="text-xs font-bold text-indigo">View all</a>}>
-          {recentUsers.length === 0 ? <EmptyState title="No users yet" /> : null}
-          <div className="overflow-x-auto">
-            <table className="admin-table min-w-[620px]">
-              <thead>
-                <tr><th>Name</th><th>Role</th><th>Status</th><th>Joined</th></tr>
-              </thead>
-              <tbody>
-                {recentUsers.map((user) => (
-                  <tr key={user.id}>
-                    <td>
-                      <div className="font-semibold">{user.full_name ?? "Unnamed user"}</div>
-                      <div className="text-xs text-muted">{user.email}</div>
-                    </td>
-                    <td className="capitalize">{labelStatus(user.role)}</td>
-                    <td><Pill tone={user.status === "suspended" ? "danger" : "ok"}>{user.status}</Pill></td>
-                    <td className="text-muted">{fmtDate(user.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
-
-        <Panel title="Recent jobs" eyebrow="Newest listings" actions={<a href="/jobs" className="text-xs font-bold text-indigo">View all</a>}>
-          {recentJobs.length === 0 ? <EmptyState title="No jobs yet" /> : null}
-          <div className="overflow-x-auto">
-            <table className="admin-table min-w-[680px]">
-              <thead>
-                <tr><th>Job</th><th>Status</th><th>Flags</th><th>Posted</th></tr>
-              </thead>
-              <tbody>
-                {recentJobs.map((job) => (
-                  <tr key={job.id}>
-                    <td>
-                      <div className="font-semibold">{job.title}</div>
-                      <div className="text-xs text-muted">{job.category ?? "Uncategorized"}{job.location_text ? ` · ${job.location_text}` : ""}</div>
-                    </td>
-                    <td><Pill tone={job.status === "active" ? "ok" : job.status === "paused" ? "warn" : "mut"}>{job.status}</Pill></td>
-                    <td className="space-x-1">
-                      {job.is_featured ? <Pill tone="warn">featured</Pill> : null}
-                      {job.hidden_by_admin ? <Pill tone="danger">hidden</Pill> : null}
-                      {!job.is_featured && !job.hidden_by_admin ? <span className="text-xs text-muted">None</span> : null}
-                    </td>
-                    <td className="text-muted">{fmtDate(job.created_at)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Panel>
-      </div>
     </div>
   );
 }

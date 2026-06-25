@@ -6,6 +6,7 @@ import { signOutAction } from "@/app/login/actions";
 
 const ITEMS = [
   { href: "/", label: "Overview", kicker: "Signals" },
+  { href: "/analytics", label: "Analytics", kicker: "Trends" },
   { href: "/users", label: "Users", kicker: "Accounts" },
   { href: "/jobs", label: "Jobs", kicker: "Moderation" },
   { href: "/content", label: "Content", kicker: "Taxonomy" },
