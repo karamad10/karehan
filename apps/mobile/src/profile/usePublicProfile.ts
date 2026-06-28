@@ -20,6 +20,46 @@ export type PublicProfile = {
   experience: { title: string; company: string; start_date: string; end_date: string | null; is_current: boolean }[];
 };
 
+export type FollowListItem = {
+  id: string;
+  full_name: string | null;
+  avatar_url: string | null;
+  role: "job_seeker" | "employer" | "admin";
+  headline: string | null;
+};
+
+/** Lightweight follower/following counts for a user (own profile header). */
+export function useFollowCounts(userId?: string) {
+  return useQuery({
+    queryKey: ["follow-counts", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const sb = supabase as any;
+      const [followers, following] = await Promise.all([
+        sb.from("follows").select("*", { count: "exact", head: true }).eq("following_id", userId),
+        sb.from("follows").select("*", { count: "exact", head: true }).eq("follower_id", userId),
+      ]);
+      return { followers: (followers.count as number) ?? 0, following: (following.count as number) ?? 0 };
+    },
+  });
+}
+
+/** Follower / following list of profile cards via follow_list(). */
+export function useFollowList(userId: string | undefined, kind: "followers" | "following") {
+  return useQuery({
+    queryKey: ["follow-list", userId, kind],
+    enabled: !!userId,
+    queryFn: async (): Promise<FollowListItem[]> => {
+      const { data, error } = await (supabase as any).rpc("follow_list", {
+        p_user: userId!,
+        p_following: kind === "following",
+      });
+      if (error) throw error;
+      return (data as FollowListItem[]) ?? [];
+    },
+  });
+}
+
 /** A viewable profile card for any user, via the public_profile() RPC. */
 export function usePublicProfile(userId?: string) {
   const qc = useQueryClient();

@@ -71,3 +71,19 @@ returns jsonb language sql stable security definer set search_path = public as $
   where p.id = p_user;
 $$;
 grant execute on function public.public_profile(uuid) to authenticated;
+
+-- Follower / following lists (safe profile cards), past row RLS. p_following =
+-- true lists who p_user follows; false lists p_user's followers.
+create or replace function public.follow_list(p_user uuid, p_following boolean)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', pr.id, 'full_name', pr.full_name, 'avatar_url', pr.avatar_url,
+    'role', pr.role, 'headline', sp.headline
+  ) order by f.created_at desc), '[]'::jsonb)
+  from public.follows f
+  join public.profiles pr
+    on pr.id = case when p_following then f.following_id else f.follower_id end
+  left join public.job_seeker_profiles sp on sp.profile_id = pr.id
+  where case when p_following then f.follower_id else f.following_id end = p_user;
+$$;
+grant execute on function public.follow_list(uuid, boolean) to authenticated;

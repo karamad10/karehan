@@ -101,6 +101,7 @@ export default function EmployerLayout() {
       <Tabs.Screen name="billing" options={{ href: null, title: t("Billing") }} />
       <Tabs.Screen name="find-candidates" options={{ href: null, title: t("Find candidates") }} />
       <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
+      <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
     </Tabs>
   );
 }

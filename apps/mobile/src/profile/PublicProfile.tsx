@@ -1,23 +1,17 @@
 import { View } from "react-native";
-import { Screen, Display, Text, Avatar, Button, Chip, RoleBadge, SkeletonList, SectionCard, EmptyState } from "../ui";
+import { useRouter } from "expo-router";
+import { Screen, Text, Button, Chip, SkeletonList, SectionCard, EmptyState } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { usePublicProfile } from "./usePublicProfile";
+import { ProfileHero } from "./ProfileHero";
 
-function Count({ value, label }: { value: number; label: string }) {
-  const t = useTheme();
-  const { t: tr } = useI18n();
-  return (
-    <View style={{ alignItems: "center" }}>
-      <Text raw style={{ fontFamily: t.font.family.display, fontSize: 18, color: t.color.ink }}>{value}</Text>
-      <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{tr(label)}</Text>
-    </View>
-  );
-}
+type Base = "/(seeker)" | "/(employer)";
 
 /** Viewable profile card for any user, with a follow toggle. */
-export function PublicProfile({ userId }: { userId?: string }) {
+export function PublicProfile({ userId, base }: { userId?: string; base: Base }) {
   const t = useTheme();
+  const router = useRouter();
   const { t: tr, isRTL } = useI18n();
   const { data, isLoading, isError, toggleFollow } = usePublicProfile(userId);
 
@@ -25,33 +19,29 @@ export function PublicProfile({ userId }: { userId?: string }) {
   if (isError || !data) return <Screen><EmptyState icon="person" title="Profile unavailable" body="We couldn't load this profile." /></Screen>;
 
   const isEmployer = data.role === "employer";
-  const name =
-    data.full_name || data.company_name || (isEmployer ? tr("Employer") : tr("Job seeker"));
-  const roleKey = isEmployer ? "employer" : data.role === "admin" ? "admin" : "seeker";
+  const name = data.full_name || data.company_name || (isEmployer ? tr("Employer") : tr("Job seeker"));
+  const roleLabel = isEmployer ? tr("Employer") : data.role === "admin" ? tr("Admin") : tr("Job seeker");
+  const openList = (kind: "followers" | "following") =>
+    router.push({ pathname: `${base}/follows-list`, params: { id: data.id, kind } });
 
   return (
     <Screen scroll>
-      <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
-        <Avatar uri={data.avatar_url} monogram={(name[0] ?? "•").toUpperCase()} size={72} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <Display raw style={{ fontSize: 22 }}>{name}</Display>
-          <RoleBadge role={roleKey as "employer" | "seeker" | "admin"} />
-          {data.headline || data.industry ? (
-            <Text raw style={{ color: t.color.muted }}>{data.headline ?? data.industry}</Text>
-          ) : null}
-          {data.location ? (
-            <Text raw style={{ color: t.color.muted, fontSize: 12 }}>{data.location}</Text>
-          ) : null}
-        </View>
-      </View>
-
-      <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.lg }}>
-        <Count value={data.follower_count} label="Followers" />
-        <Count value={data.following_count} label="Following" />
-      </View>
+      <ProfileHero
+        name={name}
+        avatarUrl={data.avatar_url}
+        roleLabel={roleLabel}
+        subtitle={data.headline ?? data.industry}
+        location={data.location}
+        followers={data.follower_count}
+        following={data.following_count}
+        onFollowers={() => openList("followers")}
+        onFollowing={() => openList("following")}
+      />
 
       {data.is_self ? (
-        <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{tr("This is your public profile.")}</Text>
+        <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, textAlign: "center" }}>
+          {tr("This is your public profile.")}
+        </Text>
       ) : (
         <Button
           label={data.is_following ? "Following" : "Follow"}
@@ -70,20 +60,23 @@ export function PublicProfile({ userId }: { userId?: string }) {
 
       {isEmployer && data.company_name ? (
         <SectionCard label="Company" icon="briefcase">
-          <Text raw style={{ color: t.color.ink }}>{data.company_name}</Text>
-          {data.industry ? <Text raw style={{ color: t.color.muted, fontSize: 12 }}>{data.industry}</Text> : null}
+          <Text raw style={{ color: t.color.ink, fontFamily: t.font.family.uiBold }}>{data.company_name}</Text>
+          {data.industry ? <Text raw style={{ color: t.color.muted, fontSize: 12, marginTop: 2 }}>{data.industry}</Text> : null}
         </SectionCard>
       ) : null}
 
       {!isEmployer && data.experience.length ? (
         <SectionCard label="Experience" icon="briefcase">
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: 12 }}>
             {data.experience.map((e, i) => (
-              <View key={`${e.title}-${i}`}>
-                <Text raw style={{ fontFamily: t.font.family.uiBold, color: t.color.ink }}>{e.title}</Text>
-                <Text raw style={{ color: t.color.muted, fontSize: 12 }}>
-                  {`${e.company} · ${e.start_date?.slice(0, 4) ?? ""}${e.is_current ? ` — ${tr("Present")}` : e.end_date ? ` — ${e.end_date.slice(0, 4)}` : ""}`}
-                </Text>
+              <View key={`${e.title}-${i}`} style={{ flexDirection: isRTL ? "row-reverse" : "row", gap: 10 }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.primary, marginTop: 6 }} />
+                <View style={{ flex: 1 }}>
+                  <Text raw style={{ fontFamily: t.font.family.uiBold, color: t.color.ink }}>{e.title}</Text>
+                  <Text raw style={{ color: t.color.muted, fontSize: 12 }}>
+                    {`${e.company} · ${e.start_date?.slice(0, 4) ?? ""}${e.is_current ? ` — ${tr("Present")}` : e.end_date ? ` — ${e.end_date.slice(0, 4)}` : ""}`}
+                  </Text>
+                </View>
               </View>
             ))}
           </View>
