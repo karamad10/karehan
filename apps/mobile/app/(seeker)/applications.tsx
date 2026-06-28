@@ -47,7 +47,7 @@ export default function Applications() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
       <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }} refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}>
-        <PageTitle title="Applications" right={<NotificationBellButton to="/(seeker)/notifications" />} />
+        <PageTitle title="Applications" eyebrow="Tracking" right={<NotificationBellButton to="/(seeker)/notifications" />} />
         <View style={{ flexDirection: "row", backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, padding: 4, gap: 4 }}>
           {tabButton("easy", `${i18n.t("Easy Applies")}${easyCount ? ` (${easyCount})` : ""}`)}
           {tabButton("external", `${i18n.t("External Applies")}${externalCount ? ` (${externalCount})` : ""}`)}

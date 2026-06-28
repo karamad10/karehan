@@ -5,6 +5,7 @@ import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
 import { useMessagesRealtime, useUnreadMessageCount } from "../../src/messages/useMessages";
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
+import { SageTabBar } from "../../src/ui/SageTabBar";
 
 export default function SeekerLayout() {
   const { t } = useI18n();
@@ -15,6 +16,7 @@ export default function SeekerLayout() {
     <JobFiltersProvider>
       <Tabs
         backBehavior="history"
+        tabBar={(props) => <SageTabBar {...props} />}
         screenOptions={{
           headerRight: () => <NotificationBellButton to="/(seeker)/notifications" />,
           headerStyle: { backgroundColor: theme.color.paper },
@@ -93,6 +95,9 @@ export default function SeekerLayout() {
         <Tabs.Screen name="notifications" options={{ href: null, title: t("Notifications") }} />
         <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
         <Tabs.Screen name="invites" options={{ href: null, title: t("Invitations") }} />
+        <Tabs.Screen name="profile-setup" options={{ href: null, title: t("Complete your profile") }} />
+        <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
+        <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
       </Tabs>
     </JobFiltersProvider>
   );

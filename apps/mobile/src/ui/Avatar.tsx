@@ -12,13 +12,15 @@ export function Avatar({
   size?: number;
 }) {
   const t = useTheme();
+  // Sage avatars are squircles (rounded-rect), never circles.
+  const squircle = Math.round(size * 0.32);
   if (uri)
     return (
       <Image
         source={{ uri }}
         contentFit="cover"
         transition={150}
-        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: t.color.successTint }}
+        style={{ width: size, height: size, borderRadius: squircle, backgroundColor: t.color.successTint }}
       />
     );
   return (
@@ -26,7 +28,7 @@ export function Avatar({
       style={{
         width: size,
         height: size,
-        borderRadius: size / 2,
+        borderRadius: squircle,
         backgroundColor: t.color.successTint,
         alignItems: "center",
         justifyContent: "center",

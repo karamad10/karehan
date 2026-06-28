@@ -83,7 +83,7 @@ export default function JobsFeed() {
 
   const header = (
     <View style={{ gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
-      <PageTitle title="Find your next role" right={<NotificationBellButton to="/(seeker)/notifications" />} />
+      <PageTitle title="Find your next role" eyebrow="Discover" right={<NotificationBellButton to="/(seeker)/notifications" />} />
       <View
         style={{
           flexDirection: "row",

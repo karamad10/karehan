@@ -1,11 +1,13 @@
-import { ScrollView, View, Alert, Linking, Pressable } from "react-native";
+import { ScrollView, View, Alert, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
-import { Screen, Text, Display, PageTitle, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Avatar, CompletenessRing, Button } from "../../src/ui";
+import { Screen, Text, PageTitle, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Button } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
+import { useFollowCounts } from "../../src/profile/usePublicProfile";
+import { ProfileHero } from "../../src/profile/ProfileHero";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
@@ -15,9 +17,10 @@ import { missingSections } from "@talentsouq/shared";
 export default function SeekerProfile() {
   const t = useTheme();
   const router = useRouter();
-  const { signOut, deleteAccount } = useAuth();
-  const { t: translate, isRTL } = useI18n();
+  const { signOut, deleteAccount, userId } = useAuth();
+  const { t: translate } = useI18n();
   const { data, completeness, persistCompleteness, isLoading } = useSeekerProfile();
+  const counts = useFollowCounts(userId ?? undefined);
 
   const confirmDelete = () =>
     Alert.alert(
@@ -49,24 +52,26 @@ export default function SeekerProfile() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
     <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
-      <PageTitle title="Profile" right={<NotificationBellButton to="/(seeker)/notifications" />} />
-      <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={translate("Change photo")}
-          onPress={() => router.push("/(seeker)/p-about")}
-        >
-          <Avatar uri={base?.avatar_url} monogram={(name[0] ?? "U").toUpperCase()} />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Display raw style={{ fontSize: 22 }}>{name}</Display>
-          <Text raw style={{ color: t.color.muted }}>{seeker?.headline ?? translate("Add a headline")}</Text>
-          <Text raw style={{ color: t.color.muted, fontSize: 11 }}>{seeker?.location ?? ""}</Text>
-        </View>
-        <View style={{ backgroundColor: t.color.primary, borderRadius: 12, padding: 6 }}>
-          <CompletenessRing percent={completeness} />
-        </View>
-      </View>
+      <PageTitle title="Profile" eyebrow="Account" right={<NotificationBellButton to="/(seeker)/notifications" />} />
+      <ProfileHero
+        name={name}
+        avatarUrl={base?.avatar_url}
+        roleLabel={translate("Job seeker")}
+        subtitle={seeker?.headline ?? translate("Add a headline")}
+        location={seeker?.location}
+        followers={counts.data?.followers ?? 0}
+        following={counts.data?.following ?? 0}
+        onFollowers={() => router.push({ pathname: "/(seeker)/follows-list", params: { id: userId ?? "", kind: "followers" } })}
+        onFollowing={() => router.push({ pathname: "/(seeker)/follows-list", params: { id: userId ?? "", kind: "following" } })}
+      />
+
+      {missing.length ? (
+        <Button
+          label={`Complete your profile · ${missing.length} left`}
+          icon="verified"
+          onPress={() => router.push("/(seeker)/profile-setup")}
+        />
+      ) : null}
 
       <SectionCard label="About" icon="person" action="Edit" onAction={() => router.push("/(seeker)/p-about")}>
         <Text raw style={{ color: t.color.ink }}>{seeker?.bio ?? translate("Tell employers about yourself.")}</Text>

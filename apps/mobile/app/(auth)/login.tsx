@@ -3,7 +3,8 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import { loginSchema, type LoginInput } from "@talentsouq/shared";
-import { Screen, Display, Input, Button, ServerError } from "../../src/ui";
+import { View } from "react-native";
+import { Screen, Input, Button, ServerError, AuthHeader, AuthDivider } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
@@ -23,8 +24,8 @@ export default function LoginScreen() {
 
   return (
     <Screen scroll>
+      <AuthHeader eyebrow="Welcome back" title="Sign in" subtitle="Pick up where you left off." />
       <LanguageSwitcher />
-      <Display style={{ fontSize: 28, letterSpacing: -0.5 }}>Welcome back</Display>
       <Controller control={control} name="email" render={({ field, fieldState }) => (
         <Input label="Email" value={field.value} onChangeText={field.onChange}
           autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
@@ -39,8 +40,15 @@ export default function LoginScreen() {
       {serverError ? <ServerError message={serverError} /> : null}
       <Button label="Log in" loading={formState.isSubmitting} onPress={onSubmit} />
       <Button label="Forgot password?" variant="ghost" onPress={() => router.push("/(auth)/forgot-password")} />
-      <Button label="Continue with Google" variant="secondary" onPress={() => signInWithOAuth("google")} />
-      <Button label="Continue with Apple" variant="secondary" onPress={() => signInWithOAuth("apple")} />
+      <AuthDivider label="or continue with" />
+      <View style={{ flexDirection: "row", gap: 11 }}>
+        <View style={{ flex: 1 }}>
+          <Button label="Google" variant="secondary" onPress={() => signInWithOAuth("google")} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button label="Apple" variant="secondary" onPress={() => signInWithOAuth("apple")} />
+        </View>
+      </View>
     </Screen>
   );
 }
