@@ -3,7 +3,8 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { signUpSchema, type SignUpInput, type SignupRole } from "@talentsouq/shared";
-import { Screen, Display, Input, Button, ServerError } from "../../src/ui";
+import { View } from "react-native";
+import { Screen, Input, Button, ServerError, AuthHeader, AuthDivider } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
@@ -25,8 +26,8 @@ export default function SignUpScreen() {
 
   return (
     <Screen scroll>
+      <AuthHeader eyebrow="Get started" title="Create your account" subtitle="Hire faster. Post once, reach everyone." />
       <LanguageSwitcher />
-      <Display style={{ fontSize: 28, letterSpacing: -0.5 }}>Create your account</Display>
       <Controller control={control} name="email" render={({ field, fieldState }) => (
         <Input label="Email" value={field.value} onChangeText={field.onChange}
           autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
@@ -41,8 +42,15 @@ export default function SignUpScreen() {
       {serverError ? <ServerError message={serverError} /> : null}
       <Button label="Create account" loading={formState.isSubmitting} onPress={onSubmit} />
       <Button label="I already have an account" variant="ghost" onPress={() => router.push("/(auth)/login")} />
-      <Button label="Continue with Google" variant="secondary" onPress={() => signInWithOAuth("google", role)} />
-      <Button label="Continue with Apple" variant="secondary" onPress={() => signInWithOAuth("apple", role)} />
+      <AuthDivider label="or continue with" />
+      <View style={{ flexDirection: "row", gap: 11 }}>
+        <View style={{ flex: 1 }}>
+          <Button label="Google" variant="secondary" onPress={() => signInWithOAuth("google", role)} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Button label="Apple" variant="secondary" onPress={() => signInWithOAuth("apple", role)} />
+        </View>
+      </View>
     </Screen>
   );
 }

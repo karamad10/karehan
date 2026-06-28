@@ -20,7 +20,7 @@ export default function MyJobs() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
       <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }} refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}>
-        <PageTitle title="My jobs" right={<NotificationBellButton to="/(employer)/notifications" />} />
+        <PageTitle title="My jobs" eyebrow="Listings" right={<NotificationBellButton to="/(employer)/notifications" />} />
         <Button label="Post a job" icon="add" onPress={() => router.push("/(employer)/post-job")} />
         <Button label="Find candidates" icon="people" variant="secondary" onPress={() => router.push("/(employer)/find-candidates")} />
         {(data ?? []).length === 0 ? <EmptyState icon="briefcase" title="No listings yet" body="Post your first job to start receiving applications." /> : null}

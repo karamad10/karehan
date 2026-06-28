@@ -89,22 +89,22 @@ export default function CompanyDetails() {
       <Controller
         control={control}
         name="industry"
-        render={({ field }) => (
-          <Input label="Industry" value={field.value ?? ""} onChangeText={field.onChange} />
+        render={({ field, fieldState }) => (
+          <Input label="Industry" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />
         )}
       />
       <Controller
         control={control}
         name="size"
-        render={({ field }) => (
-          <Input label="Company size" value={field.value ?? ""} onChangeText={field.onChange} />
+        render={({ field, fieldState }) => (
+          <Input label="Company size" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />
         )}
       />
       <Controller
         control={control}
         name="hq_location"
-        render={({ field }) => (
-          <Input label="Headquarters" value={field.value ?? ""} onChangeText={field.onChange} />
+        render={({ field, fieldState }) => (
+          <Input label="Headquarters" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />
         )}
       />
       <Controller

@@ -39,11 +39,12 @@ export default function CompanyContact() {
       <Controller
         control={control}
         name="contact_name"
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <Input
             label="Primary contact name"
             value={field.value ?? ""}
             onChangeText={field.onChange}
+            error={fieldState.error?.message}
           />
         )}
       />
@@ -63,11 +64,13 @@ export default function CompanyContact() {
       <Controller
         control={control}
         name="contact_phone"
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <Input
             label="Contact phone"
             value={field.value ?? ""}
-            onChangeText={field.onChange}
+            onChangeText={(text) => field.onChange(text.replace(/[^0-9]/g, ""))}
+            keyboardType="number-pad"
+            error={fieldState.error?.message}
           />
         )}
       />

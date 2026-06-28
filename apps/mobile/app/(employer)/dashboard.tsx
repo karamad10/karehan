@@ -10,7 +10,7 @@ export default function Dashboard() {
   const active = (data ?? []).filter((j: any) => isVisibleToSeekers(j)).length;
   return (
     <Screen>
-      <PageTitle title="Dashboard" right={<NotificationBellButton to="/(employer)/notifications" />} />
+      <PageTitle title="Dashboard" eyebrow="Overview" right={<NotificationBellButton to="/(employer)/notifications" />} />
       <SectionCard label="Listings" icon="chart"><Text>{active} active job{active === 1 ? "" : "s"}</Text></SectionCard>
       <Button label="Manage jobs" icon="briefcase" onPress={() => router.push("/(employer)/jobs")} />
     </Screen>

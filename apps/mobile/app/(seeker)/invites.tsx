@@ -38,7 +38,7 @@ export default function Invites() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
       <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }} refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}>
-        <PageTitle title="Invitations" right={<NotificationBellButton to="/(seeker)/notifications" />} />
+        <PageTitle title="Invitations" eyebrow="Invites" right={<NotificationBellButton to="/(seeker)/notifications" />} />
         {isLoading ? <SkeletonList count={3} /> : null}
         {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
         {!isLoading && !isError && (data ?? []).length === 0 ? (

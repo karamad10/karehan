@@ -2,7 +2,7 @@ import { ScrollView, View, Alert, Linking, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
-import { Screen, Text, Display, PageTitle, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Avatar, CompletenessRing, Button } from "../../src/ui";
+import { Screen, Text, Display, PageTitle, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Avatar, Button } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
@@ -49,7 +49,7 @@ export default function SeekerProfile() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
     <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
-      <PageTitle title="Profile" right={<NotificationBellButton to="/(seeker)/notifications" />} />
+      <PageTitle title="Profile" eyebrow="Account" right={<NotificationBellButton to="/(seeker)/notifications" />} />
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
         <Pressable
           accessibilityRole="button"
@@ -63,10 +63,15 @@ export default function SeekerProfile() {
           <Text raw style={{ color: t.color.muted }}>{seeker?.headline ?? translate("Add a headline")}</Text>
           <Text raw style={{ color: t.color.muted, fontSize: 11 }}>{seeker?.location ?? ""}</Text>
         </View>
-        <View style={{ backgroundColor: t.color.primary, borderRadius: 12, padding: 6 }}>
-          <CompletenessRing percent={completeness} />
-        </View>
       </View>
+
+      {missing.length ? (
+        <Button
+          label={`Complete your profile · ${missing.length} left`}
+          icon="verified"
+          onPress={() => router.push("/(seeker)/profile-setup")}
+        />
+      ) : null}
 
       <SectionCard label="About" icon="person" action="Edit" onAction={() => router.push("/(seeker)/p-about")}>
         <Text raw style={{ color: t.color.ink }}>{seeker?.bio ?? translate("Tell employers about yourself.")}</Text>

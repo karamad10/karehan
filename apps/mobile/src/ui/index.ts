@@ -3,6 +3,7 @@ export * from "./Button";
 export * from "./Input";
 export * from "./Screen";
 export * from "./AuthNotice";
+export * from "./AuthHeader";
 export * from "./NotificationBell";
 export * from "./CompletenessRing";
 export * from "./Card";

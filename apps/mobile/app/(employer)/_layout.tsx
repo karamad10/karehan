@@ -4,6 +4,7 @@ import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
 import { useMessagesRealtime, useUnreadMessageCount } from "../../src/messages/useMessages";
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
+import { SageTabBar } from "../../src/ui/SageTabBar";
 
 export default function EmployerLayout() {
   const { t } = useI18n();
@@ -13,6 +14,7 @@ export default function EmployerLayout() {
   return (
     <Tabs
       backBehavior="history"
+      tabBar={(props) => <SageTabBar {...props} />}
       screenOptions={{
         headerRight: () => <NotificationBellButton to="/(employer)/notifications" />,
         headerStyle: { backgroundColor: theme.color.paper },

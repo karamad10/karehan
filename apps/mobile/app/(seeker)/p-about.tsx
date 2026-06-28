@@ -124,33 +124,39 @@ export default function EditAbout() {
       <Controller
         control={control}
         name="bio"
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <Input
             label="About"
             value={field.value ?? ""}
             onChangeText={field.onChange}
+            multiline
+            error={fieldState.error?.message}
           />
         )}
       />
       <Controller
         control={control}
         name="location"
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <Input
             label="Location"
             value={field.value ?? ""}
             onChangeText={field.onChange}
+            error={fieldState.error?.message}
           />
         )}
       />
       <Controller
         control={control}
         name="phone"
-        render={({ field }) => (
+        render={({ field, fieldState }) => (
           <Input
             label="Phone"
             value={field.value ?? ""}
-            onChangeText={field.onChange}
+            // Number-only: strip anything that isn't a digit as the user types.
+            onChangeText={(text) => field.onChange(text.replace(/[^0-9]/g, ""))}
+            keyboardType="number-pad"
+            error={fieldState.error?.message}
           />
         )}
       />

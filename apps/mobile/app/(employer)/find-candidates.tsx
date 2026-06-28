@@ -55,7 +55,7 @@ export default function FindCandidates() {
 
   const header = (
     <View style={{ gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
-      <PageTitle title="Find candidates" />
+      <PageTitle title="Find candidates" eyebrow="Talent" />
       <Input label="Search by name, title, skill, or location" value={term} onChangeText={setTerm} autoCapitalize="none" />
       <Text style={{ fontSize: t.font.size.micro, color: t.color.muted, fontFamily: t.font.family.uiBold, letterSpacing: 0.8 }}>
         {i18n.t("INVITE TO").toUpperCase()}

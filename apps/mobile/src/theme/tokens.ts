@@ -1,5 +1,7 @@
 const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
-const radius = { sm: 8, md: 12, lg: 16, pill: 999 };
+// Sage shape language: rounder than before — pills everywhere, large editorial
+// card radii, filled inputs at 16.
+const radius = { sm: 12, md: 16, lg: 22, pill: 999 };
 const font = {
   sm: 14,
   md: 16,
@@ -18,6 +20,8 @@ type SemanticColors = {
   paper: string;
   /** Cards, composer, tab bar */
   surface: string;
+  /** Filled inputs + nested blocks (warmer than surface) */
+  surface2: string;
   /** Primary text */
   ink: string;
   /** Secondary text */
@@ -51,53 +55,55 @@ type SemanticColors = {
   dangerTint: string;
 };
 
-// Palette: Dusk Purple #4A4466 · Steel Teal #6EADBC · Sage #9FCBAD · Lemon Cream #F1F7D4.
-// Purple = text (light) and the background family (dark). Teal = the one action
-// color — deepened to #35768A in light mode so white button text passes contrast;
-// the exact #6EADBC swatch is the dark-mode action color. Sage = identity/positive.
-// Lemon cream = light background + premium/highlight tints.
+// Palette: "Sage" — warm editorial green. Calm cream backdrop, white cards, a
+// single deep-green action color (#2F5D50) used for all buttons/links/active
+// states, with a soft green tint for fills. Pro/featured uses a muted ochre —
+// never for actions. Danger is a warm terracotta. Dark mode derives the green
+// by mixing the accent toward white and the tint toward the dark background.
 const lightColors: SemanticColors = {
-  paper: "#FFFFFF",
+  paper: "#F1EFE6",
   surface: "#FFFFFF",
-  ink: "#4A4466",
-  muted: "#777290",
-  line: "#EAE9F0",
-  primary: "#35768A",
-  primaryDeep: "#275A6A",
-  primaryTint: "#E4F0F3",
+  surface2: "#FAF9F3",
+  ink: "#1C2420",
+  muted: "#5A625A",
+  line: "#E2E0D4",
+  primary: "#2F5D50",
+  primaryDeep: "#264B41",
+  primaryTint: "#E8EFE9",
   onPrimary: "#FFFFFF",
-  accent: "#6B6B21",
-  accentTint: "#EDF3C8",
-  success: "#9FCBAD",
-  successDeep: "#3F6B52",
-  successTint: "#E3F1E8",
-  slate: "#5B5480",
-  slateTint: "#EAE8F2",
-  danger: "#DC2626",
+  accent: "#9A6312",
+  accentTint: "#F4ECD6",
+  success: "#2F5D50",
+  successDeep: "#264B41",
+  successTint: "#E8EFE9",
+  slate: "#5A625A",
+  slateTint: "#ECEAE0",
+  danger: "#C0492F",
   onDanger: "#FFFFFF",
-  dangerTint: "#FBE7E4",
+  dangerTint: "#F7E7E2",
 };
 
 const darkColors: SemanticColors = {
-  paper: "#232033",
-  surface: "#2D2940",
-  ink: "#F0EFF6",
-  muted: "#A8A3BD",
-  line: "#3D3855",
-  primary: "#6EADBC",
-  primaryDeep: "#9CC8D4",
-  primaryTint: "#263743",
-  onPrimary: "#232033",
-  accent: "#F1F7D4",
-  accentTint: "#3A3C2A",
-  success: "#9FCBAD",
-  successDeep: "#BFDFC9",
-  successTint: "#2B3A33",
-  slate: "#B3ABD1",
-  slateTint: "#353050",
-  danger: "#F08080",
+  paper: "#141815",
+  surface: "#1D2320",
+  surface2: "#232A26",
+  ink: "#ECEFE9",
+  muted: "#AEB5AC",
+  line: "#2E352F",
+  primary: "#76948C",
+  primaryDeep: "#8FA8A0",
+  primaryTint: "#28312D",
+  onPrimary: "#0E1512",
+  accent: "#D8B45A",
+  accentTint: "#2E2917",
+  success: "#76948C",
+  successDeep: "#8FA8A0",
+  successTint: "#28312D",
+  slate: "#AEB5AC",
+  slateTint: "#272D29",
+  danger: "#E27A60",
   onDanger: "#2A1212",
-  dangerTint: "#3A1B1B",
+  dangerTint: "#3A2723",
 };
 
 /**

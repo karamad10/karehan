@@ -42,7 +42,7 @@ export default function EmployerProfile() {
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
     >
-      <PageTitle title="Profile" right={<NotificationBellButton to="/(employer)/notifications" />} />
+      <PageTitle title="Profile" eyebrow="Account" right={<NotificationBellButton to="/(employer)/notifications" />} />
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
         <Pressable
           accessibilityRole="button"
