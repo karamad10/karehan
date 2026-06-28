@@ -279,6 +279,7 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
               post={item.post}
               canMessage={item.post.author_id !== userId}
               onMessage={() => openPostMessages(item.post.id)}
+              onPressAuthor={() => router.push({ pathname: appRole === "employer" ? "/(employer)/user" : "/(seeker)/user", params: { id: item.post.author_id } })}
             />
           ) : (
             <NewsCard item={item.news} />

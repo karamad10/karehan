@@ -96,6 +96,7 @@ export default function SeekerLayout() {
         <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
         <Tabs.Screen name="invites" options={{ href: null, title: t("Invitations") }} />
         <Tabs.Screen name="profile-setup" options={{ href: null, title: t("Complete your profile") }} />
+        <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
       </Tabs>
     </JobFiltersProvider>
   );

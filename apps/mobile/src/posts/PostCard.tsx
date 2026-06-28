@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
 import { Text } from "../ui/Text";
 import { Avatar } from "../ui/Avatar";
@@ -10,7 +10,7 @@ import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import type { UserPost } from "./types";
 
-export function PostCard({ post, canMessage, onMessage }: { post: UserPost; canMessage?: boolean; onMessage?: () => void }) {
+export function PostCard({ post, canMessage, onMessage, onPressAuthor }: { post: UserPost; canMessage?: boolean; onMessage?: () => void; onPressAuthor?: () => void }) {
   const t = useTheme();
   const { isRTL } = useI18n();
   const name = post.author_name || (post.author_role === "employer" ? "Employer" : "Job seeker");
@@ -20,13 +20,19 @@ export function PostCard({ post, canMessage, onMessage }: { post: UserPost; canM
     <Card padded={false} highlighted={post.is_highlighted}>
       <View style={{ padding: t.spacing.md, gap: t.spacing.sm }}>
         <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: t.spacing.sm }}>
-          <View style={{ flex: 1, minWidth: 0, flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 10 }}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={name}
+            disabled={!onPressAuthor}
+            onPress={onPressAuthor}
+            style={{ flex: 1, minWidth: 0, flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 10 }}
+          >
             <Avatar uri={post.author_avatar_url} monogram={(name[0] ?? "•").toUpperCase()} size={40} />
             <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
               <Text raw style={{ fontFamily: t.font.family.uiBold }}>{name}</Text>
               <RoleBadge role={role} />
             </View>
-          </View>
+          </Pressable>
           {post.is_highlighted ? (
             <View
               style={{
