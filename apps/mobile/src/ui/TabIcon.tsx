@@ -8,6 +8,9 @@ type TabSymbol = {
   };
   android: AndroidSymbol;
   web: AndroidSymbol;
+  /** Point-size nudge for symbols whose glyph reads smaller at the same size
+   *  (wide/short ones like `person.3`), so the nav row stays visually even. */
+  sizeAdjust?: number;
 };
 
 type TabIconProps = {
@@ -18,6 +21,7 @@ type TabIconProps = {
 };
 
 export function TabIcon({ symbol, color, focused, size = 24 }: TabIconProps) {
+  const s = size + (symbol.sizeAdjust ?? 0);
   return (
     <SymbolView
       name={{
@@ -26,9 +30,9 @@ export function TabIcon({ symbol, color, focused, size = 24 }: TabIconProps) {
         web: symbol.web,
       }}
       tintColor={color}
-      size={size}
+      size={s}
       type={focused ? "hierarchical" : "monochrome"}
-      style={{ height: size, width: size }}
+      style={{ height: s, width: s }}
     />
   );
 }
@@ -70,8 +74,9 @@ export const tabSymbols = {
     web: "dashboard",
   },
   applicants: {
-    ios: { active: "person.3.fill", inactive: "person.3" },
+    ios: { active: "person.2.fill", inactive: "person.2" },
     android: "group",
     web: "group",
+    sizeAdjust: 3,
   },
 } satisfies Record<string, TabSymbol>;
