@@ -672,6 +672,7 @@ export type Database = {
           hidden_by_admin: boolean
           id: string
           is_featured: boolean
+          is_test_data: boolean
           location_mode: Database["public"]["Enums"]["location_mode"]
           location_text: string | null
           moderation_reason: string | null
@@ -680,6 +681,8 @@ export type Database = {
           salary_min: number | null
           salary_period: string | null
           status: Database["public"]["Enums"]["job_status"]
+          test_data_expires_at: string | null
+          test_data_label: string | null
           title: string
           updated_at: string
         }
@@ -696,6 +699,7 @@ export type Database = {
           hidden_by_admin?: boolean
           id?: string
           is_featured?: boolean
+          is_test_data?: boolean
           location_mode: Database["public"]["Enums"]["location_mode"]
           location_text?: string | null
           moderation_reason?: string | null
@@ -704,6 +708,8 @@ export type Database = {
           salary_min?: number | null
           salary_period?: string | null
           status?: Database["public"]["Enums"]["job_status"]
+          test_data_expires_at?: string | null
+          test_data_label?: string | null
           title: string
           updated_at?: string
         }
@@ -720,6 +726,7 @@ export type Database = {
           hidden_by_admin?: boolean
           id?: string
           is_featured?: boolean
+          is_test_data?: boolean
           location_mode?: Database["public"]["Enums"]["location_mode"]
           location_text?: string | null
           moderation_reason?: string | null
@@ -728,6 +735,8 @@ export type Database = {
           salary_min?: number | null
           salary_period?: string | null
           status?: Database["public"]["Enums"]["job_status"]
+          test_data_expires_at?: string | null
+          test_data_label?: string | null
           title?: string
           updated_at?: string
         }
@@ -745,6 +754,7 @@ export type Database = {
         Row: {
           app_status_updates: boolean
           billing_alerts: boolean
+          job_alerts: boolean
           new_applicants: boolean
           push_enabled: boolean
           updated_at: string
@@ -753,6 +763,7 @@ export type Database = {
         Insert: {
           app_status_updates?: boolean
           billing_alerts?: boolean
+          job_alerts?: boolean
           new_applicants?: boolean
           push_enabled?: boolean
           updated_at?: string
@@ -761,6 +772,7 @@ export type Database = {
         Update: {
           app_status_updates?: boolean
           billing_alerts?: boolean
+          job_alerts?: boolean
           new_applicants?: boolean
           push_enabled?: boolean
           updated_at?: string
@@ -808,10 +820,13 @@ export type Database = {
           email: string
           full_name: string | null
           id: string
+          is_test_data: boolean
           last_active_at: string | null
           onboarding_completed: boolean
           role: Database["public"]["Enums"]["user_role"]
           status: Database["public"]["Enums"]["account_status"]
+          test_data_expires_at: string | null
+          test_data_label: string | null
           updated_at: string
         }
         Insert: {
@@ -820,10 +835,13 @@ export type Database = {
           email: string
           full_name?: string | null
           id: string
+          is_test_data?: boolean
           last_active_at?: string | null
           onboarding_completed?: boolean
           role: Database["public"]["Enums"]["user_role"]
           status?: Database["public"]["Enums"]["account_status"]
+          test_data_expires_at?: string | null
+          test_data_label?: string | null
           updated_at?: string
         }
         Update: {
@@ -832,10 +850,13 @@ export type Database = {
           email?: string
           full_name?: string | null
           id?: string
+          is_test_data?: boolean
           last_active_at?: string | null
           onboarding_completed?: boolean
           role?: Database["public"]["Enums"]["user_role"]
           status?: Database["public"]["Enums"]["account_status"]
+          test_data_expires_at?: string | null
+          test_data_label?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -1037,6 +1058,7 @@ export type Database = {
       add_or_link_skill: { Args: { p_name: string }; Returns: string }
       check_current_user: { Args: never; Returns: string }
       check_session_user: { Args: never; Returns: string }
+      cleanup_expired_test_data: { Args: never; Returns: Json }
       delete_own_account: { Args: never; Returns: undefined }
       get_or_create_message_thread: {
         Args: { p_application_id: string }
