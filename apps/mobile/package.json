@@ -19,6 +19,7 @@
     "@expo-google-fonts/fraunces": "^0.4.1",
     "@expo-google-fonts/hanken-grotesk": "^0.4.3",
     "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/poppins": "^0.4.1",
     "@expo/metro-runtime": "~56.0.15",
     "@hookform/resolvers": "^5.4.0",
     "@sentry/cli": "2.58.4",

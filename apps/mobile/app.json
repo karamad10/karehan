@@ -28,7 +28,7 @@
     "android": {
       "package": "com.karehan.app",
       "adaptiveIcon": {
-        "backgroundColor": "#4A4466",
+        "backgroundColor": "#0B1F3A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -52,7 +52,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/android-icon-monochrome.png",
-          "color": "#35768A"
+          "color": "#0B968B"
         }
       ],
       "expo-updates",

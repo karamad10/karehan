@@ -1,11 +1,13 @@
 import {
-  Inter_500Medium,
-  Inter_700Bold,
-  Inter_800ExtraBold,
-} from "@expo-google-fonts/inter";
+  Poppins_500Medium,
+  Poppins_600SemiBold,
+  Poppins_700Bold,
+} from "@expo-google-fonts/poppins";
 
+// TalentSouq brand typeface: Poppins (Medium for UI/body, SemiBold for emphasis,
+// Bold for display/headings).
 export const fontMap = {
-  Inter_500Medium,
-  Inter_700Bold,
-  Inter_800ExtraBold,
+  Poppins_500Medium,
+  Poppins_600SemiBold,
+  Poppins_700Bold,
 };
