@@ -8,6 +8,7 @@ export * from "./NotificationBell";
 export * from "./CompletenessRing";
 export * from "./Card";
 export * from "./Chip";
+export * from "./PillPicker";
 export * from "./EmptyState";
 export * from "./ErrorState";
 export * from "./Icon";

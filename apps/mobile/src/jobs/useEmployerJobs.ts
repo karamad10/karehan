@@ -26,8 +26,7 @@ export function useEmployerJobs() {
     invalidate(); return data.id as string;
   }
   async function updateJob(id: string, input: PostJobInput, skillIds: string[], isFeatured = false) {
-    const { title, category, employment_type, location_mode, location_text, apply_url, salary_min, salary_max, salary_currency, salary_period, experience_min, experience_max, description, application_deadline } = input;
-    const { error } = await supabase.from("jobs").update({ title, category, employment_type, location_mode, location_text, apply_url: apply_url || null, salary_min, salary_max, salary_currency, salary_period, experience_min, experience_max, description, application_deadline, is_featured: isFeatured }).eq("id", id);
+    const { error } = await supabase.from("jobs").update({ ...input, apply_url: input.apply_url || null, is_featured: isFeatured }).eq("id", id);
     if (error) throw error;
     const { error: deleteError } = await supabase.from("job_skills").delete().eq("job_id", id);
     if (deleteError) throw deleteError;

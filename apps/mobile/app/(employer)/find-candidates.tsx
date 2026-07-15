@@ -1,27 +1,41 @@
 import { useMemo, useState } from "react";
-import { Alert, FlatList, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
-import { Avatar, Button, Chip, EmptyState, ErrorState, Input, PageTitle, SkeletonList, Text } from "../../src/ui";
+import {
+  ageFromDob,
+  CANDIDATE_SORTS,
+  CANDIDATE_SORT_LABELS,
+  countCandidateFilters,
+  VISA_STATUS_LABELS,
+  type CandidateSort,
+} from "@talentsouq/shared";
+import { Avatar, Button, Chip, EmptyState, ErrorState, Icon, Input, PageTitle, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
-import { useSeekerDirectory, filterSeekers, rankSeekers, type DirectorySeeker } from "../../src/invites/useSeekerDirectory";
+import { useSeekerDirectory, rankSeekers, scoreSeekers, type DirectorySeeker } from "../../src/invites/useSeekerDirectory";
+import { useCandidateFilters } from "../../src/invites/CandidateFiltersContext";
 import { useInvites } from "../../src/invites/useInvites";
+import { useRouter } from "expo-router";
 
 export default function FindCandidates() {
   const t = useTheme();
   const i18n = useI18n();
+  const router = useRouter();
+  const { filters, setFilters } = useCandidateFilters();
   const [term, setTerm] = useState("");
   const [jobId, setJobId] = useState<string | undefined>();
-  const directory = useSeekerDirectory();
+  const directory = useSeekerDirectory({ ...filters, keyword: term });
   const { data: jobs } = useEmployerJobs();
   const { sent, sendInvite } = useInvites();
 
   const activeJobs = (jobs ?? []).filter((j: any) => j.status === "active");
   const selectedJob = jobId ?? activeJobs[0]?.id;
   const selectedJobLocation = activeJobs.find((j: any) => j.id === selectedJob)?.location_text ?? null;
+  const sort: CandidateSort = filters.sort ?? "most_recent";
+  const filterCount = countCandidateFilters(filters);
 
   // Skills of the selected job, used to rank candidates by fit.
   const jobSkills = useQuery({
@@ -34,9 +48,13 @@ export default function FindCandidates() {
     },
   });
 
-  // Computed inline; the React Compiler memoizes. (Manual useMemo here can't be
-  // preserved because selectedJobLocation is derived per-render.)
-  const results = rankSeekers(filterSeekers(directory.data ?? [], term), jobSkills.data ?? [], selectedJobLocation);
+  const rows = (directory.data?.pages.flat() ?? []) as DirectorySeeker[];
+  // "Most relevant" re-sorts by job fit; every other sort keeps the server order.
+  const results =
+    sort === "most_relevant"
+      ? rankSeekers(rows, jobSkills.data ?? [], selectedJobLocation)
+      : scoreSeekers(rows, jobSkills.data ?? [], selectedJobLocation);
+
   const invitedKey = useMemo(
     () => new Set((sent.data ?? []).map((i: any) => `${i.job_id}:${i.seeker_id}`)),
     [sent.data],
@@ -56,7 +74,26 @@ export default function FindCandidates() {
   const header = (
     <View style={{ gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
       <PageTitle title="Find candidates" eyebrow="Talent" />
-      <Input label="Search by name, title, skill, or location" value={term} onChangeText={setTerm} autoCapitalize="none" />
+      <Input label="Search by name or title" value={term} onChangeText={setTerm} autoCapitalize="none" />
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
+        <Icon name="filter" size={14} color={t.color.primary} />
+        <Text
+          onPress={() => router.push("/(employer)/candidate-filters")}
+          style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
+        >
+          Filters{filterCount ? ` (${filterCount})` : ""}
+        </Text>
+      </View>
+      <View style={{ gap: 5 }}>
+        <Text style={{ fontSize: 10, letterSpacing: 1.4, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
+          {i18n.t("Sort by").toUpperCase()}
+        </Text>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.spacing.xs }}>
+          {CANDIDATE_SORTS.map((s) => (
+            <Chip key={s} label={i18n.t(CANDIDATE_SORT_LABELS[s])} selected={sort === s} onPress={() => setFilters({ ...filters, sort: s })} />
+          ))}
+        </View>
+      </View>
       <Text style={{ fontSize: t.font.size.micro, color: t.color.muted, fontFamily: t.font.family.uiBold, letterSpacing: 0.8 }}>
         {i18n.t("INVITE TO").toUpperCase()}
       </Text>
@@ -72,6 +109,17 @@ export default function FindCandidates() {
     </View>
   );
 
+  const metaLine = (s: DirectorySeeker) => {
+    const age = ageFromDob(s.dateOfBirth);
+    const parts = [
+      s.nationality,
+      age != null ? i18n.t("{age} yrs", { age }) : null,
+      s.totalExperienceYears != null ? i18n.t("{years}y exp", { years: s.totalExperienceYears }) : null,
+      s.visaStatus ? i18n.t(VISA_STATUS_LABELS[s.visaStatus as keyof typeof VISA_STATUS_LABELS]) : null,
+    ].filter(Boolean);
+    return parts.join(" · ");
+  };
+
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
       <FlatList
@@ -81,13 +129,21 @@ export default function FindCandidates() {
         keyExtractor={(s) => s.id}
         ListHeaderComponent={header}
         keyboardShouldPersistTaps="handled"
+        onEndReachedThreshold={0.4}
+        onEndReached={() => {
+          if (directory.hasNextPage && !directory.isFetchingNextPage) directory.fetchNextPage();
+        }}
+        ListFooterComponent={
+          directory.isFetchingNextPage ? <ActivityIndicator color={t.color.primary} style={{ paddingVertical: t.spacing.md }} /> : null
+        }
         ListEmptyComponent={
           directory.isLoading ? <SkeletonList count={4} />
             : directory.isError ? <ErrorState onRetry={directory.refetch} />
-            : <EmptyState icon="people" title="No candidates found" body="Try a different name, skill, or location." />
+            : <EmptyState icon="people" title="No candidates found" body="Try adjusting or clearing your filters." />
         }
         renderItem={({ item: s }) => {
           const invited = selectedJob ? invitedKey.has(`${selectedJob}:${s.id}`) : false;
+          const meta = metaLine(s);
           return (
             <View style={{ backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, padding: t.spacing.md, gap: 10 }}>
               <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12 }}>
@@ -97,17 +153,25 @@ export default function FindCandidates() {
                   {s.headline ? <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }} numberOfLines={1}>{s.headline}</Text> : null}
                   {s.location ? <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }} numberOfLines={1}>{s.location}</Text> : null}
                 </View>
-                {s.match > 0 ? (
+                {sort === "most_relevant" && (s as any).match > 0 ? (
                   <View style={{ alignItems: i18n.isRTL ? "flex-start" : "flex-end", gap: 3 }}>
                     <Text style={{ color: t.color.muted, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>{i18n.t("Match")}</Text>
                     <View style={{ flexDirection: "row", gap: 3 }}>
                       {[1, 2, 3, 4, 5].map((n) => (
-                        <View key={n} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: n <= s.match ? t.color.accent : t.color.line }} />
+                        <View key={n} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: n <= (s as any).match ? t.color.accent : t.color.line }} />
                       ))}
                     </View>
                   </View>
+                ) : s.desiredSalary ? (
+                  <View style={{ alignItems: i18n.isRTL ? "flex-start" : "flex-end" }}>
+                    <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
+                      {s.desiredSalary.toLocaleString()} {s.desiredSalaryCurrency ?? ""}
+                    </Text>
+                    <Text style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{i18n.t("Desired")}</Text>
+                  </View>
                 ) : null}
               </View>
+              {meta ? <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }} numberOfLines={1}>{meta}</Text> : null}
               {s.skills.length ? (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                   {s.skills.slice(0, 6).map((sk) => <Chip key={sk} label={sk} />)}

@@ -320,10 +320,61 @@ set
   completeness_pct = case when u.ordinal % 5 = 0 then 65 when u.ordinal % 7 = 0 then 82 else 100 end,
   linkedin_url = format('https://linkedin.example.com/test-seeker-%s', lpad(u.ordinal::text, 3, '0')),
   website_url = case when u.ordinal % 4 = 0 then format('https://portfolio.example.com/test-seeker-%s', lpad(u.ordinal::text, 3, '0')) else null end,
-  github_url = case when u.ordinal % 6 = 0 then format('https://github.example.com/test-seeker-%s', lpad(u.ordinal::text, 3, '0')) else null end
+  github_url = case when u.ordinal % 6 = 0 then format('https://github.example.com/test-seeker-%s', lpad(u.ordinal::text, 3, '0')) else null end,
+  date_of_birth = (date '1970-01-01' + ((7000 + (u.ordinal * 137) % 9000) || ' days')::interval)::date,
+  gender = (array['male','female','other'])[((u.ordinal - 1) % 3) + 1]::public.gender,
+  nationality = (array['Saudi','Emirati','Egyptian','Indian','Pakistani','Filipino','Jordanian','Lebanese','British','Sudanese'])[((u.ordinal - 1) % 10) + 1],
+  willing_to_relocate = (u.ordinal % 3 <> 0),
+  visa_status = (array['own_visa','needs_sponsorship','transferable','visit_visa'])[((u.ordinal - 1) % 4) + 1]::public.visa_status,
+  notice_period = (array['immediate','15_days','1_month','2_months','3_months'])[((u.ordinal - 1) % 5) + 1]::public.notice_period,
+  has_driving_license = (u.ordinal % 2 = 0),
+  driving_license_type = case when u.ordinal % 2 = 0 then (array['Light vehicle','Heavy vehicle','Motorcycle'])[((u.ordinal - 1) % 3) + 1] else null end,
+  education_level = (array['high_school','diploma','bachelors','masters','phd'])[((u.ordinal - 1) % 5) + 1]::public.education_level,
+  field_of_study = (array['Computer Science','Business Administration','Nursing','Finance','Design','Logistics'])[((u.ordinal - 1) % 6) + 1],
+  total_experience_years = (u.ordinal % 20)::smallint,
+  desired_salary = 6000 + ((u.ordinal % 16) * 1000),
+  desired_salary_currency = (array['AED','SAR','QAR','KWD','BHD','OMR'])[((u.ordinal - 1) % 6) + 1]
 from seed_users u
 where sp.profile_id = u.id
   and u.role = 'job_seeker';
+
+-- Seeded seeker languages (with proficiency) and certifications.
+insert into public.job_seeker_languages (profile_id, language_id, level)
+select
+  u.id,
+  l.id,
+  (array['basic','conversational','fluent','native'])[((u.ordinal + g.n - 1) % 4) + 1]::public.language_level
+from seed_users u
+cross join generate_series(0, 1) as g(n)
+join lateral (
+  select id from public.languages
+  order by name_normalized
+  offset ((u.ordinal + g.n * 5) % greatest((select count(*) from public.languages), 1))
+  limit 1
+) l on true
+where u.role = 'job_seeker'
+on conflict do nothing;
+
+insert into public.certifications (name, name_normalized, is_custom) values
+  ('PMP','pmp',false),('CPA','cpa',false),('AWS Certified Solutions Architect','aws certified solutions architect',false),
+  ('CFA','cfa',false),('CCNA','ccna',false),('BLS','bls',false),('IELTS','ielts',false),('Six Sigma','six sigma',false)
+on conflict (name_normalized) do nothing;
+
+insert into public.job_seeker_certifications (profile_id, certification_id)
+select
+  u.id,
+  c.id
+from seed_users u
+join lateral (
+  select id from public.certifications
+  where is_custom = false
+  order by name_normalized
+  offset (u.ordinal % 8)
+  limit 1
+) c on true
+where u.role = 'job_seeker'
+  and u.ordinal % 2 = 0
+on conflict do nothing;
 
 insert into public.work_experience (profile_id, title, company, start_date, end_date, is_current, description)
 select
@@ -394,6 +445,11 @@ insert into public.jobs (
   apply_url,
   experience_min,
   experience_max,
+  experience_level,
+  nationality_requirement,
+  education_level_required,
+  gender_preference,
+  designation,
   is_test_data,
   test_data_expires_at,
   test_data_label,
@@ -425,6 +481,11 @@ select
   case when i % 6 = 0 then format('https://apply.example.com/test-job-%s', lpad(i::text, 3, '0')) else null end,
   (i % 6)::smallint,
   ((i % 6) + 3)::smallint,
+  (array['entry','mid','senior','executive'])[((i - 1) % 4) + 1]::public.experience_level,
+  case when i % 4 = 0 then (array['Saudi','Emirati','Any GCC','Any'])[((i - 1) % 4) + 1] else null end,
+  case when i % 3 = 0 then (array['high_school','diploma','bachelors','masters','phd'])[((i - 1) % 5) + 1]::public.education_level else null end,
+  case when i % 5 = 0 then (array['male','female'])[((i - 1) % 2) + 1]::public.gender else null end,
+  '[TEST] ' || titles[((i - 1) % array_length(titles, 1)) + 1] || ' ' || lpad(i::text, 3, '0'),
   true,
   now() + interval '14 days',
   'seed:uat-heavy',

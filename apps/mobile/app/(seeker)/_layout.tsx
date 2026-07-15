@@ -85,6 +85,7 @@ export default function SeekerLayout() {
         <Tabs.Screen name="p-experience" options={{ href: null, title: t("Experience") }} />
         <Tabs.Screen name="p-education" options={{ href: null, title: t("Education") }} />
         <Tabs.Screen name="p-skills" options={{ href: null, title: t("Skills") }} />
+        <Tabs.Screen name="p-details" options={{ href: null, title: t("Details") }} />
         <Tabs.Screen name="p-links" options={{ href: null, title: t("Links") }} />
         <Tabs.Screen name="cv-view" options={{ href: null, title: t("CV") }} />
         <Tabs.Screen name="job-filters" options={{ href: null, title: t("Filters") }} />

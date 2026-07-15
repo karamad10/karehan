@@ -95,6 +95,19 @@ export default function SeekerProfile() {
         </View>
       </SectionCard>
 
+      <SectionCard label="Details" icon="person" action="Edit" onAction={() => router.push("/(seeker)/p-details")}>
+        {(() => {
+          const bits = [
+            seeker?.nationality,
+            seeker?.desired_salary ? `${seeker.desired_salary.toLocaleString()} ${seeker.desired_salary_currency ?? ""}`.trim() : null,
+            (data.languages ?? []).map((l: any) => l.name).filter(Boolean).slice(0, 3).join(", ") || null,
+          ].filter(Boolean);
+          return bits.length
+            ? <Text raw style={{ color: t.color.ink }}>{bits.join(" · ")}</Text>
+            : <Text style={{ color: t.color.muted }}>Add nationality, desired salary, visa, languages and more.</Text>;
+        })()}
+      </SectionCard>
+
       <SectionCard label="CV / Résumé" icon="doc" action={seeker?.cv_url ? "Replace" : undefined} onAction={() => router.push("/(seeker)/p-about")}>
         {seeker?.cv_url
           ? <FileRow name="Your CV" sub="PDF" actionLabel="View" onAction={() => router.push("/(seeker)/cv-view")} />

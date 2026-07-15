@@ -1,4 +1,5 @@
 import { Tabs } from "expo-router";
+import { CandidateFiltersProvider } from "../../src/invites/CandidateFiltersContext";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
@@ -12,6 +13,7 @@ export default function EmployerLayout() {
   useMessagesRealtime();
   const unread = useUnreadMessageCount();
   return (
+    <CandidateFiltersProvider>
     <Tabs
       backBehavior="history"
       tabBar={(props) => <SageTabBar {...props} />}
@@ -100,9 +102,11 @@ export default function EmployerLayout() {
       <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
       <Tabs.Screen name="billing" options={{ href: null, title: t("Billing") }} />
       <Tabs.Screen name="find-candidates" options={{ href: null, title: t("Find candidates") }} />
+      <Tabs.Screen name="candidate-filters" options={{ href: null, title: t("Candidate filters") }} />
       <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
       <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
       <Tabs.Screen name="company-setup" options={{ href: null, title: t("Complete your company") }} />
     </Tabs>
+    </CandidateFiltersProvider>
   );
 }

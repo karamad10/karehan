@@ -1,4 +1,10 @@
 import { z } from "zod";
+import {
+  EDUCATION_LEVELS,
+  GENDERS,
+  NOTICE_PERIODS,
+  VISA_STATUSES,
+} from "./seeker-attributes";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isRealDate = (s: string) => {
@@ -56,6 +62,52 @@ export const aboutSchema = z.object({
   phone: optionalPhone,
 });
 export type AboutInput = z.infer<typeof aboutSchema>;
+
+// Structured seeker attributes edited on the profile "Details" screen and used by
+// the employer candidate search. Everything optional; a blank string coerces to
+// null so we don't write empty strings into enum/date columns.
+const emptyToNull = <T extends z.ZodTypeAny>(schema: T) =>
+  z.preprocess((v) => (v === "" || v === undefined ? null : v), schema.nullable());
+
+export const seekerDetailsSchema = z.object({
+  date_of_birth: z
+    .string()
+    .regex(ISO_DATE, "Use the YYYY-MM-DD format")
+    .refine(isRealDate, "That date doesn't exist")
+    .refine((s) => {
+      const year = Number(s.slice(0, 4));
+      const now = new Date().getFullYear();
+      return year >= now - 100 && year <= now - 14;
+    }, "Enter a realistic date of birth")
+    .optional()
+    .or(z.literal(""))
+    .nullable(),
+  gender: emptyToNull(z.enum(GENDERS)),
+  nationality: z.string().max(60).optional().or(z.literal("")).nullable(),
+  willing_to_relocate: z.boolean().default(false),
+  visa_status: emptyToNull(z.enum(VISA_STATUSES)),
+  notice_period: emptyToNull(z.enum(NOTICE_PERIODS)),
+  has_driving_license: z.boolean().default(false),
+  driving_license_type: z.string().max(60).optional().or(z.literal("")).nullable(),
+  education_level: emptyToNull(z.enum(EDUCATION_LEVELS)),
+  field_of_study: z.string().max(120).optional().or(z.literal("")).nullable(),
+  total_experience_years: z
+    .number()
+    .int("Experience must be a whole number of years")
+    .min(0, "Experience can't be negative")
+    .max(60, "Experience looks too large")
+    .optional()
+    .nullable(),
+  desired_salary: z
+    .number()
+    .int("Salary must be a whole number")
+    .positive("Salary must be greater than zero")
+    .max(100_000_000, "Salary is too large")
+    .optional()
+    .nullable(),
+  desired_salary_currency: z.string().max(8).optional().or(z.literal("")).nullable(),
+});
+export type SeekerDetailsInput = z.infer<typeof seekerDetailsSchema>;
 
 export const companyDetailsSchema = z.object({
   company_name: z.string().min(1, "Company name is required"),

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EMPLOYMENT_TYPES, LOCATION_MODES } from "./job-types";
+import { EDUCATION_LEVELS, EXPERIENCE_LEVELS, GENDERS } from "./seeker-attributes";
 
 // Postgres `int` columns cap at 2,147,483,647 — keep salaries well inside that.
 export const SALARY_LIMIT = 100_000_000;
@@ -43,6 +44,11 @@ export const postJobSchema = z.object({
   salary_period: z.string().optional().nullable(),
   experience_min: experienceYears,
   experience_max: experienceYears,
+  experience_level: z.enum(EXPERIENCE_LEVELS).optional().nullable(),
+  education_level_required: z.enum(EDUCATION_LEVELS).optional().nullable(),
+  gender_preference: z.enum(GENDERS).optional().nullable(),
+  nationality_requirement: z.string().trim().max(120).optional().nullable().or(z.literal("")),
+  designation: z.string().trim().max(120).optional().nullable().or(z.literal("")),
   description: z.string().trim().min(20, "Describe the role in at least 20 characters").max(5000, "Keep the description under 5000 characters"),
   application_deadline: z
     .string()
