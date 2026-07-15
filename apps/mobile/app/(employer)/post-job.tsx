@@ -17,6 +17,7 @@ import { searchPredefined } from "../../src/profile/skills";
 import { supabase } from "../../src/lib/supabase";
 import { useI18n } from "../../src/i18n/useI18n";
 import { formatDateInput } from "../../src/lib/dateInput";
+import { useGenderPreferenceEnabled } from "../../src/lib/useAppSettings";
 
 const CURRENCIES = ["SAR", "AED", "USD"] as const;
 
@@ -68,6 +69,7 @@ export default function PostJob() {
   const { createJob, updateJob } = useEmployerJobs();
   const { plan } = useSubscription();
   const featuredAllowed = canFeature(plan);
+  const genderPreferenceEnabled = useGenderPreferenceEnabled();
   const [isFeatured, setIsFeatured] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [skills, setSkills] = useState<{ id: string; name: string }[]>([]);
@@ -150,12 +152,14 @@ export default function PostJob() {
         selected={educationRequired ?? undefined}
         onSelect={(v) => setValue("education_level_required", (v ?? null) as PostJobInput["education_level_required"])}
       />
-      <PillPicker
-        label={i18n.t("Gender preference")}
-        options={GENDERS.map((v) => ({ value: v, label: i18n.t(GENDER_LABELS[v]) }))}
-        selected={genderPreference ?? undefined}
-        onSelect={(v) => setValue("gender_preference", (v ?? null) as PostJobInput["gender_preference"])}
-      />
+      {genderPreferenceEnabled ? (
+        <PillPicker
+          label={i18n.t("Gender preference")}
+          options={GENDERS.map((v) => ({ value: v, label: i18n.t(GENDER_LABELS[v]) }))}
+          selected={genderPreference ?? undefined}
+          onSelect={(v) => setValue("gender_preference", (v ?? null) as PostJobInput["gender_preference"])}
+        />
+      ) : null}
       <Controller control={control} name="nationality_requirement" render={({ field, fieldState }) => (<Input label="Nationality requirement (optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Any GCC national")} error={fieldState.error?.message} />)} />
       <Controller control={control} name="designation" render={({ field, fieldState }) => (<Input label="Designation (optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
       <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value} onChangeText={field.onChange} multiline maxLength={5000} placeholder={i18n.t("Describe the role, responsibilities, and requirements")} error={fieldState.error?.message} />)} />
