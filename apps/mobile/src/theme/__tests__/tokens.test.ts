@@ -31,5 +31,5 @@ it("exposes the spacing scale and the canonical 6-step font size scale", () => {
   expect(tokens.font.size.body).toBe(15);
   expect(tokens.font.size.meta).toBe(13);
   expect(tokens.font.size.micro).toBe(12);
-  expect(tokens.font.family.display).toMatch(/Inter/);
+  expect(tokens.font.family.display).toMatch(/Poppins/);
 });

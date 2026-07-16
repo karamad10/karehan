@@ -1,22 +1,16 @@
 import { View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import { Image } from "expo-image";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Display, Text } from "./Text";
 
-function RoofMark({ color, size = 18 }: { color: string; size?: number }) {
-  return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path d="M3 10.5 12 3l9 7.5" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M5 9.5V21h14V9.5" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
-  );
-}
+const TS_MARK_LIGHT = require("../../assets/images/ts-mark.png");
+const TS_MARK_DARK = require("../../assets/images/ts-mark-ondark.png");
 
 /**
- * Sage auth header: brand lockup (roof glyph squircle + wordmark) over an
- * uppercase eyebrow kicker, large title, and subtitle. The app name stays
- * "TalentSouq" (raw); eyebrow/title/subtitle are translatable.
+ * Auth header: TalentSouq brand lockup (TS mark + wordmark) over an uppercase
+ * eyebrow kicker, large title, and subtitle. The app name stays "TalentSouq"
+ * (raw); eyebrow/title/subtitle are translatable.
  */
 export function AuthHeader({
   eyebrow,
@@ -34,19 +28,8 @@ export function AuthHeader({
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: rowDir, alignItems: "center", gap: 10, marginBottom: t.spacing.sm }}>
-        <View
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 11,
-            backgroundColor: t.color.primary,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <RoofMark color={t.color.onPrimary} />
-        </View>
-        <Text raw style={{ fontFamily: t.font.family.display, fontSize: 18, letterSpacing: -0.2, color: t.color.ink }}>
+        <Image source={t.mode === "dark" ? TS_MARK_DARK : TS_MARK_LIGHT} contentFit="contain" style={{ width: 40, height: 40 }} />
+        <Text raw style={{ fontFamily: t.font.family.display, fontSize: 20, letterSpacing: -0.2, color: t.color.ink }}>
           TalentSouq
         </Text>
       </View>

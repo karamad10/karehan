@@ -13,3 +13,22 @@ it("validates optional URL links", () => {
   expect(linksSchema.safeParse({}).success).toBe(true);
 });
 it("normalizes skill names for dedupe", () => { expect(normalizeSkill("  React Native ")).toBe("react native"); });
+
+import { seekerDetailsSchema } from "../profile-validation";
+it("coerces empty seeker detail strings to null (never '' into date/enum columns)", () => {
+  const r = seekerDetailsSchema.safeParse({
+    date_of_birth: "", gender: "", visa_status: "", notice_period: "", education_level: "",
+    willing_to_relocate: false, has_driving_license: false,
+  });
+  expect(r.success).toBe(true);
+  if (r.success) {
+    expect(r.data.date_of_birth).toBeNull();
+    expect(r.data.gender).toBeNull();
+    expect(r.data.visa_status).toBeNull();
+  }
+});
+it("validates a real date of birth and rejects nonsense", () => {
+  expect(seekerDetailsSchema.safeParse({ date_of_birth: "1995-06-15", willing_to_relocate: false, has_driving_license: false }).success).toBe(true);
+  expect(seekerDetailsSchema.safeParse({ date_of_birth: "2025-01-01", willing_to_relocate: false, has_driving_license: false }).success).toBe(false);
+  expect(seekerDetailsSchema.safeParse({ date_of_birth: "1995-13-40", willing_to_relocate: false, has_driving_license: false }).success).toBe(false);
+});

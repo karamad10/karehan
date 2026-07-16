@@ -1,16 +1,16 @@
 const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
-// Sage shape language: rounder than before — pills everywhere, large editorial
-// card radii, filled inputs at 16.
-const radius = { sm: 12, md: 16, lg: 22, pill: 999 };
+// TalentSouq shape language: rounded-rectangle buttons/inputs/cards (not pills);
+// only chips, badges and avatars stay fully rounded via `pill`.
+const radius = { sm: 8, md: 12, lg: 16, pill: 999 };
 const font = {
   sm: 14,
   md: 16,
   lg: 22,
   xl: 32,
   family: {
-    ui: "Inter_500Medium",
-    uiBold: "Inter_700Bold",
-    display: "Inter_800ExtraBold",
+    ui: "Poppins_500Medium",
+    uiBold: "Poppins_600SemiBold",
+    display: "Poppins_700Bold",
   },
   size: { display: 32, lg: 20, title: 17, body: 15, meta: 13, micro: 12 },
 };
@@ -55,55 +55,55 @@ type SemanticColors = {
   dangerTint: string;
 };
 
-// Palette: "Sage" — warm editorial green. Calm cream backdrop, white cards, a
-// single deep-green action color (#2F5D50) used for all buttons/links/active
-// states, with a soft green tint for fills. Pro/featured uses a muted ochre —
-// never for actions. Danger is a warm terracotta. Dark mode derives the green
-// by mixing the accent toward white and the tint toward the dark background.
+// Palette: "TalentSouq by Triovate" — deep navy #0B1F3A ink, a teal #0B968B
+// primary action color (all buttons/links/active states), and warm orange
+// #FF8A00 as the accent (premium/featured/secondary). Clean light-gray canvas
+// with white cards. Dark mode is a deep-navy surface family with a brighter
+// teal. Matches the brand logo (navy + orange) and the app style guide.
 const lightColors: SemanticColors = {
-  paper: "#F1EFE6",
+  paper: "#F7F8FA",
   surface: "#FFFFFF",
-  surface2: "#FAF9F3",
-  ink: "#1C2420",
-  muted: "#5A625A",
-  line: "#E2E0D4",
-  primary: "#2F5D50",
-  primaryDeep: "#264B41",
-  primaryTint: "#E8EFE9",
+  surface2: "#F2F4F7",
+  ink: "#0B1F3A",
+  muted: "#65707D",
+  line: "#E4E7EC",
+  primary: "#0BA79D",
+  primaryDeep: "#087F77",
+  primaryTint: "#E0F4F1",
   onPrimary: "#FFFFFF",
-  accent: "#9A6312",
-  accentTint: "#F4ECD6",
-  success: "#2F5D50",
-  successDeep: "#264B41",
-  successTint: "#E8EFE9",
-  slate: "#5A625A",
-  slateTint: "#ECEAE0",
-  danger: "#C0492F",
+  accent: "#FF8A00",
+  accentTint: "#FFF0DC",
+  success: "#0BA79D",
+  successDeep: "#087F77",
+  successTint: "#E0F4F1",
+  slate: "#65707D",
+  slateTint: "#E7EAEE",
+  danger: "#E5484D",
   onDanger: "#FFFFFF",
-  dangerTint: "#F7E7E2",
+  dangerTint: "#FCE7E8",
 };
 
 const darkColors: SemanticColors = {
-  paper: "#141815",
-  surface: "#1D2320",
-  surface2: "#232A26",
-  ink: "#ECEFE9",
-  muted: "#AEB5AC",
-  line: "#2E352F",
-  primary: "#76948C",
-  primaryDeep: "#8FA8A0",
-  primaryTint: "#28312D",
-  onPrimary: "#0E1512",
-  accent: "#D8B45A",
-  accentTint: "#2E2917",
-  success: "#76948C",
-  successDeep: "#8FA8A0",
-  successTint: "#28312D",
-  slate: "#AEB5AC",
-  slateTint: "#272D29",
-  danger: "#E27A60",
-  onDanger: "#2A1212",
-  dangerTint: "#3A2723",
+  paper: "#081426",
+  surface: "#0F1F35",
+  surface2: "#16273E",
+  ink: "#E9EFF7",
+  muted: "#93A4BC",
+  line: "#223350",
+  primary: "#17C2B5",
+  primaryDeep: "#6FD9D0",
+  primaryTint: "#123531",
+  onPrimary: "#04211E",
+  accent: "#FFA733",
+  accentTint: "#3A2712",
+  success: "#17C2B5",
+  successDeep: "#6FD9D0",
+  successTint: "#123531",
+  slate: "#A7B6CC",
+  slateTint: "#223350",
+  danger: "#F26B6E",
+  onDanger: "#2A1112",
+  dangerTint: "#3A1E1F",
 };
 
 /**

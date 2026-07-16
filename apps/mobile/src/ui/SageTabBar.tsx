@@ -8,10 +8,10 @@ import { Text } from "./Text";
 import { tapSelection } from "../lib/haptics";
 
 /**
- * Sage floating pill nav: a detached rounded-full bar with a soft shadow. The
- * active tab is a filled green lozenge (icon + label inline); inactive tabs are
- * icon-only. Hidden routes (expo-router `href: null`) carry
- * tabBarItemStyle.display === "none" and are skipped.
+ * TalentSouq bottom nav: a flat bar (surface, hairline top border) with an
+ * icon + label per tab; the active tab is tinted teal, inactive is muted —
+ * matching the brand style guide. Hidden routes (expo-router `href: null`)
+ * carry tabBarItemStyle.display === "none" and are skipped.
  */
 export function SageTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
   const t = useTheme();
@@ -27,99 +27,72 @@ export function SageTabBar({ state, descriptors, navigation, insets }: BottomTab
   return (
     <View
       style={{
-        paddingHorizontal: 14,
-        paddingTop: 10,
-        paddingBottom: Math.max(insets.bottom, 12),
-        backgroundColor: t.color.paper,
+        flexDirection: i18n.isRTL ? "row-reverse" : "row",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
+        backgroundColor: t.color.surface,
+        borderTopWidth: 1,
+        borderTopColor: t.color.line,
+        paddingTop: 8,
+        paddingBottom: Math.max(insets.bottom, 10),
+        paddingHorizontal: 6,
       }}
     >
-      <View
-        style={{
-          flexDirection: i18n.isRTL ? "row-reverse" : "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          backgroundColor: t.color.surface,
-          borderWidth: 1,
-          borderColor: t.color.line,
-          borderRadius: t.radius.pill,
-          paddingVertical: 7,
-          paddingHorizontal: 9,
-          shadowColor: t.mode === "light" ? t.color.ink : "#000",
-          shadowOpacity: t.mode === "light" ? 0.14 : 0.4,
-          shadowRadius: 28,
-          shadowOffset: { width: 0, height: 10 },
-          elevation: 12,
-        }}
-      >
-        {items.map(({ route, index }) => {
-          const { options } = descriptors[route.key];
-          const focused = state.index === index;
-          const label =
-            typeof options.title === "string" ? options.title : route.name;
-          const fg = focused ? t.color.onPrimary : t.color.muted;
-          const badge = options.tabBarBadge;
+      {items.map(({ route, index }) => {
+        const { options } = descriptors[route.key];
+        const focused = state.index === index;
+        const label = typeof options.title === "string" ? options.title : route.name;
+        const color = focused ? t.color.primary : t.color.muted;
+        const badge = options.tabBarBadge;
 
-          const onPress = () => {
-            tapSelection();
-            const event = navigation.emit({
-              type: "tabPress",
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!focused && !event.defaultPrevented) {
-              navigation.navigate(route.name, route.params);
-            }
-          };
+        const onPress = () => {
+          tapSelection();
+          const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+          if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+        };
 
-          return (
-            <Pressable
-              key={route.key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: focused }}
-              accessibilityLabel={label}
-              onPress={onPress}
-              style={{
-                flexDirection: i18n.isRTL ? "row-reverse" : "row",
-                alignItems: "center",
-                gap: focused ? 6 : 0,
-                paddingVertical: 10,
-                paddingHorizontal: focused ? 14 : 11,
-                borderRadius: t.radius.pill,
-                backgroundColor: focused ? t.color.primary : "transparent",
-              }}
-            >
-              <View>
-                {options.tabBarIcon?.({ focused, color: fg, size: 22 })}
-                {badge != null && badge !== "" ? (
-                  <View
-                    style={{
-                      position: "absolute",
-                      top: -4,
-                      right: -6,
-                      minWidth: 16,
-                      height: 16,
-                      paddingHorizontal: 4,
-                      borderRadius: 8,
-                      backgroundColor: t.color.danger,
-                      alignItems: "center",
-                      justifyContent: "center",
-                    }}
-                  >
-                    <Text raw style={{ color: t.color.onDanger, fontSize: 10, fontFamily: t.font.family.uiBold }}>
-                      {badge}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              {focused ? (
-                <Text raw style={{ color: fg, fontFamily: t.font.family.uiBold, fontSize: 13 }}>
-                  {label}
-                </Text>
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityRole="button"
+            accessibilityState={{ selected: focused }}
+            accessibilityLabel={label}
+            onPress={onPress}
+            style={{ flex: 1, alignItems: "center", gap: 4, paddingVertical: 2 }}
+          >
+            <View>
+              {options.tabBarIcon?.({ focused, color, size: 24 })}
+              {badge != null && badge !== "" ? (
+                <View
+                  style={{
+                    position: "absolute",
+                    top: -5,
+                    right: -8,
+                    minWidth: 16,
+                    height: 16,
+                    paddingHorizontal: 4,
+                    borderRadius: 8,
+                    backgroundColor: t.color.danger,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text raw style={{ color: t.color.onDanger, fontSize: 10, fontFamily: t.font.family.uiBold }}>
+                    {badge}
+                  </Text>
+                </View>
               ) : null}
-            </Pressable>
-          );
-        })}
-      </View>
+            </View>
+            <Text
+              raw
+              numberOfLines={1}
+              style={{ color, fontSize: 11, fontFamily: focused ? t.font.family.uiBold : t.font.family.ui }}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

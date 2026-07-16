@@ -21,6 +21,7 @@ import { fmtMoney } from "@/lib/format";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { setJobHidden } from "./jobs/actions";
 import { setUserStatus } from "./users/actions";
+import { setGenderPreferenceEnabled } from "./settings/actions";
 
 async function count(
   table: string,
@@ -110,12 +111,14 @@ export default async function Overview() {
     .sort((a, b) => b.count - a.count)
     .slice(0, 6);
 
-  // Moderation queue + recent activity.
-  const [{ data: hiddenJobs }, { data: suspendedList }, { data: liveJobs }] = await Promise.all([
+  // Moderation queue + recent activity + platform settings.
+  const [{ data: hiddenJobs }, { data: suspendedList }, { data: liveJobs }, { data: genderSetting }] = await Promise.all([
     db.from("jobs").select("id, title, moderation_reason, created_at").eq("hidden_by_admin", true).order("created_at", { ascending: false }).limit(5),
     db.from("profiles").select("id, full_name, email, role, created_at").eq("status", "suspended").order("created_at", { ascending: false }).limit(5),
     db.from("jobs").select("id, title, category, location_text, created_at").eq("status", "active").eq("hidden_by_admin", false).order("created_at", { ascending: false }).limit(5),
+    db.from("app_settings").select("value").eq("key", "gender_preference_enabled").maybeSingle(),
   ]);
+  const genderPreferenceEnabled = genderSetting?.value === true;
   type HiddenJob = { id: string; title: string; moderation_reason: string | null; created_at: string };
   type SuspendedUser = { id: string; full_name: string | null; email: string; role: string; created_at: string };
   type LiveJob = { id: string; title: string; category: string | null; location_text: string | null; created_at: string };
@@ -158,6 +161,29 @@ export default async function Overview() {
         <KpiCard label="Moderation queue" value={jobsHidden.toLocaleString()} sub="jobs hidden by admin" tone={jobsHidden > 0 ? "ochre" : "default"} />
         <KpiCard label="Suspended" value={suspendedUsers.toLocaleString()} sub="accounts on hold" tone={suspendedUsers > 0 ? "danger" : "default"} />
       </div>
+
+      {/* Platform settings */}
+      <Panel title="Platform settings" eyebrow="Configuration">
+        <form action={setGenderPreferenceEnabled} className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <div className="font-semibold text-ink">Gender preference on jobs</div>
+            <p className="text-sm text-muted">
+              When visible, employers can set a gender preference on postings and seekers can filter by it. Hidden by default.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-4">
+            <label className="flex items-center gap-2 text-sm font-medium text-ink">
+              <input type="radio" name="enabled" value="false" defaultChecked={!genderPreferenceEnabled} className="accent-indigo" />
+              Hidden
+            </label>
+            <label className="flex items-center gap-2 text-sm font-medium text-ink">
+              <input type="radio" name="enabled" value="true" defaultChecked={genderPreferenceEnabled} className="accent-indigo" />
+              Visible
+            </label>
+            <button className="btn-primary" type="submit">Save</button>
+          </div>
+        </form>
+      </Panel>
 
       {/* Growth trends */}
       <div className="grid gap-5 xl:grid-cols-3">

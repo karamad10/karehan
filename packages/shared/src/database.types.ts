@@ -66,6 +66,24 @@ export type Database = {
           },
         ]
       }
+      app_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
       applications: {
         Row: {
           cover_letter: string | null
@@ -501,37 +519,76 @@ export type Database = {
           bio: string | null
           completeness_pct: number
           cv_url: string | null
+          date_of_birth: string | null
+          desired_salary: number | null
+          desired_salary_currency: string | null
+          driving_license_type: string | null
+          education_level: Database["public"]["Enums"]["education_level"] | null
+          field_of_study: string | null
+          gender: Database["public"]["Enums"]["gender"] | null
           github_url: string | null
+          has_driving_license: boolean
           headline: string | null
           linkedin_url: string | null
           location: string | null
+          nationality: string | null
+          notice_period: Database["public"]["Enums"]["notice_period"] | null
           phone: string | null
           profile_id: string
+          total_experience_years: number | null
+          visa_status: Database["public"]["Enums"]["visa_status"] | null
           website_url: string | null
+          willing_to_relocate: boolean
         }
         Insert: {
           bio?: string | null
           completeness_pct?: number
           cv_url?: string | null
+          date_of_birth?: string | null
+          desired_salary?: number | null
+          desired_salary_currency?: string | null
+          driving_license_type?: string | null
+          education_level?: Database["public"]["Enums"]["education_level"] | null
+          field_of_study?: string | null
+          gender?: Database["public"]["Enums"]["gender"] | null
           github_url?: string | null
+          has_driving_license?: boolean
           headline?: string | null
           linkedin_url?: string | null
           location?: string | null
+          nationality?: string | null
+          notice_period?: Database["public"]["Enums"]["notice_period"] | null
           phone?: string | null
           profile_id: string
+          total_experience_years?: number | null
+          visa_status?: Database["public"]["Enums"]["visa_status"] | null
           website_url?: string | null
+          willing_to_relocate?: boolean
         }
         Update: {
           bio?: string | null
           completeness_pct?: number
           cv_url?: string | null
+          date_of_birth?: string | null
+          desired_salary?: number | null
+          desired_salary_currency?: string | null
+          driving_license_type?: string | null
+          education_level?: Database["public"]["Enums"]["education_level"] | null
+          field_of_study?: string | null
+          gender?: Database["public"]["Enums"]["gender"] | null
           github_url?: string | null
+          has_driving_license?: boolean
           headline?: string | null
           linkedin_url?: string | null
           location?: string | null
+          nationality?: string | null
+          notice_period?: Database["public"]["Enums"]["notice_period"] | null
           phone?: string | null
           profile_id?: string
+          total_experience_years?: number | null
+          visa_status?: Database["public"]["Enums"]["visa_status"] | null
           website_url?: string | null
+          willing_to_relocate?: boolean
         }
         Relationships: [
           {
@@ -570,6 +627,114 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "skills"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      certifications: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_custom: boolean
+          name: string
+          name_normalized: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_custom?: boolean
+          name: string
+          name_normalized: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_custom?: boolean
+          name?: string
+          name_normalized?: string
+        }
+        Relationships: []
+      }
+      languages: {
+        Row: {
+          id: string
+          name: string
+          name_normalized: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          name_normalized: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          name_normalized?: string
+        }
+        Relationships: []
+      }
+      job_seeker_certifications: {
+        Row: {
+          certification_id: string
+          profile_id: string
+        }
+        Insert: {
+          certification_id: string
+          profile_id: string
+        }
+        Update: {
+          certification_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_seeker_certifications_certification_id_fkey"
+            columns: ["certification_id"]
+            isOneToOne: false
+            referencedRelation: "certifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_seeker_certifications_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      job_seeker_languages: {
+        Row: {
+          language_id: string
+          level: Database["public"]["Enums"]["language_level"]
+          profile_id: string
+        }
+        Insert: {
+          language_id: string
+          level?: Database["public"]["Enums"]["language_level"]
+          profile_id: string
+        }
+        Update: {
+          language_id?: string
+          level?: Database["public"]["Enums"]["language_level"]
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_seeker_languages_language_id_fkey"
+            columns: ["language_id"]
+            isOneToOne: false
+            referencedRelation: "languages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_seeker_languages_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
           },
         ]
       }
@@ -665,21 +830,29 @@ export type Database = {
           category: string | null
           created_at: string
           description: string
+          designation: string | null
+          education_level_required: Database["public"]["Enums"]["education_level"] | null
           employer_id: string
           employment_type: Database["public"]["Enums"]["employment_type"]
+          experience_level: Database["public"]["Enums"]["experience_level"] | null
           experience_max: number | null
           experience_min: number | null
+          gender_preference: Database["public"]["Enums"]["gender"] | null
           hidden_by_admin: boolean
           id: string
           is_featured: boolean
+          is_test_data: boolean
           location_mode: Database["public"]["Enums"]["location_mode"]
           location_text: string | null
           moderation_reason: string | null
+          nationality_requirement: string | null
           salary_currency: string | null
           salary_max: number | null
           salary_min: number | null
           salary_period: string | null
           status: Database["public"]["Enums"]["job_status"]
+          test_data_expires_at: string | null
+          test_data_label: string | null
           title: string
           updated_at: string
         }
@@ -689,21 +862,29 @@ export type Database = {
           category?: string | null
           created_at?: string
           description: string
+          designation?: string | null
+          education_level_required?: Database["public"]["Enums"]["education_level"] | null
           employer_id: string
           employment_type: Database["public"]["Enums"]["employment_type"]
+          experience_level?: Database["public"]["Enums"]["experience_level"] | null
           experience_max?: number | null
           experience_min?: number | null
+          gender_preference?: Database["public"]["Enums"]["gender"] | null
           hidden_by_admin?: boolean
           id?: string
           is_featured?: boolean
+          is_test_data?: boolean
           location_mode: Database["public"]["Enums"]["location_mode"]
           location_text?: string | null
           moderation_reason?: string | null
+          nationality_requirement?: string | null
           salary_currency?: string | null
           salary_max?: number | null
           salary_min?: number | null
           salary_period?: string | null
           status?: Database["public"]["Enums"]["job_status"]
+          test_data_expires_at?: string | null
+          test_data_label?: string | null
           title: string
           updated_at?: string
         }
@@ -713,21 +894,29 @@ export type Database = {
           category?: string | null
           created_at?: string
           description?: string
+          designation?: string | null
+          education_level_required?: Database["public"]["Enums"]["education_level"] | null
           employer_id?: string
           employment_type?: Database["public"]["Enums"]["employment_type"]
+          experience_level?: Database["public"]["Enums"]["experience_level"] | null
           experience_max?: number | null
           experience_min?: number | null
+          gender_preference?: Database["public"]["Enums"]["gender"] | null
           hidden_by_admin?: boolean
           id?: string
           is_featured?: boolean
+          is_test_data?: boolean
           location_mode?: Database["public"]["Enums"]["location_mode"]
           location_text?: string | null
           moderation_reason?: string | null
+          nationality_requirement?: string | null
           salary_currency?: string | null
           salary_max?: number | null
           salary_min?: number | null
           salary_period?: string | null
           status?: Database["public"]["Enums"]["job_status"]
+          test_data_expires_at?: string | null
+          test_data_label?: string | null
           title?: string
           updated_at?: string
         }
@@ -745,6 +934,7 @@ export type Database = {
         Row: {
           app_status_updates: boolean
           billing_alerts: boolean
+          job_alerts: boolean
           new_applicants: boolean
           push_enabled: boolean
           updated_at: string
@@ -753,6 +943,7 @@ export type Database = {
         Insert: {
           app_status_updates?: boolean
           billing_alerts?: boolean
+          job_alerts?: boolean
           new_applicants?: boolean
           push_enabled?: boolean
           updated_at?: string
@@ -761,6 +952,7 @@ export type Database = {
         Update: {
           app_status_updates?: boolean
           billing_alerts?: boolean
+          job_alerts?: boolean
           new_applicants?: boolean
           push_enabled?: boolean
           updated_at?: string
@@ -808,10 +1000,13 @@ export type Database = {
           email: string
           full_name: string | null
           id: string
+          is_test_data: boolean
           last_active_at: string | null
           onboarding_completed: boolean
           role: Database["public"]["Enums"]["user_role"]
           status: Database["public"]["Enums"]["account_status"]
+          test_data_expires_at: string | null
+          test_data_label: string | null
           updated_at: string
         }
         Insert: {
@@ -820,10 +1015,13 @@ export type Database = {
           email: string
           full_name?: string | null
           id: string
+          is_test_data?: boolean
           last_active_at?: string | null
           onboarding_completed?: boolean
           role: Database["public"]["Enums"]["user_role"]
           status?: Database["public"]["Enums"]["account_status"]
+          test_data_expires_at?: string | null
+          test_data_label?: string | null
           updated_at?: string
         }
         Update: {
@@ -832,10 +1030,13 @@ export type Database = {
           email?: string
           full_name?: string | null
           id?: string
+          is_test_data?: boolean
           last_active_at?: string | null
           onboarding_completed?: boolean
           role?: Database["public"]["Enums"]["user_role"]
           status?: Database["public"]["Enums"]["account_status"]
+          test_data_expires_at?: string | null
+          test_data_label?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -1034,9 +1235,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_or_link_certification: { Args: { p_name: string }; Returns: string }
       add_or_link_skill: { Args: { p_name: string }; Returns: string }
       check_current_user: { Args: never; Returns: string }
       check_session_user: { Args: never; Returns: string }
+      cleanup_expired_test_data: { Args: never; Returns: Json }
       delete_own_account: { Args: never; Returns: undefined }
       get_or_create_message_thread: {
         Args: { p_application_id: string }
@@ -1056,9 +1259,19 @@ export type Database = {
         | "shortlisted"
         | "rejected"
         | "hired"
+      education_level: "high_school" | "diploma" | "bachelors" | "masters" | "phd"
       employment_type: "full_time" | "part_time" | "contract" | "freelance"
+      experience_level: "entry" | "mid" | "senior" | "executive"
+      gender: "male" | "female" | "other"
       job_status: "active" | "paused" | "closed"
+      language_level: "basic" | "conversational" | "fluent" | "native"
       location_mode: "on_site" | "remote" | "hybrid"
+      notice_period:
+        | "immediate"
+        | "15_days"
+        | "1_month"
+        | "2_months"
+        | "3_months"
       notification_type:
         | "application_received"
         | "status_update"
@@ -1069,6 +1282,11 @@ export type Database = {
         | "job_alert"
         | "invite_received"
       user_role: "job_seeker" | "employer" | "admin"
+      visa_status:
+        | "own_visa"
+        | "needs_sponsorship"
+        | "transferable"
+        | "visit_visa"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1207,9 +1425,14 @@ export const Constants = {
         "rejected",
         "hired",
       ],
+      education_level: ["high_school", "diploma", "bachelors", "masters", "phd"],
       employment_type: ["full_time", "part_time", "contract", "freelance"],
+      experience_level: ["entry", "mid", "senior", "executive"],
+      gender: ["male", "female", "other"],
       job_status: ["active", "paused", "closed"],
+      language_level: ["basic", "conversational", "fluent", "native"],
       location_mode: ["on_site", "remote", "hybrid"],
+      notice_period: ["immediate", "15_days", "1_month", "2_months", "3_months"],
       notification_type: [
         "application_received",
         "status_update",
@@ -1221,6 +1444,12 @@ export const Constants = {
         "invite_received",
       ],
       user_role: ["job_seeker", "employer", "admin"],
+      visa_status: [
+        "own_visa",
+        "needs_sponsorship",
+        "transferable",
+        "visit_visa",
+      ],
     },
   },
 } as const

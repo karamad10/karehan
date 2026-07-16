@@ -1,10 +1,12 @@
-import { ScrollView, View, Alert, Linking, Pressable } from "react-native";
+import { ScrollView, View, Alert, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Screen, Text, Display, PageTitle, SectionCard, SkeletonList, Avatar, Button } from "../../src/ui";
+import { Screen, Text, PageTitle, SectionCard, SkeletonList, Button } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
+import { useFollowCounts } from "../../src/profile/usePublicProfile";
+import { ProfileHero } from "../../src/profile/ProfileHero";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
@@ -13,9 +15,10 @@ import { useI18n } from "../../src/i18n/useI18n";
 export default function EmployerProfile() {
   const t = useTheme();
   const router = useRouter();
-  const { signOut, deleteAccount } = useAuth();
-  const { t: translate, isRTL } = useI18n();
+  const { signOut, deleteAccount, userId } = useAuth();
+  const { t: translate } = useI18n();
   const { data, isLoading } = useEmployerProfile();
+  const counts = useFollowCounts(userId ?? undefined);
 
   const confirmDelete = () =>
     Alert.alert(
@@ -36,6 +39,8 @@ export default function EmployerProfile() {
 
   if (isLoading) return <Screen><SkeletonList count={3} /></Screen>;
   const c: any = data ?? {};
+  // Essentials remaining for the company-setup wizard CTA.
+  const companyLeft = [!c.company_name, !c.description, !(c.contact_email || c.contact_phone)].filter(Boolean).length;
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
     <ScrollView
@@ -43,35 +48,23 @@ export default function EmployerProfile() {
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
     >
       <PageTitle title="Profile" eyebrow="Account" right={<NotificationBellButton to="/(employer)/notifications" />} />
-      <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={translate("Change logo")}
-          onPress={() => router.push("/(employer)/c-details")}
-        >
-          <Avatar uri={c.logo_url} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Display raw style={{ fontSize: 20 }}>{c.company_name ?? translate("Your company")}</Display>
-          <Text raw style={{ color: t.color.muted, fontSize: 12 }}>
-            {[c.industry, c.size, c.hq_location].filter(Boolean).join(" · ")}
-          </Text>
-        </View>
-      </View>
-      {!c.description ? (
-        <View
-          style={{
-            backgroundColor: t.color.accentTint,
-            borderColor: t.color.accent,
-            borderWidth: 1,
-            borderRadius: t.radius.lg,
-            padding: t.spacing.md,
-          }}
-        >
-          <Text style={{ color: t.color.accent, fontSize: 12 }}>
-            Add a description &amp; contact to start posting jobs.
-          </Text>
-        </View>
+      <ProfileHero
+        name={c.company_name ?? translate("Your company")}
+        avatarUrl={c.logo_url}
+        roleLabel={translate("Employer")}
+        subtitle={[c.industry, c.size].filter(Boolean).join(" · ") || null}
+        location={c.hq_location}
+        followers={counts.data?.followers ?? 0}
+        following={counts.data?.following ?? 0}
+        onFollowers={() => router.push({ pathname: "/(employer)/follows-list", params: { id: userId ?? "", kind: "followers" } })}
+        onFollowing={() => router.push({ pathname: "/(employer)/follows-list", params: { id: userId ?? "", kind: "following" } })}
+      />
+      {companyLeft ? (
+        <Button
+          label={`Complete your company · ${companyLeft} left`}
+          icon="company"
+          onPress={() => router.push("/(employer)/company-setup")}
+        />
       ) : null}
       <SectionCard label="About" icon="company" action="Edit" onAction={() => router.push("/(employer)/c-about")}>
         <Text raw style={{ color: t.color.ink }}>{c.description ?? translate("Describe your company.")}</Text>

@@ -39,6 +39,7 @@ export const icons = {
   play: { ios: "play.circle", android: "play_circle", web: "play_circle" },
   close: { ios: "xmark.circle", android: "cancel", web: "cancel" },
   bell: { ios: "bell", android: "notifications", web: "notifications" },
+  chevronDown: { ios: "chevron.down", android: "keyboard_arrow_down", web: "keyboard_arrow_down" },
 } satisfies Record<string, IconSpec>;
 
 export type IconName = keyof typeof icons;

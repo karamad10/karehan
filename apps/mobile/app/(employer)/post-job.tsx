@@ -3,8 +3,12 @@ import { ScrollView, View, Pressable, Switch } from "react-native";
 import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import { postJobSchema, type PostJobInput, EMPLOYMENT_TYPES, LOCATION_MODES, canFeature } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Chip } from "../../src/ui";
+import {
+  postJobSchema, type PostJobInput, EMPLOYMENT_TYPES, LOCATION_MODES, canFeature,
+  EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS, EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS,
+  GENDERS, GENDER_LABELS,
+} from "@talentsouq/shared";
+import { Display, Text, Input, Button, Chip, PillPicker } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 import { useSubscription } from "../../src/billing/useSubscription";
@@ -13,10 +17,11 @@ import { searchPredefined } from "../../src/profile/skills";
 import { supabase } from "../../src/lib/supabase";
 import { useI18n } from "../../src/i18n/useI18n";
 import { formatDateInput } from "../../src/lib/dateInput";
+import { useGenderPreferenceEnabled } from "../../src/lib/useAppSettings";
 
 const CURRENCIES = ["SAR", "AED", "USD"] as const;
 
-const EMPTY: PostJobInput = { title: "", category: "", employment_type: "full_time", location_mode: "on_site", location_text: "", apply_url: "", salary_min: null, salary_max: null, salary_currency: "SAR", salary_period: "", experience_min: null, experience_max: null, description: "", application_deadline: "" } as PostJobInput;
+const EMPTY: PostJobInput = { title: "", category: "", employment_type: "full_time", location_mode: "on_site", location_text: "", apply_url: "", salary_min: null, salary_max: null, salary_currency: "SAR", salary_period: "", experience_min: null, experience_max: null, experience_level: null, education_level_required: null, gender_preference: null, nationality_requirement: "", designation: "", description: "", application_deadline: "" } as PostJobInput;
 
 // Years of experience: digits only, capped at two digits (0–60 enforced by schema).
 const parseYears = (x: string): number | null => {
@@ -64,6 +69,7 @@ export default function PostJob() {
   const { createJob, updateJob } = useEmployerJobs();
   const { plan } = useSubscription();
   const featuredAllowed = canFeature(plan);
+  const genderPreferenceEnabled = useGenderPreferenceEnabled();
   const [isFeatured, setIsFeatured] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [skills, setSkills] = useState<{ id: string; name: string }[]>([]);
@@ -76,6 +82,9 @@ export default function PostJob() {
   const employmentType = useWatch({ control, name: "employment_type" });
   const locationMode = useWatch({ control, name: "location_mode" });
   const currency = useWatch({ control, name: "salary_currency" });
+  const experienceLevel = useWatch({ control, name: "experience_level" });
+  const educationRequired = useWatch({ control, name: "education_level_required" });
+  const genderPreference = useWatch({ control, name: "gender_preference" });
 
   useEffect(() => { fetchCategories().then(setCategories); }, []);
   useEffect(() => {
@@ -131,6 +140,28 @@ export default function PostJob() {
           <Controller control={control} name="experience_max" render={({ field, fieldState }) => (<Input label="Experience max (years)" value={field.value != null ? String(field.value) : ""} onChangeText={(x) => field.onChange(parseYears(x))} keyboardType="number-pad" maxLength={2} placeholder="7" error={fieldState.error?.message} />)} />
         </View>
       </View>
+      <PillPicker
+        label={i18n.t("Experience level")}
+        options={EXPERIENCE_LEVELS.map((v) => ({ value: v, label: i18n.t(EXPERIENCE_LEVEL_LABELS[v]) }))}
+        selected={experienceLevel ?? undefined}
+        onSelect={(v) => setValue("experience_level", (v ?? null) as PostJobInput["experience_level"])}
+      />
+      <PillPicker
+        label={i18n.t("Education level required")}
+        options={EDUCATION_LEVELS.map((v) => ({ value: v, label: i18n.t(EDUCATION_LEVEL_LABELS[v]) }))}
+        selected={educationRequired ?? undefined}
+        onSelect={(v) => setValue("education_level_required", (v ?? null) as PostJobInput["education_level_required"])}
+      />
+      {genderPreferenceEnabled ? (
+        <PillPicker
+          label={i18n.t("Gender preference")}
+          options={GENDERS.map((v) => ({ value: v, label: i18n.t(GENDER_LABELS[v]) }))}
+          selected={genderPreference ?? undefined}
+          onSelect={(v) => setValue("gender_preference", (v ?? null) as PostJobInput["gender_preference"])}
+        />
+      ) : null}
+      <Controller control={control} name="nationality_requirement" render={({ field, fieldState }) => (<Input label="Nationality requirement (optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Any GCC national")} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="designation" render={({ field, fieldState }) => (<Input label="Designation (optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
       <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value} onChangeText={field.onChange} multiline maxLength={5000} placeholder={i18n.t("Describe the role, responsibilities, and requirements")} error={fieldState.error?.message} />)} />
       <Controller control={control} name="application_deadline" render={({ field, fieldState }) => (<Input label="Application deadline (YYYY-MM-DD)" value={field.value} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2026-12-31" error={fieldState.error?.message} />)} />
       <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>Required skills</Text>
