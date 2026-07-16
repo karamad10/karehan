@@ -80,7 +80,9 @@ async function resolveRestrictIds(f: CandidateFilter): Promise<Set<string> | nul
 // Applies the cleaned scalar filters to a job_seeker_profiles query builder.
 // Shared by the directory and the live count so the two never drift apart.
 function applyCandidateFilters(q: any, f: CandidateFilter): any {
-  if (f.keyword) q = q.ilike("headline", `%${f.keyword}%`);
+  // Strip PostgREST .or() metacharacters, mirroring the job-feed keyword search.
+  const kw = f.keyword ? f.keyword.replace(/[,()%]/g, " ").trim() : "";
+  if (kw) q = q.or(`headline.ilike.%${kw}%,location.ilike.%${kw}%,field_of_study.ilike.%${kw}%`);
   if (f.location) q = q.ilike("location", `%${f.location}%`);
   if (f.willingToRelocate) q = q.eq("willing_to_relocate", true);
   if (f.nationality) q = q.ilike("nationality", `%${f.nationality}%`);
@@ -157,7 +159,9 @@ export function useSeekerDirectory(input: CandidateFilterInput) {
       if (f.sort === "salary_asc") q = q.order("desired_salary", { ascending: true, nullsFirst: false });
       else if (f.sort === "salary_desc") q = q.order("desired_salary", { ascending: false, nullsFirst: false });
       else if (f.sort === "completeness") q = q.order("completeness_pct", { ascending: false });
-      else q = q.order("last_active_at", { ascending: false, foreignTable: "profiles", nullsFirst: false });
+      // "profiles(last_active_at)" orders the PARENT rows by the to-one embed;
+      // the foreignTable option would only reorder rows inside the embed.
+      else q = q.order("profiles(last_active_at)", { ascending: false, nullsFirst: false });
 
       const { data, error } = await q;
       if (error) throw error;

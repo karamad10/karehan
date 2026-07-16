@@ -15,9 +15,17 @@ export function useEmployerJobs() {
     },
   });
   const invalidate = () => qc.invalidateQueries({ queryKey: ["employer-jobs", uid] });
+  // The schema tolerates "" on optional text fields; store null instead so
+  // filters (ilike) and displays never see empty strings.
+  const normalizeJob = (input: PostJobInput) => ({
+    ...input,
+    apply_url: input.apply_url || null,
+    nationality_requirement: input.nationality_requirement || null,
+    designation: input.designation || null,
+  });
   async function createJob(input: PostJobInput, skillIds: string[], isFeatured = false) {
     if (!uid) throw new Error("You must be signed in to post a job.");
-    const { data, error } = await supabase.from("jobs").insert({ ...input, apply_url: input.apply_url || null, employer_id: uid, is_featured: isFeatured }).select("id").single();
+    const { data, error } = await supabase.from("jobs").insert({ ...normalizeJob(input), employer_id: uid, is_featured: isFeatured }).select("id").single();
     if (error) throw error;
     if (skillIds.length) {
       const { error: skillsError } = await supabase.from("job_skills").insert(skillIds.map((skill_id) => ({ job_id: data.id, skill_id })));
@@ -26,7 +34,7 @@ export function useEmployerJobs() {
     invalidate(); return data.id as string;
   }
   async function updateJob(id: string, input: PostJobInput, skillIds: string[], isFeatured = false) {
-    const { error } = await supabase.from("jobs").update({ ...input, apply_url: input.apply_url || null, is_featured: isFeatured }).eq("id", id);
+    const { error } = await supabase.from("jobs").update({ ...normalizeJob(input), is_featured: isFeatured }).eq("id", id);
     if (error) throw error;
     const { error: deleteError } = await supabase.from("job_skills").delete().eq("job_id", id);
     if (deleteError) throw deleteError;

@@ -70,18 +70,19 @@ const emptyToNull = <T extends z.ZodTypeAny>(schema: T) =>
   z.preprocess((v) => (v === "" || v === undefined ? null : v), schema.nullable());
 
 export const seekerDetailsSchema = z.object({
-  date_of_birth: z
-    .string()
-    .regex(ISO_DATE, "Use the YYYY-MM-DD format")
-    .refine(isRealDate, "That date doesn't exist")
-    .refine((s) => {
-      const year = Number(s.slice(0, 4));
-      const now = new Date().getFullYear();
-      return year >= now - 100 && year <= now - 14;
-    }, "Enter a realistic date of birth")
-    .optional()
-    .or(z.literal(""))
-    .nullable(),
+  // Coerced "" → null so an empty input never reaches the Postgres date column
+  // (which rejects '' with "invalid input syntax for type date").
+  date_of_birth: emptyToNull(
+    z
+      .string()
+      .regex(ISO_DATE, "Use the YYYY-MM-DD format")
+      .refine(isRealDate, "That date doesn't exist")
+      .refine((s) => {
+        const year = Number(s.slice(0, 4));
+        const now = new Date().getFullYear();
+        return year >= now - 100 && year <= now - 14;
+      }, "Enter a realistic date of birth"),
+  ),
   gender: emptyToNull(z.enum(GENDERS)),
   nationality: z.string().max(60).optional().or(z.literal("")).nullable(),
   willing_to_relocate: z.boolean().default(false),

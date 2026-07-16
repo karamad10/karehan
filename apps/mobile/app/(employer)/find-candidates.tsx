@@ -74,7 +74,7 @@ export default function FindCandidates() {
   const header = (
     <View style={{ gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
       <PageTitle title="Find candidates" eyebrow="Talent" />
-      <Input label="Search by name or title" value={term} onChangeText={setTerm} autoCapitalize="none" />
+      <Input label="Search by title, field, or location" value={term} onChangeText={setTerm} autoCapitalize="none" />
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
         <Icon name="filter" size={14} color={t.color.primary} />
         <Text

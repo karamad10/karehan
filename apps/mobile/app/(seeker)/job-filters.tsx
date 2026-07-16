@@ -117,14 +117,24 @@ export default function JobFiltersScreen() {
         </FilterSection>
 
         <FilterSection label={i18n.t("Salary")} value={salarySummary} active={!!(local.salaryBracket || local.salaryMin)} expanded={open === "salary"} onToggle={() => toggle("salary")}>
-          <PillPicker options={SALARY_BRACKETS.map((b) => ({ value: b.id, label: b.label }))} selected={local.salaryBracket} onSelect={(v) => set("salaryBracket", v)} />
+          {/* Bracket and custom minimum are alternatives — picking one clears the other
+              so the query never ANDs two conflicting salary constraints. */}
+          <PillPicker
+            options={SALARY_BRACKETS.map((b) => ({ value: b.id, label: b.label }))}
+            selected={local.salaryBracket}
+            onSelect={(v) => setLocal((p) => ({ ...p, salaryBracket: v, salaryMin: v ? undefined : p.salaryMin }))}
+          />
           <Input
             label="Or minimum salary"
             keyboardType="number-pad"
             value={local.salaryMin ? String(local.salaryMin) : ""}
             onChangeText={(x) => {
               const digits = x.replace(/\D/g, "").slice(0, 9);
-              set("salaryMin", digits ? parseInt(digits, 10) : undefined);
+              setLocal((p) => ({
+                ...p,
+                salaryMin: digits ? parseInt(digits, 10) : undefined,
+                salaryBracket: digits ? undefined : p.salaryBracket,
+              }));
             }}
           />
         </FilterSection>
