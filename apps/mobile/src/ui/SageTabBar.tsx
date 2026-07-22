@@ -7,6 +7,9 @@ import { useI18n } from "../i18n/useI18n";
 import { Text } from "./Text";
 import { tapSelection } from "../lib/haptics";
 
+const ICON_SLOT_SIZE = 28;
+const LABEL_LINE_HEIGHT = 14;
+
 /**
  * TalentSouq bottom nav: a flat bar (surface, hairline top border) with an
  * icon + label per tab; the active tab is tinted teal, inactive is muted —
@@ -28,8 +31,7 @@ export function SageTabBar({ state, descriptors, navigation, insets }: BottomTab
     <View
       style={{
         flexDirection: i18n.isRTL ? "row-reverse" : "row",
-        alignItems: "flex-start",
-        justifyContent: "space-between",
+        alignItems: "stretch",
         backgroundColor: t.color.surface,
         borderTopWidth: 1,
         borderTopColor: t.color.line,
@@ -58,9 +60,22 @@ export function SageTabBar({ state, descriptors, navigation, insets }: BottomTab
             accessibilityState={{ selected: focused }}
             accessibilityLabel={label}
             onPress={onPress}
-            style={{ flex: 1, alignItems: "center", gap: 4, paddingVertical: 2 }}
+            style={{
+              flex: 1,
+              minWidth: 0,
+              alignItems: "center",
+              gap: 2,
+              paddingVertical: 2,
+            }}
           >
-            <View>
+            <View
+              style={{
+                width: ICON_SLOT_SIZE,
+                height: ICON_SLOT_SIZE,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
               {options.tabBarIcon?.({ focused, color, size: 24 })}
               {badge != null && badge !== "" ? (
                 <View
@@ -86,7 +101,14 @@ export function SageTabBar({ state, descriptors, navigation, insets }: BottomTab
             <Text
               raw
               numberOfLines={1}
-              style={{ color, fontSize: 11, fontFamily: focused ? t.font.family.uiBold : t.font.family.ui }}
+              style={{
+                width: "100%",
+                color,
+                fontSize: 11,
+                lineHeight: LABEL_LINE_HEIGHT,
+                textAlign: "center",
+                fontFamily: focused ? t.font.family.uiBold : t.font.family.ui,
+              }}
             >
               {label}
             </Text>

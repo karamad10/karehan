@@ -60,8 +60,8 @@ grows; server-side unread state for cross-device sync.
       `app/_layout.tsx` (disabled in dev, 20 % traces sample rate); EAS Update
       URL + `runtimeVersion` policy in `app.json`; build channels
       (`development` / `preview` / `production`) in `eas.json`.
-      ⚠ Before production build: add `SENTRY_DSN` secret in EAS (`eas secret:create
-      --name SENTRY_DSN --value <dsn>`) and run `pnpm install` in `apps/mobile`.
+      ⚠ Before production build: add `EXPO_PUBLIC_SENTRY_DSN` in the production
+      EAS environment and run `pnpm install` in `apps/mobile`.
 - [x] **Brand assets** (done 2026-06-16) — adaptive icon `backgroundColor` updated
       to dusk-purple `#4A4466`; Android notification tint updated to teal `#35768A`
       (was old emerald `#146C5A`). Icon + splash artwork still needs final design
@@ -72,7 +72,7 @@ grows; server-side unread state for cross-device sync.
 - [x] **Fix Expo Doctor warning** (done 2026-06-16) — `@expo/metro-runtime ~56.0.15`
       pinned in `apps/mobile/package.json`. Run `pnpm install` then
       `pnpm dlx expo-doctor` to confirm clean.
-- [ ] **Production Android build** — after `pnpm install` and `SENTRY_DSN` secret:
+- [ ] **Production Android build** — after `pnpm install` and `EXPO_PUBLIC_SENTRY_DSN`:
       `cd apps/mobile && pnpm dlx eas-cli build --platform android --profile production --wait`
       then download the `.aab`. *(manual)*
 - [ ] **Google Play service account** — add the uncommitted

@@ -4,7 +4,7 @@ import { supabase } from "./supabase";
 /** Platform feature settings toggled from the admin dashboard (app_settings
  * table). Cached for the session; features default to OFF until loaded so
  * anything admin-gated stays hidden rather than flashing on. */
-export function useAppSettings() {
+function useAppSettings() {
   return useQuery({
     queryKey: ["app-settings"],
     staleTime: 5 * 60 * 1000,

@@ -13,8 +13,9 @@ import { routeForStatus } from "../src/lib/routeForStatus";
 import { fontMap } from "../src/theme/fonts";
 
 Sentry.init({
-  dsn: process.env.SENTRY_DSN,
-  enabled: !__DEV__,
+  dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+  enabled: !__DEV__ && Boolean(process.env.EXPO_PUBLIC_SENTRY_DSN),
+  sendDefaultPii: false,
   tracesSampleRate: 0.2,
 });
 

@@ -2,8 +2,8 @@
   "name": "@talentsouq/db-tests",
   "private": true,
   "scripts": {
-    "test:integration": "jest",
-    "test": "echo \"integration only\" && exit 0",
+    "test:integration": "jest --runInBand",
+    "test": "echo \"integration tests run in their isolated CI job\" && exit 0",
     "typecheck": "tsc --noEmit",
     "lint": "echo skip"
   },

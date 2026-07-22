@@ -17,3 +17,28 @@ it("prevents one user from reading another user's profile", async () => {
   const { data } = await a.client.from("profiles").select("id").eq("id", b.id);
   expect(data).toEqual([]); // RLS hides B's row from A
 });
+
+it("finalizes a new social signup as an employer", async () => {
+  const user = await makeUser("job_seeker");
+
+  const { data: role, error } = await user.client.rpc("set_initial_social_signup_role", {
+    requested_role: "employer",
+  });
+
+  expect(error).toBeNull();
+  expect(role).toBe("employer");
+
+  const { data: profile } = await user.client
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+  expect(profile?.role).toBe("employer");
+
+  const { data: employerProfile } = await user.client
+    .from("employer_profiles")
+    .select("profile_id")
+    .eq("profile_id", user.id)
+    .single();
+  expect(employerProfile?.profile_id).toBe(user.id);
+});

@@ -13,8 +13,6 @@ export const CHART = {
   line: "#EBE4D7",
 } as const;
 
-export const SERIES_COLORS = [CHART.indigo, CHART.emerald, CHART.ochre, CHART.violet, CHART.teal, CHART.rose];
-
 function niceMax(v: number) {
   if (v <= 5) return 5;
   const mag = Math.pow(10, Math.floor(Math.log10(v)));

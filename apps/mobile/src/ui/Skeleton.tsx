@@ -3,7 +3,7 @@ import { Animated, Easing, View, type DimensionValue } from "react-native";
 import { useTheme } from "../theme/useTheme";
 
 /** Pulsing placeholder bar. Compose into screen-specific skeletons. */
-export function Skeleton({
+function Skeleton({
   width = "100%",
   height = 14,
   radius,
@@ -45,7 +45,7 @@ export function Skeleton({
 }
 
 /** Generic card-shaped skeleton: avatar dot + text bars in the Card shell. */
-export function SkeletonCard() {
+function SkeletonCard() {
   const t = useTheme();
   return (
     <View

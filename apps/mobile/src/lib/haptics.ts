@@ -11,7 +11,3 @@ export function tapLight() {
 export function tapSelection() {
   Haptics.selectionAsync().catch(() => {});
 }
-
-export function tapSuccess() {
-  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-}

@@ -121,7 +121,9 @@ keystore.
 EAS build profiles currently set `SENTRY_DISABLE_AUTO_UPLOAD=true` and
 `SENTRY_DISABLE_NATIVE_DEBUG_UPLOAD=true`. This keeps Android builds from
 failing when Sentry upload credentials are not configured; runtime Sentry
-crash reporting can still use `SENTRY_DSN`.
+crash reporting can still use `EXPO_PUBLIC_SENTRY_DSN`. A Sentry DSN is a
+public ingestion identifier rather than an authentication secret; never expose
+`SENTRY_AUTH_TOKEN` in an `EXPO_PUBLIC_` variable.
 
 To upload release source maps/native symbols, remove those two env flags from
 the target EAS profile and configure `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and
