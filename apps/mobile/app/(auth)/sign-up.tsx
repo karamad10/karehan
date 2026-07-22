@@ -13,16 +13,26 @@ export default function SignUpScreen() {
   const router = useRouter();
   const { signUpWithEmail, signInWithOAuth } = useAuth();
   const [serverError, setServerError] = useState<string>();
+  const [socialProvider, setSocialProvider] = useState<"google" | "apple">();
   const { control, handleSubmit, formState } = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
     defaultValues: { email: "", password: "", role: role ?? "job_seeker" },
   });
 
   const onSubmit = handleSubmit(async (values) => {
+    setServerError(undefined);
     const { error } = await signUpWithEmail(values.email, values.password, values.role);
     if (error) return setServerError(error);
     router.replace({ pathname: "/(verify)/verify-email", params: { email: values.email.trim().toLowerCase() } });
   });
+
+  const onSocialSignUp = async (provider: "google" | "apple") => {
+    setServerError(undefined);
+    setSocialProvider(provider);
+    const { error } = await signInWithOAuth(provider, role ?? "job_seeker");
+    setSocialProvider(undefined);
+    if (error) setServerError(error);
+  };
 
   return (
     <Screen scroll>
@@ -45,10 +55,10 @@ export default function SignUpScreen() {
       <AuthDivider label="or continue with" />
       <View style={{ flexDirection: "row", gap: 11 }}>
         <View style={{ flex: 1 }}>
-          <Button label="Google" variant="secondary" onPress={() => signInWithOAuth("google", role)} />
+          <Button label="Google" variant="secondary" loading={socialProvider === "google"} onPress={() => onSocialSignUp("google")} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label="Apple" variant="secondary" onPress={() => signInWithOAuth("apple", role)} />
+          <Button label="Apple" variant="secondary" loading={socialProvider === "apple"} onPress={() => onSocialSignUp("apple")} />
         </View>
       </View>
     </Screen>

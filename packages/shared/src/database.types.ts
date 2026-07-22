@@ -1241,6 +1241,10 @@ export type Database = {
       check_session_user: { Args: never; Returns: string }
       cleanup_expired_test_data: { Args: never; Returns: Json }
       delete_own_account: { Args: never; Returns: undefined }
+      set_initial_social_signup_role: {
+        Args: { requested_role: Database["public"]["Enums"]["user_role"] }
+        Returns: Database["public"]["Enums"]["user_role"]
+      }
       get_or_create_message_thread: {
         Args: { p_application_id: string }
         Returns: string

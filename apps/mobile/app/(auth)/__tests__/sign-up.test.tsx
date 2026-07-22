@@ -2,7 +2,8 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react-nativ
 import SignUpScreen from "../sign-up";
 
 const mockSignUpWithEmail = jest.fn(async () => ({}));
-jest.mock("../../../src/auth/useAuth", () => ({ useAuth: () => ({ signUpWithEmail: mockSignUpWithEmail }) }));
+const mockSignInWithOAuth = jest.fn(async () => ({}));
+jest.mock("../../../src/auth/useAuth", () => ({ useAuth: () => ({ signUpWithEmail: mockSignUpWithEmail, signInWithOAuth: mockSignInWithOAuth }) }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ replace: jest.fn() }), useLocalSearchParams: () => ({ role: "job_seeker" }) }));
 
 it("shows an error for a short password and does not submit", async () => {

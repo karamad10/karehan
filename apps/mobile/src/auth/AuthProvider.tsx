@@ -13,6 +13,7 @@ import * as Linking from "expo-linking";
 import { makeRedirectUri } from "expo-auth-session";
 import { oauthProviderFor, type SocialButton } from "./socialSignIn";
 import { authExchangeFor, authParamsFromUrl, isRecoveryLink } from "./authLinking";
+import { savePendingOAuthRole, takePendingOAuthRole } from "./pendingOAuthRole";
 
 type AuthValue = {
   status: AuthStatus;
@@ -58,6 +59,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const handledUrlRef = useRef<string | null>(null);
   const touchedActivityFor = useRef<string | null>(null);
 
+  const applyPendingOAuthRole = useCallback(async () => {
+    const pendingRole = await takePendingOAuthRole();
+    if (!pendingRole) return;
+    const { data, error } = await supabase.rpc("set_initial_social_signup_role", {
+      requested_role: pendingRole,
+    });
+    if (error) throw error;
+    setRole(data as Role);
+  }, []);
+
   const createSessionFromUrl = useCallback(async (url: string | null) => {
     if (!url || handledUrlRef.current === url) return;
     const params = authParamsFromUrl(url);
@@ -89,9 +100,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       handledUrlRef.current = null;
       return;
     }
-    if (result.data.session) setSession(result.data.session);
+    if (result.data.session) {
+      await applyPendingOAuthRole();
+      setSession(result.data.session);
+    }
     if (isRecoveryLink(params)) setRecovering(true);
-  }, []);
+  }, [applyPendingOAuthRole]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -193,9 +207,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const isAvailable = await AppleAuthentication.isAvailableAsync();
           if (isAvailable) {
+            await savePendingOAuthRole(role);
             const nonce = Crypto.randomUUID();
-            const credential = await AppleAuthentication.signInAsync({
+            const hashedNonce = await Crypto.digestStringAsync(
+              Crypto.CryptoDigestAlgorithm.SHA256,
               nonce,
+            );
+            const credential = await AppleAuthentication.signInAsync({
+              nonce: hashedNonce,
+              state: Crypto.randomUUID(),
               requestedScopes: [
                 AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
                 AppleAuthentication.AppleAuthenticationScope.EMAIL,
@@ -212,6 +232,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               nonce,
             });
             if (error) return { error: authErrorMessage(error.message) };
+            await applyPendingOAuthRole();
             if (data.session) setSession(data.session);
 
             const name = appleFullName(credential);
@@ -230,21 +251,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return {};
           }
         } catch (error) {
-          if (errorCode(error) === "ERR_REQUEST_CANCELED") return {};
+          if (errorCode(error) === "ERR_REQUEST_CANCELED") {
+            await savePendingOAuthRole();
+            return {};
+          }
+          await savePendingOAuthRole();
           const message = error instanceof Error ? error.message : "Apple sign-in failed. Please try again.";
           return { error: authErrorMessage(message) };
         }
       }
 
       const redirectTo = makeRedirectUri({ scheme: "talentsouq" });
+      await savePendingOAuthRole(role);
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: oauthProviderFor(b),
         options: { redirectTo, skipBrowserRedirect: true, queryParams: role ? { role } : undefined },
       });
-      if (error) return { error: authErrorMessage(error.message) };
+      if (error) {
+        await savePendingOAuthRole();
+        return { error: authErrorMessage(error.message) };
+      }
       if (data?.url) {
         const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
         if (result.type === "success") await createSessionFromUrl(result.url);
+        else await savePendingOAuthRole();
       }
       return {};
     },
