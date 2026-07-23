@@ -15,13 +15,28 @@ jest.mock("@react-native-async-storage/async-storage", () => ({
   }),
 }));
 
+// Mirror native SecureStore key validation so an invalid key (e.g. a ":" in the
+// prefix) fails the test the same way it fails on device.
+const ensureValidKey = (key: string) => {
+  if (!key || !/^[A-Za-z0-9._-]+$/.test(key)) {
+    throw new Error(
+      'Invalid key provided to SecureStore. Keys must not be empty and contain only alphanumeric characters, ".", "-", and "_".',
+    );
+  }
+};
+
 jest.mock("expo-secure-store", () => ({
-  getItemAsync: jest.fn((key: string) => Promise.resolve(mockSecureValues.get(key) ?? null)),
+  getItemAsync: jest.fn((key: string) => {
+    ensureValidKey(key);
+    return Promise.resolve(mockSecureValues.get(key) ?? null);
+  }),
   setItemAsync: jest.fn((key: string, value: string) => {
+    ensureValidKey(key);
     mockSecureValues.set(key, value);
     return Promise.resolve();
   }),
   deleteItemAsync: jest.fn((key: string) => {
+    ensureValidKey(key);
     mockSecureValues.delete(key);
     return Promise.resolve();
   }),
@@ -51,6 +66,15 @@ describe("LargeSecureStore", () => {
     expect(mockSecureValues.has("session")).toBe(false);
     expect(mockAsyncValues.has("session")).toBe(true);
     await expect(store.getItem("session")).resolves.toBe("legacy-session");
+  });
+
+  it("round-trips a key containing SecureStore-invalid characters", async () => {
+    const store = new LargeSecureStore();
+    // Supabase hands the adapter keys like this; the ":" would throw natively.
+    const key = "lock:sb-mosozzwqubqrbarrpijn-auth-token";
+
+    await store.setItem(key, "session-value");
+    await expect(store.getItem(key)).resolves.toBe("session-value");
   });
 
   it("clears an unreadable encrypted session", async () => {

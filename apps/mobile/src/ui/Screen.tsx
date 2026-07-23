@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../theme/useTheme";
 import { PremiumBackground } from "./PremiumBackground";
@@ -10,11 +10,8 @@ import { PremiumBackground } from "./PremiumBackground";
 export function Screen({ children, scroll = false }: { children: ReactNode; scroll?: boolean }) {
   const t = useTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: t.color.paper }}>
-      {/* The premium spec background sits behind all content. */}
-      <View style={StyleSheet.absoluteFill}>
-        <PremiumBackground />
-      </View>
+    // The premium spec background is the root; content layers on top of it.
+    <PremiumBackground>
       <SafeAreaView style={{ flex: 1, backgroundColor: "transparent" }}>
         {/* RTL layout is handled per-row via flexDirection "row-reverse"; setting a
             Yoga `direction` here would double-flip those rows back to LTR. */}
@@ -24,7 +21,7 @@ export function Screen({ children, scroll = false }: { children: ReactNode; scro
         >
           {scroll ? (
             <ScrollView
-              style={{ flex: 1 }}
+              style={{ flex: 1, backgroundColor: "transparent" }}
               contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, flexGrow: 1 }}
               keyboardShouldPersistTaps="handled"
               keyboardDismissMode="interactive"
@@ -37,6 +34,6 @@ export function Screen({ children, scroll = false }: { children: ReactNode; scro
           )}
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </View>
+    </PremiumBackground>
   );
 }

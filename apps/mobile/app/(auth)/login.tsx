@@ -7,15 +7,17 @@ import { View } from "react-native";
 import { Screen, Input, Button, ServerError, AuthHeader, AuthDivider } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
+import { DevQuickLogin, DEV_LOGIN_DEFAULTS } from "../../src/auth/DevQuickLogin";
 
 export default function LoginScreen() {
   const router = useRouter();
   const { signInWithEmail, signInWithOAuth } = useAuth();
   const [serverError, setServerError] = useState<string>();
   const [socialProvider, setSocialProvider] = useState<"google" | "apple">();
-  const { control, handleSubmit, formState } = useForm<LoginInput>({
+  const { control, handleSubmit, setValue, formState } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: "", password: "" },
+    // Prefill a seeded test account in dev builds for one-tap local logins.
+    defaultValues: DEV_LOGIN_DEFAULTS,
   });
 
   const onSubmit = handleSubmit(async (values) => {
@@ -49,6 +51,16 @@ export default function LoginScreen() {
       )} />
       {serverError ? <ServerError message={serverError} /> : null}
       <Button label="Log in" loading={formState.isSubmitting} onPress={onSubmit} />
+      <DevQuickLogin
+        onPick={(email, password) => {
+          setValue("email", email);
+          setValue("password", password);
+          setServerError(undefined);
+          signInWithEmail(email, password).then(({ error }) => {
+            if (error) setServerError(error);
+          });
+        }}
+      />
       <Button label="Forgot password?" variant="ghost" onPress={() => router.push("/(auth)/forgot-password")} />
       <AuthDivider label="or continue with" />
       <View style={{ flexDirection: "row", gap: 11 }}>

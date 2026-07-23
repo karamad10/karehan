@@ -9,10 +9,19 @@ type EncryptedValue = {
   ciphertext: string;
 };
 
-const KEY_PREFIX = "talentsouq.auth-key:";
+const KEY_PREFIX = "talentsouq.auth-key.";
+
+// SecureStore keys may only contain alphanumerics and ".", "-", "_". Supabase
+// hands the storage adapter keys that can include other characters (e.g. a ":"
+// in lock keys), which throw "Invalid key provided to SecureStore". Map any key
+// to the allowed charset — deterministically, so reads and writes agree. Only
+// SecureStore is constrained; AsyncStorage keeps the raw key.
+function secureStoreKey(key: string) {
+  return key.replace(/[^A-Za-z0-9._-]/g, "_");
+}
 
 function encryptionKeyName(key: string) {
-  return `${KEY_PREFIX}${key}`;
+  return `${KEY_PREFIX}${secureStoreKey(key)}`;
 }
 
 function randomBytes(length: number) {
@@ -40,10 +49,10 @@ export class LargeSecureStore {
   async getItem(key: string): Promise<string | null> {
     const encrypted = await AsyncStorage.getItem(key);
     if (!encrypted) {
-      const legacyValue = await SecureStore.getItemAsync(key);
+      const legacyValue = await SecureStore.getItemAsync(secureStoreKey(key));
       if (!legacyValue) return null;
       await this.setItem(key, legacyValue);
-      await SecureStore.deleteItemAsync(key);
+      await SecureStore.deleteItemAsync(secureStoreKey(key));
       return legacyValue;
     }
 
@@ -83,7 +92,7 @@ export class LargeSecureStore {
   async removeItem(key: string): Promise<void> {
     await Promise.all([
       AsyncStorage.removeItem(key),
-      SecureStore.deleteItemAsync(key),
+      SecureStore.deleteItemAsync(secureStoreKey(key)),
       SecureStore.deleteItemAsync(encryptionKeyName(key)),
     ]);
   }
