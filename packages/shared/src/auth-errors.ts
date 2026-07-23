@@ -18,6 +18,16 @@ export function authErrorMessage(raw?: string | null): string {
     return "Please choose a stronger password.";
   if (m.includes("network") || m.includes("failed to fetch") || m.includes("fetch"))
     return "Network error. Check your connection and try again.";
+  if (m.includes("error sending confirmation email") || m.includes("invalid `to` field"))
+    return "We couldn't send the confirmation email. Use a real inbox address and try again.";
+  if (
+    m.includes("invalid_client")
+    || m.includes("client secret")
+    || m.includes("provider is not enabled")
+    || m.includes("unsupported provider")
+    || m.includes("unable to exchange external code")
+  )
+    return "This sign-in provider is temporarily unavailable. Please try another sign-in method.";
   return raw ?? "Something went wrong. Please try again.";
 }
 

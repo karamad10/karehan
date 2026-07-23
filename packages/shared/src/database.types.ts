@@ -171,34 +171,43 @@ export type Database = {
       saved_searches: {
         Row: {
           category: string | null
+          categories: string[] | null
           created_at: string
           employment_type: string | null
+          employment_types: string[] | null
           id: string
           keyword: string | null
           label: string
           location_mode: string | null
+          location_modes: string[] | null
           salary_min: number | null
           user_id: string
         }
         Insert: {
           category?: string | null
+          categories?: string[] | null
           created_at?: string
           employment_type?: string | null
+          employment_types?: string[] | null
           id?: string
           keyword?: string | null
           label: string
           location_mode?: string | null
+          location_modes?: string[] | null
           salary_min?: number | null
           user_id: string
         }
         Update: {
           category?: string | null
+          categories?: string[] | null
           created_at?: string
           employment_type?: string | null
+          employment_types?: string[] | null
           id?: string
           keyword?: string | null
           label?: string
           location_mode?: string | null
+          location_modes?: string[] | null
           salary_min?: number | null
           user_id?: string
         }
@@ -1247,6 +1256,10 @@ export type Database = {
       }
       get_or_create_message_thread: {
         Args: { p_application_id: string }
+        Returns: string
+      }
+      get_or_create_direct_message_thread: {
+        Args: { p_user_id: string }
         Returns: string
       }
       get_or_create_post_message_thread: {

@@ -45,8 +45,12 @@ export default function JobsFeed() {
   };
   const canSaveSearch = !!keyword.trim() || activeCount > 0;
   const onSaveSearch = async () => {
+    const firstSelection = filters.categories?.[0] || filters.employmentTypes?.[0] || filters.locationModes?.[0];
+    const selectedCount = (filters.categories?.length ?? 0)
+      + (filters.employmentTypes?.length ?? 0)
+      + (filters.locationModes?.length ?? 0);
     const label =
-      keyword.trim() || filters.category || filters.employmentType || filters.locationMode || "All jobs";
+      keyword.trim() || (firstSelection ? `${firstSelection}${selectedCount > 1 ? ` +${selectedCount - 1}` : ""}` : "All jobs");
     try {
       await savedSearches.create({ label, keyword, filters });
       Alert.alert(i18n.t("Alert saved"), i18n.t("We'll notify you when matching jobs are posted."));

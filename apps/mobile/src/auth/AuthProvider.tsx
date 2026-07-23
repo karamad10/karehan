@@ -72,7 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRole(data as Role);
   }, []);
 
-  const createSessionFromUrl = useCallback(async (url: string | null) => {
+  const createSessionFromUrl = useCallback(async (url: string | null): Promise<string | undefined> => {
     if (!url || handledUrlRef.current === url) return;
     const params = authParamsFromUrl(url);
     const exchange = authExchangeFor(params);
@@ -80,15 +80,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     handledUrlRef.current = url;
 
     if (params.errorCode) {
-      console.warn("Auth callback failed", params.errorDescription ?? params.errorCode);
+      const message = params.errorDescription ?? params.errorCode;
+      console.warn("Auth callback failed", message);
       handledUrlRef.current = null;
-      return;
+      return message;
     }
     if (exchange.kind === "none") {
       // Access token without a refresh token (and no code) — not exchangeable.
+      const message = "The sign-in callback did not include a valid session. Please try again.";
       console.warn("Auth callback missing exchangeable tokens");
       handledUrlRef.current = null;
-      return;
+      return message;
     }
 
     const result = exchange.kind === "session"
@@ -101,10 +103,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (result.error) {
       console.warn("Auth callback session exchange failed", result.error.message);
       handledUrlRef.current = null;
-      return;
+      return result.error.message;
     }
     if (result.data.session) {
-      await applyPendingOAuthRole();
+      try {
+        await applyPendingOAuthRole();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Could not finish account setup.";
+        console.warn("Auth callback role setup failed", message);
+        handledUrlRef.current = null;
+        return message;
+      }
       setSession(result.data.session);
     }
     if (isRecoveryLink(params)) setRecovering(true);
@@ -297,8 +306,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       if (data?.url) {
         const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-        if (result.type === "success") await createSessionFromUrl(result.url);
-        else await savePendingOAuthRole();
+        if (result.type === "success") {
+          const callbackError = await createSessionFromUrl(result.url);
+          if (callbackError) {
+            await savePendingOAuthRole();
+            return { error: authErrorMessage(callbackError) };
+          }
+        } else {
+          await savePendingOAuthRole();
+        }
       }
       return {};
     },

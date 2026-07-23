@@ -2,9 +2,17 @@ import { z } from "zod";
 import { SIGNUP_ROLES } from "./roles";
 
 const password = z.string().min(8, "Password must be at least 8 characters");
+const reservedEmailDomains = new Set(["example.com", "example.net", "example.org"]);
+const signupEmail = z.string()
+  .trim()
+  .email()
+  .refine(
+    (value) => !reservedEmailDomains.has(value.split("@").at(-1)?.toLowerCase() ?? ""),
+    "Use a real email address where you can receive the confirmation code",
+  );
 
 export const signUpSchema = z.object({
-  email: z.string().email(),
+  email: signupEmail,
   password,
   role: z.enum(SIGNUP_ROLES),
 });

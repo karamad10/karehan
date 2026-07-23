@@ -62,56 +62,62 @@ export function SageTabBar({ state, descriptors, navigation, insets }: BottomTab
             onPress={onPress}
             style={{
               flex: 1,
+              flexBasis: 0,
               minWidth: 0,
               alignItems: "center",
-              gap: 2,
+              justifyContent: "flex-start",
               paddingVertical: 2,
             }}
           >
-            <View
-              style={{
-                width: ICON_SLOT_SIZE,
-                height: ICON_SLOT_SIZE,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {options.tabBarIcon?.({ focused, color, size: 24 })}
-              {badge != null && badge !== "" ? (
-                <View
-                  style={{
-                    position: "absolute",
-                    top: -5,
-                    right: -8,
-                    minWidth: 16,
-                    height: 16,
-                    paddingHorizontal: 4,
-                    borderRadius: 8,
-                    backgroundColor: t.color.danger,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Text raw style={{ color: t.color.onDanger, fontSize: 10, fontFamily: t.font.family.uiBold }}>
-                    {badge}
-                  </Text>
-                </View>
-              ) : null}
+            <View style={{ width: "100%", alignItems: "center", justifyContent: "center", gap: 2 }}>
+              <View
+                style={{
+                  width: ICON_SLOT_SIZE,
+                  height: ICON_SLOT_SIZE,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {options.tabBarIcon?.({ focused, color, size: 24 })}
+                {badge != null && badge !== "" ? (
+                  <View
+                    style={{
+                      position: "absolute",
+                      top: -5,
+                      right: -8,
+                      minWidth: 16,
+                      height: 16,
+                      paddingHorizontal: 4,
+                      borderRadius: 8,
+                      backgroundColor: t.color.danger,
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Text raw style={{ color: t.color.onDanger, fontSize: 10, fontFamily: t.font.family.uiBold }}>
+                      {badge}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text
+                raw
+                numberOfLines={1}
+                style={{
+                  alignSelf: "stretch",
+                  height: LABEL_LINE_HEIGHT,
+                  color,
+                  fontSize: 11,
+                  lineHeight: LABEL_LINE_HEIGHT,
+                  includeFontPadding: false,
+                  textAlign: "center",
+                  textAlignVertical: "center",
+                  fontFamily: focused ? t.font.family.uiBold : t.font.family.ui,
+                }}
+              >
+                {label}
+              </Text>
             </View>
-            <Text
-              raw
-              numberOfLines={1}
-              style={{
-                width: "100%",
-                color,
-                fontSize: 11,
-                lineHeight: LABEL_LINE_HEIGHT,
-                textAlign: "center",
-                fontFamily: focused ? t.font.family.uiBold : t.font.family.ui,
-              }}
-            >
-              {label}
-            </Text>
           </Pressable>
         );
       })}

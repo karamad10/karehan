@@ -28,6 +28,13 @@ describe("signUpSchema", () => {
     });
     expect(r.success).toBe(false);
   });
+
+  it("rejects reserved test email domains that cannot receive confirmation mail", () => {
+    const r = signUpSchema.safeParse({
+      email: "person@example.com", password: "Sup3rSecret", role: "job_seeker",
+    });
+    expect(r.success).toBe(false);
+  });
 });
 
 describe("loginSchema", () => {

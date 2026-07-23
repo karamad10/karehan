@@ -4,6 +4,9 @@ import { Avatar, Display, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 
+const HERO_AVATAR_SIZE = 96;
+const HERO_AVATAR_FRAME_SIZE = HERO_AVATAR_SIZE + 6;
+
 function Count({ value, label, onPress }: { value: number; label: string; onPress?: () => void }) {
   const t = useTheme();
   const { t: tr } = useI18n();
@@ -48,16 +51,35 @@ export function ProfileHero({
   return (
     <View style={{ backgroundColor: t.color.primary, borderRadius: 26, padding: 20, gap: 18 }}>
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
-        <View style={{ padding: 3, borderRadius: 26, backgroundColor: "rgba(255,255,255,0.22)" }}>
-          <Avatar uri={avatarUrl} monogram={(name[0] ?? "•").toUpperCase()} size={68} />
+        <View
+          style={{
+            width: HERO_AVATAR_FRAME_SIZE,
+            height: HERO_AVATAR_FRAME_SIZE,
+            padding: 3,
+            borderRadius: 34,
+            backgroundColor: "rgba(255,255,255,0.22)",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Avatar uri={avatarUrl} monogram={(name[0] ?? "•").toUpperCase()} size={HERO_AVATAR_SIZE} />
         </View>
-        <View style={{ flex: 1, gap: 6, alignItems: isRTL ? "flex-end" : "flex-start" }}>
-          <Display raw style={{ fontSize: 22, color: onP }}>{name}</Display>
+        <View
+          style={{
+            flex: 1,
+            minWidth: 0,
+            minHeight: HERO_AVATAR_FRAME_SIZE,
+            justifyContent: "center",
+            gap: 6,
+            alignItems: isRTL ? "flex-end" : "flex-start",
+          }}
+        >
+          <Display raw numberOfLines={2} style={{ fontSize: 22, lineHeight: 26, color: onP }}>{name}</Display>
           <View style={{ alignSelf: isRTL ? "flex-end" : "flex-start", backgroundColor: "rgba(255,255,255,0.2)", borderRadius: t.radius.pill, paddingVertical: 3, paddingHorizontal: 11 }}>
             <Text raw style={{ color: onP, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>{roleLabel}</Text>
           </View>
-          {subtitle ? <Text raw style={{ color: dim, fontSize: t.font.size.body }}>{subtitle}</Text> : null}
-          {location ? <Text raw style={{ color: faint, fontSize: t.font.size.meta }}>{location}</Text> : null}
+          {subtitle ? <Text raw numberOfLines={1} style={{ color: dim, fontSize: t.font.size.body }}>{subtitle}</Text> : null}
+          {location ? <Text raw numberOfLines={1} style={{ color: faint, fontSize: t.font.size.meta }}>{location}</Text> : null}
         </View>
       </View>
 

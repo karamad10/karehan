@@ -43,6 +43,9 @@ export const icons = {
   chevronRight: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
   sun: { ios: "sun.max.fill", android: "light_mode", web: "light_mode" },
   moon: { ios: "moon.fill", android: "dark_mode", web: "dark_mode" },
+  eye: { ios: "eye", android: "visibility", web: "visibility" },
+  eyeSlash: { ios: "eye.slash", android: "visibility_off", web: "visibility_off" },
+  check: { ios: "checkmark", android: "check", web: "check" },
 } satisfies Record<string, IconSpec>;
 
 export type IconName = keyof typeof icons;
