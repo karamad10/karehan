@@ -40,7 +40,7 @@ export function Input({ label, error, multiline, ...input }: Props) {
         onBlur={() => setFocused(false)}
         style={{
           borderWidth: 1.5,
-          borderColor: error ? t.color.danger : focused ? t.color.primary : "transparent",
+          borderColor: error ? t.color.danger : focused ? t.color.primary : t.color.line,
           borderRadius: t.radius.md, paddingVertical: 14, paddingHorizontal: 15,
           backgroundColor: t.color.surface2,
           fontSize: t.font.md, fontFamily: t.font.family.ui, color: t.color.ink,

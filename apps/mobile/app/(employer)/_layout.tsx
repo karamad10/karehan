@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import { CandidateFiltersProvider } from "../../src/invites/CandidateFiltersContext";
+import { RoleThemeProvider } from "../../src/theme/ThemeProvider";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
@@ -7,7 +8,7 @@ import { useMessagesRealtime, useUnreadMessageCount } from "../../src/messages/u
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
 import { SageTabBar } from "../../src/ui/SageTabBar";
 
-export default function EmployerLayout() {
+function EmployerTabs() {
   const { t } = useI18n();
   const theme = useTheme();
   useMessagesRealtime();
@@ -108,5 +109,13 @@ export default function EmployerLayout() {
       <Tabs.Screen name="company-setup" options={{ href: null, title: t("Complete your company") }} />
     </Tabs>
     </CandidateFiltersProvider>
+  );
+}
+
+export default function EmployerLayout() {
+  return (
+    <RoleThemeProvider role="employer">
+      <EmployerTabs />
+    </RoleThemeProvider>
   );
 }

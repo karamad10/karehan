@@ -22,19 +22,21 @@ Sentry.init({
 const queryClient = new QueryClient();
 
 function Guard() {
-  const { status, role, userId } = useAuth();
+  const { status, role, onboardingCompleted, userId } = useAuth();
   usePushRegistration(userId);
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
-    const target = routeForStatus(status, role);
+    const target = routeForStatus(status, role, onboardingCompleted);
     if (!target) return; // loading
     const current = "/" + segments.join("/");
-    if (!current.startsWith(target.split("/").slice(0, 2).join("/"))) {
+    const targetGroup = target.split("/").slice(0, 2).join("/");
+    const mustOpenOnboarding = target.endsWith("profile-setup") || target.endsWith("company-setup");
+    if ((mustOpenOnboarding && current !== target) || (!mustOpenOnboarding && !current.startsWith(targetGroup))) {
       router.replace(target as never);
     }
-  }, [status, role, segments, router]);
+  }, [status, role, onboardingCompleted, segments, router]);
 
   return <Slot />;
 }

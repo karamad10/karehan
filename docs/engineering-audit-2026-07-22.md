@@ -35,9 +35,8 @@
 
 ## Database release status
 
-Migration history is reconciled. The OAuth role-finalizer fix is verified on the
-local stack and remains pending deployment to the hosted project; the earlier
-hardening migrations are already applied remotely.
+Migration history is reconciled, including the verified OAuth role-finalizer
+fix. All current migrations are applied to the hosted project.
 
 ## Prioritized TODO
 

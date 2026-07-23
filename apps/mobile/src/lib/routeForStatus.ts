@@ -2,7 +2,11 @@ import type { Role } from "@talentsouq/shared";
 
 export type AuthStatus = "loading" | "signedOut" | "unverified" | "signedIn" | "recovering" | "suspended";
 
-export function routeForStatus(status: AuthStatus, role: Role | null): string | null {
+export function routeForStatus(
+  status: AuthStatus,
+  role: Role | null,
+  onboardingCompleted: boolean | null,
+): string | null {
   switch (status) {
     case "loading":
       return null;
@@ -15,6 +19,11 @@ export function routeForStatus(status: AuthStatus, role: Role | null): string | 
     case "suspended":
       return "/(suspended)";
     case "signedIn":
+      if (!onboardingCompleted) {
+        return role === "employer"
+          ? "/(employer)/company-setup"
+          : "/(seeker)/profile-setup";
+      }
       return role === "employer" ? "/(employer)/home" : "/(seeker)/home";
   }
 }

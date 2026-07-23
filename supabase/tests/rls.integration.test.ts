@@ -3,12 +3,26 @@ import { makeUser } from "./helpers";
 it("creates the right profile + extension on signup", async () => {
   const seeker = await makeUser("job_seeker");
   const { data: profile } = await seeker.client
-    .from("profiles").select("role").eq("id", seeker.id).single();
+    .from("profiles").select("role,onboarding_completed").eq("id", seeker.id).single();
   expect(profile?.role).toBe("job_seeker");
+  expect(profile?.onboarding_completed).toBe(false);
 
   const { data: ext } = await seeker.client
     .from("job_seeker_profiles").select("profile_id").eq("profile_id", seeker.id).single();
   expect(ext?.profile_id).toBe(seeker.id);
+
+  const { error: onboardingError } = await seeker.client
+    .from("profiles")
+    .update({ onboarding_completed: true })
+    .eq("id", seeker.id);
+  expect(onboardingError).toBeNull();
+
+  const { data: completed } = await seeker.client
+    .from("profiles")
+    .select("onboarding_completed")
+    .eq("id", seeker.id)
+    .single();
+  expect(completed?.onboarding_completed).toBe(true);
 });
 
 it("prevents one user from reading another user's profile", async () => {
