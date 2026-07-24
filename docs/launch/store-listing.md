@@ -12,7 +12,7 @@ Positioning: TalentSouq is a dual-sided recruitment marketplace for the Gulf/GCC
 - Default language: English
 - Recommended localization: Arabic (`ar`)
 - Android package: `com.karehan.app`
-- iOS bundle identifier: `com.talentsouq.app`
+- iOS bundle identifier: `com.karehan.app`
 - Support URL/email: `[SUPPORT URL OR EMAIL]`
 - Marketing URL: `[MARKETING SITE, OPTIONAL]`
 - Privacy Policy URL: `[HOSTED PRIVACY POLICY URL]`

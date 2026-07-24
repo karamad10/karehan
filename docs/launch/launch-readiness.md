@@ -38,7 +38,7 @@ Secret values stay in git-ignored env files, EAS, Supabase, Stripe, Vercel, or s
 - ✅ V1 feature set is built: Foundation/Auth, Profiles, Jobs, Applications, Notifications, Payments, Admin.
 - ✅ App identity is set in `apps/mobile/app.json`.
 - ✅ Android package: `com.karehan.app`.
-- ✅ iOS bundle identifier: `com.talentsouq.app`.
+- ✅ iOS bundle identifier: `com.karehan.app`.
 - ✅ Expo owner/project: `@karehans-organization/karehan` (EAS account name; app display name is TalentSouq).
 - ✅ EAS project ID: `ba84af4d-35a9-4804-b698-1b7c4d4dee7a`.
 - ✅ Account deletion exists in seeker and employer profile screens.

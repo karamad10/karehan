@@ -62,7 +62,7 @@ pnpm --filter @talentsouq/mobile add @expo/metro-runtime@56.0.15
 - Project slug: `talentsouq`
 - EAS project ID: `ba84af4d-35a9-4804-b698-1b7c4d4dee7a`
 - Android package: `com.karehan.app`
-- iOS bundle ID: `com.talentsouq.app`
+- iOS bundle ID: `com.karehan.app`
 - EAS version source: remote
 - Current Android remote `versionCode`: `4`
 
