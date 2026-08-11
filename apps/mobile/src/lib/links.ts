@@ -3,7 +3,7 @@ import * as WebBrowser from "expo-web-browser";
 // Single source of truth for app-owned external URLs (audit #8). The brand
 // domain lives here once — changing it is a one-line edit, not a hunt across
 // screens, and it never needs a code release beyond this constant.
-export const WEB_ORIGIN = "https://talentsouq.com";
+export const WEB_ORIGIN = "https://talentsouq.it.com";
 
 export const LINKS = {
   privacy: `${WEB_ORIGIN}/privacy`,

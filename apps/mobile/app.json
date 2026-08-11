@@ -22,7 +22,7 @@
       "bundleIdentifier": "com.karehan.app",
       "usesAppleSignIn": true,
       "associatedDomains": [
-        "applinks:talentsouq.com"
+        "applinks:talentsouq.it.com"
       ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -44,7 +44,7 @@
           "data": [
             {
               "scheme": "https",
-              "host": "talentsouq.com",
+              "host": "talentsouq.it.com",
               "pathPrefix": "/jobs"
             }
           ],

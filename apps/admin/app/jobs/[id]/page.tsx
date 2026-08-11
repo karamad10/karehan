@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 
 const APP_STORE_URL = "https://apps.apple.com/app/id6778230487";
 const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.karehan.app";
-const ORIGIN = "https://talentsouq.com";
+const ORIGIN = "https://talentsouq.it.com";
 
 type JobPreview = { title: string | null; title_ar: string | null; description: string | null; description_ar: string | null };
 

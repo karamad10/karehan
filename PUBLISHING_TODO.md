@@ -28,10 +28,10 @@ listing update, not a new submission.
 The in-app display name (`app.json` → `expo.name`) is **already** `TalentSouq`, and the URL
 scheme is already `talentsouq`. Remaining user-facing work:
 
-- [ ] Confirm `talentsouq.com` is registered, live over HTTPS, and controlled by you.
-- [ ] Legal pages resolve: `https://talentsouq.com/privacy` and `https://talentsouq.com/terms` → HTTP 200. (Wired in-app under audit item #8.)
+- [ ] Confirm `talentsouq.it.com` is registered, live over HTTPS, and controlled by you.
+- [ ] Legal pages resolve: `https://talentsouq.it.com/privacy` and `https://talentsouq.it.com/terms` → HTTP 200. (Wired in-app under audit item #8.)
 - [ ] App icon / splash / adaptive icon reflect TalentSouq branding (`apps/mobile/assets/images/`).
-- [ ] Deep-link + share domain hosted (audit item #17): `.well-known/apple-app-site-association` and `.well-known/assetlinks.json` on `talentsouq.com` (served by the Vercel `apps/admin` app or a static host).
+- [ ] Deep-link + share domain hosted (audit item #17): `.well-known/apple-app-site-association` and `.well-known/assetlinks.json` on `talentsouq.it.com` (served by the Vercel `apps/admin` app or a static host).
 
 ## 2. App Store Connect (iOS)
 
@@ -40,10 +40,10 @@ scheme is already `talentsouq`. Remaining user-facing work:
       independent of the binary and can be edited without a new build.
 - [ ] **Subtitle / Promotional text / Description**: replace any "karehan" wording.
 - [ ] **Screenshots / Preview**: re-upload if they show the old brand.
-- [ ] **App Privacy → Privacy Policy URL**: `https://talentsouq.com/privacy`.
-- [ ] **General → Support URL / Marketing URL**: point to talentsouq.com.
+- [ ] **App Privacy → Privacy Policy URL**: `https://talentsouq.it.com/privacy`.
+- [ ] **General → Support URL / Marketing URL**: point to talentsouq.it.com.
 - [ ] If Associated Domains are added (item #17): enable the **Associated Domains** capability in
-      the Apple Developer portal for `com.karehan.app`, add `applinks:talentsouq.com`, then rebuild.
+      the Apple Developer portal for `com.karehan.app`, add `applinks:talentsouq.it.com`, then rebuild.
 - [ ] New build: `eas build -p ios --profile production` → `eas submit -p ios` (uses existing
       `ascAppId` 6778230487, `appleTeamId` H6Y78Q6XSV).
 - [ ] Submit for review with a note: "App display name updated to TalentSouq; same app, same
@@ -56,8 +56,8 @@ scheme is already `talentsouq`. Remaining user-facing work:
 - [ ] **Main store listing → App name**: `TalentSouq` (≤ 30 chars).
 - [ ] **Short + full description**: remove "karehan" wording.
 - [ ] **Graphics**: replace icon / feature graphic / screenshots showing the old brand.
-- [ ] **Store settings → Privacy Policy**: `https://talentsouq.com/privacy`.
-- [ ] Deep links (item #17): **Setup → App links** should show `talentsouq.com` verified once
+- [ ] **Store settings → Privacy Policy**: `https://talentsouq.it.com/privacy`.
+- [ ] Deep links (item #17): **Setup → App links** should show `talentsouq.it.com` verified once
       `assetlinks.json` (with the **release** SHA-256, not the upload key) is hosted.
 - [ ] New build: `eas build -p android --profile production` → `eas submit -p android`
       (keeps the existing upload keystore — **do not** pass a new one).
@@ -77,10 +77,10 @@ The in-repo work is **done**: HTTPS share URLs (`jobShareUrl`), deep-link routin
 Android verified `intentFilters` in `app.json`, `.well-known` templates + a public
 web fallback page (`apps/admin/`). Three things remain, all yours:
 
-- [ ] **Point `talentsouq.com` at the web host** that serves the `.well-known` files
+- [ ] **Point `talentsouq.it.com` at the web host** that serves the `.well-known` files
       and `/jobs/[id]` page. They currently live in `apps/admin` (the Vercel Next app,
       which has **no** active middleware gate). If a different host serves
-      talentsouq.com, copy `apps/admin/public/.well-known/*` and the `/jobs/[id]` route
+      talentsouq.it.com, copy `apps/admin/public/.well-known/*` and the `/jobs/[id]` route
       there instead.
 - [ ] **Fill the Android fingerprint**: replace `REPLACE_WITH_PLAY_APP_SIGNING_SHA256`
       in `apps/admin/public/.well-known/assetlinks.json` with the **app-signing**
@@ -88,7 +88,7 @@ web fallback page (`apps/admin/`). Three things remain, all yours:
       the upload key). iOS AASA is already filled (`H6Y78Q6XSV.com.karehan.app`).
 - [ ] **Rebuild + submit** so the native `associatedDomains` / intent-filters ship:
       `eas build -p ios && eas build -p android`, then submit.
-- [ ] **Verify**: `curl -sI https://talentsouq.com/.well-known/apple-app-site-association`
+- [ ] **Verify**: `curl -sI https://talentsouq.it.com/.well-known/apple-app-site-association`
       returns `200` + `content-type: application/json` with **no redirect**; the same for
       `assetlinks.json`; then paste a shared link into WhatsApp → it shows a preview card
       and opens the app when installed, the web page otherwise.
@@ -102,7 +102,7 @@ web fallback page (`apps/admin/`). Three things remain, all yours:
 - [ ] Privacy/Terms open in-app and return 200.
 - [ ] Existing users get the update in place (same app) — not prompted to install a "new" app.
 
-Point talentsouq.com at the host serving those files (or copy them if a different host serves it).
+Point talentsouq.it.com at the host serving those files (or copy them if a different host serves it).
 Paste the Play app-signing SHA-256 into assetlinks.json.
 Rebuild + submit so the native associated-domains/intent-filters ship.
 Verify: curl -sI the two .well-known URLs return 200 + correct content-type with no redirect, then test a shared link in WhatsApp.
