@@ -88,6 +88,7 @@ function SeekerTabs() {
         <Tabs.Screen name="p-skills" options={{ href: null, title: t("Skills") }} />
         <Tabs.Screen name="p-details" options={{ href: null, title: t("Details") }} />
         <Tabs.Screen name="p-links" options={{ href: null, title: t("Links") }} />
+        <Tabs.Screen name="my-posts" options={{ href: null, title: t("My Posts") }} />
         <Tabs.Screen name="cv-view" options={{ href: null, title: t("CV") }} />
         <Tabs.Screen name="job-filters" options={{ href: null, title: t("Filters") }} />
         <Tabs.Screen name="job-detail" options={{ href: null, title: t("Job") }} />

@@ -76,6 +76,7 @@ export default function EmployerProfile() {
           onPress={() => router.push("/(employer)/company-setup")}
         />
       ) : null}
+      <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(employer)/my-posts")} />
       <SectionCard label="About" icon="company" action="Edit" onAction={() => router.push("/(employer)/c-about")}>
         <Text raw style={{ color: t.color.ink }}>{c.description ?? translate("Describe your company.")}</Text>
       </SectionCard>

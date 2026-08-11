@@ -16,7 +16,7 @@ import { useJobNews } from "./useJobNews";
 import { PostCard } from "./PostCard";
 import { NewsCard } from "./NewsCard";
 import { SeekerHomeBlocks } from "../home/SeekerHomeBlocks";
-import type { JobNewsItem, UserPost } from "./types";
+import { POST_MAX_CHARS, POST_MAX_IMAGES, type JobNewsItem, type UserPost } from "./types";
 
 type FeedItem =
   | { kind: "post"; post: UserPost }
@@ -54,34 +54,60 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
   const createPost = useCreatePost();
   const postMessages = useStartPostMessageThread();
   const [body, setBody] = useState("");
-  const [imageUri, setImageUri] = useState<string | null>(null);
+  const [imageUris, setImageUris] = useState<string[]>([]);
   const [imageLayout, setImageLayout] = useState<"cropped" | "large">("cropped");
   const [highlighted, setHighlighted] = useState(false);
+  const [uploadInfo, setUploadInfo] = useState<{ done: number; total: number } | null>(null);
   const canHighlight = role === "employer" && subscription.isPro;
   const showPremium = role === "employer";
 
   const flatPosts = useMemo(() => posts.data?.pages.flat() ?? [], [posts.data]);
   const feed = useMemo(() => mixFeed(flatPosts, news.data ?? []), [flatPosts, news.data]);
 
+  const remaining = POST_MAX_IMAGES - imageUris.length;
   const pickImage = async () => {
+    if (remaining <= 0) return;
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ["images"],
       quality: 0.8,
-      allowsEditing: true,
-      aspect: [1, 1],
+      allowsMultipleSelection: true,
+      selectionLimit: remaining,
     });
-    if (!result.canceled) setImageUri(result.assets[0].uri);
+    if (!result.canceled) {
+      setImageUris((prev) => [...prev, ...result.assets.map((a) => a.uri)].slice(0, POST_MAX_IMAGES));
+    }
+  };
+
+  const moveImage = (from: number, to: number) => {
+    if (to < 0 || to >= imageUris.length) return;
+    setImageUris((prev) => {
+      const next = [...prev];
+      const [item] = next.splice(from, 1);
+      next.splice(to, 0, item);
+      return next;
+    });
   };
 
   const publish = async () => {
     try {
-      await createPost.mutateAsync({ body, imageUri, imageLayout, highlighted: highlighted && canHighlight });
+      await createPost.mutateAsync({
+        body,
+        imageUris,
+        imageLayout,
+        highlighted: highlighted && canHighlight,
+        onProgress: (done, total) => setUploadInfo({ done, total }),
+      });
+      // Success feedback; only clear the draft AFTER a confirmed publish so a
+      // failure never discards typed content (audit #16b).
       setBody("");
-      setImageUri(null);
+      setImageUris([]);
       setImageLayout("cropped");
       setHighlighted(false);
+      Alert.alert(i18n.t("Published"));
     } catch (error: any) {
       Alert.alert(i18n.t("Couldn't publish"), error?.message ?? i18n.t("Please try again."));
+    } finally {
+      setUploadInfo(null);
     }
   };
 
@@ -109,7 +135,7 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
           value={body}
           onChangeText={setBody}
           multiline
-          maxLength={2000}
+          maxLength={POST_MAX_CHARS}
           placeholder={i18n.t("Share hiring updates, career wins, or job-search advice.")}
           placeholderTextColor={t.color.muted}
           style={{
@@ -120,22 +146,54 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
             fontSize: t.font.size.body,
             textAlignVertical: "top",
             textAlign: i18n.isRTL ? "right" : "left",
-            writingDirection: i18n.isRTL ? "rtl" : "ltr",
           }}
         />
-        {imageUri ? (
+        {/* Live counter; warns in the last 10% and is hard-capped by maxLength. */}
+        <Text
+          raw
+          style={{
+            alignSelf: i18n.isRTL ? "flex-start" : "flex-end",
+            fontSize: t.font.size.micro,
+            color: body.length >= POST_MAX_CHARS * 0.9 ? t.color.danger : t.color.muted,
+          }}
+        >
+          {body.length}/{POST_MAX_CHARS}
+        </Text>
+        {imageUris.length ? (
           <View style={{ gap: t.spacing.sm }}>
-            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.sm }}>
-              <Image
-                source={{ uri: imageUri }}
-                style={{ width: 44, height: 44, borderRadius: t.radius.sm, backgroundColor: t.color.line }}
-              />
-              <Pressable accessibilityRole="button" onPress={() => setImageUri(null)}>
-                <Text style={{ color: t.color.danger, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
-                  Remove image
-                </Text>
-              </Pressable>
+            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: t.spacing.sm }}>
+              {imageUris.map((uri, index) => (
+                <View key={`${uri}-${index}`} style={{ width: 72, gap: 4 }}>
+                  <View>
+                    <Image source={{ uri }} style={{ width: 72, height: 72, borderRadius: t.radius.sm, backgroundColor: t.color.line }} />
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={i18n.t("Remove image")}
+                      onPress={() => setImageUris((prev) => prev.filter((_, i) => i !== index))}
+                      hitSlop={6}
+                      style={{ position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: t.color.danger, alignItems: "center", justifyContent: "center" }}
+                    >
+                      <Text raw style={{ color: t.color.onDanger, fontSize: 13, fontFamily: t.font.family.uiBold }}>✕</Text>
+                    </Pressable>
+                  </View>
+                  {imageUris.length > 1 ? (
+                    <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                      <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Move left")} disabled={index === 0} onPress={() => moveImage(index, index - 1)} hitSlop={6}>
+                        <Text raw style={{ color: index === 0 ? t.color.line : t.color.primary, fontSize: 16 }}>‹</Text>
+                      </Pressable>
+                      <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Move right")} disabled={index === imageUris.length - 1} onPress={() => moveImage(index, index + 1)} hitSlop={6}>
+                        <Text raw style={{ color: index === imageUris.length - 1 ? t.color.line : t.color.primary, fontSize: 16 }}>›</Text>
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </View>
+              ))}
             </View>
+            {uploadInfo ? (
+              <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+                {i18n.t("Uploading…")} {uploadInfo.done}/{uploadInfo.total}
+              </Text>
+            ) : null}
             <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.xs }}>
               {(["cropped", "large"] as const).map((layout) => (
                 <Chip
