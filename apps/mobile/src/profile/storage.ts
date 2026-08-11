@@ -62,7 +62,15 @@ export async function uploadCvWithProgress(
     if (total > 0) onProgress?.(Math.min(1, written / total));
   });
 
-  const res = await task;
+  let res: Awaited<typeof task>;
+  try {
+    res = await task;
+  } catch (e) {
+    // A cancel() rejects the task with a lib-specific error; normalize it to an
+    // AbortError so the caller treats it as "cancelled", not "failed".
+    if (signal?.aborted) throw abortError();
+    throw e;
+  }
   const status = res.info().status;
   if (status < 200 || status >= 300) {
     throw new Error(`Upload failed (${status})`);

@@ -59,22 +59,6 @@ export function useMyPosts() {
   });
 }
 
-// Upload each image then link it; reports coarse per-image progress (n of m).
-async function saveImages(
-  postId: string,
-  uid: string,
-  imageUris: string[],
-  onProgress?: (done: number, total: number) => void,
-) {
-  const uris = imageUris.slice(0, 5);
-  for (let i = 0; i < uris.length; i++) {
-    const url = await uploadPostImage(uid, uris[i]);
-    const { error } = await supabase.from("post_images").insert({ post_id: postId, url, position: i });
-    if (error) throw error;
-    onProgress?.(i + 1, uris.length);
-  }
-}
-
 export function useCreatePost() {
   const { userId } = useAuth();
   const qc = useQueryClient();
@@ -94,18 +78,32 @@ export function useCreatePost() {
       onProgress?: (done: number, total: number) => void;
     }) => {
       if (!userId) throw new Error("You need to be signed in.");
+      // Upload all image files FIRST (the slow, failure-prone step). If any fail
+      // we throw before creating the post, so a failure never leaves a partial
+      // post live and the caller keeps the draft.
+      const uris = imageUris.slice(0, 5);
+      const urls: string[] = [];
+      for (let i = 0; i < uris.length; i++) {
+        urls.push(await uploadPostImage(userId, uris[i]));
+        onProgress?.(i + 1, uris.length);
+      }
       const { data: inserted, error } = await supabase
         .from("posts")
         .insert({
           author_id: userId,
           body: body.trim(),
-          image_layout: imageUris.length ? imageLayout : "cropped",
+          image_layout: urls.length ? imageLayout : "cropped",
           is_highlighted: highlighted,
         })
         .select("id")
         .single();
       if (error) throw error;
-      if (imageUris.length) await saveImages(inserted.id, userId, imageUris, onProgress);
+      if (urls.length) {
+        const { error: imgError } = await supabase
+          .from("post_images")
+          .insert(urls.map((url, i) => ({ post_id: inserted.id, url, position: i })));
+        if (imgError) throw imgError;
+      }
     },
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: postsKey });
