@@ -1,7 +1,7 @@
 -- Heavy UAT/demo seed data.
 --
 -- Login password for all seeded auth users: TestData!2026
--- All seeded profiles and jobs are marked is_test_data=true and expire 14 days
+-- All seeded profiles and jobs are marked is_test_data=true and expire 60 days
 -- after the seed is run. See public.cleanup_expired_test_data().
 
 create schema if not exists extensions;
@@ -211,7 +211,7 @@ alter table public.profiles disable trigger profiles_guard_privileged;
 update public.profiles p
 set
   is_test_data = true,
-  test_data_expires_at = now() + interval '14 days',
+  test_data_expires_at = now() + interval '60 days',
   test_data_label = 'seed:uat-heavy',
   onboarding_completed = true,
   status = case
@@ -487,7 +487,7 @@ select
   case when i % 5 = 0 then (array['male','female'])[((i - 1) % 2) + 1]::public.gender else null end,
   '[TEST] ' || titles[((i - 1) % array_length(titles, 1)) + 1] || ' ' || lpad(i::text, 3, '0'),
   true,
-  now() + interval '14 days',
+  now() + interval '60 days',
   'seed:uat-heavy',
   now() - ((i % 21) || ' days')::interval,
   now()
