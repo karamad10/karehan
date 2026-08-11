@@ -5,19 +5,19 @@ import { useRouter } from "expo-router";
 import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as ImagePicker from "expo-image-picker";
-import * as DocumentPicker from "expo-document-picker";
 import {
   aboutSchema, type AboutInput,
   experienceSchema, type ExperienceInput,
   educationSchema, type EducationInput,
   missingSections,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar, Chip } from "../../src/ui";
+import { Display, Text, Input, Button, Avatar, Chip, CvUploadField } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
-import { uploadPublicImage, uploadCv } from "../../src/profile/storage";
+import { useCvUpload } from "../../src/profile/useCvUpload";
+import { uploadPublicImage } from "../../src/profile/storage";
 import { addSkill, removeSkill, searchPredefined } from "../../src/profile/skills";
 import { formatDateInput } from "../../src/lib/dateInput";
 import { SetupProgress } from "../../src/profile/SetupProgress";
@@ -384,39 +384,18 @@ function SkillsStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { 
   );
 }
 
-function CvStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { profile: Profile }) {
+function CvStep({ onNext, onBack, isFirst, isLast }: StepProps & { profile: Profile }) {
   const t = useTheme();
   const { t: tr } = useI18n();
-  const { uid, data, invalidate } = profile;
-  const [busy, setBusy] = useState(false);
-  const hasCv = !!data?.seeker?.cv_url;
-
-  const pickCv = async () => {
-    const r = await DocumentPicker.getDocumentAsync({ type: "application/pdf", copyToCacheDirectory: true });
-    if (r.canceled || !uid) return;
-    const file = r.assets[0];
-    if ((file.size ?? 0) > 5 * 1024 * 1024) { Alert.alert(tr("File too large"), tr("CV must be 5 MB or smaller.")); return; }
-    setBusy(true);
-    try {
-      const path = await uploadCv(uid, file.uri);
-      const { error } = await supabase.from("job_seeker_profiles").update({ cv_url: path }).eq("profile_id", uid);
-      if (error) throw error;
-      invalidate();
-      Alert.alert(tr("CV uploaded"));
-    } catch (e: any) {
-      Alert.alert(tr("Couldn't upload the CV"), e?.message ?? tr("Please try again."));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const cvUpload = useCvUpload();
 
   return (
     <StepShell onBack={onBack} onNext={onNext} isFirst={isFirst} isLast={isLast} nextLabel="Finish">
       <Display style={{ fontSize: 18 }}>CV / Résumé</Display>
       <Text raw style={{ color: t.color.muted }}>
-        {hasCv ? tr("Your CV is uploaded. You can replace it anytime.") : tr("Upload a PDF CV (max 5 MB).")}
+        {cvUpload.hasCv ? tr("Your CV is uploaded. You can replace it anytime.") : tr("Upload a PDF CV (max 10 MB).")}
       </Text>
-      <Button label={hasCv ? "Replace CV" : "Upload CV (PDF, ≤5 MB)"} variant="secondary" loading={busy} onPress={pickCv} />
+      <CvUploadField cv={cvUpload} />
     </StepShell>
   );
 }

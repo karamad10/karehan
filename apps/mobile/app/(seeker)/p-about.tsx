@@ -4,12 +4,12 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import * as DocumentPicker from "expo-document-picker";
 import { aboutSchema, type AboutInput } from "@talentsouq/shared";
-import { Screen, Display, Input, Button, Avatar, Text } from "../../src/ui";
+import { Screen, Display, Input, Button, Avatar, Text, CvUploadField } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
-import { uploadPublicImage, uploadCv } from "../../src/profile/storage";
+import { useCvUpload } from "../../src/profile/useCvUpload";
+import { uploadPublicImage } from "../../src/profile/storage";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
 
@@ -18,6 +18,7 @@ export default function EditAbout() {
   const { t } = useI18n();
   const theme = useTheme();
   const { uid, data, invalidate } = useSeekerProfile();
+  const cvUpload = useCvUpload();
   const [photo, setPhoto] = useState<string | undefined>(
     data?.base?.avatar_url ?? undefined,
   );
@@ -48,31 +49,6 @@ export default function EditAbout() {
       invalidate();
     } catch (e: any) {
       Alert.alert(t("Couldn't upload the photo"), e?.message ?? t("Please try again."));
-    }
-  };
-
-  const pickCv = async () => {
-    const r = await DocumentPicker.getDocumentAsync({
-      type: "application/pdf",
-      copyToCacheDirectory: true,
-    });
-    if (r.canceled || !uid) return;
-    const file = r.assets[0];
-    if ((file.size ?? 0) > 5 * 1024 * 1024) {
-      Alert.alert(t("File too large"), t("CV must be 5 MB or smaller."));
-      return;
-    }
-    try {
-      const path = await uploadCv(uid, file.uri);
-      const { error } = await supabase
-        .from("job_seeker_profiles")
-        .update({ cv_url: path })
-        .eq("profile_id", uid);
-      if (error) throw error;
-      invalidate();
-      Alert.alert(t("CV uploaded"));
-    } catch (e: any) {
-      Alert.alert(t("Couldn't upload the CV"), e?.message ?? t("Please try again."));
     }
   };
 
@@ -160,15 +136,7 @@ export default function EditAbout() {
           />
         )}
       />
-      <Button
-        label={
-          data?.seeker?.cv_url
-            ? "Replace CV"
-            : "Upload CV (PDF, ≤5 MB)"
-        }
-       
-        onPress={pickCv}
-      />
+      <CvUploadField cv={cvUpload} />
       <Button
         label="Save"
         loading={formState.isSubmitting}

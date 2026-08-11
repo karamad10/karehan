@@ -23,6 +23,7 @@ export * from "./FormNotice";
 export * from "./Skeleton";
 export * from "./Timeline";
 export * from "./FileRow";
+export * from "./CvUploadField";
 export * from "./Avatar";
 export * from "./JobCard";
 export * from "./StatusPill";
