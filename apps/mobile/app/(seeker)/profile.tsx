@@ -1,7 +1,7 @@
 import { ScrollView, View, Alert, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { useEffect } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef } from "react";
 import { Screen, Text, PageTitle, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Button } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
@@ -22,6 +22,14 @@ export default function SeekerProfile() {
   const { t: translate } = useI18n();
   const { data, completeness, persistCompleteness, isLoading } = useSeekerProfile();
   const counts = useFollowCounts(userId ?? undefined);
+  // Reset the Profile tab to the top whenever it regains focus (audit #12) —
+  // tabs stay mounted, so otherwise the previous scroll position sticks.
+  const scrollRef = useRef<ScrollView>(null);
+  useFocusEffect(
+    useCallback(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }, []),
+  );
 
   const confirmDelete = () =>
     Alert.alert(
@@ -52,7 +60,7 @@ export default function SeekerProfile() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+    <ScrollView ref={scrollRef} style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
       <PageTitle title="Profile" eyebrow="Account" right={<NotificationBellButton to="/(seeker)/notifications" />} />
       <ProfileHero
         name={name}

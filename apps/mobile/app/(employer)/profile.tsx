@@ -1,6 +1,7 @@
 import { ScrollView, View, Alert } from "react-native";
+import { useCallback, useRef } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { Screen, Text, PageTitle, SectionCard, SkeletonList, Button } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
@@ -20,6 +21,13 @@ export default function EmployerProfile() {
   const { t: translate } = useI18n();
   const { data, isLoading } = useEmployerProfile();
   const counts = useFollowCounts(userId ?? undefined);
+  // Reset the Profile tab to the top on focus (audit #12).
+  const scrollRef = useRef<ScrollView>(null);
+  useFocusEffect(
+    useCallback(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }, []),
+  );
 
   const confirmDelete = () =>
     Alert.alert(
@@ -45,6 +53,7 @@ export default function EmployerProfile() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
     <ScrollView
+      ref={scrollRef}
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
     >
