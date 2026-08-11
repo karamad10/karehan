@@ -1,4 +1,4 @@
-import { ScrollView, View, Alert, Linking } from "react-native";
+import { ScrollView, View, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Screen, Text, PageTitle, SectionCard, SkeletonList, Button } from "../../src/ui";
@@ -11,6 +11,7 @@ import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
+import { LINKS, openInApp } from "../../src/lib/links";
 
 export default function EmployerProfile() {
   const t = useTheme();
@@ -111,13 +112,13 @@ export default function EmployerProfile() {
         <View style={{ gap: 8 }}>
           <Text
             style={{ color: t.color.primary, fontSize: t.font.size.body }}
-            onPress={() => Linking.openURL("https://talentsouq.com/privacy")}
+            onPress={() => openInApp(LINKS.privacy)}
           >
             {translate("Privacy Policy")}
           </Text>
           <Text
             style={{ color: t.color.primary, fontSize: t.font.size.body }}
-            onPress={() => Linking.openURL("https://talentsouq.com/terms")}
+            onPress={() => openInApp(LINKS.terms)}
           >
             {translate("Terms of Service")}
           </Text>

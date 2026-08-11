@@ -12,6 +12,7 @@ import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
+import { LINKS, openInApp } from "../../src/lib/links";
 import { missingSections } from "@talentsouq/shared";
 
 export default function SeekerProfile() {
@@ -154,13 +155,13 @@ export default function SeekerProfile() {
         <View style={{ gap: 8 }}>
           <Text
             style={{ color: t.color.primary, fontSize: t.font.size.body }}
-            onPress={() => Linking.openURL("https://talentsouq.com/privacy")}
+            onPress={() => openInApp(LINKS.privacy)}
           >
             {translate("Privacy Policy")}
           </Text>
           <Text
             style={{ color: t.color.primary, fontSize: t.font.size.body }}
-            onPress={() => Linking.openURL("https://talentsouq.com/terms")}
+            onPress={() => openInApp(LINKS.terms)}
           >
             {translate("Terms of Service")}
           </Text>
