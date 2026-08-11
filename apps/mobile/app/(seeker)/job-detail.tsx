@@ -9,7 +9,7 @@ import { useJob } from "../../src/jobs/useJob";
 import { useJobFeed } from "../../src/jobs/useJobFeed";
 import { useBookmarks } from "../../src/jobs/useBookmarks";
 import { useApplicationForJob } from "../../src/applications/useApplicationForJob";
-import { useMyApplications } from "../../src/applications/useMyApplications";
+import { useWithdrawApplication } from "../../src/applications/useWithdrawApplication";
 import { useApply } from "../../src/applications/useApply";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { formatExperience } from "../../src/jobs/experience";
@@ -24,7 +24,7 @@ export default function JobDetail() {
   const { data, isLoading } = useJob(id);
   const { isBookmarked, toggle } = useBookmarks();
   const { data: myApp } = useApplicationForJob(id);
-  const { withdraw } = useMyApplications();
+  const { confirmWithdraw, pendingId } = useWithdrawApplication();
   const { applyExternal } = useApply();
   const seekerProfile = useSeekerProfile();
   const category = (data?.job as any)?.category;
@@ -163,7 +163,7 @@ export default function JobDetail() {
         {myApp ? (
           myApp.status === "submitted" ? (
             <View style={{ flexShrink: 0 }}>
-              <Button label="Withdraw" variant="secondary" onPress={async () => { await withdraw(myApp.id); }} />
+              <Button label="Withdraw" variant="secondary" loading={pendingId === myApp.id} onPress={() => confirmWithdraw(myApp.id)} />
             </View>
           ) : (
             <View style={{ alignItems: i18n.isRTL ? "flex-start" : "flex-end", gap: 4 }}>

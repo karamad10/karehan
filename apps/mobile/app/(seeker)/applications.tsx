@@ -7,13 +7,15 @@ import { NotificationBellButton } from "../../src/notifications/NotificationBell
 import { ApplyStatusFeedback } from "../../src/applications/ApplyStatusFeedback";
 import { useTheme } from "../../src/theme/useTheme";
 import { useMyApplications } from "../../src/applications/useMyApplications";
+import { useWithdrawApplication } from "../../src/applications/useWithdrawApplication";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useStartMessageThread } from "../../src/messages/useMessages";
 
 export default function Applications() {
   const t = useTheme(); const router = useRouter();
   const i18n = useI18n();
-  const { data, isLoading, isError, isRefetching, refetch, withdraw } = useMyApplications();
+  const { data, isLoading, isError, isRefetching, refetch } = useMyApplications();
+  const { confirmWithdraw, pendingId } = useWithdrawApplication();
   const { start } = useStartMessageThread();
   const [tab, setTab] = useState<"easy" | "external">("easy");
 
@@ -95,7 +97,12 @@ export default function Applications() {
                 <Button label="Message employer" icon="message" variant="secondary" size="sm" onPress={() => openMessages(a.id)} />
               )}
               {a.status === "submitted" ? (
-                <Text onPress={() => withdraw(a.id)} style={{ color: t.color.danger, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>Withdraw</Text>
+                <Text
+                  onPress={pendingId ? undefined : () => confirmWithdraw(a.id)}
+                  style={{ color: pendingId === a.id ? t.color.muted : t.color.danger, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
+                >
+                  {i18n.t(pendingId === a.id ? "Withdrawing…" : "Withdraw")}
+                </Text>
               ) : null}
             </View>
           </SectionCard>
