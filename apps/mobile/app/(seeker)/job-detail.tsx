@@ -5,6 +5,7 @@ import * as Linking from "expo-linking";
 import { Screen, Display, Text, Button, Chip, JobCard, SectionCard, SkeletonList, Avatar, StatusPill } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
+import { jobShareUrl } from "../../src/lib/links";
 import { useJob } from "../../src/jobs/useJob";
 import { useJobFeed } from "../../src/jobs/useJobFeed";
 import { useBookmarks } from "../../src/jobs/useBookmarks";
@@ -55,7 +56,9 @@ export default function JobDetail() {
   const match = jobMatchScore({ jobSkillIds: data.skills, seekerSkillIds: seekerSkillNames, jobLocationText: j.location_text, seekerLocation });
 
   const onShare = async () => {
-    const url = Linking.createURL("/(seeker)/job-detail", { queryParams: { id: j.id } });
+    // A real HTTPS link (not the raw custom scheme) so messaging apps linkify it
+    // and it opens the app via universal/App Links, or the web fallback (#17).
+    const url = jobShareUrl(j.id);
     const where = c.company_name ? ` at ${c.company_name}` : "";
     try {
       await Share.share({ message: `${jobTitle}${where}\n${url}`, url });

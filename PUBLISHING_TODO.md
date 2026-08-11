@@ -70,6 +70,31 @@ scheme is already `talentsouq`. Remaining user-facing work:
 - [ ] Item #17: HTTPS share links + `.well-known` files + associated-domains / intent-filters.
 - [ ] Grep sweep: no user-visible string literally says "karehan" (identifiers may; strings must not).
 
+## 4b. Item #17 — shareable job deep links (finish the scaffolding)
+
+The in-repo work is **done**: HTTPS share URLs (`jobShareUrl`), deep-link routing
+(`app/+native-intent.ts` maps `/jobs/:id` → job-detail), `associatedDomains` +
+Android verified `intentFilters` in `app.json`, `.well-known` templates + a public
+web fallback page (`apps/admin/`). Three things remain, all yours:
+
+- [ ] **Point `talentsouq.com` at the web host** that serves the `.well-known` files
+      and `/jobs/[id]` page. They currently live in `apps/admin` (the Vercel Next app,
+      which has **no** active middleware gate). If a different host serves
+      talentsouq.com, copy `apps/admin/public/.well-known/*` and the `/jobs/[id]` route
+      there instead.
+- [ ] **Fill the Android fingerprint**: replace `REPLACE_WITH_PLAY_APP_SIGNING_SHA256`
+      in `apps/admin/public/.well-known/assetlinks.json` with the **app-signing**
+      SHA-256 from Play Console → *App integrity → App signing key certificate* (NOT
+      the upload key). iOS AASA is already filled (`H6Y78Q6XSV.com.karehan.app`).
+- [ ] **Rebuild + submit** so the native `associatedDomains` / intent-filters ship:
+      `eas build -p ios && eas build -p android`, then submit.
+- [ ] **Verify**: `curl -sI https://talentsouq.com/.well-known/apple-app-site-association`
+      returns `200` + `content-type: application/json` with **no redirect**; the same for
+      `assetlinks.json`; then paste a shared link into WhatsApp → it shows a preview card
+      and opens the app when installed, the web page otherwise.
+- [ ] Fill the real **App Store / Play** URLs in `apps/admin/app/jobs/[id]/page.tsx` if
+      they differ from the defaults (App Store id `6778230487`, package `com.karehan.app`).
+
 ## 5. Post-release verification
 
 - [ ] Store listings show **TalentSouq** on both platforms.

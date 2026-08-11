@@ -10,6 +10,13 @@ export const LINKS = {
   terms: `${WEB_ORIGIN}/terms`,
 } as const;
 
+// Public, tappable HTTPS link for sharing a job (audit #17). Universal/App Links
+// open it directly in the app when installed (see app.json associatedDomains /
+// intentFilters and app/+native-intent.ts), and the web fallback page otherwise.
+export function jobShareUrl(id: string): string {
+  return `${WEB_ORIGIN}/jobs/${id}`;
+}
+
 // Open a URL in an in-app browser (SFSafariViewController / Chrome Custom Tabs)
 // instead of kicking the user out to the system browser.
 export async function openInApp(url: string): Promise<void> {
