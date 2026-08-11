@@ -5,6 +5,7 @@ import {
   NOTICE_PERIODS,
   VISA_STATUSES,
 } from "./seeker-attributes";
+import { validateGrade } from "./grading";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isRealDate = (s: string) => {
@@ -33,7 +34,13 @@ export const educationSchema = z.object({
   field_of_study: z.string().optional().nullable(),
   start_year: z.number().int().min(1950).max(currentYear + 10).optional().nullable(),
   end_year: z.number().int().min(1950).max(currentYear + 10).optional().nullable(),
+  // Grade is optional; when present it must be valid for the chosen system (#6).
+  grade_system: z.string().optional().or(z.literal("")).nullable(),
+  grade: z.string().max(40).optional().or(z.literal("")).nullable(),
   description: z.string().optional().nullable(),
+}).superRefine((v, ctx) => {
+  const err = validateGrade(v.grade_system, v.grade);
+  if (err) ctx.addIssue({ code: z.ZodIssueCode.custom, message: err, path: ["grade"] });
 });
 export type EducationInput = z.infer<typeof educationSchema>;
 

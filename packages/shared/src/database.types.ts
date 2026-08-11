@@ -258,6 +258,8 @@ export type Database = {
           description: string | null
           end_year: number | null
           field_of_study: string | null
+          grade: string | null
+          grade_system: string | null
           id: string
           institution: string
           profile_id: string
@@ -269,6 +271,8 @@ export type Database = {
           description?: string | null
           end_year?: number | null
           field_of_study?: string | null
+          grade?: string | null
+          grade_system?: string | null
           id?: string
           institution: string
           profile_id: string
@@ -280,6 +284,8 @@ export type Database = {
           description?: string | null
           end_year?: number | null
           field_of_study?: string | null
+          grade?: string | null
+          grade_system?: string | null
           id?: string
           institution?: string
           profile_id?: string

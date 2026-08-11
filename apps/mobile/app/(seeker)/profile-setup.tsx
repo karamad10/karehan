@@ -11,7 +11,7 @@ import {
   educationSchema, type EducationInput,
   missingSections,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar, Chip, CvUploadField, DateField, Checkbox, RowActions, CountrySelect, PhoneInput } from "../../src/ui";
+import { Display, Text, Input, Button, Avatar, Chip, CvUploadField, DateField, Checkbox, RowActions, CountrySelect, PhoneInput, GradeField } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -311,19 +311,21 @@ function EducationStep({ profile, onNext, onBack, isFirst, isLast }: StepProps &
   const t = useTheme();
   const { t: tr } = useI18n();
   const { uid, data, invalidate } = profile;
-  const { control, handleSubmit, reset, formState } = useForm<EducationInput>({
+  const { control, handleSubmit, reset, setValue, formState } = useForm<EducationInput>({
     resolver: zodResolver(educationSchema) as Resolver<EducationInput>,
-    defaultValues: { institution: "", degree: "", field_of_study: "", start_year: null, end_year: null, description: "" },
+    defaultValues: { institution: "", degree: "", field_of_study: "", start_year: null, end_year: null, grade_system: "", grade: "", description: "" },
   });
+  const gradeSystem = useWatch({ control, name: "grade_system" });
+  const grade = useWatch({ control, name: "grade" });
 
   const add = handleSubmit(async (v) => {
     if (!uid) return;
     const { error } = await supabase.from("education").insert({
       profile_id: uid, institution: v.institution, degree: v.degree, field_of_study: v.field_of_study,
-      start_year: v.start_year, end_year: v.end_year, description: v.description,
+      start_year: v.start_year, end_year: v.end_year, grade_system: v.grade_system || null, grade: v.grade || null, description: v.description,
     });
     if (error) { Alert.alert(tr("Couldn't save"), error.message); return; }
-    reset({ institution: "", degree: "", field_of_study: "", start_year: null, end_year: null, description: "" });
+    reset({ institution: "", degree: "", field_of_study: "", start_year: null, end_year: null, grade_system: "", grade: "", description: "" });
     invalidate();
   });
   const remove = async (id: string) => { await supabase.from("education").delete().eq("id", id); invalidate(); };
@@ -345,6 +347,13 @@ function EducationStep({ profile, onNext, onBack, isFirst, isLast }: StepProps &
       <Controller control={control} name="degree" render={({ field }) => (<Input label="Degree" value={field.value ?? ""} onChangeText={field.onChange} />)} />
       <Controller control={control} name="field_of_study" render={({ field }) => (<Input label="Field of study" value={field.value ?? ""} onChangeText={field.onChange} />)} />
       <Controller control={control} name="end_year" render={({ field, fieldState }) => (<DateField mode="year" label="Graduation year" value={field.value ?? null} onChange={field.onChange} maxYear={new Date().getFullYear() + 10} optional error={fieldState.error?.message} />)} />
+      <GradeField
+        system={gradeSystem}
+        grade={grade}
+        onSystemChange={(s) => setValue("grade_system", s)}
+        onGradeChange={(g) => setValue("grade", g, { shouldValidate: true })}
+        error={formState.errors.grade?.message}
+      />
       <Button label="Add education" variant="secondary" loading={formState.isSubmitting} onPress={add} />
     </StepShell>
   );
