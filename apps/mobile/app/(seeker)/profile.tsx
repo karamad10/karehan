@@ -1,11 +1,13 @@
 import { ScrollView, View, Alert, Linking } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useRef } from "react";
-import { Screen, Text, PageTitle, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Button } from "../../src/ui";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Screen, Text, PageTitle, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Button, Sheet, type SheetAction } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
+import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
+import { useAvatarUpload } from "../../src/profile/useAvatarUpload";
 import { useFollowCounts } from "../../src/profile/usePublicProfile";
 import { ProfileHero } from "../../src/profile/ProfileHero";
 import { useAuth } from "../../src/auth/useAuth";
@@ -20,8 +22,19 @@ export default function SeekerProfile() {
   const router = useRouter();
   const { signOut, deleteAccount, userId } = useAuth();
   const { t: translate } = useI18n();
-  const { data, completeness, persistCompleteness, isLoading } = useSeekerProfile();
+  const { uid, data, completeness, persistCompleteness, isLoading, invalidate } = useSeekerProfile();
   const counts = useFollowCounts(userId ?? undefined);
+  const [photoSheet, setPhotoSheet] = useState(false);
+  const avatar = useAvatarUpload({
+    uid,
+    bucket: "avatars",
+    persist: async (url) => {
+      if (!uid) return;
+      const { error } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", uid);
+      if (error) throw error;
+      invalidate();
+    },
+  });
   // Reset the Profile tab to the top whenever it regains focus (audit #12) —
   // tabs stay mounted, so otherwise the previous scroll position sticks.
   const scrollRef = useRef<ScrollView>(null);
@@ -72,6 +85,19 @@ export default function SeekerProfile() {
         following={counts.data?.following ?? 0}
         onFollowers={() => router.push({ pathname: "/(seeker)/follows-list", params: { id: userId ?? "", kind: "followers" } })}
         onFollowing={() => router.push({ pathname: "/(seeker)/follows-list", params: { id: userId ?? "", kind: "following" } })}
+        onEditAvatar={() => setPhotoSheet(true)}
+        avatarBusy={avatar.uploading}
+      />
+      <Sheet
+        visible={photoSheet}
+        onClose={() => setPhotoSheet(false)}
+        title="Profile photo"
+        actions={[
+          { label: "Take photo", icon: "camera", onPress: avatar.takePhoto },
+          { label: "Choose from library", icon: "image", onPress: avatar.changePhoto },
+          ...(base?.avatar_url ? [{ label: "Remove photo", icon: "trash", onPress: avatar.remove, destructive: true }] as SheetAction[] : []),
+          { label: "Edit name & details", icon: "edit", onPress: () => router.push("/(seeker)/p-about") },
+        ]}
       />
 
       {missing.length ? (

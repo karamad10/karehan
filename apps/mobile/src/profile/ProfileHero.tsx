@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
-import { Pressable, View } from "react-native";
-import { Avatar, Display, Text } from "../ui";
+import { ActivityIndicator, Pressable, View } from "react-native";
+import { Avatar, Display, Text, Icon } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 
@@ -29,6 +29,8 @@ export function ProfileHero({
   following,
   onFollowers,
   onFollowing,
+  onEditAvatar,
+  avatarBusy,
   children,
 }: {
   name: string;
@@ -40,10 +42,14 @@ export function ProfileHero({
   following: number;
   onFollowers?: () => void;
   onFollowing?: () => void;
+  // When set (own profile), the avatar becomes tappable to edit and shows a
+  // camera overlay (audit #10).
+  onEditAvatar?: () => void;
+  avatarBusy?: boolean;
   children?: ReactNode;
 }) {
   const t = useTheme();
-  const { isRTL } = useI18n();
+  const { isRTL, t: tr } = useI18n();
   const onP = t.color.onPrimary;
   const dim = "rgba(255,255,255,0.72)";
   const faint = "rgba(255,255,255,0.55)";
@@ -51,7 +57,11 @@ export function ProfileHero({
   return (
     <View style={{ backgroundColor: t.color.primary, borderRadius: 26, padding: 20, gap: 18 }}>
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 14 }}>
-        <View
+        <Pressable
+          accessibilityRole={onEditAvatar ? "button" : undefined}
+          accessibilityLabel={onEditAvatar ? tr("Edit photo") : undefined}
+          disabled={!onEditAvatar}
+          onPress={onEditAvatar}
           style={{
             width: HERO_AVATAR_FRAME_SIZE,
             height: HERO_AVATAR_FRAME_SIZE,
@@ -63,7 +73,27 @@ export function ProfileHero({
           }}
         >
           <Avatar uri={avatarUrl} monogram={(name[0] ?? "•").toUpperCase()} size={HERO_AVATAR_SIZE} />
-        </View>
+          {onEditAvatar ? (
+            <View
+              style={{
+                position: "absolute",
+                bottom: 0,
+                right: isRTL ? undefined : 0,
+                left: isRTL ? 0 : undefined,
+                width: 30,
+                height: 30,
+                borderRadius: 15,
+                backgroundColor: t.color.primary,
+                borderWidth: 2,
+                borderColor: t.color.onPrimary,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {avatarBusy ? <ActivityIndicator size="small" color={t.color.onPrimary} /> : <Icon name="edit" size={14} color={t.color.onPrimary} />}
+            </View>
+          ) : null}
+        </Pressable>
         <View
           style={{
             flex: 1,
