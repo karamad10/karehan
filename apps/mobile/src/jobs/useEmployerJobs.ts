@@ -22,6 +22,8 @@ export function useEmployerJobs() {
     apply_url: input.apply_url || null,
     nationality_requirement: input.nationality_requirement || null,
     designation: input.designation || null,
+    title_ar: input.title_ar || null,
+    description_ar: input.description_ar || null,
   });
   async function createJob(input: PostJobInput, skillIds: string[], isFeatured = false) {
     if (!uid) throw new Error("You must be signed in to post a job.");

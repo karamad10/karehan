@@ -40,6 +40,12 @@ export default function JobDetail() {
 
   const j: any = data.job;
   const c: any = data.company ?? {};
+  // Show Arabic content when the AR locale is active and a translation exists,
+  // otherwise fall back to the base field (audit #14). Text keeps natural
+  // direction so mixed AR/EN paragraphs render correctly.
+  const jobTitle = i18n.language === "ar" && j.title_ar ? j.title_ar : j.title;
+  const jobDescription = i18n.language === "ar" && j.description_ar ? j.description_ar : j.description;
+  const descriptionIsTranslated = i18n.language === "ar" && !!j.description_ar;
   const sal = j.salary_min
     ? `${j.salary_currency ?? ""} ${j.salary_min}${j.salary_max ? `–${j.salary_max}` : ""}`.trim()
     : "Not disclosed";
@@ -52,7 +58,7 @@ export default function JobDetail() {
     const url = Linking.createURL("/(seeker)/job-detail", { queryParams: { id: j.id } });
     const where = c.company_name ? ` at ${c.company_name}` : "";
     try {
-      await Share.share({ message: `${j.title}${where}\n${url}`, url });
+      await Share.share({ message: `${jobTitle}${where}\n${url}`, url });
     } catch {
       /* user dismissed */
     }
@@ -64,7 +70,7 @@ export default function JobDetail() {
         style={{ backgroundColor: t.color.paper }}
         contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: 120 }}
       >
-        <Display raw style={{ fontSize: t.font.size.display }}>{j.title}</Display>
+        <Display raw style={{ fontSize: t.font.size.display }}>{jobTitle}</Display>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12 }}>
           <Avatar uri={c.logo_url} monogram={(c.company_name?.[0] ?? "•").toUpperCase()} size={44} />
           <Text raw style={{ color: t.color.muted }}>
@@ -105,7 +111,10 @@ export default function JobDetail() {
           </View>
         </View>
         <SectionCard label="Description" icon="doc">
-          <Text raw style={{ color: t.color.ink }}>{j.description}</Text>
+          <Text raw style={{ color: t.color.ink }}>{jobDescription}</Text>
+          {i18n.language === "ar" && !descriptionIsTranslated ? (
+            <Text style={{ color: t.color.muted, fontSize: t.font.size.micro, marginTop: 4 }}>Shown in the original language</Text>
+          ) : null}
         </SectionCard>
         {data.skills.length ? (
           <SectionCard label="Required skills" icon="skills">

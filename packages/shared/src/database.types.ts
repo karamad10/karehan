@@ -848,6 +848,7 @@ export type Database = {
           category: string | null
           created_at: string
           description: string
+          description_ar: string | null
           designation: string | null
           education_level_required: Database["public"]["Enums"]["education_level"] | null
           employer_id: string
@@ -872,6 +873,7 @@ export type Database = {
           test_data_expires_at: string | null
           test_data_label: string | null
           title: string
+          title_ar: string | null
           updated_at: string
         }
         Insert: {
@@ -880,6 +882,7 @@ export type Database = {
           category?: string | null
           created_at?: string
           description: string
+          description_ar?: string | null
           designation?: string | null
           education_level_required?: Database["public"]["Enums"]["education_level"] | null
           employer_id: string
@@ -904,6 +907,7 @@ export type Database = {
           test_data_expires_at?: string | null
           test_data_label?: string | null
           title: string
+          title_ar?: string | null
           updated_at?: string
         }
         Update: {
@@ -912,6 +916,7 @@ export type Database = {
           category?: string | null
           created_at?: string
           description?: string
+          description_ar?: string | null
           designation?: string | null
           education_level_required?: Database["public"]["Enums"]["education_level"] | null
           employer_id?: string
@@ -936,6 +941,7 @@ export type Database = {
           test_data_expires_at?: string | null
           test_data_label?: string | null
           title?: string
+          title_ar?: string | null
           updated_at?: string
         }
         Relationships: [
