@@ -527,6 +527,7 @@ export type Database = {
         Row: {
           bio: string | null
           completeness_pct: number
+          country_code: string | null
           cv_url: string | null
           date_of_birth: string | null
           desired_salary: number | null
@@ -552,6 +553,7 @@ export type Database = {
         Insert: {
           bio?: string | null
           completeness_pct?: number
+          country_code?: string | null
           cv_url?: string | null
           date_of_birth?: string | null
           desired_salary?: number | null
@@ -577,6 +579,7 @@ export type Database = {
         Update: {
           bio?: string | null
           completeness_pct?: number
+          country_code?: string | null
           cv_url?: string | null
           date_of_birth?: string | null
           desired_salary?: number | null

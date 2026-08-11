@@ -15,13 +15,13 @@ import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
 import { LINKS, openInApp } from "../../src/lib/links";
-import { missingSections } from "@talentsouq/shared";
+import { missingSections, COUNTRY_BY_CODE } from "@talentsouq/shared";
 
 export default function SeekerProfile() {
   const t = useTheme();
   const router = useRouter();
   const { signOut, deleteAccount, userId } = useAuth();
-  const { t: translate } = useI18n();
+  const { t: translate, language } = useI18n();
   const { uid, data, completeness, persistCompleteness, isLoading, invalidate } = useSeekerProfile();
   const counts = useFollowCounts(userId ?? undefined);
   const [photoSheet, setPhotoSheet] = useState(false);
@@ -69,6 +69,8 @@ export default function SeekerProfile() {
   if (isLoading || !data) return <Screen><SkeletonList count={3} /></Screen>;
   const { base, seeker, experience, education, skills } = data;
   const name = base?.full_name ?? "Your profile";
+  const country = seeker?.country_code ? COUNTRY_BY_CODE[seeker.country_code] : undefined;
+  const locationLabel = [seeker?.location, country ? (language === "ar" ? country.ar : country.en) : null].filter(Boolean).join(", ") || null;
   const missing = missingSections({ hasPhoto:!!base?.avatar_url, hasHeadline:!!seeker?.headline, hasBio:!!seeker?.bio, experienceCount:experience.length, educationCount:education.length, skillCount:skills.length, hasCv:!!seeker?.cv_url });
 
   return (
@@ -80,7 +82,7 @@ export default function SeekerProfile() {
         avatarUrl={base?.avatar_url}
         roleLabel={translate("Job seeker")}
         subtitle={seeker?.headline ?? translate("Add a headline")}
-        location={seeker?.location}
+        location={locationLabel}
         followers={counts.data?.followers ?? 0}
         following={counts.data?.following ?? 0}
         onFollowers={() => router.push({ pathname: "/(seeker)/follows-list", params: { id: userId ?? "", kind: "followers" } })}

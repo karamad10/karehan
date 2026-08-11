@@ -30,6 +30,7 @@ export * from "./Sheet";
 export * from "./RowActions";
 export * from "./CountryPickerModal";
 export * from "./PhoneInput";
+export * from "./CountrySelect";
 export * from "./Avatar";
 export * from "./JobCard";
 export * from "./StatusPill";

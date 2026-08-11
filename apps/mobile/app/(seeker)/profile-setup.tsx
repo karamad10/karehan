@@ -11,7 +11,7 @@ import {
   educationSchema, type EducationInput,
   missingSections,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar, Chip, CvUploadField, DateField, Checkbox, RowActions } from "../../src/ui";
+import { Display, Text, Input, Button, Avatar, Chip, CvUploadField, DateField, Checkbox, RowActions, CountrySelect, PhoneInput } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -205,6 +205,7 @@ function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { p
       headline: data?.seeker?.headline ?? "",
       bio: data?.seeker?.bio ?? "",
       location: data?.seeker?.location ?? "",
+      country_code: data?.seeker?.country_code ?? "",
       phone: data?.seeker?.phone ?? "",
     },
   });
@@ -226,7 +227,7 @@ function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { p
     if (!uid) return;
     const { error } = await supabase
       .from("job_seeker_profiles")
-      .update({ headline: v.headline, bio: v.bio, location: v.location, phone: v.phone })
+      .update({ headline: v.headline, bio: v.bio, location: v.location, country_code: v.country_code || null, phone: v.phone })
       .eq("profile_id", uid);
     if (error) { Alert.alert(tr("Couldn't save"), error.message); return; }
     invalidate();
@@ -246,11 +247,14 @@ function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { p
       <Controller control={control} name="bio" render={({ field, fieldState }) => (
         <Input label="About" value={field.value ?? ""} onChangeText={field.onChange} multiline error={fieldState.error?.message} />
       )} />
+      <Controller control={control} name="country_code" render={({ field, fieldState }) => (
+        <CountrySelect label="Country" value={field.value ?? ""} onChange={field.onChange} error={fieldState.error?.message} />
+      )} />
       <Controller control={control} name="location" render={({ field, fieldState }) => (
-        <Input label="Location" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />
+        <Input label="City" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />
       )} />
       <Controller control={control} name="phone" render={({ field, fieldState }) => (
-        <Input label="Phone" value={field.value ?? ""} onChangeText={(x) => field.onChange(x.replace(/[^0-9]/g, ""))} keyboardType="number-pad" error={fieldState.error?.message} />
+        <PhoneInput label="Phone" value={field.value ?? ""} onChange={field.onChange} error={fieldState.error?.message} />
       )} />
     </StepShell>
   );

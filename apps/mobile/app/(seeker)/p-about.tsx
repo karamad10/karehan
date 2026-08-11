@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { aboutSchema, type AboutInput } from "@talentsouq/shared";
-import { Screen, Display, Input, Button, Avatar, Text, CvUploadField, PhoneInput } from "../../src/ui";
+import { Screen, Display, Input, Button, Avatar, Text, CvUploadField, PhoneInput, CountrySelect } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useCvUpload } from "../../src/profile/useCvUpload";
@@ -28,6 +28,7 @@ export default function EditAbout() {
       headline: data?.seeker?.headline ?? "",
       bio: data?.seeker?.bio ?? "",
       location: data?.seeker?.location ?? "",
+      country_code: data?.seeker?.country_code ?? "",
       phone: data?.seeker?.phone ?? "",
     },
   });
@@ -64,6 +65,7 @@ export default function EditAbout() {
         headline: v.headline,
         bio: v.bio,
         location: v.location,
+        country_code: v.country_code || null,
         phone: v.phone,
       })
       .eq("profile_id", uid);
@@ -112,10 +114,22 @@ export default function EditAbout() {
       />
       <Controller
         control={control}
+        name="country_code"
+        render={({ field, fieldState }) => (
+          <CountrySelect
+            label="Country"
+            value={field.value ?? ""}
+            onChange={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
+      <Controller
+        control={control}
         name="location"
         render={({ field, fieldState }) => (
           <Input
-            label="Location"
+            label="City"
             value={field.value ?? ""}
             onChangeText={field.onChange}
             error={fieldState.error?.message}

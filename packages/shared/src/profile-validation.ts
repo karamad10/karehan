@@ -68,7 +68,10 @@ export type LinksInput = z.infer<typeof linksSchema>;
 export const aboutSchema = z.object({
   headline: z.string().max(120).optional().nullable(),
   bio: z.string().max(600).optional().nullable(),
+  // `location` is now the city (free text); `country_code` is the ISO alpha-2
+  // country picked from a dropdown (audit #1).
   location: z.string().max(120).optional().nullable(),
+  country_code: z.string().regex(/^[A-Z]{2}$/, "Select a country").optional().or(z.literal("")).nullable(),
   phone: optionalPhone,
 });
 export type AboutInput = z.infer<typeof aboutSchema>;
