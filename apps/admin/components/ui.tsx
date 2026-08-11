@@ -19,15 +19,6 @@ export function DeltaPill({ trend, suffix }: { trend: Trend; suffix?: string }) 
   );
 }
 
-export function SectionTitle({ children, sub }: { children: React.ReactNode; sub?: string }) {
-  return (
-    <div className="mt-2">
-      <h2 className="text-lg font-bold tracking-tight text-ink">{children}</h2>
-      {sub ? <p className="text-sm text-muted">{sub}</p> : null}
-    </div>
-  );
-}
-
 const cardTone = {
   default: "bg-surface border-line",
   indigo: "bg-indigo text-white border-transparent",
@@ -168,24 +159,6 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
     <div className="rounded-lg border border-dashed border-line bg-paper/45 px-4 py-8 text-center">
       <div className="font-semibold text-ink">{title}</div>
       {children ? <div className="mt-1 text-sm text-muted">{children}</div> : null}
-    </div>
-  );
-}
-
-export function ProgressRing({ value, label }: { value: number; label: string }) {
-  const pct = Math.max(0, Math.min(100, Math.round(value)));
-  return (
-    <div className="flex items-center gap-3">
-      <div
-        className="grid size-16 place-items-center rounded-full"
-        style={{ background: `conic-gradient(#1F6F5C ${pct}%, #EBE4D7 ${pct}% 100%)` }}
-      >
-        <div className="grid size-12 place-items-center rounded-full bg-white text-sm font-bold">{pct}%</div>
-      </div>
-      <div>
-        <div className="font-semibold">{label}</div>
-        <div className="text-xs text-muted">Current share</div>
-      </div>
     </div>
   );
 }

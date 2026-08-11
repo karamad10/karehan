@@ -1,8 +1,8 @@
-import { createContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useColorScheme } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as SecureStore from "expo-secure-store";
-import { themes, type Tokens } from "./tokens";
+import { roleThemes, themes, type ThemeRole, type Tokens } from "./tokens";
 
 export type ThemePreference = "system" | "light" | "dark";
 
@@ -11,9 +11,9 @@ type ThemePreferenceValue = {
   setPreference: (preference: ThemePreference) => Promise<void>;
 };
 
-export const ThemeContext = createContext<Tokens>(themes.light);
+export const ThemeContext = createContext<Tokens>(themes.dark);
 export const ThemePreferenceContext = createContext<ThemePreferenceValue>({
-  preference: "system",
+  preference: "dark",
   setPreference: async () => {},
 });
 
@@ -21,7 +21,8 @@ const storageKey = "talentsouq.theme";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
-  const [preference, setPreferenceState] = useState<ThemePreference>("system");
+  // Premium redesign ships dark-by-default; light is selectable in settings.
+  const [preference, setPreferenceState] = useState<ThemePreference>("dark");
 
   useEffect(() => {
     SecureStore.getItemAsync(storageKey).then((stored) => {
@@ -53,4 +54,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       </ThemeContext.Provider>
     </ThemePreferenceContext.Provider>
   );
+}
+
+/**
+ * Overrides the ambient theme with a role-specific accent (Seeker = teal,
+ * Employer = violet) while inheriting the resolved light/dark mode from the
+ * global <ThemeProvider>. Mount once at the top of each role stack layout.
+ */
+export function RoleThemeProvider({ role, children }: { role: ThemeRole; children: ReactNode }) {
+  const base = useContext(ThemeContext);
+  const theme = roleThemes[base.mode][role];
+  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }

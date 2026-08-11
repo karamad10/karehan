@@ -2,7 +2,7 @@
 set -euo pipefail
 
 EXPECTED_PACKAGE="${EXPECTED_PACKAGE:-com.karehan.app}"
-EXPECTED_SHA1="${EXPECTED_SHA1:-CB:09:BF:E7:94:9A:4F:03:8B:C6:21:0D:21:E4:2A:AC:5F:C4:43:98}"
+EXPECTED_SHA1="${EXPECTED_SHA1:-5D:2E:49:7D:BF:57:C2:11:E5:A6:1B:97:F5:C1:1D:86:D3:EF:8E:C6}"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APP_JSON="$ROOT_DIR/app.json"
@@ -83,5 +83,5 @@ Path:
   Keystore: Manage everything needed to build your project
 
 Only start a paid build if the DEFAULT build credentials for $EXPECTED_PACKAGE show $EXPECTED_SHA1.
-If the default keystore shows EF:C2... or D2:70..., do not build.
+If the default keystore shows CB:09..., EF:C2..., or D2:70..., do not build.
 EOF

@@ -8,8 +8,11 @@ export type SavedSearch = {
   label: string;
   keyword: string | null;
   category: string | null;
+  categories: string[] | null;
   employment_type: string | null;
+  employment_types: string[] | null;
   location_mode: string | null;
+  location_modes: string[] | null;
   salary_min: number | null;
 };
 
@@ -18,9 +21,9 @@ export function savedSearchToFilters(s: SavedSearch): { keyword: string; filters
   return {
     keyword: s.keyword ?? "",
     filters: {
-      category: s.category ?? undefined,
-      employmentType: s.employment_type ?? undefined,
-      locationMode: s.location_mode ?? undefined,
+      categories: s.categories?.length ? s.categories : s.category ? [s.category] : undefined,
+      employmentTypes: s.employment_types?.length ? s.employment_types : s.employment_type ? [s.employment_type] : undefined,
+      locationModes: s.location_modes?.length ? s.location_modes : s.location_mode ? [s.location_mode] : undefined,
       salaryMin: s.salary_min ?? undefined,
     },
   };
@@ -37,7 +40,7 @@ export function useSavedSearches() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("saved_searches")
-        .select("id, label, keyword, category, employment_type, location_mode, salary_min")
+        .select("id, label, keyword, category, categories, employment_type, employment_types, location_mode, location_modes, salary_min")
         .order("created_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as SavedSearch[];
@@ -51,9 +54,12 @@ export function useSavedSearches() {
         user_id: userId,
         label,
         keyword: keyword.trim() || null,
-        category: filters.category ?? null,
-        employment_type: filters.employmentType ?? null,
-        location_mode: filters.locationMode ?? null,
+        category: filters.categories?.[0] ?? null,
+        categories: filters.categories?.length ? filters.categories : null,
+        employment_type: filters.employmentTypes?.[0] ?? null,
+        employment_types: filters.employmentTypes?.length ? filters.employmentTypes : null,
+        location_mode: filters.locationModes?.[0] ?? null,
+        location_modes: filters.locationModes?.length ? filters.locationModes : null,
         salary_min: filters.salaryMin ?? null,
       });
       if (error) throw error;

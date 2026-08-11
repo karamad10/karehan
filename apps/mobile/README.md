@@ -62,7 +62,7 @@ pnpm --filter @talentsouq/mobile add @expo/metro-runtime@56.0.15
 - Project slug: `talentsouq`
 - EAS project ID: `ba84af4d-35a9-4804-b698-1b7c4d4dee7a`
 - Android package: `com.karehan.app`
-- iOS bundle ID: `com.talentsouq.app`
+- iOS bundle ID: `com.karehan.app`
 - EAS version source: remote
 - Current Android remote `versionCode`: `4`
 
@@ -121,7 +121,9 @@ keystore.
 EAS build profiles currently set `SENTRY_DISABLE_AUTO_UPLOAD=true` and
 `SENTRY_DISABLE_NATIVE_DEBUG_UPLOAD=true`. This keeps Android builds from
 failing when Sentry upload credentials are not configured; runtime Sentry
-crash reporting can still use `SENTRY_DSN`.
+crash reporting can still use `EXPO_PUBLIC_SENTRY_DSN`. A Sentry DSN is a
+public ingestion identifier rather than an authentication secret; never expose
+`SENTRY_AUTH_TOKEN` in an `EXPO_PUBLIC_` variable.
 
 To upload release source maps/native symbols, remove those two env flags from
 the target EAS profile and configure `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and

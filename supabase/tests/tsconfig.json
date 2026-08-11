@@ -3,8 +3,7 @@
   "compilerOptions": {
     "module": "CommonJS",
     "moduleResolution": "Node",
-    "types": ["jest", "node"],
-    "ignoreDeprecations": "6.0"
+    "types": ["jest", "node"]
   },
   "include": ["."]
 }

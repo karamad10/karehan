@@ -9,9 +9,9 @@ const PAGE_SIZE = 20;
 function applyJobFilters(q: any, f: JobFilter): any {
   const kw = f.keyword ? f.keyword.replace(/[,()%]/g, " ").trim() : "";
   if (kw) q = q.or(`title.ilike.%${kw}%,description.ilike.%${kw}%`);
-  if (f.category) q = q.eq("category", f.category);
-  if (f.employmentType) q = q.eq("employment_type", f.employmentType);
-  if (f.locationMode) q = q.eq("location_mode", f.locationMode);
+  if (f.categories) q = q.in("category", f.categories);
+  if (f.employmentTypes) q = q.in("employment_type", f.employmentTypes);
+  if (f.locationModes) q = q.in("location_mode", f.locationModes);
   if (f.salaryMin) q = q.gte("salary_min", f.salaryMin);
   if (f.salaryMax) q = q.lte("salary_min", f.salaryMax);
   if (f.salaryBracket) {
@@ -22,9 +22,9 @@ function applyJobFilters(q: any, f: JobFilter): any {
       if (b.max !== null) q = q.lte("salary_min", b.max);
     }
   }
-  if (f.experienceLevel) q = q.eq("experience_level", f.experienceLevel);
-  if (f.educationLevel) q = q.eq("education_level_required", f.educationLevel);
-  if (f.genderPreference) q = q.eq("gender_preference", f.genderPreference);
+  if (f.experienceLevels) q = q.in("experience_level", f.experienceLevels);
+  if (f.educationLevels) q = q.in("education_level_required", f.educationLevels);
+  if (f.genderPreferences) q = q.in("gender_preference", f.genderPreferences);
   if (f.nationality) q = q.ilike("nationality_requirement", `%${f.nationality}%`);
   if (f.designation) q = q.ilike("designation", `%${f.designation}%`);
   if (f.country) q = q.ilike("location_text", `%${f.country}%`);

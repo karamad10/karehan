@@ -1,30 +1,8 @@
-import { createClient } from "@supabase/supabase-js";
-import ws from "ws";
-
-const URL = process.env.SUPABASE_URL ?? "http://127.0.0.1:54321";
-const ANON = process.env.SUPABASE_ANON_KEY!;
-
-const rnd = () => Math.random().toString(36).slice(2);
-
-async function makeSeeker() {
-  const client = createClient(URL, ANON, {
-    realtime: { transport: ws as unknown as typeof WebSocket },
-  });
-  const email = `${rnd()}@example.com`;
-  const { error } = await client.auth.signUp({
-    email,
-    password: "Sup3rSecret",
-    options: { data: { role: "job_seeker" } },
-  });
-  if (error) throw error;
-  await client.auth.signInWithPassword({ email, password: "Sup3rSecret" });
-  const { data } = await client.auth.getUser();
-  return { client, id: data.user!.id };
-}
+import { makeUser, rnd } from "./helpers";
 
 it("owner can add experience; another user cannot read it", async () => {
-  const a = await makeSeeker();
-  const b = await makeSeeker();
+  const a = await makeUser("job_seeker");
+  const b = await makeUser("job_seeker");
 
   const { error: insErr } = await a.client.from("work_experience").insert({
     profile_id: a.id,
@@ -48,7 +26,7 @@ it("owner can add experience; another user cannot read it", async () => {
 });
 
 it("predefined skills readable; two users can add the same custom skill via RPC and read it", async () => {
-  const a = await makeSeeker(); const b = await makeSeeker();
+  const a = await makeUser("job_seeker"); const b = await makeUser("job_seeker");
   const { data: predef } = await a.client.from("skills").select("id").eq("is_custom", false).limit(1);
   expect(predef!.length).toBe(1);
   const name = "Welding-" + rnd();

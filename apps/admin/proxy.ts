@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import type { CookieOptions } from "@supabase/ssr";
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const res = NextResponse.next();
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -25,7 +25,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // Note: this is a first gate (authenticated?) only. `requireAdmin()` in the
-  // dashboard layout AND each page is the authoritative admin-role check.
+  // This is only the optimistic authenticated-user gate. `requireAdmin()` in
+  // the dashboard layout and each page remains the authoritative role check.
   matcher: ["/((?!_next/static|_next/image|favicon.ico|login$).*)"],
 };

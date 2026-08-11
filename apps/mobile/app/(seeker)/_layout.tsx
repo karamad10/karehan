@@ -1,5 +1,6 @@
 import { Tabs } from "expo-router";
 import { JobFiltersProvider } from "../../src/jobs/JobFiltersContext";
+import { RoleThemeProvider } from "../../src/theme/ThemeProvider";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
@@ -7,7 +8,7 @@ import { useMessagesRealtime, useUnreadMessageCount } from "../../src/messages/u
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
 import { SageTabBar } from "../../src/ui/SageTabBar";
 
-export default function SeekerLayout() {
+function SeekerTabs() {
   const { t } = useI18n();
   const theme = useTheme();
   useMessagesRealtime();
@@ -101,5 +102,13 @@ export default function SeekerLayout() {
         <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
       </Tabs>
     </JobFiltersProvider>
+  );
+}
+
+export default function SeekerLayout() {
+  return (
+    <RoleThemeProvider role="seeker">
+      <SeekerTabs />
+    </RoleThemeProvider>
   );
 }

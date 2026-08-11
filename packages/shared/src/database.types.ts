@@ -171,34 +171,43 @@ export type Database = {
       saved_searches: {
         Row: {
           category: string | null
+          categories: string[] | null
           created_at: string
           employment_type: string | null
+          employment_types: string[] | null
           id: string
           keyword: string | null
           label: string
           location_mode: string | null
+          location_modes: string[] | null
           salary_min: number | null
           user_id: string
         }
         Insert: {
           category?: string | null
+          categories?: string[] | null
           created_at?: string
           employment_type?: string | null
+          employment_types?: string[] | null
           id?: string
           keyword?: string | null
           label: string
           location_mode?: string | null
+          location_modes?: string[] | null
           salary_min?: number | null
           user_id: string
         }
         Update: {
           category?: string | null
+          categories?: string[] | null
           created_at?: string
           employment_type?: string | null
+          employment_types?: string[] | null
           id?: string
           keyword?: string | null
           label?: string
           location_mode?: string | null
+          location_modes?: string[] | null
           salary_min?: number | null
           user_id?: string
         }
@@ -1241,8 +1250,16 @@ export type Database = {
       check_session_user: { Args: never; Returns: string }
       cleanup_expired_test_data: { Args: never; Returns: Json }
       delete_own_account: { Args: never; Returns: undefined }
+      set_initial_social_signup_role: {
+        Args: { requested_role: Database["public"]["Enums"]["user_role"] }
+        Returns: Database["public"]["Enums"]["user_role"]
+      }
       get_or_create_message_thread: {
         Args: { p_application_id: string }
+        Returns: string
+      }
+      get_or_create_direct_message_thread: {
+        Args: { p_user_id: string }
         Returns: string
       }
       get_or_create_post_message_thread: {

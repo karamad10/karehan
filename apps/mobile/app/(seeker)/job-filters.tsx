@@ -14,7 +14,7 @@ import {
   salaryBracketById,
   type JobFilterInput,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, PillPicker, FilterSection } from "../../src/ui";
+import { Display, Text, Input, Button, MultiSelectList, SingleSelectList, FilterSection } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useJobFilters } from "../../src/jobs/JobFiltersContext";
@@ -41,22 +41,32 @@ export default function JobFiltersScreen() {
   const set = <K extends keyof JobFilterInput>(k: K, v: JobFilterInput[K]) =>
     setLocal((p) => ({ ...p, [k]: v }));
   const toggle = (key: string) => setOpen((p) => (p === key ? null : key));
+  const hasValue = (value: unknown) =>
+    Array.isArray(value) ? value.length > 0 : value !== undefined && value !== "";
   const opts = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
     values.map((v) => ({ value: v, label: i18n.t(labels[v]) }));
 
   const ANY = i18n.t("Any");
-  const label = <T extends string>(v: T | undefined, labels: Record<T, string>) =>
-    v ? i18n.t(labels[v]) : ANY;
+  const humanize = (value: string) =>
+    value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  const selectionSummary = <T extends string>(
+    values: readonly T[] | undefined,
+    labels?: Record<T, string>,
+  ) => {
+    if (!values?.length) return ANY;
+    const first = labels ? i18n.t(labels[values[0]]) : humanize(values[0]);
+    return values.length === 1 ? first : `${first} +${values.length - 1}`;
+  };
 
   const apply = () => {
     // Drop empty strings so the "Filters (n)" badge on the jobs screen only
     // counts real selections.
     const cleaned = Object.fromEntries(
-      Object.entries(local).filter(([, v]) => v !== undefined && v !== ""),
+      Object.entries(local).filter(([, value]) => hasValue(value)),
     ) as JobFilterInput;
     // A stale value from before an admin disabled the feature must not keep
     // silently narrowing results.
-    if (!genderPreferenceEnabled) delete cleaned.genderPreference;
+    if (!genderPreferenceEnabled) delete cleaned.genderPreferences;
     setFilters(cleaned);
     router.back();
   };
@@ -67,7 +77,11 @@ export default function JobFiltersScreen() {
   };
 
   const locationSummary =
-    [local.locationMode ? local.locationMode.replace("_", " ") : null, local.country, local.city]
+    [
+      local.locationModes?.length ? selectionSummary(local.locationModes) : null,
+      local.country,
+      local.city,
+    ]
       .filter(Boolean)
       .join(" · ") || ANY;
   const salarySummary = local.salaryBracket
@@ -76,7 +90,7 @@ export default function JobFiltersScreen() {
       ? `≥ ${local.salaryMin.toLocaleString()}`
       : ANY;
 
-  const hasAny = Object.values(local).some((v) => v !== undefined && v !== "");
+  const hasAny = Object.values(local).some(hasValue);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.color.paper }}>
@@ -102,16 +116,46 @@ export default function JobFiltersScreen() {
           ) : null}
         </View>
 
-        <FilterSection label={i18n.t("Category")} value={local.category ?? ANY} active={!!local.category} expanded={open === "category"} onToggle={() => toggle("category")}>
-          <PillPicker options={categories.map((c) => ({ value: c, label: c }))} selected={local.category} onSelect={(v) => set("category", v)} />
+        <FilterSection label={i18n.t("Category")} value={selectionSummary(local.categories)} active={!!local.categories?.length} expanded={open === "category"} onToggle={() => toggle("category")}>
+          <MultiSelectList
+            options={categories.map((category) => ({ value: category, label: category }))}
+            selected={local.categories ?? []}
+            onChange={(values) => set("categories", values)}
+          />
         </FilterSection>
 
-        <FilterSection label={i18n.t("Employment type")} value={local.employmentType ? local.employmentType.replace("_", " ") : ANY} active={!!local.employmentType} expanded={open === "type"} onToggle={() => toggle("type")}>
-          <PillPicker options={EMPLOYMENT_TYPES.map((v) => ({ value: v, label: v.replace("_", " ") }))} selected={local.employmentType} onSelect={(v) => set("employmentType", v)} />
+        <FilterSection label={i18n.t("Employment type")} value={selectionSummary(local.employmentTypes)} active={!!local.employmentTypes?.length} expanded={open === "type"} onToggle={() => toggle("type")}>
+          <MultiSelectList
+            options={EMPLOYMENT_TYPES.map((value) => ({
+              value,
+              label: i18n.t(humanize(value)),
+              description: i18n.t({
+                full_time: "Standard full-time employment",
+                part_time: "Reduced weekly working hours",
+                contract: "Fixed-term or project contract",
+                freelance: "Independent and flexible work",
+              }[value]),
+            }))}
+            selected={local.employmentTypes ?? []}
+            onChange={(values) => set("employmentTypes", values)}
+          />
         </FilterSection>
 
-        <FilterSection label={i18n.t("Location")} value={locationSummary} active={!!(local.locationMode || local.country || local.city)} expanded={open === "location"} onToggle={() => toggle("location")}>
-          <PillPicker label={i18n.t("Work mode")} options={LOCATION_MODES.map((v) => ({ value: v, label: v.replace("_", " ") }))} selected={local.locationMode} onSelect={(v) => set("locationMode", v)} />
+        <FilterSection label={i18n.t("Location")} value={locationSummary} active={!!(local.locationModes?.length || local.country || local.city)} expanded={open === "location"} onToggle={() => toggle("location")}>
+          <MultiSelectList
+            label={i18n.t("Work mode · select all that apply")}
+            options={LOCATION_MODES.map((value) => ({
+              value,
+              label: i18n.t(humanize(value)),
+              description: i18n.t({
+                remote: "Work away from the employer's office",
+                hybrid: "A mix of remote and office work",
+                on_site: "Work at the employer's location",
+              }[value]),
+            }))}
+            selected={local.locationModes ?? []}
+            onChange={(values) => set("locationModes", values)}
+          />
           <Input label="Country" value={local.country ?? ""} onChangeText={(x) => set("country", x)} />
           <Input label="City" value={local.city ?? ""} onChangeText={(x) => set("city", x)} />
         </FilterSection>
@@ -119,10 +163,15 @@ export default function JobFiltersScreen() {
         <FilterSection label={i18n.t("Salary")} value={salarySummary} active={!!(local.salaryBracket || local.salaryMin)} expanded={open === "salary"} onToggle={() => toggle("salary")}>
           {/* Bracket and custom minimum are alternatives — picking one clears the other
               so the query never ANDs two conflicting salary constraints. */}
-          <PillPicker
+          <SingleSelectList
+            label={i18n.t("Choose one salary range")}
             options={SALARY_BRACKETS.map((b) => ({ value: b.id, label: b.label }))}
             selected={local.salaryBracket}
-            onSelect={(v) => setLocal((p) => ({ ...p, salaryBracket: v, salaryMin: v ? undefined : p.salaryMin }))}
+            onSelect={(value) => setLocal((p) => ({
+              ...p,
+              salaryBracket: value,
+              salaryMin: value ? undefined : p.salaryMin,
+            }))}
           />
           <Input
             label="Or minimum salary"
@@ -139,17 +188,29 @@ export default function JobFiltersScreen() {
           />
         </FilterSection>
 
-        <FilterSection label={i18n.t("Experience level")} value={label(local.experienceLevel, EXPERIENCE_LEVEL_LABELS)} active={!!local.experienceLevel} expanded={open === "exp"} onToggle={() => toggle("exp")}>
-          <PillPicker options={opts(EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS)} selected={local.experienceLevel} onSelect={(v) => set("experienceLevel", v as never)} />
+        <FilterSection label={i18n.t("Experience level")} value={selectionSummary(local.experienceLevels, EXPERIENCE_LEVEL_LABELS)} active={!!local.experienceLevels?.length} expanded={open === "exp"} onToggle={() => toggle("exp")}>
+          <MultiSelectList
+            options={opts(EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS)}
+            selected={local.experienceLevels ?? []}
+            onChange={(values) => set("experienceLevels", values as typeof local.experienceLevels)}
+          />
         </FilterSection>
 
-        <FilterSection label={i18n.t("Education level")} value={label(local.educationLevel, EDUCATION_LEVEL_LABELS)} active={!!local.educationLevel} expanded={open === "edu"} onToggle={() => toggle("edu")}>
-          <PillPicker options={opts(EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS)} selected={local.educationLevel} onSelect={(v) => set("educationLevel", v as never)} />
+        <FilterSection label={i18n.t("Education level")} value={selectionSummary(local.educationLevels, EDUCATION_LEVEL_LABELS)} active={!!local.educationLevels?.length} expanded={open === "edu"} onToggle={() => toggle("edu")}>
+          <MultiSelectList
+            options={opts(EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS)}
+            selected={local.educationLevels ?? []}
+            onChange={(values) => set("educationLevels", values as typeof local.educationLevels)}
+          />
         </FilterSection>
 
         {genderPreferenceEnabled ? (
-          <FilterSection label={i18n.t("Gender preference")} value={label(local.genderPreference, GENDER_LABELS)} active={!!local.genderPreference} expanded={open === "gender"} onToggle={() => toggle("gender")}>
-            <PillPicker options={opts(GENDERS, GENDER_LABELS)} selected={local.genderPreference} onSelect={(v) => set("genderPreference", v as never)} />
+          <FilterSection label={i18n.t("Gender preference")} value={selectionSummary(local.genderPreferences, GENDER_LABELS)} active={!!local.genderPreferences?.length} expanded={open === "gender"} onToggle={() => toggle("gender")}>
+            <MultiSelectList
+              options={opts(GENDERS, GENDER_LABELS)}
+              selected={local.genderPreferences ?? []}
+              onChange={(values) => set("genderPreferences", values as typeof local.genderPreferences)}
+            />
           </FilterSection>
         ) : null}
 
@@ -168,10 +229,11 @@ export default function JobFiltersScreen() {
           expanded={open === "posted"}
           onToggle={() => toggle("posted")}
         >
-          <PillPicker
+          <SingleSelectList
+            label={i18n.t("Choose one time range")}
             options={["7", "30", "90"].map((d) => ({ value: d, label: i18n.t("{n} days", { n: d }) }))}
             selected={local.postedWithinDays ? String(local.postedWithinDays) : undefined}
-            onSelect={(v) => set("postedWithinDays", v ? Number(v) : undefined)}
+            onSelect={(value) => set("postedWithinDays", value ? Number(value) : undefined)}
           />
         </FilterSection>
       </ScrollView>

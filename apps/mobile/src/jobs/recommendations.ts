@@ -4,6 +4,17 @@ export type RecommendationSignals = {
   skills?: string[];
 };
 
+export type RecommendationJob = {
+  title?: string | null;
+  category?: string | null;
+  description?: string | null;
+  location_text?: string | null;
+  location_mode?: string | null;
+  created_at?: string | null;
+  is_featured?: boolean | null;
+  job_skills?: { skills?: { name?: string | null } | null }[] | null;
+};
+
 const STOP_WORDS = new Set([
   "and",
   "for",
@@ -24,18 +35,18 @@ function terms(value?: string | null) {
   return normalize(value).split(" ").filter((term) => term.length > 2 && !STOP_WORDS.has(term));
 }
 
-function skillNames(job: any) {
+function skillNames(job: RecommendationJob) {
   return (job.job_skills ?? [])
-    .map((row: any) => row.skills?.name)
-    .filter(Boolean) as string[];
+    .map((row) => row.skills?.name)
+    .filter((name): name is string => Boolean(name));
 }
 
-function daysOld(createdAt?: string) {
+function daysOld(createdAt?: string | null) {
   if (!createdAt) return 999;
   return Math.max(0, (Date.now() - new Date(createdAt).getTime()) / 864e5);
 }
 
-export function scoreRecommendedJob(job: any, signals: RecommendationSignals, jitter = Math.random()) {
+export function scoreRecommendedJob(job: RecommendationJob, signals: RecommendationSignals, jitter = Math.random()) {
   const locationTerms = terms(signals.location);
   const profileTerms = [...terms(signals.headline), ...(signals.skills ?? []).flatMap(terms)];
   const jobTerms = normalize([job.title, job.category, job.description, skillNames(job).join(" ")].join(" "));
@@ -77,7 +88,7 @@ export function scoreRecommendedJob(job: any, signals: RecommendationSignals, ji
   return { score, reason: Array.from(reasons)[0] };
 }
 
-export function rankRecommendedJobs(jobs: any[], signals: RecommendationSignals) {
+export function rankRecommendedJobs<T extends RecommendationJob>(jobs: T[], signals: RecommendationSignals) {
   return jobs
     .map((job) => {
       const { score, reason } = scoreRecommendedJob(job, signals);

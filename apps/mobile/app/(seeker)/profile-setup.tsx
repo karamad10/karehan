@@ -21,6 +21,7 @@ import { uploadPublicImage, uploadCv } from "../../src/profile/storage";
 import { addSkill, removeSkill, searchPredefined } from "../../src/profile/skills";
 import { formatDateInput } from "../../src/lib/dateInput";
 import { SetupProgress } from "../../src/profile/SetupProgress";
+import { useAuth } from "../../src/auth/useAuth";
 
 const STEPS = [
   { key: "about", label: "About" },
@@ -45,17 +46,23 @@ export default function ProfileSetup() {
   const scrollRef = useRef<ScrollView>(null);
   const [index, setIndex] = useState(0);
   const profile = useSeekerProfile();
+  const { completeOnboarding } = useAuth();
 
   const goTo = (i: number) => {
     const clamped = Math.max(0, Math.min(STEPS.length - 1, i));
     setIndex(clamped);
     scrollRef.current?.scrollTo({ x: clamped * width, animated: true });
   };
-  const finish = () => {
+  const finish = async () => {
+    const { error } = await completeOnboarding();
+    if (error) {
+      Alert.alert(i18n.t("Couldn't finish setup"), error);
+      return;
+    }
     profile.invalidate();
-    router.back();
+    router.replace("/(seeker)/home");
   };
-  const next = () => (index >= STEPS.length - 1 ? finish() : goTo(index + 1));
+  const next = () => (index >= STEPS.length - 1 ? void finish() : goTo(index + 1));
   const back = () => (index <= 0 ? router.back() : goTo(index - 1));
 
   const stepProps: StepProps = {

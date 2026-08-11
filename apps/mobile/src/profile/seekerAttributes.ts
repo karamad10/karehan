@@ -19,16 +19,6 @@ export async function removeSeekerLanguage(uid: string, languageId: string) {
 }
 
 // --- Certifications (find-or-create via RPC, mirrors skills) -----------------
-export async function searchCertifications(term: string) {
-  const { data } = await supabase
-    .from("certifications")
-    .select("id,name")
-    .ilike("name", `%${term}%`)
-    .eq("is_custom", false)
-    .limit(20);
-  return data ?? [];
-}
-
 export async function addCertification(name: string) {
   const { error } = await supabase.rpc("add_or_link_certification", { p_name: name });
   if (error) throw error;

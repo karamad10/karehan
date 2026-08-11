@@ -85,7 +85,9 @@ function mapThread(row: ThreadRow, viewerId: string | null, viewerRole: string |
     otherName,
     subtitle: row.job_id
       ? viewerRole === "employer" ? row.job_seeker_profiles?.headline : "Hiring team"
-      : "Post author",
+      : row.post_id
+        ? "Post author"
+        : "Direct message",
     jobTitle: row.jobs?.title,
     postPreview: row.posts?.body,
     lastBody: last?.body,
@@ -296,6 +298,21 @@ export function useStartPostMessageThread() {
     if (error) throw error;
     await qc.invalidateQueries({ queryKey: ["message-threads", userId] });
     return data;
+  }
+  return { start };
+}
+
+/** Start or reopen the one direct conversation between the signed-in user and a profile. */
+export function useStartDirectMessageThread() {
+  const qc = useQueryClient();
+  const { userId } = useAuth();
+  async function start(profileId: string) {
+    const { data, error } = await (supabase as any).rpc("get_or_create_direct_message_thread", {
+      p_user_id: profileId,
+    });
+    if (error) throw error;
+    await qc.invalidateQueries({ queryKey: ["message-threads", userId] });
+    return data as string;
   }
   return { start };
 }

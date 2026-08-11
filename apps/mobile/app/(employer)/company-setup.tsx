@@ -16,6 +16,7 @@ import { supabase } from "../../src/lib/supabase";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { uploadPublicImage } from "../../src/profile/storage";
 import { SetupProgress } from "../../src/profile/SetupProgress";
+import { useAuth } from "../../src/auth/useAuth";
 
 const STEPS = [
   { key: "company", label: "Company" },
@@ -34,14 +35,23 @@ export default function CompanySetup() {
   const scrollRef = useRef<ScrollView>(null);
   const [index, setIndex] = useState(0);
   const profile = useEmployerProfile();
+  const { completeOnboarding } = useAuth();
 
   const goTo = (i: number) => {
     const clamped = Math.max(0, Math.min(STEPS.length - 1, i));
     setIndex(clamped);
     scrollRef.current?.scrollTo({ x: clamped * width, animated: true });
   };
-  const finish = () => { profile.invalidate(); router.back(); };
-  const next = () => (index >= STEPS.length - 1 ? finish() : goTo(index + 1));
+  const finish = async () => {
+    const { error } = await completeOnboarding();
+    if (error) {
+      Alert.alert(i18n.t("Couldn't finish setup"), error);
+      return;
+    }
+    profile.invalidate();
+    router.replace("/(employer)/home");
+  };
+  const next = () => (index >= STEPS.length - 1 ? void finish() : goTo(index + 1));
   const back = () => (index <= 0 ? router.back() : goTo(index - 1));
   const stepProps: StepProps = { onNext: next, onBack: back, isFirst: index === 0, isLast: index === STEPS.length - 1 };
 

@@ -28,7 +28,7 @@ export default function JobDetail() {
   const { applyExternal } = useApply();
   const seekerProfile = useSeekerProfile();
   const category = (data?.job as any)?.category;
-  const similar = useJobFeed({ category }, { enabled: !!category });
+  const similar = useJobFeed({ categories: category ? [category] : undefined }, { enabled: !!category });
 
   if (isLoading || !data?.job) {
     return (

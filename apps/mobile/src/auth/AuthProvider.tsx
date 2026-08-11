@@ -13,10 +13,12 @@ import * as Linking from "expo-linking";
 import { makeRedirectUri } from "expo-auth-session";
 import { oauthProviderFor, type SocialButton } from "./socialSignIn";
 import { authExchangeFor, authParamsFromUrl, isRecoveryLink } from "./authLinking";
+import { savePendingOAuthRole, takePendingOAuthRole } from "./pendingOAuthRole";
 
 type AuthValue = {
   status: AuthStatus;
   role: Role | null;
+  onboardingCompleted: boolean | null;
   userId: string | null;
   signUpWithEmail: (email: string, password: string, role: SignupRole) => Promise<{ error?: string }>;
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
@@ -26,6 +28,7 @@ type AuthValue = {
   setNewPassword: (password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<{ error?: string }>;
+  completeOnboarding: () => Promise<{ error?: string }>;
   signInWithOAuth: (b: SocialButton, role?: SignupRole) => Promise<{ error?: string }>;
 };
 
@@ -52,13 +55,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [role, setRole] = useState<Role | null>(null);
+  const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
   const [accountStatus, setAccountStatus] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [profileLoaded, setProfileLoaded] = useState(false);
   const handledUrlRef = useRef<string | null>(null);
   const touchedActivityFor = useRef<string | null>(null);
 
-  const createSessionFromUrl = useCallback(async (url: string | null) => {
+  const applyPendingOAuthRole = useCallback(async () => {
+    const pendingRole = await takePendingOAuthRole();
+    if (!pendingRole) return;
+    const { data, error } = await supabase.rpc("set_initial_social_signup_role", {
+      requested_role: pendingRole,
+    });
+    if (error) throw error;
+    setRole(data as Role);
+  }, []);
+
+  const createSessionFromUrl = useCallback(async (url: string | null): Promise<string | undefined> => {
     if (!url || handledUrlRef.current === url) return;
     const params = authParamsFromUrl(url);
     const exchange = authExchangeFor(params);
@@ -66,15 +80,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     handledUrlRef.current = url;
 
     if (params.errorCode) {
-      console.warn("Auth callback failed", params.errorDescription ?? params.errorCode);
+      const message = params.errorDescription ?? params.errorCode;
+      console.warn("Auth callback failed", message);
       handledUrlRef.current = null;
-      return;
+      return message;
     }
     if (exchange.kind === "none") {
       // Access token without a refresh token (and no code) — not exchangeable.
+      const message = "The sign-in callback did not include a valid session. Please try again.";
       console.warn("Auth callback missing exchangeable tokens");
       handledUrlRef.current = null;
-      return;
+      return message;
     }
 
     const result = exchange.kind === "session"
@@ -87,11 +103,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (result.error) {
       console.warn("Auth callback session exchange failed", result.error.message);
       handledUrlRef.current = null;
-      return;
+      return result.error.message;
     }
-    if (result.data.session) setSession(result.data.session);
+    if (result.data.session) {
+      try {
+        await applyPendingOAuthRole();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Could not finish account setup.";
+        console.warn("Auth callback role setup failed", message);
+        handledUrlRef.current = null;
+        return message;
+      }
+      setSession(result.data.session);
+    }
     if (isRecoveryLink(params)) setRecovering(true);
-  }, []);
+  }, [applyPendingOAuthRole]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -115,13 +141,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!session) {
-      Promise.resolve().then(() => { setRole(null); setAccountStatus(null); setProfileLoaded(false); });
+      Promise.resolve().then(() => {
+        setRole(null);
+        setOnboardingCompleted(null);
+        setAccountStatus(null);
+        setProfileLoaded(false);
+      });
       return;
     }
     Promise.resolve().then(() => setProfileLoaded(false));
     const uid = session.user.id;
-    supabase.from("profiles").select("role, status").eq("id", uid).single()
-      .then(({ data }) => { setRole((data?.role as Role) ?? null); setAccountStatus(data?.status ?? null); setProfileLoaded(true); });
+    supabase.from("profiles").select("role, status, onboarding_completed").eq("id", uid).single()
+      .then(({ data }) => {
+        setRole((data?.role as Role) ?? null);
+        setOnboardingCompleted(data?.onboarding_completed ?? null);
+        setAccountStatus(data?.status ?? null);
+        setProfileLoaded(true);
+      });
     // Bump last_active_at once per app session ("actively using the app") so the
     // employer directory can rank active candidates higher. Best-effort.
     if (touchedActivityFor.current !== uid) {
@@ -133,13 +169,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const emailConfirmed = !!session?.user?.email_confirmed_at;
   const status = deriveStatus({ initialized, session, emailConfirmed, recovering });
   const effectiveStatus =
-    status === "signedIn" && !profileLoaded ? "loading"
+    status === "signedIn" && (!profileLoaded || !role || onboardingCompleted === null) ? "loading"
     : status === "signedIn" && accountStatus === "suspended" ? "suspended"
     : status;
 
   const value: AuthValue = {
     status: effectiveStatus,
     role,
+    onboardingCompleted,
     userId: session?.user?.id ?? null,
     signUpWithEmail: async (email, password, role) => {
       const cleanEmail = email.trim().toLowerCase();
@@ -188,14 +225,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!error) await supabase.auth.signOut();
       return { error: error?.message };
     },
+    completeOnboarding: async () => {
+      const uid = session?.user.id;
+      if (!uid) return { error: "Authentication required." };
+      const { error } = await supabase
+        .from("profiles")
+        .update({ onboarding_completed: true })
+        .eq("id", uid);
+      if (!error) setOnboardingCompleted(true);
+      return { error: error ? authErrorMessage(error.message) : undefined };
+    },
     signInWithOAuth: async (b: SocialButton, role?: SignupRole) => {
       if (b === "apple" && Platform.OS === "ios") {
         try {
           const isAvailable = await AppleAuthentication.isAvailableAsync();
           if (isAvailable) {
+            await savePendingOAuthRole(role);
             const nonce = Crypto.randomUUID();
-            const credential = await AppleAuthentication.signInAsync({
+            const hashedNonce = await Crypto.digestStringAsync(
+              Crypto.CryptoDigestAlgorithm.SHA256,
               nonce,
+            );
+            const credential = await AppleAuthentication.signInAsync({
+              nonce: hashedNonce,
+              state: Crypto.randomUUID(),
               requestedScopes: [
                 AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
                 AppleAuthentication.AppleAuthenticationScope.EMAIL,
@@ -212,6 +265,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               nonce,
             });
             if (error) return { error: authErrorMessage(error.message) };
+            await applyPendingOAuthRole();
             if (data.session) setSession(data.session);
 
             const name = appleFullName(credential);
@@ -230,21 +284,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             return {};
           }
         } catch (error) {
-          if (errorCode(error) === "ERR_REQUEST_CANCELED") return {};
+          if (errorCode(error) === "ERR_REQUEST_CANCELED") {
+            await savePendingOAuthRole();
+            return {};
+          }
+          await savePendingOAuthRole();
           const message = error instanceof Error ? error.message : "Apple sign-in failed. Please try again.";
           return { error: authErrorMessage(message) };
         }
       }
 
       const redirectTo = makeRedirectUri({ scheme: "talentsouq" });
+      await savePendingOAuthRole(role);
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: oauthProviderFor(b),
         options: { redirectTo, skipBrowserRedirect: true, queryParams: role ? { role } : undefined },
       });
-      if (error) return { error: authErrorMessage(error.message) };
+      if (error) {
+        await savePendingOAuthRole();
+        return { error: authErrorMessage(error.message) };
+      }
       if (data?.url) {
         const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
-        if (result.type === "success") await createSessionFromUrl(result.url);
+        if (result.type === "success") {
+          const callbackError = await createSessionFromUrl(result.url);
+          if (callbackError) {
+            await savePendingOAuthRole();
+            return { error: authErrorMessage(callbackError) };
+          }
+        } else {
+          await savePendingOAuthRole();
+        }
       }
       return {};
     },

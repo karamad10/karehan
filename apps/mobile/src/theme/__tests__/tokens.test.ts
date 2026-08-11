@@ -18,14 +18,14 @@ it("light and dark themes expose identical color keys", () => {
   expect(Object.keys(themes.dark.color).sort()).toEqual(Object.keys(themes.light.color).sort());
   expect(themes.light.mode).toBe("light");
   expect(themes.dark.mode).toBe("dark");
-  // the default export stays the light theme for back-compat
-  expect(tokens.color.paper).toBe(themes.light.color.paper);
+  // The premium redesign intentionally ships dark-by-default.
+  expect(tokens.color.paper).toBe(themes.dark.color.paper);
 });
 
 it("exposes the spacing scale and the canonical 6-step font size scale", () => {
   expect(tokens.spacing.md).toBeGreaterThan(0);
   expect(tokens.radius.md).toBeGreaterThan(0);
-  expect(tokens.font.size.display).toBe(32);
+  expect(tokens.font.size.display).toBe(28);
   expect(tokens.font.size.lg).toBe(20);
   expect(tokens.font.size.title).toBe(17);
   expect(tokens.font.size.body).toBe(15);

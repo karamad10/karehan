@@ -61,7 +61,6 @@ export function AuthHeader({
 /** "or continue with" hairline divider for the auth screens. */
 export function AuthDivider({ label }: { label: string }) {
   const t = useTheme();
-  const i18n = useI18n();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: t.spacing.md }}>
       <View style={{ flex: 1, height: 1, backgroundColor: t.color.line }} />

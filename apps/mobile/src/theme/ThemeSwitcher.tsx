@@ -10,14 +10,16 @@ const OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
-export function ThemeSwitcher() {
+export function ThemeSwitcher({ hideLabel = false }: { hideLabel?: boolean }) {
   const theme = useTheme();
   const { preference, setPreference } = useThemePreference();
   const { t, isRTL } = useI18n();
 
   return (
     <View style={{ gap: theme.spacing.xs }}>
-      <Text raw style={{ fontSize: theme.font.sm, color: theme.color.muted }}>{t("Appearance")}</Text>
+      {hideLabel ? null : (
+        <Text raw style={{ fontSize: theme.font.sm, color: theme.color.muted }}>{t("Appearance")}</Text>
+      )}
       <View
         style={{
           alignSelf: "stretch",

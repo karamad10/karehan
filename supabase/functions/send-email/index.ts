@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
     if (!to || !subject || !html) return new Response("missing fields", { status: 400 });
 
     const apiKey = Deno.env.get("RESEND_API_KEY");
-    const from = Deno.env.get("EMAIL_FROM") ?? "TalentSouq <noreply@talentsouq.com>";
+    const from = Deno.env.get("EMAIL_FROM") ?? "TalentSouq <noreply@talentsouq.it.com>";
     if (!apiKey) {
       // Not configured yet — accept and drop so the trigger doesn't error/retry.
       console.warn("RESEND_API_KEY not set; skipping email to", to);

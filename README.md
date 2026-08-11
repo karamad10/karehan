@@ -262,7 +262,7 @@ Leaked-password protection: ON (Auth → Policies) — rejects pwned passwords (
 Rate limits: confirm the email/OTP send limits are sane for your volume.
 OAuth providers (Google + Apple) — required since both buttons exist: 6. Google: create OAuth client (iOS + Android + Web), add client IDs/secret in Supabase → Auth → Providers → Google. 7. Apple: Apple is mandatory for App Store approval because you offer Google sign-in. expo-apple-authentication is already a dependency but you're using the web OAuth flow. Recommended: switch Apple to native Sign in with Apple for a compliant, smooth UX; configure the Apple provider (Services ID, key) in Supabase either way. 8. Verify the OAuth redirect (talentsouq://) round-trips on a real device build (not Expo Go).
 
-Store / platform: 9. Deep-link verification: iOS associated domains / Android intent filters are handled by thess scheme, but test the full email-link → app-open flow on physical iOS and Android. 10. Minor: app.json has mismatched ids (com.karehan.app Android vs com.talentsouq.app iOS) — fine to ship, but align if you want consistency. 11. Account deletion is implemented (delete_own_account RPC) — good, Apple requires it.
+Store / platform: 9. Deep-link verification: iOS associated domains / Android intent filters are handled by the scheme, but test the full email-link → app-open flow on physical iOS and Android. 10. Android and iOS both use the permanent store identifier `com.karehan.app`. 11. Account deletion is implemented (delete_own_account RPC) — good, Apple requires it.
 
 Nice-to-have (not blockers): 12. Show a password-strength hint on sign-up; optionally raise the 8-char minimum. 13. "Forgot password?" is wired; confirm the reset email deep-link round-trips on device.
 

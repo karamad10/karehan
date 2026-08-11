@@ -2,9 +2,13 @@ import { useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { signUpSchema, type SignUpInput, type SignupRole } from "@talentsouq/shared";
-import { View } from "react-native";
-import { Screen, Input, Button, ServerError, AuthHeader, AuthDivider } from "../../src/ui";
+import {
+  EMAIL_ALREADY_REGISTERED,
+  signUpSchema,
+  type SignUpInput,
+  type SignupRole,
+} from "@talentsouq/shared";
+import { Screen, Input, Button, ServerError, FormNotice, AuthHeader, AuthDivider } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
@@ -13,44 +17,76 @@ export default function SignUpScreen() {
   const router = useRouter();
   const { signUpWithEmail, signInWithOAuth } = useAuth();
   const [serverError, setServerError] = useState<string>();
+  const [notice, setNotice] = useState<{ kind: "sent" | "exists"; email: string }>();
+  const [socialProvider, setSocialProvider] = useState<"google" | "apple">();
   const { control, handleSubmit, formState } = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
     defaultValues: { email: "", password: "", role: role ?? "job_seeker" },
   });
 
   const onSubmit = handleSubmit(async (values) => {
+    setServerError(undefined);
+    setNotice(undefined);
+    const email = values.email.trim().toLowerCase();
     const { error } = await signUpWithEmail(values.email, values.password, values.role);
+    if (error === EMAIL_ALREADY_REGISTERED) {
+      setNotice({ kind: "exists", email });
+      return;
+    }
     if (error) return setServerError(error);
-    router.replace({ pathname: "/(verify)/verify-email", params: { email: values.email.trim().toLowerCase() } });
+    setNotice({ kind: "sent", email });
   });
+
+  const onSocialSignUp = async (provider: "google" | "apple") => {
+    setServerError(undefined);
+    setSocialProvider(provider);
+    const { error } = await signInWithOAuth(provider, role ?? "job_seeker");
+    setSocialProvider(undefined);
+    if (error) setServerError(error);
+  };
 
   return (
     <Screen scroll>
       <AuthHeader eyebrow="Get started" title="Create your account" subtitle="Hire faster. Post once, reach everyone." />
       <LanguageSwitcher />
       <Controller control={control} name="email" render={({ field, fieldState }) => (
-        <Input label="Email" value={field.value} onChangeText={field.onChange}
+        <Input label="Email" value={field.value} onChangeText={(value) => {
+          setNotice(undefined);
+          setServerError(undefined);
+          field.onChange(value);
+        }}
           autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
-          textContentType="username" autoComplete="email" returnKeyType="next"
+          textContentType="username" autoComplete="email" importantForAutofill="yes" returnKeyType="next"
           error={fieldState.error?.message} />
       )} />
       <Controller control={control} name="password" render={({ field, fieldState }) => (
-        <Input label="Password" value={field.value} onChangeText={field.onChange}
+        <Input label="Password" value={field.value} onChangeText={(value) => {
+          setNotice(undefined);
+          setServerError(undefined);
+          field.onChange(value);
+        }}
           secureTextEntry textContentType="newPassword" autoComplete="new-password"
+          importantForAutofill="yes" passwordRules="minlength: 8;"
           returnKeyType="go" error={fieldState.error?.message} />
       )} />
+      {notice?.kind === "sent" ? (
+        <FormNotice
+          title="Confirmation email sent"
+          message={`We sent a 6-digit code and confirmation link to ${notice.email}. Check your inbox and spam folder.`}
+        />
+      ) : null}
+      {notice?.kind === "exists" ? (
+        <FormNotice
+          tone="info"
+          title="Email already registered"
+          message={`${notice.email} already has an account. Sign in instead, or use Forgot password if needed.`}
+        />
+      ) : null}
       {serverError ? <ServerError message={serverError} /> : null}
       <Button label="Create account" loading={formState.isSubmitting} onPress={onSubmit} />
       <Button label="I already have an account" variant="ghost" onPress={() => router.push("/(auth)/login")} />
       <AuthDivider label="or continue with" />
-      <View style={{ flexDirection: "row", gap: 11 }}>
-        <View style={{ flex: 1 }}>
-          <Button label="Google" variant="secondary" onPress={() => signInWithOAuth("google", role)} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button label="Apple" variant="secondary" onPress={() => signInWithOAuth("apple", role)} />
-        </View>
-      </View>
+      <Button label="Google" variant="secondary" loading={socialProvider === "google"} onPress={() => onSocialSignUp("google")} />
     </Screen>
   );
 }

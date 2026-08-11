@@ -19,7 +19,7 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.talentsouq.app",
+      "bundleIdentifier": "com.karehan.app",
       "usesAppleSignIn": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -62,7 +62,7 @@
         "@sentry/react-native/expo",
         {
           "url": "https://sentry.io/",
-          "note": "Set SENTRY_DSN in your EAS environment before building"
+          "note": "Set EXPO_PUBLIC_SENTRY_DSN in your EAS environment before building"
         }
       ]
     ],
