@@ -256,6 +256,8 @@ export const translations: Record<Language, Record<string, string>> = {
     "Couldn't remove the photo": "تعذّرت إزالة الصورة",
     "Delete this entry?": "حذف هذا العنصر؟",
     "This can't be undone.": "لا يمكن التراجع عن هذا.",
+    "Phone number": "رقم الهاتف",
+    "Search country": "ابحث عن دولة",
     "Applied ·": "تم التقديم ·",
     "Description": "الوصف",
     "Required skills": "المهارات المطلوبة",

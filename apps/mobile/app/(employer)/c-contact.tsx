@@ -2,7 +2,7 @@ import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import { contactSchema, type ContactInput } from "@talentsouq/shared";
-import { Screen, Display, Input, Button } from "../../src/ui";
+import { Screen, Display, Input, Button, PhoneInput } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 
@@ -65,11 +65,10 @@ export default function CompanyContact() {
         control={control}
         name="contact_phone"
         render={({ field, fieldState }) => (
-          <Input
+          <PhoneInput
             label="Contact phone"
             value={field.value ?? ""}
-            onChangeText={(text) => field.onChange(text.replace(/[^0-9]/g, ""))}
-            keyboardType="number-pad"
+            onChange={field.onChange}
             error={fieldState.error?.message}
           />
         )}

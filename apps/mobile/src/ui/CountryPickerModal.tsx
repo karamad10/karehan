@@ -1,0 +1,92 @@
+import { useMemo, useState } from "react";
+import { FlatList, Modal, Pressable, TextInput, View } from "react-native";
+import { COUNTRIES } from "@talentsouq/shared";
+import { useTheme } from "../theme/useTheme";
+import { useI18n } from "../i18n/useI18n";
+import { Text } from "./Text";
+
+// Searchable country list shared by CountrySelect (#1) and PhoneInput (#3).
+// Type-to-filter so a 248-item list is usable on mobile.
+export function CountryPickerModal({
+  visible,
+  onClose,
+  onSelect,
+  showDial,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onSelect: (code: string) => void;
+  showDial?: boolean;
+}) {
+  const t = useTheme();
+  const { language, isRTL, t: tr } = useI18n();
+  const [q, setQ] = useState("");
+
+  const results = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    if (!needle) return COUNTRIES;
+    return COUNTRIES.filter(
+      (c) =>
+        c.en.toLowerCase().includes(needle) ||
+        c.ar.includes(needle) ||
+        c.code.toLowerCase().includes(needle) ||
+        c.dial.includes(needle),
+    );
+  }, [q]);
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
+        <Pressable
+          onPress={(e) => e.stopPropagation()}
+          style={{ backgroundColor: t.color.paper, borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg, paddingTop: t.spacing.md, height: "75%" }}
+        >
+          <View style={{ paddingHorizontal: t.spacing.md }}>
+            <TextInput
+              placeholder={tr("Search country")}
+              placeholderTextColor={t.color.muted}
+              value={q}
+              onChangeText={setQ}
+              autoCorrect={false}
+              style={{
+                borderWidth: 1.5,
+                borderColor: t.color.line,
+                borderRadius: t.radius.md,
+                backgroundColor: t.color.surface2,
+                paddingVertical: 12,
+                paddingHorizontal: 14,
+                color: t.color.ink,
+                textAlign: isRTL ? "right" : "left",
+              }}
+            />
+          </View>
+          <FlatList
+            data={results}
+            keyExtractor={(c) => c.code}
+            keyboardShouldPersistTaps="handled"
+            style={{ marginTop: t.spacing.sm }}
+            renderItem={({ item }) => (
+              <Pressable
+                onPress={() => { onSelect(item.code); onClose(); }}
+                style={({ pressed }) => ({
+                  flexDirection: isRTL ? "row-reverse" : "row",
+                  alignItems: "center",
+                  gap: 12,
+                  paddingVertical: 13,
+                  paddingHorizontal: t.spacing.md,
+                  opacity: pressed ? 0.6 : 1,
+                })}
+              >
+                <Text raw style={{ fontSize: 22 }}>{item.flag}</Text>
+                <Text raw style={{ flex: 1, color: t.color.ink, fontSize: t.font.size.body, textAlign: isRTL ? "right" : "left" }}>
+                  {language === "ar" ? item.ar : item.en}
+                </Text>
+                {showDial ? <Text raw style={{ color: t.color.muted, fontSize: t.font.size.body }}>{item.dial}</Text> : null}
+              </Pressable>
+            )}
+          />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}

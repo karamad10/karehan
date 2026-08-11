@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { aboutSchema, type AboutInput } from "@talentsouq/shared";
-import { Screen, Display, Input, Button, Avatar, Text, CvUploadField } from "../../src/ui";
+import { Screen, Display, Input, Button, Avatar, Text, CvUploadField, PhoneInput } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useCvUpload } from "../../src/profile/useCvUpload";
@@ -126,12 +126,10 @@ export default function EditAbout() {
         control={control}
         name="phone"
         render={({ field, fieldState }) => (
-          <Input
+          <PhoneInput
             label="Phone"
             value={field.value ?? ""}
-            // Number-only: strip anything that isn't a digit as the user types.
-            onChangeText={(text) => field.onChange(text.replace(/[^0-9]/g, ""))}
-            keyboardType="number-pad"
+            onChange={field.onChange}
             error={fieldState.error?.message}
           />
         )}
