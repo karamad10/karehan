@@ -35,7 +35,15 @@ export const educationSchema = z.object({
 });
 export type EducationInput = z.infer<typeof educationSchema>;
 
-const optionalUrl = z.string().url().optional().or(z.literal("")).nullable();
+// Accept URLs with or without a scheme and normalize to https:// on save
+// (audit #15). "example.com" → "https://example.com"; blanks stay blank.
+const optionalUrl = z
+  .string()
+  .trim()
+  .transform((s) => (s === "" ? "" : /^https?:\/\//i.test(s) ? s : `https://${s}`))
+  .pipe(z.string().url().or(z.literal("")))
+  .optional()
+  .nullable();
 
 // Lenient international phone: optional leading +, then 7–19 digits, allowing
 // spaces, dashes and parens. Empty allowed (phone is optional).

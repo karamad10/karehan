@@ -12,6 +12,14 @@ it("validates optional URL links", () => {
   expect(linksSchema.safeParse({ linkedin_url: "https://linkedin.com/in/x" }).success).toBe(true);
   expect(linksSchema.safeParse({}).success).toBe(true);
 });
+it("accepts scheme-less URLs and normalizes them to https:// on save (#15)", () => {
+  const r = linksSchema.safeParse({ website_url: "example.com/me" });
+  expect(r.success).toBe(true);
+  if (r.success) expect(r.data.website_url).toBe("https://example.com/me");
+  // Blank stays blank; an existing scheme is preserved.
+  expect(linksSchema.safeParse({ website_url: "" }).data?.website_url).toBe("");
+  expect(linksSchema.safeParse({ website_url: "http://x.dev" }).data?.website_url).toBe("http://x.dev");
+});
 it("normalizes skill names for dedupe", () => { expect(normalizeSkill("  React Native ")).toBe("react native"); });
 
 import { seekerDetailsSchema } from "../profile-validation";

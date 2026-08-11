@@ -12,7 +12,7 @@ type Props = {
   error?: string;
   secureTextEntry?: boolean;
   autoCapitalize?: "none" | "sentences";
-  keyboardType?: "default" | "email-address" | "number-pad";
+  keyboardType?: "default" | "email-address" | "number-pad" | "url";
   placeholder?: string;
   maxLength?: number;
   multiline?: boolean;

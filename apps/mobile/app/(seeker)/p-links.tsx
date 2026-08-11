@@ -42,6 +42,7 @@ export default function EditLinks() {
           <Input
             label="LinkedIn URL"
             autoCapitalize="none"
+            keyboardType="url"
             value={field.value ?? ""}
             onChangeText={field.onChange}
             error={fieldState.error?.message}
@@ -55,6 +56,7 @@ export default function EditLinks() {
           <Input
             label="GitHub URL"
             autoCapitalize="none"
+            keyboardType="url"
             value={field.value ?? ""}
             onChangeText={field.onChange}
             error={fieldState.error?.message}
@@ -68,6 +70,7 @@ export default function EditLinks() {
           <Input
             label="Website URL"
             autoCapitalize="none"
+            keyboardType="url"
             value={field.value ?? ""}
             onChangeText={field.onChange}
             error={fieldState.error?.message}
