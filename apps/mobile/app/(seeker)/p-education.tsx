@@ -3,16 +3,11 @@ import { ScrollView, View, Alert } from "react-native";
 import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { educationSchema, type EducationInput } from "@talentsouq/shared";
-import { Display, Text, Input, Button, TimelineItem } from "../../src/ui";
+import { Display, Text, Input, Button, TimelineItem, DateField } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useI18n } from "../../src/i18n/useI18n";
-
-const parseYear = (x: string): number | null => {
-  const digits = x.replace(/\D/g, "").slice(0, 4);
-  return digits ? parseInt(digits, 10) : null;
-};
 
 const EMPTY: EducationInput = { institution: "", degree: "", field_of_study: "", start_year: null, end_year: null, description: "" };
 
@@ -62,7 +57,7 @@ export default function EditEducation() {
       <Controller control={control} name="institution" render={({ field, fieldState }) => (<Input label="Institution" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
       <Controller control={control} name="degree" render={({ field }) => (<Input label="Degree" value={field.value ?? ""} onChangeText={field.onChange} />)} />
       <Controller control={control} name="field_of_study" render={({ field }) => (<Input label="Field of study" value={field.value ?? ""} onChangeText={field.onChange} />)} />
-      <Controller control={control} name="end_year" render={({ field, fieldState }) => (<Input label="Graduation year" value={field.value ? String(field.value) : ""} onChangeText={(x) => field.onChange(parseYear(x))} keyboardType="number-pad" maxLength={4} placeholder="2024" error={fieldState.error?.message} />)} />
+      <Controller control={control} name="end_year" render={({ field, fieldState }) => (<DateField mode="year" label="Graduation year" value={field.value ?? null} onChange={field.onChange} maxYear={new Date().getFullYear() + 10} optional error={fieldState.error?.message} />)} />
       <Button label={editingId ? "Save changes" : "Add education"} loading={formState.isSubmitting} onPress={submit} />
       {editingId ? <Button label="Cancel" variant="secondary" onPress={cancel} /> : null}
     </ScrollView>

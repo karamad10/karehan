@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { View, ScrollView, Pressable, useWindowDimensions, KeyboardAvoidingView, Platform, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { useForm, Controller, type Resolver } from "react-hook-form";
+import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as ImagePicker from "expo-image-picker";
 import {
@@ -11,7 +11,7 @@ import {
   educationSchema, type EducationInput,
   missingSections,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar, Chip, CvUploadField } from "../../src/ui";
+import { Display, Text, Input, Button, Avatar, Chip, CvUploadField, DateField, Checkbox } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -19,7 +19,6 @@ import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useCvUpload } from "../../src/profile/useCvUpload";
 import { uploadPublicImage } from "../../src/profile/storage";
 import { addSkill, removeSkill, searchPredefined } from "../../src/profile/skills";
-import { formatDateInput } from "../../src/lib/dateInput";
 import { SetupProgress } from "../../src/profile/SetupProgress";
 import { useAuth } from "../../src/auth/useAuth";
 
@@ -261,10 +260,11 @@ function ExperienceStep({ profile, onNext, onBack, isFirst, isLast }: StepProps 
   const t = useTheme();
   const { t: tr } = useI18n();
   const { uid, data, invalidate } = profile;
-  const { control, handleSubmit, reset, formState } = useForm<ExperienceInput>({
+  const { control, handleSubmit, reset, setValue, formState } = useForm<ExperienceInput>({
     resolver: zodResolver(experienceSchema) as Resolver<ExperienceInput>,
     defaultValues: { title: "", company: "", start_date: "", end_date: "", is_current: false, description: "" },
   });
+  const isCurrent = useWatch({ control, name: "is_current" });
 
   const add = handleSubmit(async (v) => {
     if (!uid) return;
@@ -293,8 +293,11 @@ function ExperienceStep({ profile, onNext, onBack, isFirst, isLast }: StepProps 
       <Display style={{ fontSize: 15, marginTop: 6 }}>Add an entry</Display>
       <Controller control={control} name="title" render={({ field, fieldState }) => (<Input label="Job title" value={field.value} onChangeText={field.onChange} maxLength={120} error={fieldState.error?.message} />)} />
       <Controller control={control} name="company" render={({ field, fieldState }) => (<Input label="Company" value={field.value} onChangeText={field.onChange} maxLength={120} error={fieldState.error?.message} />)} />
-      <Controller control={control} name="start_date" render={({ field, fieldState }) => (<Input label="Start date (YYYY-MM-DD)" value={field.value} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2022-01-15" error={fieldState.error?.message} />)} />
-      <Controller control={control} name="end_date" render={({ field, fieldState }) => (<Input label="End date (blank if current)" value={field.value ?? ""} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2024-06-30" error={fieldState.error?.message} />)} />
+      <Controller control={control} name="start_date" render={({ field, fieldState }) => (<DateField mode="month" label="Start date" value={field.value ? field.value.slice(0, 7) : ""} onChange={(ym) => field.onChange(ym ? `${ym}-01` : "")} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="is_current" render={({ field }) => (<Checkbox label="I currently work here" value={!!field.value} onValueChange={(v) => { field.onChange(v); if (v) setValue("end_date", ""); }} />)} />
+      {!isCurrent ? (
+        <Controller control={control} name="end_date" render={({ field, fieldState }) => (<DateField mode="month" label="End date" optional value={field.value ? field.value.slice(0, 7) : ""} onChange={(ym) => field.onChange(ym ? `${ym}-01` : "")} error={fieldState.error?.message} />)} />
+      ) : null}
       <Button label="Add experience" variant="secondary" loading={formState.isSubmitting} onPress={add} />
     </StepShell>
   );
@@ -304,10 +307,6 @@ function EducationStep({ profile, onNext, onBack, isFirst, isLast }: StepProps &
   const t = useTheme();
   const { t: tr } = useI18n();
   const { uid, data, invalidate } = profile;
-  const parseYear = (x: string): number | null => {
-    const digits = x.replace(/\D/g, "").slice(0, 4);
-    return digits ? parseInt(digits, 10) : null;
-  };
   const { control, handleSubmit, reset, formState } = useForm<EducationInput>({
     resolver: zodResolver(educationSchema) as Resolver<EducationInput>,
     defaultValues: { institution: "", degree: "", field_of_study: "", start_year: null, end_year: null, description: "" },
@@ -341,7 +340,7 @@ function EducationStep({ profile, onNext, onBack, isFirst, isLast }: StepProps &
       <Controller control={control} name="institution" render={({ field, fieldState }) => (<Input label="Institution" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
       <Controller control={control} name="degree" render={({ field }) => (<Input label="Degree" value={field.value ?? ""} onChangeText={field.onChange} />)} />
       <Controller control={control} name="field_of_study" render={({ field }) => (<Input label="Field of study" value={field.value ?? ""} onChangeText={field.onChange} />)} />
-      <Controller control={control} name="end_year" render={({ field, fieldState }) => (<Input label="Graduation year" value={field.value ? String(field.value) : ""} onChangeText={(x) => field.onChange(parseYear(x))} keyboardType="number-pad" maxLength={4} placeholder="2024" error={fieldState.error?.message} />)} />
+      <Controller control={control} name="end_year" render={({ field, fieldState }) => (<DateField mode="year" label="Graduation year" value={field.value ?? null} onChange={field.onChange} maxYear={new Date().getFullYear() + 10} optional error={fieldState.error?.message} />)} />
       <Button label="Add education" variant="secondary" loading={formState.isSubmitting} onPress={add} />
     </StepShell>
   );

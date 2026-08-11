@@ -3,6 +3,10 @@ it("requires title, company, start_date for experience", () => {
   expect(experienceSchema.safeParse({ title:"", company:"X", start_date:"2020-01-01", is_current:true }).success).toBe(false);
   expect(experienceSchema.safeParse({ title:"Dev", company:"X", start_date:"2020-01-01", is_current:true }).success).toBe(true);
 });
+it("rejects a future start date (#4)", () => {
+  const nextYear = `${new Date().getFullYear() + 1}-01-01`;
+  expect(experienceSchema.safeParse({ title:"Dev", company:"X", start_date: nextYear, is_current:true }).success).toBe(false);
+});
 it("rejects an out-of-range graduation year", () => {
   expect(educationSchema.safeParse({ institution:"AUS", end_year: 1800 }).success).toBe(false);
   expect(educationSchema.safeParse({ institution:"AUS", end_year: 2020 }).success).toBe(true);

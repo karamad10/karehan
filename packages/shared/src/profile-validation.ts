@@ -21,6 +21,8 @@ export const experienceSchema = z.object({
   description: z.string().max(600, "Keep the description under 600 characters").optional().nullable(),
 }).refine((v) => !v.end_date || v.end_date >= v.start_date, {
   message: "End date must be on or after the start date", path: ["end_date"],
+}).refine((v) => v.start_date <= new Date().toISOString().slice(0, 10), {
+  message: "Start date can't be in the future", path: ["start_date"],
 });
 export type ExperienceInput = z.infer<typeof experienceSchema>;
 
