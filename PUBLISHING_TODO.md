@@ -84,7 +84,7 @@ web fallback page (`apps/admin/`). Three things remain, all yours:
       there instead.
 - [ ] **Fill the Android fingerprint**: replace `REPLACE_WITH_PLAY_APP_SIGNING_SHA256`
       in `apps/admin/public/.well-known/assetlinks.json` with the **app-signing**
-      SHA-256 from Play Console → *App integrity → App signing key certificate* (NOT
+      SHA-256 from Play Console → _App integrity → App signing key certificate_ (NOT
       the upload key). iOS AASA is already filled (`H6Y78Q6XSV.com.karehan.app`).
 - [ ] **Rebuild + submit** so the native `associatedDomains` / intent-filters ship:
       `eas build -p ios && eas build -p android`, then submit.
@@ -101,3 +101,8 @@ web fallback page (`apps/admin/`). Three things remain, all yours:
 - [ ] Tapping a shared job link opens the app (installed) or the web fallback (not installed).
 - [ ] Privacy/Terms open in-app and return 200.
 - [ ] Existing users get the update in place (same app) — not prompted to install a "new" app.
+
+Point talentsouq.com at the host serving those files (or copy them if a different host serves it).
+Paste the Play app-signing SHA-256 into assetlinks.json.
+Rebuild + submit so the native associated-domains/intent-filters ship.
+Verify: curl -sI the two .well-known URLs return 200 + correct content-type with no redirect, then test a shared link in WhatsApp.
