@@ -3,7 +3,7 @@ import { ScrollView, View, Alert } from "react-native";
 import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { educationSchema, type EducationInput } from "@talentsouq/shared";
-import { Display, Text, Input, Button, TimelineItem, DateField } from "../../src/ui";
+import { Display, Input, Button, TimelineItem, DateField, RowActions } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
@@ -49,8 +49,7 @@ export default function EditEducation() {
       {(data?.education ?? []).map((e: any) => (
         <View key={e.id} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
           <View style={{ flex: 1 }}><TimelineItem title={e.degree || e.institution} meta={`${e.institution} · ${e.end_year ?? ""}`} /></View>
-          <Text onPress={() => startEdit(e)} style={{ color: t.color.primary, fontSize: 12, paddingHorizontal: 8 }}>Edit</Text>
-          <Text onPress={() => remove(e.id)} style={{ color: t.color.danger, fontSize: 12 }}>Delete</Text>
+          <RowActions onEdit={() => startEdit(e)} onDelete={() => remove(e.id)} />
         </View>
       ))}
       <Display style={{ fontSize: 16, marginTop: 10 }}>{editingId ? "Edit entry" : "Add an entry"}</Display>

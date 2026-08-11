@@ -11,7 +11,7 @@ import {
   educationSchema, type EducationInput,
   missingSections,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar, Chip, CvUploadField, DateField, Checkbox } from "../../src/ui";
+import { Display, Text, Input, Button, Avatar, Chip, CvUploadField, DateField, Checkbox, RowActions } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -287,7 +287,7 @@ function ExperienceStep({ profile, onNext, onBack, isFirst, isLast }: StepProps 
             <Text raw style={{ fontFamily: t.font.family.uiBold, color: t.color.ink }}>{e.title}</Text>
             <Text raw style={{ color: t.color.muted, fontSize: 12 }}>{`${e.company} · ${e.start_date?.slice(0, 4) ?? ""}`}</Text>
           </View>
-          <Text onPress={() => remove(e.id)} style={{ color: t.color.danger, fontSize: 12 }}>Delete</Text>
+          <RowActions onDelete={() => remove(e.id)} />
         </View>
       ))}
       <Display style={{ fontSize: 15, marginTop: 6 }}>Add an entry</Display>
@@ -333,7 +333,7 @@ function EducationStep({ profile, onNext, onBack, isFirst, isLast }: StepProps &
             <Text raw style={{ fontFamily: t.font.family.uiBold, color: t.color.ink }}>{e.degree || e.institution}</Text>
             <Text raw style={{ color: t.color.muted, fontSize: 12 }}>{`${e.institution} · ${e.end_year ?? ""}`}</Text>
           </View>
-          <Text onPress={() => remove(e.id)} style={{ color: t.color.danger, fontSize: 12 }}>Delete</Text>
+          <RowActions onDelete={() => remove(e.id)} />
         </View>
       ))}
       <Display style={{ fontSize: 15, marginTop: 6 }}>Add an entry</Display>

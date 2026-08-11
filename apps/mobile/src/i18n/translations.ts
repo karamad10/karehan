@@ -254,6 +254,8 @@ export const translations: Record<Language, Record<string, string>> = {
     "Camera access needed": "يلزم الوصول إلى الكاميرا",
     "Enable camera access in Settings to take a photo.": "فعّل الوصول إلى الكاميرا من الإعدادات لالتقاط صورة.",
     "Couldn't remove the photo": "تعذّرت إزالة الصورة",
+    "Delete this entry?": "حذف هذا العنصر؟",
+    "This can't be undone.": "لا يمكن التراجع عن هذا.",
     "Applied ·": "تم التقديم ·",
     "Description": "الوصف",
     "Required skills": "المهارات المطلوبة",
