@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ScrollView, View, Pressable, Switch } from "react-native";
+import { View, Pressable, Switch } from "react-native";
 import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -8,7 +8,7 @@ import {
   EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS, EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS,
   GENDERS, GENDER_LABELS,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Chip, PillPicker } from "../../src/ui";
+import { Display, Text, Input, Button, Chip, PillPicker, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 import { useSubscription } from "../../src/billing/useSubscription";
@@ -115,7 +115,7 @@ export default function PostJob() {
   });
 
   return (
-    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }} keyboardShouldPersistTaps="handled">
+    <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}>
       <Display style={{ fontSize: t.font.size.display }}>{id ? "Edit job" : "Post a job"}</Display>
       <Controller control={control} name="title" render={({ field, fieldState }) => (<Input label="Job title" value={field.value} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
       <Controller control={control} name="title_ar" render={({ field, fieldState }) => (<Input label="Job title (Arabic, optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} error={fieldState.error?.message} />)} />
@@ -190,6 +190,6 @@ export default function PostJob() {
       {submitError ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.body }}>{submitError}</Text> : null}
       {formState.isSubmitted && !formState.isValid ? <Text style={{ color: t.color.danger, fontSize: t.font.size.meta }}>Please fix the highlighted fields above.</Text> : null}
       <Button label={id ? "Save changes" : "Post job"} loading={formState.isSubmitting} onPress={onSubmit} />
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

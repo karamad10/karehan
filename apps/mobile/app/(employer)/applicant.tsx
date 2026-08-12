@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, ScrollView, View, Pressable, Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Display, Text, Input, SectionCard, Chip, Avatar, SkeletonList, TimelineItem, StatusPill, Button } from "../../src/ui";
+import { Display, Text, Input, SectionCard, Chip, Avatar, SkeletonList, TimelineItem, StatusPill, Button, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useApplicant } from "../../src/applications/useApplicant";
 import { useApplicantProfile } from "../../src/applications/useApplicantProfile";
@@ -42,7 +42,7 @@ export default function ApplicantScreen() {
     }
   };
   return (
-    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+    <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Avatar uri={prof?.base?.avatar_url} monogram={(name[0] ?? "•").toUpperCase()} />
         <View style={{ flex: 1 }}>
@@ -82,6 +82,6 @@ export default function ApplicantScreen() {
       {(prof?.experience ?? []).length ? <SectionCard label="Experience" icon="briefcase">{prof!.experience.map((e: any) => <TimelineItem key={e.id} title={e.title} meta={`${e.company} · ${e.start_date?.slice(0,4)}`} />)}</SectionCard> : null}
       {(prof?.education ?? []).length ? <SectionCard label="Education" icon="education">{prof!.education.map((e: any) => <TimelineItem key={e.id} title={e.degree || e.institution} meta={`${e.institution} · ${e.end_year ?? ""}`} />)}</SectionCard> : null}
       {(prof?.skills ?? []).length ? <SectionCard label="Skills" icon="skills"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{prof!.skills.map((s: any) => <Chip key={s.id} label={s.name} />)}</View></SectionCard> : null}
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

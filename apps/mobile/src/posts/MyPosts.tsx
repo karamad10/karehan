@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { Image } from "expo-image";
-import { Card, Button, EmptyState, ErrorState, PageTitle, SkeletonList, Text, RowActions } from "../ui";
+import { Card, Button, EmptyState, ErrorState, KeyboardFormScrollView, PageTitle, SkeletonList, Text, RowActions } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { POST_MAX_CHARS } from "./types";
 import { useDeletePost, useMyPosts, useUpdatePost } from "./usePosts";
@@ -22,9 +22,9 @@ export function MyPosts() {
   };
 
   return (
-    <ScrollView
+    <KeyboardFormScrollView
       style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
+      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}
       refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
     >
       <PageTitle title="My Posts" eyebrow="Profile" />
@@ -79,6 +79,6 @@ export function MyPosts() {
           <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{new Date(post.created_at).toLocaleDateString()}</Text>
         </Card>
       ))}
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

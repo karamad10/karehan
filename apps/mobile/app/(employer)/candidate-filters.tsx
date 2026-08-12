@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, Switch, View } from "react-native";
+import { Pressable, Switch, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   EDUCATION_LEVELS,
@@ -14,7 +14,7 @@ import {
   VISA_STATUS_LABELS,
   type CandidateFilterInput,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, PillPicker, FilterSection } from "../../src/ui";
+import { Display, Text, Input, Button, PillPicker, FilterSection, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useCandidateFilters } from "../../src/invites/CandidateFiltersContext";
@@ -105,9 +105,8 @@ export default function CandidateFiltersScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.color.paper }}>
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: t.spacing.md, paddingBottom: t.spacing.lg }}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardFormScrollView
+        contentContainerStyle={{ paddingHorizontal: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}
       >
         <View
           style={{
@@ -226,7 +225,7 @@ export default function CandidateFiltersScreen() {
             onSelect={(v) => set("lastActiveWithinDays", v ? Number(v) : undefined)}
           />
         </FilterSection>
-      </ScrollView>
+      </KeyboardFormScrollView>
 
       <View style={{ padding: t.spacing.md, borderTopWidth: 1, borderTopColor: t.color.line, backgroundColor: t.color.paper }}>
         <Button

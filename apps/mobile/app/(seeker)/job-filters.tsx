@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   EDUCATION_LEVELS,
@@ -14,7 +14,7 @@ import {
   salaryBracketById,
   type JobFilterInput,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, MultiSelectList, SingleSelectList, FilterSection } from "../../src/ui";
+import { Display, Text, Input, Button, MultiSelectList, SingleSelectList, FilterSection, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useJobFilters } from "../../src/jobs/JobFiltersContext";
@@ -94,9 +94,8 @@ export default function JobFiltersScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.color.paper }}>
-      <ScrollView
-        contentContainerStyle={{ paddingHorizontal: t.spacing.md, paddingBottom: t.spacing.lg }}
-        keyboardShouldPersistTaps="handled"
+      <KeyboardFormScrollView
+        contentContainerStyle={{ paddingHorizontal: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}
       >
         <View
           style={{
@@ -236,7 +235,7 @@ export default function JobFiltersScreen() {
             onSelect={(value) => set("postedWithinDays", value ? Number(value) : undefined)}
           />
         </FilterSection>
-      </ScrollView>
+      </KeyboardFormScrollView>
 
       <View style={{ padding: t.spacing.md, borderTopWidth: 1, borderTopColor: t.color.line, backgroundColor: t.color.paper }}>
         <Button

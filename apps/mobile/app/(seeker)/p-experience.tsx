@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { ScrollView, View, Alert } from "react-native";
+import { View, Alert } from "react-native";
 import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { experienceSchema, type ExperienceInput } from "@talentsouq/shared";
-import { Display, Input, Button, TimelineItem, DateField, Checkbox, RowActions } from "../../src/ui";
+import { Display, Input, Button, TimelineItem, DateField, Checkbox, RowActions, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
@@ -45,7 +45,7 @@ export default function EditExperience() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }} keyboardShouldPersistTaps="handled">
+    <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm, paddingBottom: t.spacing.xl * 2 }}>
       <Display style={{ fontSize: 22 }}>Work experience</Display>
       {(data?.experience ?? []).map((e: any) => (
         <View key={e.id} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -65,6 +65,6 @@ export default function EditExperience() {
       <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value ?? ""} onChangeText={field.onChange} multiline maxLength={600} error={fieldState.error?.message} />)} />
       <Button label={editingId ? "Save changes" : "Add experience"} loading={formState.isSubmitting} onPress={submit} />
       {editingId ? <Button label="Cancel" variant="secondary" onPress={cancel} /> : null}
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

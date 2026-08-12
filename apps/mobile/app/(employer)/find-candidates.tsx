@@ -129,6 +129,8 @@ export default function FindCandidates() {
         keyExtractor={(s) => s.id}
         ListHeaderComponent={header}
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
         onEndReachedThreshold={0.4}
         onEndReached={() => {
           if (directory.hasNextPage && !directory.isFetchingNextPage) directory.fetchNextPage();

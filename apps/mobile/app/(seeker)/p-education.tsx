@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { ScrollView, View, Alert } from "react-native";
+import { View, Alert } from "react-native";
 import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { educationSchema, type EducationInput } from "@talentsouq/shared";
-import { Display, Input, Button, TimelineItem, DateField, RowActions, GradeField } from "../../src/ui";
+import { Display, Input, Button, TimelineItem, DateField, RowActions, GradeField, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
@@ -46,7 +46,7 @@ export default function EditEducation() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}>
+    <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm, paddingBottom: t.spacing.xl * 2 }}>
       <Display style={{ fontSize: 22 }}>Education</Display>
       {(data?.education ?? []).map((e: any) => (
         <View key={e.id} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -68,6 +68,6 @@ export default function EditEducation() {
       />
       <Button label={editingId ? "Save changes" : "Add education"} loading={formState.isSubmitting} onPress={submit} />
       {editingId ? <Button label="Cancel" variant="secondary" onPress={cancel} /> : null}
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

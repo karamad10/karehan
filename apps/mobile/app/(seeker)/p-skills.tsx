@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ScrollView, View } from "react-native";
-import { Display, Text, Input, Button, Chip } from "../../src/ui";
+import { View } from "react-native";
+import { Display, Text, Input, Button, Chip, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { addSkill, removeSkill, searchPredefined } from "../../src/profile/skills";
@@ -33,9 +33,9 @@ export default function EditSkills() {
   };
 
   return (
-    <ScrollView
+    <KeyboardFormScrollView
       style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
+      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}
     >
       <Display style={{ fontSize: 22 }}>Skills</Display>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
@@ -59,6 +59,6 @@ export default function EditSkills() {
       {term.length >= 2 && !results.some((r) => r.name.toLowerCase() === term.toLowerCase()) ? (
         <Button label={`Add "${term.trim()}" as a custom skill`} onPress={() => link(term)} />
       ) : null}
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

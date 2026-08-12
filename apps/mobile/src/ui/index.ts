@@ -2,6 +2,7 @@ export * from "./Text";
 export * from "./Button";
 export * from "./Input";
 export * from "./Screen";
+export * from "./KeyboardFormScrollView";
 export * from "./PremiumBackground";
 export * from "./AuthNotice";
 export * from "./AuthHeader";

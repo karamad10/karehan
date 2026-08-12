@@ -203,6 +203,8 @@ export default function JobsFeed() {
             : null
         }
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
         removeClippedSubviews
         onEndReachedThreshold={0.4}
         onEndReached={() => {

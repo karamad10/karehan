@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { View, ScrollView, Pressable, useWindowDimensions, KeyboardAvoidingView, Platform, Alert } from "react-native";
+import { View, ScrollView, Pressable, useWindowDimensions, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
@@ -11,7 +11,7 @@ import {
   educationSchema, type EducationInput,
   missingSections,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar, Chip, CvUploadField, DateField, Checkbox, RowActions, CountrySelect, PhoneInput, GradeField } from "../../src/ui";
+import { Display, Text, Input, Button, Avatar, Chip, CvUploadField, DateField, Checkbox, RowActions, CountrySelect, PhoneInput, GradeField, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -119,22 +119,20 @@ export default function ProfileSetup() {
         />
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView
-          ref={scrollRef}
-          horizontal
-          pagingEnabled
-          scrollEnabled={false}
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {pages.map((page, i) => (
-            <View key={STEPS[i].key} style={{ width }}>
-              {page}
-            </View>
-          ))}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        pagingEnabled
+        scrollEnabled={false}
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {pages.map((page, i) => (
+          <View key={STEPS[i].key} style={{ width }}>
+            {page}
+          </View>
+        ))}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -163,14 +161,12 @@ function StepShell({
   const i18n = useI18n();
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView
+      <KeyboardFormScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm, paddingBottom: t.spacing.xl }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm, paddingBottom: t.spacing.xl * 2 }}
       >
         {children}
-      </ScrollView>
+      </KeyboardFormScrollView>
       <View
         style={{
           flexDirection: i18n.isRTL ? "row-reverse" : "row",

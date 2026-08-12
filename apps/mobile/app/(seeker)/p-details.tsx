@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, ScrollView, Switch, View } from "react-native";
+import { Alert, Switch, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   EDUCATION_LEVELS,
@@ -14,7 +14,7 @@ import {
   VISA_STATUS_LABELS,
   seekerDetailsSchema,
 } from "@talentsouq/shared";
-import { Button, Chip, Display, Input, PillPicker, Text } from "../../src/ui";
+import { Button, Chip, Display, Input, PillPicker, Text, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -157,10 +157,9 @@ export default function EditDetails() {
   };
 
   return (
-    <ScrollView
+    <KeyboardFormScrollView
       style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
-      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}
     >
       <Display style={{ fontSize: 22 }}>Details</Display>
 
@@ -254,6 +253,6 @@ export default function EditDetails() {
       </View>
 
       <Button label="Save" loading={saving} onPress={onSave} />
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

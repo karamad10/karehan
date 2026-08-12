@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { View, ScrollView, Pressable, useWindowDimensions, KeyboardAvoidingView, Platform, Alert } from "react-native";
+import { View, ScrollView, Pressable, useWindowDimensions, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useForm, Controller, type Resolver } from "react-hook-form";
@@ -9,7 +9,7 @@ import {
   companyDetailsSchema, type CompanyDetailsInput,
   contactSchema, type ContactInput,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar } from "../../src/ui";
+import { Display, Text, Input, Button, Avatar, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -77,13 +77,11 @@ export default function CompanySetup() {
         <SetupProgress steps={STEPS as unknown as { key: string; label: string }[]} index={index} onJump={goTo} done={stepsDone} leftCount={leftCount} />
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView ref={scrollRef} horizontal pagingEnabled scrollEnabled={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-          {pages.map((page, i) => (
-            <View key={STEPS[i].key} style={{ width }}>{page}</View>
-          ))}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <ScrollView ref={scrollRef} horizontal pagingEnabled scrollEnabled={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        {pages.map((page, i) => (
+          <View key={STEPS[i].key} style={{ width }}>{page}</View>
+        ))}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -95,9 +93,9 @@ function StepShell({ children, onBack, onNext, isFirst, isLast, nextLabel, loadi
   const i18n = useI18n();
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm, paddingBottom: t.spacing.xl }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <KeyboardFormScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm, paddingBottom: t.spacing.xl * 2 }}>
         {children}
-      </ScrollView>
+      </KeyboardFormScrollView>
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm, padding: t.spacing.md, borderTopWidth: 1, borderTopColor: t.color.line, backgroundColor: t.color.paper }}>
         {!isFirst ? <View style={{ flex: 1 }}><Button label="Back" variant="secondary" onPress={onBack} /></View> : null}
         <View style={{ flex: 2 }}><Button label={nextLabel ?? (isLast ? "Finish" : "Continue")} loading={loading} onPress={onNext} /></View>

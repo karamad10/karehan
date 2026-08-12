@@ -316,6 +316,8 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
             : null
         }
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
         removeClippedSubviews
         onEndReachedThreshold={0.4}
         onEndReached={() => {
