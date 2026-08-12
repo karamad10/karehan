@@ -19,6 +19,7 @@ function EmployerTabs() {
       backBehavior="history"
       tabBar={(props) => <SageTabBar {...props} />}
       screenOptions={{
+        animation: "shift",
         headerRight: () => <NotificationBellButton to="/(employer)/notifications" />,
         headerStyle: { backgroundColor: theme.color.paper },
         headerShadowVisible: false,

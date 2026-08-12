@@ -37,3 +37,4 @@ export * from "./Avatar";
 export * from "./JobCard";
 export * from "./StatusPill";
 export * from "./TabIcon";
+export * from "./Motion";

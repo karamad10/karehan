@@ -1,7 +1,7 @@
 import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Avatar, Card, EmptyState, ErrorState, PageTitle, SkeletonList, Text } from "../ui";
+import { Avatar, Card, EmptyState, ErrorState, PageTitle, SkeletonList, Text, Appear } from "../ui";
 import { NotificationBellButton } from "../notifications/NotificationBellButton";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
@@ -38,9 +38,12 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
         <PageTitle title="TalentAi" eyebrow="Your AI companion" right={<NotificationBellButton to={notifTo} />} />
 
         {/* 1 — AI companion: describe intent + weekly matches toggle */}
-        <AiMatchCard audience={audience} />
+        <Appear index={0}>
+          <AiMatchCard audience={audience} />
+        </Appear>
 
         {/* 2 — This week's matches */}
+        <Appear index={1}>
         <Card>
           <Text raw style={{ fontSize: 10, letterSpacing: 1.4, color: t.color.muted, fontFamily: t.font.family.uiBold, marginBottom: t.spacing.sm }}>
             {i18n.t("YOUR MATCHES")}
@@ -62,9 +65,10 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
             <Text raw style={{ color: t.color.ink, fontSize: t.font.size.body, marginBottom: t.spacing.sm }}>{data.summary}</Text>
           ) : null}
           <View style={{ gap: t.spacing.sm }}>
-            {items.map((item) => (
-              <View
+            {items.map((item, i) => (
+              <Appear
                 key={item.id}
+                index={i}
                 style={{ backgroundColor: t.color.surface2, borderRadius: t.radius.lg, padding: t.spacing.md, gap: 8 }}
               >
                 <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12 }}>
@@ -80,13 +84,18 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
                   </Text>
                 </View>
                 {item.reason ? <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta }}>{item.reason}</Text> : null}
-              </View>
+              </Appear>
             ))}
           </View>
         </Card>
+        </Appear>
 
         {/* 3 — Profile-building helpers (seeker only) */}
-        {audience === "seeker" ? <ProfileHelpers /> : null}
+        {audience === "seeker" ? (
+          <Appear index={2}>
+            <ProfileHelpers />
+          </Appear>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

@@ -12,6 +12,7 @@ import { useAuth } from "../src/auth/useAuth";
 import { usePushRegistration } from "../src/notifications/usePushRegistration";
 import { routeForStatus } from "../src/lib/routeForStatus";
 import { fontMap } from "../src/theme/fonts";
+import { AppLoadingScreen } from "../src/ui/AppLoadingScreen";
 
 Sentry.init({
   dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
@@ -39,12 +40,13 @@ function Guard() {
     }
   }, [status, role, onboardingCompleted, segments, router]);
 
+  if (status === "loading") return <AppLoadingScreen />;
   return <Slot />;
 }
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(fontMap);
-  if (!fontsLoaded) return null;
+  if (!fontsLoaded) return <AppLoadingScreen />;
 
   return (
     <KeyboardProvider>

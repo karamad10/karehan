@@ -19,6 +19,7 @@ function SeekerTabs() {
         backBehavior="history"
         tabBar={(props) => <SageTabBar {...props} />}
         screenOptions={{
+          animation: "shift",
           headerRight: () => <NotificationBellButton to="/(seeker)/notifications" />,
           headerStyle: { backgroundColor: theme.color.paper },
           headerShadowVisible: false,
