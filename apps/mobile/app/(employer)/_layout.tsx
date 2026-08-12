@@ -84,6 +84,16 @@ function EmployerTabs() {
         }}
       />
       <Tabs.Screen
+        name="matches"
+        options={{
+          title: t("TalentAi"),
+          headerShown: false,
+          tabBarIcon: ({ color, focused, size }) => (
+            <TabIcon symbol={tabSymbols.ai} color={color} focused={focused} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: t("Profile"),
@@ -109,7 +119,6 @@ function EmployerTabs() {
       <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
       <Tabs.Screen name="company-setup" options={{ href: null, title: t("Complete your company") }} />
       <Tabs.Screen name="my-posts" options={{ href: null, title: t("My Posts") }} />
-      <Tabs.Screen name="matches" options={{ href: null, title: t("Your matches") }} />
     </Tabs>
     </CandidateFiltersProvider>
   );

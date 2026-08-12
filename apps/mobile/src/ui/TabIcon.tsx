@@ -68,6 +68,11 @@ export const tabSymbols = {
     android: "account_circle",
     web: "account_circle",
   },
+  ai: {
+    ios: { active: "sparkles", inactive: "sparkles" },
+    android: "auto_awesome",
+    web: "auto_awesome",
+  },
   dashboard: {
     ios: { active: "square.grid.2x2.fill", inactive: "square.grid.2x2" },
     android: "dashboard",

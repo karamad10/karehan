@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { useRouter } from "expo-router";
 import { SectionCard, Input, Button, Checkbox, Chip, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
@@ -14,7 +13,6 @@ import type { MatchAudience } from "@talentsouq/shared";
 export function AiMatchCard({ audience }: { audience: MatchAudience }) {
   const t = useTheme();
   const { t: tr } = useI18n();
-  const router = useRouter();
   const { data, isLoading, save, setEnabled } = useMatchIntent(audience);
   // `null` = untouched → show the server value; a string = the user is editing.
   const [draft, setDraft] = useState<string | null>(null);
@@ -89,14 +87,6 @@ export function AiMatchCard({ audience }: { audience: MatchAudience }) {
           />
         ) : null}
 
-        {data?.enabled ? (
-          <Button
-            label="View my matches"
-            variant="secondary"
-            size="sm"
-            onPress={() => router.push(audience === "seeker" ? "/(seeker)/matches" : "/(employer)/matches")}
-          />
-        ) : null}
       </View>
     </SectionCard>
   );

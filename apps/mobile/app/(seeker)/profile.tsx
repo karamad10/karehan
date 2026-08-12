@@ -10,7 +10,6 @@ import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useAvatarUpload } from "../../src/profile/useAvatarUpload";
 import { useFollowCounts } from "../../src/profile/usePublicProfile";
 import { ProfileHero } from "../../src/profile/ProfileHero";
-import { AiMatchCard } from "../../src/profile/AiMatchCard";
 import { ProfileNudgeCard } from "../../src/profile/ProfileNudgeCard";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
@@ -114,8 +113,6 @@ export default function SeekerProfile() {
       ) : null}
 
       <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(seeker)/my-posts")} />
-
-      <AiMatchCard audience="seeker" />
 
       <SectionCard label="About" icon="person" action="Edit" onAction={() => router.push("/(seeker)/p-about")}>
         <Text raw style={{ color: t.color.ink }}>{seeker?.bio ?? translate("Tell employers about yourself.")}</Text>
