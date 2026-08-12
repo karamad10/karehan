@@ -301,8 +301,48 @@ export type Database = {
           },
         ]
       }
+      ai_match_digests: {
+        Row: {
+          audience: string
+          created_at: string
+          id: string
+          matches: Json
+          summary: string | null
+          user_id: string
+        }
+        Insert: {
+          audience: string
+          created_at?: string
+          id?: string
+          matches?: Json
+          summary?: string | null
+          user_id: string
+        }
+        Update: {
+          audience?: string
+          created_at?: string
+          id?: string
+          matches?: Json
+          summary?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_match_digests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employer_profiles: {
         Row: {
+          ai_match_enabled: boolean
+          intent_embedding: string | null
+          intent_parsed: Json | null
+          intent_parsed_at: string | null
+          intent_text: string | null
           company_name: string | null
           contact_email: string | null
           contact_name: string | null
@@ -318,6 +358,11 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          ai_match_enabled?: boolean
+          intent_embedding?: string | null
+          intent_parsed?: Json | null
+          intent_parsed_at?: string | null
+          intent_text?: string | null
           company_name?: string | null
           contact_email?: string | null
           contact_name?: string | null
@@ -333,6 +378,11 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          ai_match_enabled?: boolean
+          intent_embedding?: string | null
+          intent_parsed?: Json | null
+          intent_parsed_at?: string | null
+          intent_text?: string | null
           company_name?: string | null
           contact_email?: string | null
           contact_name?: string | null
@@ -531,6 +581,11 @@ export type Database = {
       }
       job_seeker_profiles: {
         Row: {
+          ai_match_enabled: boolean
+          intent_embedding: string | null
+          intent_parsed: Json | null
+          intent_parsed_at: string | null
+          intent_text: string | null
           bio: string | null
           completeness_pct: number
           country_code: string | null
@@ -557,6 +612,11 @@ export type Database = {
           willing_to_relocate: boolean
         }
         Insert: {
+          ai_match_enabled?: boolean
+          intent_embedding?: string | null
+          intent_parsed?: Json | null
+          intent_parsed_at?: string | null
+          intent_text?: string | null
           bio?: string | null
           completeness_pct?: number
           country_code?: string | null
@@ -583,6 +643,11 @@ export type Database = {
           willing_to_relocate?: boolean
         }
         Update: {
+          ai_match_enabled?: boolean
+          intent_embedding?: string | null
+          intent_parsed?: Json | null
+          intent_parsed_at?: string | null
+          intent_text?: string | null
           bio?: string | null
           completeness_pct?: number
           country_code?: string | null
@@ -843,6 +908,8 @@ export type Database = {
       }
       jobs: {
         Row: {
+          embedding: string | null
+          embedding_updated_at: string | null
           application_deadline: string
           apply_url: string | null
           category: string | null
@@ -877,6 +944,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          embedding?: string | null
+          embedding_updated_at?: string | null
           application_deadline: string
           apply_url?: string | null
           category?: string | null
@@ -911,6 +980,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          embedding?: string | null
+          embedding_updated_at?: string | null
           application_deadline?: string
           apply_url?: string | null
           category?: string | null

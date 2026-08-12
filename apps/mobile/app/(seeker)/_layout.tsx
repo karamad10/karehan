@@ -99,6 +99,7 @@ function SeekerTabs() {
         <Tabs.Screen name="notifications" options={{ href: null, title: t("Notifications") }} />
         <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
         <Tabs.Screen name="invites" options={{ href: null, title: t("Invitations") }} />
+        <Tabs.Screen name="matches" options={{ href: null, title: t("Your matches") }} />
         <Tabs.Screen name="profile-setup" options={{ href: null, title: t("Complete your profile") }} />
         <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
         <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />

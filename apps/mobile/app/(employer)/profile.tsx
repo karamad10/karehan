@@ -8,6 +8,7 @@ import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { useFollowCounts } from "../../src/profile/usePublicProfile";
 import { ProfileHero } from "../../src/profile/ProfileHero";
+import { AiMatchCard } from "../../src/profile/AiMatchCard";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
@@ -77,6 +78,7 @@ export default function EmployerProfile() {
         />
       ) : null}
       <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(employer)/my-posts")} />
+      <AiMatchCard audience="employer" />
       <SectionCard label="About" icon="company" action="Edit" onAction={() => router.push("/(employer)/c-about")}>
         <Text raw style={{ color: t.color.ink }}>{c.description ?? translate("Describe your company.")}</Text>
       </SectionCard>

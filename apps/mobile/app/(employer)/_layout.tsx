@@ -109,6 +109,7 @@ function EmployerTabs() {
       <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
       <Tabs.Screen name="company-setup" options={{ href: null, title: t("Complete your company") }} />
       <Tabs.Screen name="my-posts" options={{ href: null, title: t("My Posts") }} />
+      <Tabs.Screen name="matches" options={{ href: null, title: t("Your matches") }} />
     </Tabs>
     </CandidateFiltersProvider>
   );

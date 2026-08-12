@@ -10,12 +10,14 @@ import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useAvatarUpload } from "../../src/profile/useAvatarUpload";
 import { useFollowCounts } from "../../src/profile/usePublicProfile";
 import { ProfileHero } from "../../src/profile/ProfileHero";
+import { AiMatchCard } from "../../src/profile/AiMatchCard";
+import { ProfileNudgeCard } from "../../src/profile/ProfileNudgeCard";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
 import { LINKS, openInApp } from "../../src/lib/links";
-import { missingSections, COUNTRY_BY_CODE } from "@talentsouq/shared";
+import { COUNTRY_BY_CODE, pendingSections } from "@talentsouq/shared";
 
 export default function SeekerProfile() {
   const t = useTheme();
@@ -71,7 +73,8 @@ export default function SeekerProfile() {
   const name = base?.full_name ?? "Your profile";
   const country = seeker?.country_code ? COUNTRY_BY_CODE[seeker.country_code] : undefined;
   const locationLabel = [seeker?.location, country ? (language === "ar" ? country.ar : country.en) : null].filter(Boolean).join(", ") || null;
-  const missing = missingSections({ hasPhoto:!!base?.avatar_url, hasHeadline:!!seeker?.headline, hasBio:!!seeker?.bio, experienceCount:experience.length, educationCount:education.length, skillCount:skills.length, hasCv:!!seeker?.cv_url });
+  const completenessInput = { hasPhoto:!!base?.avatar_url, hasHeadline:!!seeker?.headline, hasBio:!!seeker?.bio, experienceCount:experience.length, educationCount:education.length, skillCount:skills.length, hasCv:!!seeker?.cv_url };
+  const pending = pendingSections(completenessInput);
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
@@ -102,15 +105,17 @@ export default function SeekerProfile() {
         ]}
       />
 
-      {missing.length ? (
+      {pending.length ? (
         <Button
-          label={`Complete your profile · ${missing.length} left`}
+          label={`Complete your profile · ${pending.length} left`}
           icon="verified"
           onPress={() => router.push("/(seeker)/profile-setup")}
         />
       ) : null}
 
       <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(seeker)/my-posts")} />
+
+      <AiMatchCard audience="seeker" />
 
       <SectionCard label="About" icon="person" action="Edit" onAction={() => router.push("/(seeker)/p-about")}>
         <Text raw style={{ color: t.color.ink }}>{seeker?.bio ?? translate("Tell employers about yourself.")}</Text>
@@ -183,11 +188,7 @@ export default function SeekerProfile() {
         })()}
       </SectionCard>
 
-      {missing.length ? (
-        <SectionCard label="Finish your profile" icon="verified">
-          {missing.map((m) => (<Text key={m} style={{ color: t.color.muted, fontSize: 12.5, paddingVertical: 2 }}>• {m}</Text>))}
-        </SectionCard>
-      ) : null}
+      <ProfileNudgeCard input={completenessInput} />
 
       <SectionCard label="Legal" icon="doc">
         <View style={{ gap: 8 }}>
