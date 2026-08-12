@@ -116,7 +116,7 @@ export default function EmployerProfile() {
         </Text>
       </SectionCard>
       <SectionCard label="Subscription" icon="billing" action="Open" onAction={() => router.push("/(employer)/billing")}>
-        <Text style={{ color: t.color.ink }}>Manage your plan, featured listings, and invoices.</Text>
+        <Text style={{ color: t.color.ink }}>View your organization plan and available features.</Text>
       </SectionCard>
       <SectionCard label="Legal" icon="doc">
         <View style={{ gap: 8 }}>

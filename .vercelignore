@@ -6,6 +6,11 @@ node_modules/
 .expo/
 .next/
 apps/*/.next/
+apps/mobile/ios/
+apps/mobile/android/
+apps/mobile/build/
+apps/mobile/dist/
+apps/mobile/.expo/
 dist/
 out/
 build/

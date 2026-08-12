@@ -219,11 +219,8 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
               />
             </View>
             {!canHighlight ? (
-              <Text
-                onPress={() => router.push("/(employer)/billing")}
-                style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
-              >
-                Upgrade to Pro to highlight posts.
+              <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+                Highlights are available on eligible organization plans.
               </Text>
             ) : null}
           </View>

@@ -33,9 +33,6 @@
   "submit": {
     "production": {
       "ios": {
-        "ascApiKeyPath": "./private/asc-api-key.p8",
-        "ascApiKeyId": "REPLACE_WITH_ASC_KEY_ID",
-        "ascApiKeyIssuerId": "REPLACE_WITH_ASC_ISSUER_ID",
         "ascAppId": "6778230487",
         "appleTeamId": "H6Y78Q6XSV"
       },

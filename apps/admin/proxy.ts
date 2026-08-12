@@ -31,5 +31,5 @@ export const config = {
   // Universal Links association files) MUST stay public — Apple forbids a
   // redirect on the AASA, and recipients without the app need the fallback
   // page (audit #17).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|login$|jobs|\\.well-known).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|login$|jobs|privacy$|terms$|\\.well-known).*)"],
 };

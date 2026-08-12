@@ -21,9 +21,6 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.karehan.app",
       "usesAppleSignIn": true,
-      "associatedDomains": [
-        "applinks:talentsouq.it.com"
-      ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -91,7 +88,8 @@
           "url": "https://sentry.io/",
           "note": "Set EXPO_PUBLIC_SENTRY_DSN in your EAS environment before building"
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true

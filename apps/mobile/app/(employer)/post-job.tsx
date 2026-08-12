@@ -183,9 +183,9 @@ export default function PostJob() {
         />
       </View>
       {!featuredAllowed ? (
-        <Pressable onPress={() => router.push("/(employer)/billing")} style={{ backgroundColor: t.color.primaryTint, borderRadius: t.radius.md, padding: 11 }}>
-          <Text style={{ fontSize: t.font.size.micro, color: t.color.primaryDeep }}>🔒 Featured listings are a Pro feature. Upgrade to promote your jobs.</Text>
-        </Pressable>
+        <View style={{ backgroundColor: t.color.primaryTint, borderRadius: t.radius.md, padding: 11 }}>
+          <Text style={{ fontSize: t.font.size.micro, color: t.color.primaryDeep }}>Featured listings are available on eligible organization plans.</Text>
+        </View>
       ) : null}
       {submitError ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.body }}>{submitError}</Text> : null}
       {formState.isSubmitted && !formState.isValid ? <Text style={{ color: t.color.danger, fontSize: t.font.size.meta }}>Please fix the highlighted fields above.</Text> : null}
