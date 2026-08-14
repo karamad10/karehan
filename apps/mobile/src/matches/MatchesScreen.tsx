@@ -48,8 +48,8 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
               title="No matches yet"
               body={
                 audience === "seeker"
-                  ? "Describe what you're looking for above and turn on weekly matches — roles will appear here."
-                  : "Describe who you want to hire above and turn on weekly matches — candidates will appear here."
+                  ? "Tap 'Show me jobs now' above, or turn on weekly matches — roles will appear here."
+                  : "Tap 'Show me jobs now' above, or turn on weekly matches — candidates will appear here."
               }
             />
           ) : null}

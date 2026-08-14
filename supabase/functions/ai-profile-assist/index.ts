@@ -17,7 +17,9 @@ const CV_SCHEMA = {
   required: ["summary", "highlights"],
 };
 
-// Compact, plain-text snapshot of the seeker's profile for the prompt.
+// Compact, plain-text snapshot of the seeker's profile for the prompt. Includes
+// the guided questionnaire answers (intent_answers) when present — the role,
+// priorities, and achievements the user gave are strong CV material.
 function profileContext(p: any, exp: any[], edu: any[], skills: string[]): string {
   const lines: string[] = [];
   if (p?.headline) lines.push(`Headline: ${p.headline}`);
@@ -25,6 +27,13 @@ function profileContext(p: any, exp: any[], edu: any[], skills: string[]): strin
   if (p?.total_experience_years != null) lines.push(`Total experience: ${p.total_experience_years} years`);
   if (p?.education_level) lines.push(`Education level: ${p.education_level}${p?.field_of_study ? ` in ${p.field_of_study}` : ""}`);
   if (skills.length) lines.push(`Skills: ${skills.join(", ")}`);
+  const a = p?.intent_answers ?? null;
+  if (a) {
+    if (a.role) lines.push(`Target role: ${a.role}`);
+    if (Array.isArray(a.skills) && a.skills.length) lines.push(`Highlighted skills: ${a.skills.join(", ")}`);
+    if (a.priorities) lines.push(`What they value: ${a.priorities}`);
+    if (a.achievements) lines.push(`Achievements (their words): ${a.achievements}`);
+  }
   for (const e of exp.slice(0, 6)) {
     lines.push(`Experience: ${e.title ?? ""}${e.company ? ` at ${e.company}` : ""}${e.description ? ` — ${e.description}` : ""}`.trim());
   }
@@ -50,7 +59,7 @@ Deno.serve(async (req) => {
 
     const admin = adminClient();
     const [{ data: seeker }, { data: exp }, { data: edu }, { data: skillRows }] = await Promise.all([
-      admin.from("job_seeker_profiles").select("headline, bio, total_experience_years, education_level, field_of_study").eq("profile_id", userId).maybeSingle(),
+      admin.from("job_seeker_profiles").select("headline, bio, total_experience_years, education_level, field_of_study, intent_answers").eq("profile_id", userId).maybeSingle(),
       admin.from("work_experience").select("title, company, description").eq("profile_id", userId).order("start_date", { ascending: false }),
       admin.from("education").select("degree, institution").eq("profile_id", userId),
       admin.from("job_seeker_skills").select("skills(name)").eq("profile_id", userId),

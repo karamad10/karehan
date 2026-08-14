@@ -2,11 +2,12 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
 import { qk } from "../lib/queryKeys";
-import type { MatchAudience, MatchIntent } from "@talentsouq/shared";
+import { answersToIntentText, type MatchAudience, type MatchIntent, type MatchAnswers } from "@talentsouq/shared";
 
-// Read/write the AI-matching "intent" for the signed-in user. Parsing (Claude +
-// Voyage) happens in the ai-parse-intent Edge Function; the toggle is a plain
-// column write. Seeker and employer share this — only the table differs.
+// Read/write the AI-matching "intent" for the signed-in user. The user answers a
+// guided questionnaire; we assemble it into a description that the ai-parse-intent
+// Edge Function parses (Claude) + embeds (Voyage) + persists. The raw answers are
+// stored too, so the form re-populates and the CV helper can reuse them.
 export function useMatchIntent(audience: MatchAudience) {
   const { userId } = useAuth();
   const uid = userId ?? undefined;
@@ -20,23 +21,24 @@ export function useMatchIntent(audience: MatchAudience) {
     queryFn: async () => {
       const { data } = await supabase
         .from(table)
-        .select("intent_text, intent_parsed, ai_match_enabled, intent_parsed_at")
+        .select("intent_parsed, intent_answers, ai_match_enabled, last_manual_match_at")
         .eq("profile_id", uid!)
         .single();
       return {
-        intentText: (data?.intent_text as string | null) ?? "",
+        answers: (data?.intent_answers as MatchAnswers | null) ?? null,
         parsed: (data?.intent_parsed as MatchIntent | null) ?? null,
         enabled: (data?.ai_match_enabled as boolean | null) ?? false,
-        parsedAt: (data?.intent_parsed_at as string | null) ?? null,
+        lastManualMatchAt: (data?.last_manual_match_at as string | null) ?? null,
       };
     },
   });
 
-  // Send the free text to the Edge Function; it parses + embeds + persists.
+  // Assemble the questionnaire into a description and send both to the function.
   const save = useMutation({
-    mutationFn: async (intentText: string) => {
+    mutationFn: async (answers: MatchAnswers) => {
+      const intentText = answersToIntentText(answers, audience);
       const { data, error } = await supabase.functions.invoke("ai-parse-intent", {
-        body: { audience, intentText },
+        body: { audience, intentText, answers },
       });
       if (error) throw error;
       return data as { parsed?: MatchIntent; cleared?: boolean };

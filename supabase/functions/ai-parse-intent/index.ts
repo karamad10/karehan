@@ -69,17 +69,20 @@ Deno.serve(async (req) => {
     const userId = await userIdFromRequest(req);
     if (!userId) return jsonResponse({ error: "unauthorized" }, 401);
 
-    const { audience, intentText } = await req.json();
+    // `answers` is the guided questionnaire (persisted so the form re-populates
+    // and the CV helper can reuse it); `intentText` is the natural-language
+    // description assembled from it (what Claude parses).
+    const { audience, intentText, answers } = await req.json();
     if (audience !== "seeker" && audience !== "employer") return jsonResponse({ error: "bad audience" }, 400);
 
     const admin = adminClient();
     const table = audience === "seeker" ? "job_seeker_profiles" : "employer_profiles";
 
     const text = (intentText ?? "").toString().trim();
-    // Empty scribble → clear the parse and disable matching, so we never rank on stale intent.
+    // Empty → clear the parse and disable matching, so we never rank on stale intent.
     if (!text) {
       await admin.from(table).update({
-        intent_text: null, intent_parsed: null, intent_embedding: null,
+        intent_text: null, intent_parsed: null, intent_embedding: null, intent_answers: null,
         intent_parsed_at: new Date().toISOString(), ai_match_enabled: false,
       }).eq("profile_id", userId);
       return jsonResponse({ cleared: true });
@@ -97,6 +100,7 @@ Deno.serve(async (req) => {
     const { error } = await admin.from(table).update({
       intent_text: text,
       intent_parsed: parsed,
+      intent_answers: answers ?? null,
       intent_embedding: JSON.stringify(vector), // pgvector accepts the JSON-array text form
       intent_parsed_at: new Date().toISOString(),
     }).eq("profile_id", userId);

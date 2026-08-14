@@ -343,6 +343,8 @@ export type Database = {
           intent_parsed: Json | null
           intent_parsed_at: string | null
           intent_text: string | null
+          intent_answers: Json | null
+          last_manual_match_at: string | null
           company_name: string | null
           contact_email: string | null
           contact_name: string | null
@@ -363,6 +365,8 @@ export type Database = {
           intent_parsed?: Json | null
           intent_parsed_at?: string | null
           intent_text?: string | null
+          intent_answers?: Json | null
+          last_manual_match_at?: string | null
           company_name?: string | null
           contact_email?: string | null
           contact_name?: string | null
@@ -383,6 +387,8 @@ export type Database = {
           intent_parsed?: Json | null
           intent_parsed_at?: string | null
           intent_text?: string | null
+          intent_answers?: Json | null
+          last_manual_match_at?: string | null
           company_name?: string | null
           contact_email?: string | null
           contact_name?: string | null
@@ -586,6 +592,8 @@ export type Database = {
           intent_parsed: Json | null
           intent_parsed_at: string | null
           intent_text: string | null
+          intent_answers: Json | null
+          last_manual_match_at: string | null
           bio: string | null
           completeness_pct: number
           country_code: string | null
@@ -617,6 +625,8 @@ export type Database = {
           intent_parsed?: Json | null
           intent_parsed_at?: string | null
           intent_text?: string | null
+          intent_answers?: Json | null
+          last_manual_match_at?: string | null
           bio?: string | null
           completeness_pct?: number
           country_code?: string | null
@@ -648,6 +658,8 @@ export type Database = {
           intent_parsed?: Json | null
           intent_parsed_at?: string | null
           intent_text?: string | null
+          intent_answers?: Json | null
+          last_manual_match_at?: string | null
           bio?: string | null
           completeness_pct?: number
           country_code?: string | null

@@ -53,3 +53,56 @@ export type MatchAudience = (typeof MATCH_AUDIENCES)[number];
 // Embedding provider contract, kept here so the parse fn and matcher agree.
 // Voyage AI `voyage-3` → 1024 dims (matches the vector(1024) columns).
 export const EMBEDDING_DIMENSIONS = 1024;
+
+// The guided questionnaire — the primary, intuitive way a user describes what
+// they want. Its answers drive BOTH the matching intent and the CV draft, so we
+// persist them (intent_answers) and can re-populate the form. Every field is
+// optional; the assembler below tolerates a sparse questionnaire.
+export const matchAnswersSchema = z.object({
+  // Seeker: the role they want. Employer: the role they're hiring for.
+  role: z.string().trim().max(120).optional(),
+  // Free-text place(s): "Amsterdam", "Dubai / GCC", "remote in KSA".
+  locations: z.string().trim().max(120).optional(),
+  locationModes: z.array(z.enum(LOCATION_MODES)).max(LOCATION_MODES.length).default([]),
+  seniority: z.array(z.enum(EXPERIENCE_LEVELS)).max(EXPERIENCE_LEVELS.length).default([]),
+  skills: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
+  // What matters / work style ("collaborative team, strong communication").
+  priorities: z.string().trim().max(300).optional(),
+  // CV-oriented: notable achievements / highlights, in their own words.
+  achievements: z.string().trim().max(600).optional(),
+  salaryMin: z.number().int().positive().max(100_000_000).optional().nullable(),
+});
+export type MatchAnswers = z.infer<typeof matchAnswersSchema>;
+
+const SENIORITY_LABELS: Record<string, string> = {
+  entry: "Entry-level", mid: "Mid-level", senior: "Senior", executive: "Executive",
+};
+const MODE_LABELS: Record<string, string> = {
+  on_site: "on-site", remote: "remote", hybrid: "hybrid",
+};
+
+// Turn questionnaire answers into a natural-language description the parser
+// (Claude) reads to produce structured intent + an embedding. Keeping this in
+// shared means the app assembles it exactly the way the function expects.
+export function answersToIntentText(a: MatchAnswers, audience: MatchAudience): string {
+  const seniority = (a.seniority ?? []).map((s) => SENIORITY_LABELS[s] ?? s).join(" / ");
+  const modes = (a.locationModes ?? []).map((m) => MODE_LABELS[m] ?? m).join(" or ");
+  const skills = (a.skills ?? []).join(", ");
+  const parts: string[] = [];
+
+  if (audience === "seeker") {
+    parts.push(`${[seniority, a.role].filter(Boolean).join(" ") || "Professional"} seeking roles`);
+  } else {
+    parts.push(`Hiring ${[seniority, a.role].filter(Boolean).join(" ") || "a candidate"}`);
+  }
+  if (a.locations) parts.push(`in ${a.locations}`);
+  if (modes) parts.push(`(${modes})`);
+  const sentence = parts.join(" ") + ".";
+
+  const extra: string[] = [];
+  if (skills) extra.push(`Key skills: ${skills}.`);
+  if (a.priorities) extra.push(`Priorities: ${a.priorities}.`);
+  if (a.achievements) extra.push(`Notable experience: ${a.achievements}.`);
+  if (a.salaryMin) extra.push(`Target salary from ${a.salaryMin}.`);
+  return [sentence, ...extra].join(" ");
+}
