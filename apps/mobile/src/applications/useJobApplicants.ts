@@ -9,7 +9,7 @@ export function useJobApplicants(jobId?: string) {
         .select("id, status, created_at, seeker_id, job_seeker_profiles(headline, profiles(full_name, avatar_url))")
         .eq("job_id", jobId!).order("created_at", { ascending: false });
       if (error) throw error;
-      return (data ?? []).map((a: any) => ({
+      return (data ?? []).map((a) => ({
         id: a.id, status: a.status, created_at: a.created_at, seeker_id: a.seeker_id,
         name: a.job_seeker_profiles?.profiles?.full_name,
         avatar_url: a.job_seeker_profiles?.profiles?.avatar_url,

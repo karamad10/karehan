@@ -1,9 +1,8 @@
 import { ScrollView, View, Alert } from "react-native";
 import { useCallback, useRef } from "react";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Screen, Text, PageTitle, SectionCard, SkeletonList, Button } from "../../src/ui";
-import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { Screen, Text, SectionCard, SkeletonList, Button } from "../../src/ui";
+import { TabScreen } from "../../src/ui/TabScreen";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { useFollowCounts } from "../../src/profile/usePublicProfile";
@@ -51,13 +50,7 @@ export default function EmployerProfile() {
   // Essentials remaining for the company-setup wizard CTA.
   const companyLeft = [!c.company_name, !c.description, !(c.contact_email || c.contact_phone)].filter(Boolean).length;
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-    <ScrollView
-      ref={scrollRef}
-      style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
-    >
-      <PageTitle title="Profile" eyebrow="Account" right={<NotificationBellButton to="/(employer)/notifications" />} />
+    <TabScreen title="Profile" eyebrow="Account" notifTo="/(employer)/notifications" scrollRef={scrollRef}>
       <ProfileHero
         name={c.company_name ?? translate("Your company")}
         avatarUrl={c.logo_url}
@@ -143,7 +136,6 @@ export default function EmployerProfile() {
           <Button label="Delete account" icon="trash" variant="destructive" onPress={confirmDelete} />
         </View>
       </SectionCard>
-    </ScrollView>
-    </SafeAreaView>
+    </TabScreen>
   );
 }

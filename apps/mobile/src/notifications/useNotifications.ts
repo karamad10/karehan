@@ -25,7 +25,7 @@ export function useNotifications() {
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [key, qc, uid]);
-  const unreadCount = (query.data ?? []).filter((n: any) => !n.read).length;
+  const unreadCount = (query.data ?? []).filter((n) => !n.read).length;
   async function markRead(id: string) { const { error } = await supabase.from("notifications").update({ read: true }).eq("id", id); if (!error) qc.invalidateQueries({ queryKey: key }); }
   async function markAllRead() { if (!uid) return; const { error } = await supabase.from("notifications").update({ read: true }).eq("user_id", uid).eq("read", false); if (!error) qc.invalidateQueries({ queryKey: key }); }
   return { uid, ...query, unreadCount, markRead, markAllRead };

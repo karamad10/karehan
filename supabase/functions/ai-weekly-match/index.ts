@@ -4,7 +4,9 @@
 //   2. have Claude write a short "here's what I found & why" digest,
 //   3. store the digest (ai_match_digests) and insert an `ai_match` notification
 //      — which the existing notifications→Expo Push trigger delivers.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { adminClient } from "../_shared/supabase.ts";
+import { callClaude } from "../_shared/ai.ts";
 
 const MAX_MATCHES = 5;
 
@@ -44,22 +46,15 @@ async function writeDigest(
         ? "You are a warm, concise job-search companion for a Gulf/GCC recruitment app. Write a 1-2 sentence friendly summary of this week's job matches, then a short one-line reason per match tying it to what the seeker wants. Never invent details beyond what's given."
         : "You are a concise hiring companion for a Gulf/GCC recruitment app. Write a 1-2 sentence summary of this week's candidate matches for the employer, then a short one-line reason per match. Never invent details beyond what's given.";
 
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": anthropicKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({
-        model: "claude-opus-4-8",
-        max_tokens: 700,
-        output_config: { effort: "low", format: { type: "json_schema", schema } },
-        system,
-        messages: [{ role: "user", content: `What they want: ${intentSummary}\n\nMatches:\n${list}\n\nReturn exactly ${matches.length} reasons, in order.` }],
-      }),
-    });
-    if (!res.ok) throw new Error(`anthropic ${res.status}`);
-    const body = await res.json();
-    if (body.stop_reason === "refusal") throw new Error("refused");
-    const textBlock = (body.content ?? []).find((b: { type: string }) => b.type === "text");
-    const out = JSON.parse(textBlock?.text ?? "{}");
+    const out = JSON.parse(await callClaude({
+      apiKey: anthropicKey,
+      model: "claude-opus-4-8",
+      maxTokens: 700,
+      effort: "low",
+      schema,
+      system,
+      content: `What they want: ${intentSummary}\n\nMatches:\n${list}\n\nReturn exactly ${matches.length} reasons, in order.`,
+    }));
     const reasons: string[] = Array.isArray(out.reasons) ? out.reasons : [];
     if (!out.summary || reasons.length < matches.length) return fallback();
     return { summary: String(out.summary), reasons: reasons.map(String) };
@@ -78,7 +73,7 @@ Deno.serve(async (req) => {
     const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
     if (!anthropicKey) return new Response("missing ANTHROPIC_API_KEY", { status: 500 });
 
-    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const admin = adminClient();
 
     let digests = 0;
 
@@ -133,7 +128,7 @@ Deno.serve(async (req) => {
 
 // Write the digest row + a notification (which triggers the push pipeline).
 async function persist(
-  admin: ReturnType<typeof createClient>,
+  admin: SupabaseClient,
   userId: string,
   audience: "seeker" | "employer",
   ranked: RankedMatch[],

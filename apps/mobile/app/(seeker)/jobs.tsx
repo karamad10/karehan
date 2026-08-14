@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, View } from "react-native";
+import Animated, { LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Chip, EmptyState, ErrorState, Icon, PageTitle, SkeletonList, Text, Input, JobCard } from "../../src/ui";
@@ -190,7 +191,8 @@ export default function JobsFeed() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-      <FlatList
+      <Animated.FlatList
+        itemLayoutAnimation={LinearTransition.springify().mass(0.5).damping(18).stiffness(160)}
         style={{ backgroundColor: t.color.paper }}
         contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}
         data={(data ?? []) as any[]}

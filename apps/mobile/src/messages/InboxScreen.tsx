@@ -1,11 +1,10 @@
-import { RefreshControl, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { Avatar, Card, EmptyState, ErrorState, PageTitle, SkeletonList, Text } from "../ui";
+import { Avatar, Card, EmptyState, ErrorState, SkeletonList, Text } from "../ui";
+import { TabScreen } from "../ui/TabScreen";
 import { useTheme } from "../theme/useTheme";
 import { useAuth } from "../auth/useAuth";
 import { useI18n } from "../i18n/useI18n";
-import { NotificationBellButton } from "../notifications/NotificationBellButton";
 import { useMessageThreads } from "./useMessages";
 
 export function InboxScreen() {
@@ -18,13 +17,7 @@ export function InboxScreen() {
   const bellPath = role === "employer" ? "/(employer)/notifications" : "/(seeker)/notifications";
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-      <ScrollView
-        style={{ backgroundColor: t.color.paper }}
-        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}
-        refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
-      >
-        <PageTitle title="Messages" right={<NotificationBellButton to={bellPath} />} />
+    <TabScreen title="Messages" notifTo={bellPath} gap="sm" refreshing={isRefetching} onRefresh={refetch}>
         {isLoading ? <SkeletonList count={4} /> : null}
         {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
         {!isLoading && !isError && (data ?? []).length === 0 ? (
@@ -63,7 +56,6 @@ export function InboxScreen() {
             </Text>
           </Card>
         ))}
-      </ScrollView>
-    </SafeAreaView>
+    </TabScreen>
   );
 }

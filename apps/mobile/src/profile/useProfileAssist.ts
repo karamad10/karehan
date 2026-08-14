@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
+import { qk } from "../lib/queryKeys";
 
 export type CvDraft = { summary: string; highlights: string[] };
 
@@ -32,7 +33,7 @@ export function useProfileAssist() {
       const { error } = await supabase.from("job_seeker_profiles").update({ bio }).eq("profile_id", uid!);
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["seeker-profile", uid] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.seekerProfile(uid) }),
   });
 
   return { draftCv, improveBio, saveBio };

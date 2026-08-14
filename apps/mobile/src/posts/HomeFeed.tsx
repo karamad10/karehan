@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Image, Pressable, RefreshControl, Switch, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Pressable, RefreshControl, Switch, TextInput, View } from "react-native";
+import Animated, { LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
@@ -303,7 +304,8 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-      <FlatList
+      <Animated.FlatList
+        itemLayoutAnimation={LinearTransition.springify().mass(0.5).damping(18).stiffness(160)}
         style={{ backgroundColor: t.color.paper }}
         contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
         data={feed}

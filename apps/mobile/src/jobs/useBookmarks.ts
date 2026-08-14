@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
+import { mapCompany } from "./jobRow";
 
 export function useBookmarks() {
   const { userId } = useAuth(); const uid = userId ?? undefined;
@@ -9,10 +10,10 @@ export function useBookmarks() {
     queryKey: ["bookmarks", uid], enabled: !!uid,
     queryFn: async () => {
       const { data } = await supabase.from("job_bookmarks").select("job_id, jobs(*, employer_profiles(company_name, logo_url))").eq("seeker_id", uid!);
-      return (data ?? []).map((b: any) => ({ ...b.jobs, company: b.jobs?.employer_profiles ? { name: b.jobs.employer_profiles.company_name, logo_url: b.jobs.employer_profiles.logo_url } : null }));
+      return (data ?? []).map((b) => ({ ...b.jobs, company: mapCompany(b.jobs?.employer_profiles ?? null) }));
     },
   });
-  const ids = new Set((query.data ?? []).map((j: any) => j.id));
+  const ids = new Set((query.data ?? []).map((j) => j.id));
   const isBookmarked = (jobId: string) => ids.has(jobId);
   async function toggle(jobId: string) {
     if (!uid) return;

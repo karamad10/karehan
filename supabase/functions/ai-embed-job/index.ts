@@ -2,22 +2,10 @@
 // seekers against it. Two modes:
 //   { jobId }            → embed one job (called by the jobs insert/update trigger)
 //   { backfill: true }   → embed active jobs still missing an embedding (bounded)
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { adminClient } from "../_shared/supabase.ts";
+import { embed } from "../_shared/ai.ts";
 
 const BACKFILL_LIMIT = 200;
-
-async function embed(voyageKey: string, text: string): Promise<number[]> {
-  const res = await fetch("https://api.voyageai.com/v1/embeddings", {
-    method: "POST",
-    headers: { authorization: `Bearer ${voyageKey}`, "content-type": "application/json" },
-    body: JSON.stringify({ input: [text], model: "voyage-3", input_type: "document" }),
-  });
-  if (!res.ok) throw new Error(`voyage ${res.status}: ${await res.text()}`);
-  const body = await res.json();
-  const vec = body?.data?.[0]?.embedding;
-  if (!Array.isArray(vec)) throw new Error("voyage returned no embedding");
-  return vec;
-}
 
 function jobText(j: { title?: string | null; description?: string | null }): string {
   return [j.title, j.description].filter(Boolean).join("\n\n").slice(0, 8000);
@@ -32,7 +20,7 @@ Deno.serve(async (req) => {
     const voyageKey = Deno.env.get("VOYAGEAI_API_KEY");
     if (!voyageKey) return new Response("missing VOYAGEAI_API_KEY", { status: 500 });
 
-    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const admin = adminClient();
     const payload = await req.json().catch(() => ({}));
 
     // Trigger payloads arrive as { record: <new row> } or { jobId }.

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
+import { qk } from "../lib/queryKeys";
 import type { MatchAudience, MatchIntent } from "@talentsouq/shared";
 
 // Read/write the AI-matching "intent" for the signed-in user. Parsing (Claude +
@@ -11,7 +12,7 @@ export function useMatchIntent(audience: MatchAudience) {
   const uid = userId ?? undefined;
   const qc = useQueryClient();
   const table = audience === "seeker" ? "job_seeker_profiles" : "employer_profiles";
-  const key = ["match-intent", audience, uid];
+  const key = qk.matchIntent(audience, uid);
 
   const query = useQuery({
     queryKey: key,

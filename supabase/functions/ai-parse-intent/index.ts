@@ -5,13 +5,9 @@
 // matching. Auth is the caller's own JWT — we resolve their user id from it and
 // only ever write their own row. The weekly matcher (separate function) reads
 // intent_parsed + intent_embedding from here.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+import { jsonResponse, preflight } from "../_shared/http.ts";
+import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
+import { callClaude, embed } from "../_shared/ai.ts";
 
 // JSON Schema for Claude structured outputs — mirrors matchIntentSchema in
 // @talentsouq/shared (kept in sync by hand; Deno functions can't import the
@@ -61,68 +57,22 @@ function systemPrompt(audience: "seeker" | "employer"): string {
     : "You extract structured candidate-search intent from an employer's free-text description of who they want to hire, for a Gulf/GCC recruitment marketplace. Interpret the fields as requirements for candidates. Only include what the text supports; leave arrays empty and salaries null when unstated. Mark a skill 'must' only when clearly required.";
 }
 
-async function parseIntent(anthropicKey: string, audience: "seeker" | "employer", text: string) {
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "x-api-key": anthropicKey,
-      "anthropic-version": "2023-06-01",
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "claude-haiku-4-5",
-      max_tokens: 1024,
-      system: systemPrompt(audience),
-      output_config: { format: { type: "json_schema", schema: INTENT_SCHEMA } },
-      messages: [{ role: "user", content: text }],
-    }),
-  });
-  if (!res.ok) throw new Error(`anthropic ${res.status}: ${await res.text()}`);
-  const body = await res.json();
-  if (body.stop_reason === "refusal") throw new Error("anthropic refused to parse intent");
-  const textBlock = (body.content ?? []).find((b: { type: string }) => b.type === "text");
-  if (!textBlock?.text) throw new Error("anthropic returned no text block");
-  return JSON.parse(textBlock.text);
-}
-
-async function embed(voyageKey: string, text: string): Promise<number[]> {
-  const res = await fetch("https://api.voyageai.com/v1/embeddings", {
-    method: "POST",
-    headers: { authorization: `Bearer ${voyageKey}`, "content-type": "application/json" },
-    body: JSON.stringify({ input: [text], model: "voyage-3", input_type: "document" }),
-  });
-  if (!res.ok) throw new Error(`voyage ${res.status}: ${await res.text()}`);
-  const body = await res.json();
-  const vec = body?.data?.[0]?.embedding;
-  if (!Array.isArray(vec)) throw new Error("voyage returned no embedding");
-  return vec;
-}
-
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
-  const json = (b: unknown, status = 200) =>
-    new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  const pre = preflight(req);
+  if (pre) return pre;
 
   try {
     const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
     const voyageKey = Deno.env.get("VOYAGEAI_API_KEY");
-    if (!anthropicKey || !voyageKey) return json({ error: "missing AI provider keys" }, 500);
+    if (!anthropicKey || !voyageKey) return jsonResponse({ error: "missing AI provider keys" }, 500);
 
-    const authHeader = req.headers.get("Authorization") ?? "";
-    if (!authHeader) return json({ error: "unauthorized" }, 401);
+    const userId = await userIdFromRequest(req);
+    if (!userId) return jsonResponse({ error: "unauthorized" }, 401);
 
     const { audience, intentText } = await req.json();
-    if (audience !== "seeker" && audience !== "employer") return json({ error: "bad audience" }, 400);
+    if (audience !== "seeker" && audience !== "employer") return jsonResponse({ error: "bad audience" }, 400);
 
-    // Resolve the caller from their JWT; write with service role.
-    const asUser = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: userData } = await asUser.auth.getUser();
-    const userId = userData?.user?.id;
-    if (!userId) return json({ error: "unauthorized" }, 401);
-
-    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const admin = adminClient();
     const table = audience === "seeker" ? "job_seeker_profiles" : "employer_profiles";
 
     const text = (intentText ?? "").toString().trim();
@@ -132,10 +82,16 @@ Deno.serve(async (req) => {
         intent_text: null, intent_parsed: null, intent_embedding: null,
         intent_parsed_at: new Date().toISOString(), ai_match_enabled: false,
       }).eq("profile_id", userId);
-      return json({ cleared: true });
+      return jsonResponse({ cleared: true });
     }
 
-    const parsed = await parseIntent(anthropicKey, audience, text.slice(0, 4000));
+    const parsed = JSON.parse(await callClaude({
+      apiKey: anthropicKey,
+      model: "claude-haiku-4-5",
+      system: systemPrompt(audience),
+      content: text.slice(0, 4000),
+      schema: INTENT_SCHEMA,
+    }));
     const vector = await embed(voyageKey, parsed.summary ?? text);
 
     const { error } = await admin.from(table).update({
@@ -146,9 +102,9 @@ Deno.serve(async (req) => {
     }).eq("profile_id", userId);
     if (error) throw new Error(`db update: ${error.message}`);
 
-    return json({ parsed });
+    return jsonResponse({ parsed });
   } catch (e) {
     console.error("ai-parse-intent", e);
-    return json({ error: String(e) }, 500);
+    return jsonResponse({ error: String(e) }, 500);
   }
 });

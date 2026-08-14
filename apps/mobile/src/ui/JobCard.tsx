@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
@@ -10,7 +11,9 @@ import { useI18n } from "../i18n/useI18n";
 import { tapLight } from "../lib/haptics";
 import { formatExperience } from "../jobs/experience";
 
-export function JobCard({ job, company, bookmarked, match = 0, onPress, onBookmark }: {
+// Memoized: list rows only re-render when their own props change (needs stable
+// handler props from the parent — see the useCallback'd renderItem in jobs.tsx).
+export const JobCard = memo(function JobCard({ job, company, bookmarked, match = 0, onPress, onBookmark }: {
   job: any; company?: { name?: string; logo_url?: string } | null; bookmarked: boolean; match?: number; onPress: () => void; onBookmark: () => void;
 }) {
   const t = useTheme();
@@ -93,4 +96,4 @@ export function JobCard({ job, company, bookmarked, match = 0, onPress, onBookma
       </View>
     </Card>
   );
-}
+});

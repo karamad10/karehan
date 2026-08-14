@@ -1,8 +1,7 @@
-import { RefreshControl, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { Avatar, Card, EmptyState, ErrorState, PageTitle, SkeletonList, Text, Appear } from "../ui";
-import { NotificationBellButton } from "../notifications/NotificationBellButton";
+import { Card, EmptyState, ErrorState, SkeletonList, Text, Appear, ListRow } from "../ui";
+import { TabScreen } from "../ui/TabScreen";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { AiMatchCard } from "../profile/AiMatchCard";
@@ -29,14 +28,7 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
   const items = data?.items ?? [];
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-      <ScrollView
-        style={{ backgroundColor: t.color.paper }}
-        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
-        refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
-      >
-        <PageTitle title="TalentAi" eyebrow="Your AI companion" right={<NotificationBellButton to={notifTo} />} />
-
+    <TabScreen title="TalentAi" eyebrow="Your AI companion" notifTo={notifTo} refreshing={isRefetching} onRefresh={refetch}>
         {/* 1 — AI companion: describe intent + weekly matches toggle */}
         <Appear index={0}>
           <AiMatchCard audience={audience} />
@@ -66,24 +58,23 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
           ) : null}
           <View style={{ gap: t.spacing.sm }}>
             {items.map((item, i) => (
-              <Appear
-                key={item.id}
-                index={i}
-                style={{ backgroundColor: t.color.surface2, borderRadius: t.radius.lg, padding: t.spacing.md, gap: 8 }}
-              >
-                <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12 }}>
-                  <Avatar uri={item.imageUri} monogram={(item.title[0] ?? "?").toUpperCase()} size={40} />
-                  <View style={{ flex: 1 }}>
-                    <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold, color: t.color.ink }} onPress={() => open(item)}>
-                      {item.title}
+              <Appear key={item.id} index={i}>
+                <ListRow
+                  tone="surface2"
+                  avatarUri={item.imageUri}
+                  monogram={item.title[0]}
+                  avatarSize={40}
+                  title={item.title}
+                  subtitle={item.sub}
+                  onPress={() => open(item)}
+                  trailing={
+                    <Text raw style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
+                      {Math.round(item.score * 100)}%
                     </Text>
-                    {item.sub ? <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{item.sub}</Text> : null}
-                  </View>
-                  <Text raw style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
-                    {Math.round(item.score * 100)}%
-                  </Text>
-                </View>
-                {item.reason ? <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta }}>{item.reason}</Text> : null}
+                  }
+                >
+                  {item.reason ? <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta }}>{item.reason}</Text> : null}
+                </ListRow>
               </Appear>
             ))}
           </View>
@@ -96,7 +87,6 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
             <ProfileHelpers />
           </Appear>
         ) : null}
-      </ScrollView>
-    </SafeAreaView>
+    </TabScreen>
   );
 }

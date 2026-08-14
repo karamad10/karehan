@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
+import { qk } from "../lib/queryKeys";
 import type { MatchAudience, MatchResult } from "@talentsouq/shared";
 
 export type MatchItem = {
@@ -19,7 +20,7 @@ export function useMatchDigest(audience: MatchAudience) {
   const uid = userId ?? undefined;
 
   return useQuery({
-    queryKey: ["match-digest", audience, uid],
+    queryKey: qk.matchDigest(audience, uid),
     enabled: !!uid,
     queryFn: async () => {
       const { data: digest } = await supabase

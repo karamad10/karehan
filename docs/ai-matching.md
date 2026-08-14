@@ -40,7 +40,8 @@ enabled the toggle; it respects the existing `job_alerts` / push preferences.
 | Layer | Files |
 |---|---|
 | Migrations | `20260812120000_ai_matching_foundation.sql` (pgvector, intent/embedding columns, `ai_match_digests`, hnsw indexes), `…121000_ai_match_notification_type.sql`, `…122000_ai_match_ranking.sql` (ranking RPCs + weekly cron), `…123000_ai_embed_job_trigger.sql`, `…124000_ai_invoke_auth.sql` (DB→function auth) |
-| Edge Functions | `ai-parse-intent`, `ai-embed-job`, `ai-weekly-match` |
+| Edge Functions | `ai-parse-intent`, `ai-embed-job`, `ai-weekly-match`, `ai-profile-assist` |
+| Shared fn helpers | `supabase/functions/_shared/` — `http.ts` (CORS + JSON responder), `supabase.ts` (`adminClient`, `userIdFromRequest`), `ai.ts` (`callClaude`, `embed`). All AI functions import these instead of re-implementing provider calls. |
 | Shared | `packages/shared/src/match-intent.ts` (schemas), `completeness.ts` (`pendingSections`) |
 | Mobile | `src/profile/AiMatchCard.tsx`, `src/profile/ProfileNudgeCard.tsx`, `src/matches/*`, `app/(seeker|employer)/matches.tsx` |
 

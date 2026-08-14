@@ -1,6 +1,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { buildJobFilter, salaryBracketById, type JobFilter, type JobFilterInput } from "@talentsouq/shared";
+import { withCompany } from "./jobRow";
 
 const PAGE_SIZE = 20;
 
@@ -49,7 +50,7 @@ export function useJobFeed(filters: JobFilterInput, opts?: { enabled?: boolean }
         .range(offset, offset + PAGE_SIZE - 1);
       q = applyJobFilters(q, f);
       const { data, error } = await q; if (error) throw error;
-      return (data ?? []).map((j: any) => ({ ...j, company: j.employer_profiles ? { name: j.employer_profiles.company_name, logo_url: j.employer_profiles.logo_url } : null, skillNames: (j.job_skills ?? []).map((s: any) => s.skills?.name).filter(Boolean) }));
+      return (data ?? []).map(withCompany);
     },
     getNextPageParam: (lastPage, allPages) =>
       lastPage.length === PAGE_SIZE ? allPages.length * PAGE_SIZE : undefined,

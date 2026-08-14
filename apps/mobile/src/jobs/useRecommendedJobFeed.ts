@@ -2,16 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
 import { rankRecommendedJobs, type RecommendationSignals } from "./recommendations";
-
-function withCompany(job: any) {
-  return {
-    ...job,
-    company: job.employer_profiles
-      ? { name: job.employer_profiles.company_name, logo_url: job.employer_profiles.logo_url }
-      : null,
-    skillNames: (job.job_skills ?? []).map((s: any) => s.skills?.name).filter(Boolean),
-  };
-}
+import { withCompany } from "./jobRow";
 
 export function useRecommendedJobFeed(opts?: { enabled?: boolean }) {
   const { userId } = useAuth();

@@ -49,9 +49,21 @@ talentsouq/
 │  └─ admin/         # Next.js app — Super Admin dashboard
 ├─ packages/
 │  └─ shared/        # Shared TS types, zod schemas, generated DB types, Supabase client
-├─ supabase/         # Migrations, RLS policies, and DB integration tests
-└─ docs/superpowers/ # Specs, implementation plans, and status notes
+├─ supabase/
+│  ├─ functions/     # Edge Functions (Deno); `_shared/` holds cross-function helpers
+│  └─ migrations/    # SQL migrations, RLS policies, DB integration tests
+└─ docs/             # ai-matching.md (AI feature runbook), superpowers/ (specs & plans)
 ```
+
+## TalentAi — AI companion & profile helpers
+
+A Claude + Voyage powered layer surfaced in the **TalentAi** tab: seekers/employers
+describe what they want in free text, Claude parses it into structured intent,
+Voyage embeds it, and a weekly job ranks matches by semantic similarity (pgvector)
+and delivers a digest through the existing push pipeline. The tab also hosts
+profile-building helpers (AI CV draft, bio rewrite) and a completeness nudge.
+
+Architecture, secrets, and the deploy runbook: [`docs/ai-matching.md`](docs/ai-matching.md).
 
 ## Prerequisites
 

@@ -1,9 +1,8 @@
 import { ScrollView, View, Alert, Linking } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Screen, Text, PageTitle, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Button, Sheet, type SheetAction } from "../../src/ui";
-import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { Screen, Text, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Button, Sheet, type SheetAction } from "../../src/ui";
+import { TabScreen } from "../../src/ui/TabScreen";
 import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
@@ -76,9 +75,7 @@ export default function SeekerProfile() {
   const pending = pendingSections(completenessInput);
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-    <ScrollView ref={scrollRef} style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
-      <PageTitle title="Profile" eyebrow="Account" right={<NotificationBellButton to="/(seeker)/notifications" />} />
+    <TabScreen title="Profile" eyebrow="Account" notifTo="/(seeker)/notifications" scrollRef={scrollRef}>
       <ProfileHero
         name={name}
         avatarUrl={base?.avatar_url}
@@ -212,7 +209,6 @@ export default function SeekerProfile() {
           <Button label="Delete account" icon="trash" variant="destructive" onPress={confirmDelete} />
         </View>
       </SectionCard>
-    </ScrollView>
-    </SafeAreaView>
+    </TabScreen>
   );
 }
