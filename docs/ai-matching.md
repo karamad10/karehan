@@ -60,7 +60,7 @@ enabled the toggle; it respects the existing `job_alerts` / push preferences.
 `SUPABASE_URL` / `SUPABASE_ANON_KEY` / `SUPABASE_SERVICE_ROLE_KEY` are injected
 automatically.
 
-**DB settings** (Postgres config, same mechanism as `app.send_push_url/key`):
+**DB settings** (stored in **Vault**, read via `public.app_setting()`):
 
 | Setting | Value |
 |---|---|
@@ -68,6 +68,20 @@ automatically.
 | `app.ai_match_key` | the project **service-role key** |
 | `app.ai_embed_url` | the `ai-embed-job` function URL |
 | `app.ai_embed_key` | the project **service-role key** |
+
+`alter database postgres set "app.*"` no longer works on hosted Supabase — the
+`postgres` role isn't superuser and it fails with `42501: permission denied to
+set parameter`. Create them as Vault secrets instead (SQL editor):
+
+```sql
+select vault.create_secret('https://<ref>.supabase.co/functions/v1/ai-weekly-match', 'app.ai_match_url');
+select vault.create_secret('<service-role key>', 'app.ai_match_key');
+select vault.create_secret('https://<ref>.supabase.co/functions/v1/ai-embed-job', 'app.ai_embed_url');
+select vault.create_secret('<service-role key>', 'app.ai_embed_key');
+```
+
+`app_setting()` falls back to the legacy GUC when no Vault secret exists, so the
+already-configured `app.send_push_*` are unaffected.
 
 **Auth model.** The DB calls the functions with `Authorization: Bearer <app.*_key>`
 (the service-role key), which the Functions gateway verifies — identical to
@@ -84,8 +98,8 @@ supabase db push
 # 2. Function secrets (skip AI_*_SECRET)
 supabase secrets set ANTHROPIC_API_KEY=sk-ant-… VOYAGEAI_API_KEY=pa-…
 
-# 3. DB settings — set app.ai_match_url/key + app.ai_embed_url/key the same way
-#    you set app.send_push_url/key (function URLs + service-role key).
+# 3. DB settings — create the four Vault secrets (see "DB settings" above);
+#    ALTER DATABASE ... SET "app.*" is rejected on hosted Supabase.
 
 # 4. Deploy functions
 supabase functions deploy ai-parse-intent ai-embed-job ai-weekly-match

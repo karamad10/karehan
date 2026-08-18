@@ -9,7 +9,7 @@ import {
   companyDetailsSchema, type CompanyDetailsInput,
   contactSchema, type ContactInput,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar, KeyboardFormScrollView } from "../../src/ui";
+import { Display, Text, Input, Button, Avatar, KeyboardFormScrollView, PhoneInput } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -209,7 +209,7 @@ function ContactStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
       <Display style={{ fontSize: 18 }}>Contact</Display>
       <Controller control={control} name="contact_name" render={({ field, fieldState }) => (<Input label="Primary contact name" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
       <Controller control={control} name="contact_email" render={({ field, fieldState }) => (<Input label="Contact email" autoCapitalize="none" keyboardType="email-address" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
-      <Controller control={control} name="contact_phone" render={({ field, fieldState }) => (<Input label="Contact phone" value={field.value ?? ""} onChangeText={(x) => field.onChange(x.replace(/[^0-9]/g, ""))} keyboardType="number-pad" error={fieldState.error?.message} />)} />
+      <Controller control={control} name="contact_phone" render={({ field, fieldState }) => (<PhoneInput label="Contact phone" value={field.value ?? ""} onChange={field.onChange} error={fieldState.error?.message} />)} />
     </StepShell>
   );
 }
