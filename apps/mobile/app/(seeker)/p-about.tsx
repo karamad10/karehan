@@ -4,12 +4,12 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
-import * as DocumentPicker from "expo-document-picker";
 import { aboutSchema, type AboutInput } from "@talentsouq/shared";
-import { Screen, Display, Input, Button, Avatar, Text } from "../../src/ui";
+import { Screen, Display, Input, Button, Avatar, Text, CvUploadField, PhoneInput, CountrySelect } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
-import { uploadPublicImage, uploadCv } from "../../src/profile/storage";
+import { useCvUpload } from "../../src/profile/useCvUpload";
+import { uploadPublicImage } from "../../src/profile/storage";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
 
@@ -18,6 +18,7 @@ export default function EditAbout() {
   const { t } = useI18n();
   const theme = useTheme();
   const { uid, data, invalidate } = useSeekerProfile();
+  const cvUpload = useCvUpload();
   const [photo, setPhoto] = useState<string | undefined>(
     data?.base?.avatar_url ?? undefined,
   );
@@ -27,6 +28,7 @@ export default function EditAbout() {
       headline: data?.seeker?.headline ?? "",
       bio: data?.seeker?.bio ?? "",
       location: data?.seeker?.location ?? "",
+      country_code: data?.seeker?.country_code ?? "",
       phone: data?.seeker?.phone ?? "",
     },
   });
@@ -51,31 +53,6 @@ export default function EditAbout() {
     }
   };
 
-  const pickCv = async () => {
-    const r = await DocumentPicker.getDocumentAsync({
-      type: "application/pdf",
-      copyToCacheDirectory: true,
-    });
-    if (r.canceled || !uid) return;
-    const file = r.assets[0];
-    if ((file.size ?? 0) > 5 * 1024 * 1024) {
-      Alert.alert(t("File too large"), t("CV must be 5 MB or smaller."));
-      return;
-    }
-    try {
-      const path = await uploadCv(uid, file.uri);
-      const { error } = await supabase
-        .from("job_seeker_profiles")
-        .update({ cv_url: path })
-        .eq("profile_id", uid);
-      if (error) throw error;
-      invalidate();
-      Alert.alert(t("CV uploaded"));
-    } catch (e: any) {
-      Alert.alert(t("Couldn't upload the CV"), e?.message ?? t("Please try again."));
-    }
-  };
-
   const onSubmit = handleSubmit(async (v) => {
     if (!uid) return;
     const { error: profileError } = await supabase
@@ -88,6 +65,7 @@ export default function EditAbout() {
         headline: v.headline,
         bio: v.bio,
         location: v.location,
+        country_code: v.country_code || null,
         phone: v.phone,
       })
       .eq("profile_id", uid);
@@ -136,10 +114,22 @@ export default function EditAbout() {
       />
       <Controller
         control={control}
+        name="country_code"
+        render={({ field, fieldState }) => (
+          <CountrySelect
+            label="Country"
+            value={field.value ?? ""}
+            onChange={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
+      <Controller
+        control={control}
         name="location"
         render={({ field, fieldState }) => (
           <Input
-            label="Location"
+            label="City"
             value={field.value ?? ""}
             onChangeText={field.onChange}
             error={fieldState.error?.message}
@@ -150,25 +140,15 @@ export default function EditAbout() {
         control={control}
         name="phone"
         render={({ field, fieldState }) => (
-          <Input
+          <PhoneInput
             label="Phone"
             value={field.value ?? ""}
-            // Number-only: strip anything that isn't a digit as the user types.
-            onChangeText={(text) => field.onChange(text.replace(/[^0-9]/g, ""))}
-            keyboardType="number-pad"
+            onChange={field.onChange}
             error={fieldState.error?.message}
           />
         )}
       />
-      <Button
-        label={
-          data?.seeker?.cv_url
-            ? "Replace CV"
-            : "Upload CV (PDF, ≤5 MB)"
-        }
-       
-        onPress={pickCv}
-      />
+      <CvUploadField cv={cvUpload} />
       <Button
         label="Save"
         loading={formState.isSubmitting}

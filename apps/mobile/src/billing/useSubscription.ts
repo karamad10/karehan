@@ -1,5 +1,4 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import * as WebBrowser from "expo-web-browser";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
 import { effectivePlan } from "@talentsouq/shared";
@@ -26,18 +25,6 @@ export function useSubscription() {
     qc.invalidateQueries({ queryKey: key });
   }
 
-  async function startCheckout(cycle: "monthly" | "yearly") {
-    const { data, error } = await supabase.functions.invoke("create-checkout-session", { body: { cycle } });
-    if (error) throw error;
-    if (data?.url) await WebBrowser.openBrowserAsync(data.url);
-  }
-
-  async function openPortal() {
-    const { data, error } = await supabase.functions.invoke("create-portal-session", { body: {} });
-    if (error) throw error;
-    if (data?.url) await WebBrowser.openBrowserAsync(data.url);
-  }
-
   return {
     ...query,
     plan,
@@ -48,7 +35,5 @@ export function useSubscription() {
     cancelAtPeriodEnd: !!(query.data as any)?.cancel_at_period_end,
     billingCycle: (query.data as any)?.billing_cycle ?? null,
     invalidate,
-    startCheckout,
-    openPortal,
   };
 }

@@ -1,25 +1,24 @@
 import { useRef, useState, type ReactNode } from "react";
-import { View, ScrollView, Pressable, useWindowDimensions, KeyboardAvoidingView, Platform, Alert } from "react-native";
+import { View, ScrollView, Pressable, useWindowDimensions, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { useForm, Controller, type Resolver } from "react-hook-form";
+import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as ImagePicker from "expo-image-picker";
-import * as DocumentPicker from "expo-document-picker";
 import {
   aboutSchema, type AboutInput,
   experienceSchema, type ExperienceInput,
   educationSchema, type EducationInput,
   missingSections,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar, Chip } from "../../src/ui";
+import { Display, Text, Input, Button, Avatar, Chip, CvUploadField, DateField, Checkbox, RowActions, CountrySelect, PhoneInput, GradeField, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
-import { uploadPublicImage, uploadCv } from "../../src/profile/storage";
+import { useCvUpload } from "../../src/profile/useCvUpload";
+import { uploadPublicImage } from "../../src/profile/storage";
 import { addSkill, removeSkill, searchPredefined } from "../../src/profile/skills";
-import { formatDateInput } from "../../src/lib/dateInput";
 import { SetupProgress } from "../../src/profile/SetupProgress";
 import { useAuth } from "../../src/auth/useAuth";
 
@@ -120,22 +119,20 @@ export default function ProfileSetup() {
         />
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <ScrollView
-          ref={scrollRef}
-          horizontal
-          pagingEnabled
-          scrollEnabled={false}
-          showsHorizontalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          {pages.map((page, i) => (
-            <View key={STEPS[i].key} style={{ width }}>
-              {page}
-            </View>
-          ))}
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <ScrollView
+        ref={scrollRef}
+        horizontal
+        pagingEnabled
+        scrollEnabled={false}
+        showsHorizontalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {pages.map((page, i) => (
+          <View key={STEPS[i].key} style={{ width }}>
+            {page}
+          </View>
+        ))}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -164,14 +161,12 @@ function StepShell({
   const i18n = useI18n();
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView
+      <KeyboardFormScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm, paddingBottom: t.spacing.xl }}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm, paddingBottom: t.spacing.xl * 2 }}
       >
         {children}
-      </ScrollView>
+      </KeyboardFormScrollView>
       <View
         style={{
           flexDirection: i18n.isRTL ? "row-reverse" : "row",
@@ -206,6 +201,7 @@ function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { p
       headline: data?.seeker?.headline ?? "",
       bio: data?.seeker?.bio ?? "",
       location: data?.seeker?.location ?? "",
+      country_code: data?.seeker?.country_code ?? "",
       phone: data?.seeker?.phone ?? "",
     },
   });
@@ -227,7 +223,7 @@ function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { p
     if (!uid) return;
     const { error } = await supabase
       .from("job_seeker_profiles")
-      .update({ headline: v.headline, bio: v.bio, location: v.location, phone: v.phone })
+      .update({ headline: v.headline, bio: v.bio, location: v.location, country_code: v.country_code || null, phone: v.phone })
       .eq("profile_id", uid);
     if (error) { Alert.alert(tr("Couldn't save"), error.message); return; }
     invalidate();
@@ -247,11 +243,14 @@ function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { p
       <Controller control={control} name="bio" render={({ field, fieldState }) => (
         <Input label="About" value={field.value ?? ""} onChangeText={field.onChange} multiline error={fieldState.error?.message} />
       )} />
+      <Controller control={control} name="country_code" render={({ field, fieldState }) => (
+        <CountrySelect label="Country" value={field.value ?? ""} onChange={field.onChange} error={fieldState.error?.message} />
+      )} />
       <Controller control={control} name="location" render={({ field, fieldState }) => (
-        <Input label="Location" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />
+        <Input label="City" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />
       )} />
       <Controller control={control} name="phone" render={({ field, fieldState }) => (
-        <Input label="Phone" value={field.value ?? ""} onChangeText={(x) => field.onChange(x.replace(/[^0-9]/g, ""))} keyboardType="number-pad" error={fieldState.error?.message} />
+        <PhoneInput label="Phone" value={field.value ?? ""} onChange={field.onChange} error={fieldState.error?.message} />
       )} />
     </StepShell>
   );
@@ -261,10 +260,11 @@ function ExperienceStep({ profile, onNext, onBack, isFirst, isLast }: StepProps 
   const t = useTheme();
   const { t: tr } = useI18n();
   const { uid, data, invalidate } = profile;
-  const { control, handleSubmit, reset, formState } = useForm<ExperienceInput>({
+  const { control, handleSubmit, reset, setValue, formState } = useForm<ExperienceInput>({
     resolver: zodResolver(experienceSchema) as Resolver<ExperienceInput>,
     defaultValues: { title: "", company: "", start_date: "", end_date: "", is_current: false, description: "" },
   });
+  const isCurrent = useWatch({ control, name: "is_current" });
 
   const add = handleSubmit(async (v) => {
     if (!uid) return;
@@ -287,14 +287,17 @@ function ExperienceStep({ profile, onNext, onBack, isFirst, isLast }: StepProps 
             <Text raw style={{ fontFamily: t.font.family.uiBold, color: t.color.ink }}>{e.title}</Text>
             <Text raw style={{ color: t.color.muted, fontSize: 12 }}>{`${e.company} · ${e.start_date?.slice(0, 4) ?? ""}`}</Text>
           </View>
-          <Text onPress={() => remove(e.id)} style={{ color: t.color.danger, fontSize: 12 }}>Delete</Text>
+          <RowActions onDelete={() => remove(e.id)} />
         </View>
       ))}
       <Display style={{ fontSize: 15, marginTop: 6 }}>Add an entry</Display>
       <Controller control={control} name="title" render={({ field, fieldState }) => (<Input label="Job title" value={field.value} onChangeText={field.onChange} maxLength={120} error={fieldState.error?.message} />)} />
       <Controller control={control} name="company" render={({ field, fieldState }) => (<Input label="Company" value={field.value} onChangeText={field.onChange} maxLength={120} error={fieldState.error?.message} />)} />
-      <Controller control={control} name="start_date" render={({ field, fieldState }) => (<Input label="Start date (YYYY-MM-DD)" value={field.value} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2022-01-15" error={fieldState.error?.message} />)} />
-      <Controller control={control} name="end_date" render={({ field, fieldState }) => (<Input label="End date (blank if current)" value={field.value ?? ""} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2024-06-30" error={fieldState.error?.message} />)} />
+      <Controller control={control} name="start_date" render={({ field, fieldState }) => (<DateField mode="month" label="Start date" value={field.value ? field.value.slice(0, 7) : ""} onChange={(ym) => field.onChange(ym ? `${ym}-01` : "")} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="is_current" render={({ field }) => (<Checkbox label="I currently work here" value={!!field.value} onValueChange={(v) => { field.onChange(v); if (v) setValue("end_date", ""); }} />)} />
+      {!isCurrent ? (
+        <Controller control={control} name="end_date" render={({ field, fieldState }) => (<DateField mode="month" label="End date" optional value={field.value ? field.value.slice(0, 7) : ""} onChange={(ym) => field.onChange(ym ? `${ym}-01` : "")} error={fieldState.error?.message} />)} />
+      ) : null}
       <Button label="Add experience" variant="secondary" loading={formState.isSubmitting} onPress={add} />
     </StepShell>
   );
@@ -304,23 +307,21 @@ function EducationStep({ profile, onNext, onBack, isFirst, isLast }: StepProps &
   const t = useTheme();
   const { t: tr } = useI18n();
   const { uid, data, invalidate } = profile;
-  const parseYear = (x: string): number | null => {
-    const digits = x.replace(/\D/g, "").slice(0, 4);
-    return digits ? parseInt(digits, 10) : null;
-  };
-  const { control, handleSubmit, reset, formState } = useForm<EducationInput>({
+  const { control, handleSubmit, reset, setValue, formState } = useForm<EducationInput>({
     resolver: zodResolver(educationSchema) as Resolver<EducationInput>,
-    defaultValues: { institution: "", degree: "", field_of_study: "", start_year: null, end_year: null, description: "" },
+    defaultValues: { institution: "", degree: "", field_of_study: "", start_year: null, end_year: null, grade_system: "", grade: "", description: "" },
   });
+  const gradeSystem = useWatch({ control, name: "grade_system" });
+  const grade = useWatch({ control, name: "grade" });
 
   const add = handleSubmit(async (v) => {
     if (!uid) return;
     const { error } = await supabase.from("education").insert({
       profile_id: uid, institution: v.institution, degree: v.degree, field_of_study: v.field_of_study,
-      start_year: v.start_year, end_year: v.end_year, description: v.description,
+      start_year: v.start_year, end_year: v.end_year, grade_system: v.grade_system || null, grade: v.grade || null, description: v.description,
     });
     if (error) { Alert.alert(tr("Couldn't save"), error.message); return; }
-    reset({ institution: "", degree: "", field_of_study: "", start_year: null, end_year: null, description: "" });
+    reset({ institution: "", degree: "", field_of_study: "", start_year: null, end_year: null, grade_system: "", grade: "", description: "" });
     invalidate();
   });
   const remove = async (id: string) => { await supabase.from("education").delete().eq("id", id); invalidate(); };
@@ -334,14 +335,21 @@ function EducationStep({ profile, onNext, onBack, isFirst, isLast }: StepProps &
             <Text raw style={{ fontFamily: t.font.family.uiBold, color: t.color.ink }}>{e.degree || e.institution}</Text>
             <Text raw style={{ color: t.color.muted, fontSize: 12 }}>{`${e.institution} · ${e.end_year ?? ""}`}</Text>
           </View>
-          <Text onPress={() => remove(e.id)} style={{ color: t.color.danger, fontSize: 12 }}>Delete</Text>
+          <RowActions onDelete={() => remove(e.id)} />
         </View>
       ))}
       <Display style={{ fontSize: 15, marginTop: 6 }}>Add an entry</Display>
       <Controller control={control} name="institution" render={({ field, fieldState }) => (<Input label="Institution" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
       <Controller control={control} name="degree" render={({ field }) => (<Input label="Degree" value={field.value ?? ""} onChangeText={field.onChange} />)} />
       <Controller control={control} name="field_of_study" render={({ field }) => (<Input label="Field of study" value={field.value ?? ""} onChangeText={field.onChange} />)} />
-      <Controller control={control} name="end_year" render={({ field, fieldState }) => (<Input label="Graduation year" value={field.value ? String(field.value) : ""} onChangeText={(x) => field.onChange(parseYear(x))} keyboardType="number-pad" maxLength={4} placeholder="2024" error={fieldState.error?.message} />)} />
+      <Controller control={control} name="end_year" render={({ field, fieldState }) => (<DateField mode="year" label="Graduation year" value={field.value ?? null} onChange={field.onChange} maxYear={new Date().getFullYear() + 10} optional error={fieldState.error?.message} />)} />
+      <GradeField
+        system={gradeSystem}
+        grade={grade}
+        onSystemChange={(s) => setValue("grade_system", s)}
+        onGradeChange={(g) => setValue("grade", g, { shouldValidate: true })}
+        error={formState.errors.grade?.message}
+      />
       <Button label="Add education" variant="secondary" loading={formState.isSubmitting} onPress={add} />
     </StepShell>
   );
@@ -384,39 +392,18 @@ function SkillsStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { 
   );
 }
 
-function CvStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { profile: Profile }) {
+function CvStep({ onNext, onBack, isFirst, isLast }: StepProps & { profile: Profile }) {
   const t = useTheme();
   const { t: tr } = useI18n();
-  const { uid, data, invalidate } = profile;
-  const [busy, setBusy] = useState(false);
-  const hasCv = !!data?.seeker?.cv_url;
-
-  const pickCv = async () => {
-    const r = await DocumentPicker.getDocumentAsync({ type: "application/pdf", copyToCacheDirectory: true });
-    if (r.canceled || !uid) return;
-    const file = r.assets[0];
-    if ((file.size ?? 0) > 5 * 1024 * 1024) { Alert.alert(tr("File too large"), tr("CV must be 5 MB or smaller.")); return; }
-    setBusy(true);
-    try {
-      const path = await uploadCv(uid, file.uri);
-      const { error } = await supabase.from("job_seeker_profiles").update({ cv_url: path }).eq("profile_id", uid);
-      if (error) throw error;
-      invalidate();
-      Alert.alert(tr("CV uploaded"));
-    } catch (e: any) {
-      Alert.alert(tr("Couldn't upload the CV"), e?.message ?? tr("Please try again."));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const cvUpload = useCvUpload();
 
   return (
     <StepShell onBack={onBack} onNext={onNext} isFirst={isFirst} isLast={isLast} nextLabel="Finish">
       <Display style={{ fontSize: 18 }}>CV / Résumé</Display>
       <Text raw style={{ color: t.color.muted }}>
-        {hasCv ? tr("Your CV is uploaded. You can replace it anytime.") : tr("Upload a PDF CV (max 5 MB).")}
+        {cvUpload.hasCv ? tr("Your CV is uploaded. You can replace it anytime.") : tr("Upload a PDF CV (max 10 MB).")}
       </Text>
-      <Button label={hasCv ? "Replace CV" : "Upload CV (PDF, ≤5 MB)"} variant="secondary" loading={busy} onPress={pickCv} />
+      <CvUploadField cv={cvUpload} />
     </StepShell>
   );
 }

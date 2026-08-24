@@ -12,7 +12,7 @@ type Props = {
   error?: string;
   secureTextEntry?: boolean;
   autoCapitalize?: "none" | "sentences";
-  keyboardType?: "default" | "email-address" | "number-pad";
+  keyboardType?: "default" | "email-address" | "number-pad" | "url";
   placeholder?: string;
   maxLength?: number;
   multiline?: boolean;
@@ -62,8 +62,12 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
             fontSize: t.font.md,
             fontFamily: t.font.family.ui,
             color: t.color.ink,
+            // Alignment follows the locale, but we intentionally do NOT force
+            // `writingDirection`: pinning the paragraph base direction made the
+            // caret jump to the logical start when typing mixed AR/EN (audit
+            // #13). Leaving it unset lets the field's base direction follow the
+            // content (Unicode BiDi), which is correct for mixed text.
             textAlign: i18n.isRTL ? "right" : "left",
-            writingDirection: i18n.isRTL ? "rtl" : "ltr",
             ...(multiline ? { minHeight: 120, textAlignVertical: "top" as const } : null),
           }}
           {...input}

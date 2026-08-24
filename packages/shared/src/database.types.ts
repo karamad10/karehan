@@ -258,6 +258,8 @@ export type Database = {
           description: string | null
           end_year: number | null
           field_of_study: string | null
+          grade: string | null
+          grade_system: string | null
           id: string
           institution: string
           profile_id: string
@@ -269,6 +271,8 @@ export type Database = {
           description?: string | null
           end_year?: number | null
           field_of_study?: string | null
+          grade?: string | null
+          grade_system?: string | null
           id?: string
           institution: string
           profile_id: string
@@ -280,6 +284,8 @@ export type Database = {
           description?: string | null
           end_year?: number | null
           field_of_study?: string | null
+          grade?: string | null
+          grade_system?: string | null
           id?: string
           institution?: string
           profile_id?: string
@@ -295,8 +301,50 @@ export type Database = {
           },
         ]
       }
+      ai_match_digests: {
+        Row: {
+          audience: string
+          created_at: string
+          id: string
+          matches: Json
+          summary: string | null
+          user_id: string
+        }
+        Insert: {
+          audience: string
+          created_at?: string
+          id?: string
+          matches?: Json
+          summary?: string | null
+          user_id: string
+        }
+        Update: {
+          audience?: string
+          created_at?: string
+          id?: string
+          matches?: Json
+          summary?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_match_digests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employer_profiles: {
         Row: {
+          ai_match_enabled: boolean
+          intent_embedding: string | null
+          intent_parsed: Json | null
+          intent_parsed_at: string | null
+          intent_text: string | null
+          intent_answers: Json | null
+          last_manual_match_at: string | null
           company_name: string | null
           contact_email: string | null
           contact_name: string | null
@@ -312,6 +360,13 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          ai_match_enabled?: boolean
+          intent_embedding?: string | null
+          intent_parsed?: Json | null
+          intent_parsed_at?: string | null
+          intent_text?: string | null
+          intent_answers?: Json | null
+          last_manual_match_at?: string | null
           company_name?: string | null
           contact_email?: string | null
           contact_name?: string | null
@@ -327,6 +382,13 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          ai_match_enabled?: boolean
+          intent_embedding?: string | null
+          intent_parsed?: Json | null
+          intent_parsed_at?: string | null
+          intent_text?: string | null
+          intent_answers?: Json | null
+          last_manual_match_at?: string | null
           company_name?: string | null
           contact_email?: string | null
           contact_name?: string | null
@@ -525,8 +587,16 @@ export type Database = {
       }
       job_seeker_profiles: {
         Row: {
+          ai_match_enabled: boolean
+          intent_embedding: string | null
+          intent_parsed: Json | null
+          intent_parsed_at: string | null
+          intent_text: string | null
+          intent_answers: Json | null
+          last_manual_match_at: string | null
           bio: string | null
           completeness_pct: number
+          country_code: string | null
           cv_url: string | null
           date_of_birth: string | null
           desired_salary: number | null
@@ -550,8 +620,16 @@ export type Database = {
           willing_to_relocate: boolean
         }
         Insert: {
+          ai_match_enabled?: boolean
+          intent_embedding?: string | null
+          intent_parsed?: Json | null
+          intent_parsed_at?: string | null
+          intent_text?: string | null
+          intent_answers?: Json | null
+          last_manual_match_at?: string | null
           bio?: string | null
           completeness_pct?: number
+          country_code?: string | null
           cv_url?: string | null
           date_of_birth?: string | null
           desired_salary?: number | null
@@ -575,8 +653,16 @@ export type Database = {
           willing_to_relocate?: boolean
         }
         Update: {
+          ai_match_enabled?: boolean
+          intent_embedding?: string | null
+          intent_parsed?: Json | null
+          intent_parsed_at?: string | null
+          intent_text?: string | null
+          intent_answers?: Json | null
+          last_manual_match_at?: string | null
           bio?: string | null
           completeness_pct?: number
+          country_code?: string | null
           cv_url?: string | null
           date_of_birth?: string | null
           desired_salary?: number | null
@@ -834,11 +920,14 @@ export type Database = {
       }
       jobs: {
         Row: {
+          embedding: string | null
+          embedding_updated_at: string | null
           application_deadline: string
           apply_url: string | null
           category: string | null
           created_at: string
           description: string
+          description_ar: string | null
           designation: string | null
           education_level_required: Database["public"]["Enums"]["education_level"] | null
           employer_id: string
@@ -863,14 +952,18 @@ export type Database = {
           test_data_expires_at: string | null
           test_data_label: string | null
           title: string
+          title_ar: string | null
           updated_at: string
         }
         Insert: {
+          embedding?: string | null
+          embedding_updated_at?: string | null
           application_deadline: string
           apply_url?: string | null
           category?: string | null
           created_at?: string
           description: string
+          description_ar?: string | null
           designation?: string | null
           education_level_required?: Database["public"]["Enums"]["education_level"] | null
           employer_id: string
@@ -895,14 +988,18 @@ export type Database = {
           test_data_expires_at?: string | null
           test_data_label?: string | null
           title: string
+          title_ar?: string | null
           updated_at?: string
         }
         Update: {
+          embedding?: string | null
+          embedding_updated_at?: string | null
           application_deadline?: string
           apply_url?: string | null
           category?: string | null
           created_at?: string
           description?: string
+          description_ar?: string | null
           designation?: string | null
           education_level_required?: Database["public"]["Enums"]["education_level"] | null
           employer_id?: string
@@ -927,6 +1024,7 @@ export type Database = {
           test_data_expires_at?: string | null
           test_data_label?: string | null
           title?: string
+          title_ar?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1049,6 +1147,38 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      post_images: {
+        Row: {
+          created_at: string
+          id: string
+          position: number
+          post_id: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          position?: number
+          post_id: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          position?: number
+          post_id?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_images_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       posts: {
         Row: {

@@ -3,6 +3,10 @@ it("requires title, company, start_date for experience", () => {
   expect(experienceSchema.safeParse({ title:"", company:"X", start_date:"2020-01-01", is_current:true }).success).toBe(false);
   expect(experienceSchema.safeParse({ title:"Dev", company:"X", start_date:"2020-01-01", is_current:true }).success).toBe(true);
 });
+it("rejects a future start date (#4)", () => {
+  const nextYear = `${new Date().getFullYear() + 1}-01-01`;
+  expect(experienceSchema.safeParse({ title:"Dev", company:"X", start_date: nextYear, is_current:true }).success).toBe(false);
+});
 it("rejects an out-of-range graduation year", () => {
   expect(educationSchema.safeParse({ institution:"AUS", end_year: 1800 }).success).toBe(false);
   expect(educationSchema.safeParse({ institution:"AUS", end_year: 2020 }).success).toBe(true);
@@ -11,6 +15,14 @@ it("validates optional URL links", () => {
   expect(linksSchema.safeParse({ linkedin_url: "not a url" }).success).toBe(false);
   expect(linksSchema.safeParse({ linkedin_url: "https://linkedin.com/in/x" }).success).toBe(true);
   expect(linksSchema.safeParse({}).success).toBe(true);
+});
+it("accepts scheme-less URLs and normalizes them to https:// on save (#15)", () => {
+  const r = linksSchema.safeParse({ website_url: "example.com/me" });
+  expect(r.success).toBe(true);
+  if (r.success) expect(r.data.website_url).toBe("https://example.com/me");
+  // Blank stays blank; an existing scheme is preserved.
+  expect(linksSchema.safeParse({ website_url: "" }).data?.website_url).toBe("");
+  expect(linksSchema.safeParse({ website_url: "http://x.dev" }).data?.website_url).toBe("http://x.dev");
 });
 it("normalizes skill names for dedupe", () => { expect(normalizeSkill("  React Native ")).toBe("react native"); });
 

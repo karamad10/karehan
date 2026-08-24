@@ -5,6 +5,7 @@ import {
   NOTICE_PERIODS,
   VISA_STATUSES,
 } from "./seeker-attributes";
+import { validateGrade } from "./grading";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isRealDate = (s: string) => {
@@ -21,6 +22,8 @@ export const experienceSchema = z.object({
   description: z.string().max(600, "Keep the description under 600 characters").optional().nullable(),
 }).refine((v) => !v.end_date || v.end_date >= v.start_date, {
   message: "End date must be on or after the start date", path: ["end_date"],
+}).refine((v) => v.start_date <= new Date().toISOString().slice(0, 10), {
+  message: "Start date can't be in the future", path: ["start_date"],
 });
 export type ExperienceInput = z.infer<typeof experienceSchema>;
 
@@ -31,11 +34,25 @@ export const educationSchema = z.object({
   field_of_study: z.string().optional().nullable(),
   start_year: z.number().int().min(1950).max(currentYear + 10).optional().nullable(),
   end_year: z.number().int().min(1950).max(currentYear + 10).optional().nullable(),
+  // Grade is optional; when present it must be valid for the chosen system (#6).
+  grade_system: z.string().optional().or(z.literal("")).nullable(),
+  grade: z.string().max(40).optional().or(z.literal("")).nullable(),
   description: z.string().optional().nullable(),
+}).superRefine((v, ctx) => {
+  const err = validateGrade(v.grade_system, v.grade);
+  if (err) ctx.addIssue({ code: z.ZodIssueCode.custom, message: err, path: ["grade"] });
 });
 export type EducationInput = z.infer<typeof educationSchema>;
 
-const optionalUrl = z.string().url().optional().or(z.literal("")).nullable();
+// Accept URLs with or without a scheme and normalize to https:// on save
+// (audit #15). "example.com" → "https://example.com"; blanks stay blank.
+const optionalUrl = z
+  .string()
+  .trim()
+  .transform((s) => (s === "" ? "" : /^https?:\/\//i.test(s) ? s : `https://${s}`))
+  .pipe(z.string().url().or(z.literal("")))
+  .optional()
+  .nullable();
 
 // Lenient international phone: optional leading +, then 7–19 digits, allowing
 // spaces, dashes and parens. Empty allowed (phone is optional).
@@ -58,7 +75,10 @@ export type LinksInput = z.infer<typeof linksSchema>;
 export const aboutSchema = z.object({
   headline: z.string().max(120).optional().nullable(),
   bio: z.string().max(600).optional().nullable(),
+  // `location` is now the city (free text); `country_code` is the ISO alpha-2
+  // country picked from a dropdown (audit #1).
   location: z.string().max(120).optional().nullable(),
+  country_code: z.string().regex(/^[A-Z]{2}$/, "Select a country").optional().or(z.literal("")).nullable(),
   phone: optionalPhone,
 });
 export type AboutInput = z.infer<typeof aboutSchema>;

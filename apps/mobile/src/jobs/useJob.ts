@@ -18,7 +18,7 @@ export function useJob(id?: string) {
       return {
         job,
         company: (job as any)?.employer_profiles,
-        skills: (skills ?? []).map((s: any) => s.skills?.name).filter(Boolean) as string[],
+        skills: (skills ?? []).map((s) => s.skills?.name).filter(Boolean) as string[],
       };
     },
   });

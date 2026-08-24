@@ -46,6 +46,8 @@ export const icons = {
   eye: { ios: "eye", android: "visibility", web: "visibility" },
   eyeSlash: { ios: "eye.slash", android: "visibility_off", web: "visibility_off" },
   check: { ios: "checkmark", android: "check", web: "check" },
+  camera: { ios: "camera", android: "photo_camera", web: "photo_camera" },
+  image: { ios: "photo", android: "image", web: "image" },
 } satisfies Record<string, IconSpec>;
 
 export type IconName = keyof typeof icons;

@@ -1,19 +1,20 @@
 import { useState } from "react";
-import { Alert, Linking, Pressable, RefreshControl, ScrollView, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Alert, Linking, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Button, EmptyState, ErrorState, Icon, PageTitle, SkeletonList, Text, SectionCard, StatusPill } from "../../src/ui";
-import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { Button, EmptyState, ErrorState, Icon, SkeletonList, Text, SectionCard, StatusPill } from "../../src/ui";
+import { TabScreen } from "../../src/ui/TabScreen";
 import { ApplyStatusFeedback } from "../../src/applications/ApplyStatusFeedback";
 import { useTheme } from "../../src/theme/useTheme";
 import { useMyApplications } from "../../src/applications/useMyApplications";
+import { useWithdrawApplication } from "../../src/applications/useWithdrawApplication";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useStartMessageThread } from "../../src/messages/useMessages";
 
 export default function Applications() {
   const t = useTheme(); const router = useRouter();
   const i18n = useI18n();
-  const { data, isLoading, isError, isRefetching, refetch, withdraw } = useMyApplications();
+  const { data, isLoading, isError, isRefetching, refetch } = useMyApplications();
+  const { confirmWithdraw, pendingId } = useWithdrawApplication();
   const { start } = useStartMessageThread();
   const [tab, setTab] = useState<"easy" | "external">("easy");
 
@@ -45,9 +46,7 @@ export default function Applications() {
   };
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-      <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }} refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}>
-        <PageTitle title="Applications" eyebrow="Tracking" right={<NotificationBellButton to="/(seeker)/notifications" />} />
+    <TabScreen title="Applications" eyebrow="Tracking" notifTo="/(seeker)/notifications" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
         <View style={{ flexDirection: "row", backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, padding: 4, gap: 4 }}>
           {tabButton("easy", `${i18n.t("Easy Applies")}${easyCount ? ` (${easyCount})` : ""}`)}
           {tabButton("external", `${i18n.t("External Applies")}${externalCount ? ` (${externalCount})` : ""}`)}
@@ -95,13 +94,17 @@ export default function Applications() {
                 <Button label="Message employer" icon="message" variant="secondary" size="sm" onPress={() => openMessages(a.id)} />
               )}
               {a.status === "submitted" ? (
-                <Text onPress={() => withdraw(a.id)} style={{ color: t.color.danger, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>Withdraw</Text>
+                <Text
+                  onPress={pendingId ? undefined : () => confirmWithdraw(a.id)}
+                  style={{ color: pendingId === a.id ? t.color.muted : t.color.danger, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
+                >
+                  {i18n.t(pendingId === a.id ? "Withdrawing…" : "Withdraw")}
+                </Text>
               ) : null}
             </View>
           </SectionCard>
         ))}
         {!isLoading && !isError && all.length > 0 ? <ApplyStatusFeedback topic="apply_status" /> : null}
-      </ScrollView>
-    </SafeAreaView>
+    </TabScreen>
   );
 }

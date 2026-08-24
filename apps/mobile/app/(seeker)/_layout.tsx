@@ -19,6 +19,7 @@ function SeekerTabs() {
         backBehavior="history"
         tabBar={(props) => <SageTabBar {...props} />}
         screenOptions={{
+          animation: "shift",
           headerRight: () => <NotificationBellButton to="/(seeker)/notifications" />,
           headerStyle: { backgroundColor: theme.color.paper },
           headerShadowVisible: false,
@@ -28,6 +29,7 @@ function SeekerTabs() {
           tabBarInactiveTintColor: theme.color.muted,
           tabBarLabelStyle: { fontFamily: theme.font.family.uiBold, fontSize: 11 },
           tabBarStyle: { backgroundColor: theme.color.surface, borderTopColor: theme.color.line },
+          tabBarHideOnKeyboard: true,
           tabBarBadgeStyle: { backgroundColor: theme.color.primary, color: theme.color.onPrimary, fontFamily: theme.font.family.uiBold },
         }}
       >
@@ -73,6 +75,16 @@ function SeekerTabs() {
           }}
         />
         <Tabs.Screen
+          name="matches"
+          options={{
+            title: t("TalentAi"),
+            headerShown: false,
+            tabBarIcon: ({ color, focused, size }) => (
+              <TabIcon symbol={tabSymbols.ai} color={color} focused={focused} size={size} />
+            ),
+          }}
+        />
+        <Tabs.Screen
           name="profile"
           options={{
             title: t("Profile"),
@@ -88,6 +100,7 @@ function SeekerTabs() {
         <Tabs.Screen name="p-skills" options={{ href: null, title: t("Skills") }} />
         <Tabs.Screen name="p-details" options={{ href: null, title: t("Details") }} />
         <Tabs.Screen name="p-links" options={{ href: null, title: t("Links") }} />
+        <Tabs.Screen name="my-posts" options={{ href: null, title: t("My Posts") }} />
         <Tabs.Screen name="cv-view" options={{ href: null, title: t("CV") }} />
         <Tabs.Screen name="job-filters" options={{ href: null, title: t("Filters") }} />
         <Tabs.Screen name="job-detail" options={{ href: null, title: t("Job") }} />
@@ -98,6 +111,7 @@ function SeekerTabs() {
         <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
         <Tabs.Screen name="invites" options={{ href: null, title: t("Invitations") }} />
         <Tabs.Screen name="profile-setup" options={{ href: null, title: t("Complete your profile") }} />
+        <Tabs.Screen name="companion-setup" options={{ href: null, title: t("AI job companion") }} />
         <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
         <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
       </Tabs>

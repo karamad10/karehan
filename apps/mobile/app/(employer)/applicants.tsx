@@ -1,9 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { RefreshControl, ScrollView } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { EmptyState, ErrorState, PageTitle, SkeletonList, Text, SectionCard } from "../../src/ui";
-import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { EmptyState, ErrorState, SkeletonList, Text, SectionCard } from "../../src/ui";
+import { TabScreen } from "../../src/ui/TabScreen";
 import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";
 import { useAuth } from "../../src/auth/useAuth";
@@ -21,9 +19,7 @@ export default function Applicants() {
     },
   });
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-      <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }} refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}>
-        <PageTitle title="Applicants" eyebrow="Candidates" right={<NotificationBellButton to="/(employer)/notifications" />} />
+    <TabScreen title="Applicants" eyebrow="Candidates" notifTo="/(employer)/notifications" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
         {isLoading ? <SkeletonList count={3} /> : null}
         {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
         {!isLoading && !isError && (data ?? []).length === 0 ? <EmptyState icon="people" title="No applicants yet" body="Applicants for your job posts will appear here." /> : null}
@@ -32,7 +28,6 @@ export default function Applicants() {
             <Text raw style={{ fontSize: t.font.size.title, fontWeight: "700" }}>{j.title}</Text>
           </SectionCard>
         ))}
-      </ScrollView>
-    </SafeAreaView>
+    </TabScreen>
   );
 }

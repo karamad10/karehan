@@ -1,8 +1,8 @@
-import { ScrollView, View, Alert, Linking } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { Screen, Text, PageTitle, SectionCard, SkeletonList, Button } from "../../src/ui";
-import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { ScrollView, View, Alert } from "react-native";
+import { useCallback, useRef } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import { Screen, Text, SectionCard, SkeletonList, Button } from "../../src/ui";
+import { TabScreen } from "../../src/ui/TabScreen";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { useFollowCounts } from "../../src/profile/usePublicProfile";
@@ -11,6 +11,7 @@ import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
+import { LINKS, openInApp } from "../../src/lib/links";
 
 export default function EmployerProfile() {
   const t = useTheme();
@@ -19,6 +20,13 @@ export default function EmployerProfile() {
   const { t: translate } = useI18n();
   const { data, isLoading } = useEmployerProfile();
   const counts = useFollowCounts(userId ?? undefined);
+  // Reset the Profile tab to the top on focus (audit #12).
+  const scrollRef = useRef<ScrollView>(null);
+  useFocusEffect(
+    useCallback(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }, []),
+  );
 
   const confirmDelete = () =>
     Alert.alert(
@@ -42,12 +50,7 @@ export default function EmployerProfile() {
   // Essentials remaining for the company-setup wizard CTA.
   const companyLeft = [!c.company_name, !c.description, !(c.contact_email || c.contact_phone)].filter(Boolean).length;
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-    <ScrollView
-      style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
-    >
-      <PageTitle title="Profile" eyebrow="Account" right={<NotificationBellButton to="/(employer)/notifications" />} />
+    <TabScreen title="Profile" eyebrow="Account" notifTo="/(employer)/notifications" scrollRef={scrollRef}>
       <ProfileHero
         name={c.company_name ?? translate("Your company")}
         avatarUrl={c.logo_url}
@@ -66,6 +69,7 @@ export default function EmployerProfile() {
           onPress={() => router.push("/(employer)/company-setup")}
         />
       ) : null}
+      <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(employer)/my-posts")} />
       <SectionCard label="About" icon="company" action="Edit" onAction={() => router.push("/(employer)/c-about")}>
         <Text raw style={{ color: t.color.ink }}>{c.description ?? translate("Describe your company.")}</Text>
       </SectionCard>
@@ -105,19 +109,19 @@ export default function EmployerProfile() {
         </Text>
       </SectionCard>
       <SectionCard label="Subscription" icon="billing" action="Open" onAction={() => router.push("/(employer)/billing")}>
-        <Text style={{ color: t.color.ink }}>Manage your plan, featured listings, and invoices.</Text>
+        <Text style={{ color: t.color.ink }}>View your organization plan and available features.</Text>
       </SectionCard>
       <SectionCard label="Legal" icon="doc">
         <View style={{ gap: 8 }}>
           <Text
             style={{ color: t.color.primary, fontSize: t.font.size.body }}
-            onPress={() => Linking.openURL("https://talentsouq.com/privacy")}
+            onPress={() => openInApp(LINKS.privacy)}
           >
             {translate("Privacy Policy")}
           </Text>
           <Text
             style={{ color: t.color.primary, fontSize: t.font.size.body }}
-            onPress={() => Linking.openURL("https://talentsouq.com/terms")}
+            onPress={() => openInApp(LINKS.terms)}
           >
             {translate("Terms of Service")}
           </Text>
@@ -132,7 +136,6 @@ export default function EmployerProfile() {
           <Button label="Delete account" icon="trash" variant="destructive" onPress={confirmDelete} />
         </View>
       </SectionCard>
-    </ScrollView>
-    </SafeAreaView>
+    </TabScreen>
   );
 }

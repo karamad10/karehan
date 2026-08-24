@@ -1,26 +1,48 @@
 import { ScrollView, View, Alert, Linking } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { useEffect } from "react";
-import { Screen, Text, PageTitle, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Button } from "../../src/ui";
-import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Screen, Text, SectionCard, Chip, SkeletonList, TimelineItem, FileRow, Button, Sheet, type SheetAction } from "../../src/ui";
+import { TabScreen } from "../../src/ui/TabScreen";
 import { useTheme } from "../../src/theme/useTheme";
+import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
+import { useAvatarUpload } from "../../src/profile/useAvatarUpload";
 import { useFollowCounts } from "../../src/profile/usePublicProfile";
 import { ProfileHero } from "../../src/profile/ProfileHero";
+import { ProfileNudgeCard } from "../../src/profile/ProfileNudgeCard";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
-import { missingSections } from "@talentsouq/shared";
+import { LINKS, openInApp } from "../../src/lib/links";
+import { COUNTRY_BY_CODE, pendingSections } from "@talentsouq/shared";
 
 export default function SeekerProfile() {
   const t = useTheme();
   const router = useRouter();
   const { signOut, deleteAccount, userId } = useAuth();
-  const { t: translate } = useI18n();
-  const { data, completeness, persistCompleteness, isLoading } = useSeekerProfile();
+  const { t: translate, language } = useI18n();
+  const { uid, data, completeness, persistCompleteness, isLoading, invalidate } = useSeekerProfile();
   const counts = useFollowCounts(userId ?? undefined);
+  const [photoSheet, setPhotoSheet] = useState(false);
+  const avatar = useAvatarUpload({
+    uid,
+    bucket: "avatars",
+    persist: async (url) => {
+      if (!uid) return;
+      const { error } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", uid);
+      if (error) throw error;
+      invalidate();
+    },
+  });
+  // Reset the Profile tab to the top whenever it regains focus (audit #12) —
+  // tabs stay mounted, so otherwise the previous scroll position sticks.
+  const scrollRef = useRef<ScrollView>(null);
+  useFocusEffect(
+    useCallback(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }, []),
+  );
 
   const confirmDelete = () =>
     Alert.alert(
@@ -47,31 +69,47 @@ export default function SeekerProfile() {
   if (isLoading || !data) return <Screen><SkeletonList count={3} /></Screen>;
   const { base, seeker, experience, education, skills } = data;
   const name = base?.full_name ?? "Your profile";
-  const missing = missingSections({ hasPhoto:!!base?.avatar_url, hasHeadline:!!seeker?.headline, hasBio:!!seeker?.bio, experienceCount:experience.length, educationCount:education.length, skillCount:skills.length, hasCv:!!seeker?.cv_url });
+  const country = seeker?.country_code ? COUNTRY_BY_CODE[seeker.country_code] : undefined;
+  const locationLabel = [seeker?.location, country ? (language === "ar" ? country.ar : country.en) : null].filter(Boolean).join(", ") || null;
+  const completenessInput = { hasPhoto:!!base?.avatar_url, hasHeadline:!!seeker?.headline, hasBio:!!seeker?.bio, experienceCount:experience.length, educationCount:education.length, skillCount:skills.length, hasCv:!!seeker?.cv_url };
+  const pending = pendingSections(completenessInput);
 
   return (
-    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
-      <PageTitle title="Profile" eyebrow="Account" right={<NotificationBellButton to="/(seeker)/notifications" />} />
+    <TabScreen title="Profile" eyebrow="Account" notifTo="/(seeker)/notifications" scrollRef={scrollRef}>
       <ProfileHero
         name={name}
         avatarUrl={base?.avatar_url}
         roleLabel={translate("Job seeker")}
         subtitle={seeker?.headline ?? translate("Add a headline")}
-        location={seeker?.location}
+        location={locationLabel}
         followers={counts.data?.followers ?? 0}
         following={counts.data?.following ?? 0}
         onFollowers={() => router.push({ pathname: "/(seeker)/follows-list", params: { id: userId ?? "", kind: "followers" } })}
         onFollowing={() => router.push({ pathname: "/(seeker)/follows-list", params: { id: userId ?? "", kind: "following" } })}
+        onEditAvatar={() => setPhotoSheet(true)}
+        avatarBusy={avatar.uploading}
+      />
+      <Sheet
+        visible={photoSheet}
+        onClose={() => setPhotoSheet(false)}
+        title="Profile photo"
+        actions={[
+          { label: "Take photo", icon: "camera", onPress: avatar.takePhoto },
+          { label: "Choose from library", icon: "image", onPress: avatar.changePhoto },
+          ...(base?.avatar_url ? [{ label: "Remove photo", icon: "trash", onPress: avatar.remove, destructive: true }] as SheetAction[] : []),
+          { label: "Edit name & details", icon: "edit", onPress: () => router.push("/(seeker)/p-about") },
+        ]}
       />
 
-      {missing.length ? (
+      {pending.length ? (
         <Button
-          label={`Complete your profile · ${missing.length} left`}
+          label={`Complete your profile · ${pending.length} left`}
           icon="verified"
           onPress={() => router.push("/(seeker)/profile-setup")}
         />
       ) : null}
+
+      <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(seeker)/my-posts")} />
 
       <SectionCard label="About" icon="person" action="Edit" onAction={() => router.push("/(seeker)/p-about")}>
         <Text raw style={{ color: t.color.ink }}>{seeker?.bio ?? translate("Tell employers about yourself.")}</Text>
@@ -144,23 +182,19 @@ export default function SeekerProfile() {
         })()}
       </SectionCard>
 
-      {missing.length ? (
-        <SectionCard label="Finish your profile" icon="verified">
-          {missing.map((m) => (<Text key={m} style={{ color: t.color.muted, fontSize: 12.5, paddingVertical: 2 }}>• {m}</Text>))}
-        </SectionCard>
-      ) : null}
+      <ProfileNudgeCard input={completenessInput} />
 
       <SectionCard label="Legal" icon="doc">
         <View style={{ gap: 8 }}>
           <Text
             style={{ color: t.color.primary, fontSize: t.font.size.body }}
-            onPress={() => Linking.openURL("https://talentsouq.com/privacy")}
+            onPress={() => openInApp(LINKS.privacy)}
           >
             {translate("Privacy Policy")}
           </Text>
           <Text
             style={{ color: t.color.primary, fontSize: t.font.size.body }}
-            onPress={() => Linking.openURL("https://talentsouq.com/terms")}
+            onPress={() => openInApp(LINKS.terms)}
           >
             {translate("Terms of Service")}
           </Text>
@@ -175,7 +209,6 @@ export default function SeekerProfile() {
           <Button label="Delete account" icon="trash" variant="destructive" onPress={confirmDelete} />
         </View>
       </SectionCard>
-    </ScrollView>
-    </SafeAreaView>
+    </TabScreen>
   );
 }

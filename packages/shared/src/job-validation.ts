@@ -26,6 +26,8 @@ const todayISO = () => new Date().toISOString().slice(0, 10);
 
 export const postJobSchema = z.object({
   title: z.string().trim().min(3, "Title must be at least 3 characters").max(120, "Keep the title under 120 characters"),
+  // Optional Arabic translations (audit #14).
+  title_ar: z.string().trim().max(120, "Keep the title under 120 characters").optional().nullable().or(z.literal("")),
   category: z.string().min(1, "Pick a category"),
   employment_type: z.enum(EMPLOYMENT_TYPES),
   location_mode: z.enum(LOCATION_MODES),
@@ -50,6 +52,7 @@ export const postJobSchema = z.object({
   nationality_requirement: z.string().trim().max(120).optional().nullable().or(z.literal("")),
   designation: z.string().trim().max(120).optional().nullable().or(z.literal("")),
   description: z.string().trim().min(20, "Describe the role in at least 20 characters").max(5000, "Keep the description under 5000 characters"),
+  description_ar: z.string().trim().max(5000, "Keep the description under 5000 characters").optional().nullable().or(z.literal("")),
   application_deadline: z
     .string()
     .min(1, "Deadline is required")

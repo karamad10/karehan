@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ScrollView, View, Pressable, Switch } from "react-native";
+import { View, Pressable, Switch } from "react-native";
 import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -8,7 +8,7 @@ import {
   EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS, EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS,
   GENDERS, GENDER_LABELS,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Chip, PillPicker } from "../../src/ui";
+import { Display, Text, Input, Button, Chip, PillPicker, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 import { useSubscription } from "../../src/billing/useSubscription";
@@ -21,7 +21,7 @@ import { useGenderPreferenceEnabled } from "../../src/lib/useAppSettings";
 
 const CURRENCIES = ["SAR", "AED", "USD"] as const;
 
-const EMPTY: PostJobInput = { title: "", category: "", employment_type: "full_time", location_mode: "on_site", location_text: "", apply_url: "", salary_min: null, salary_max: null, salary_currency: "SAR", salary_period: "", experience_min: null, experience_max: null, experience_level: null, education_level_required: null, gender_preference: null, nationality_requirement: "", designation: "", description: "", application_deadline: "" } as PostJobInput;
+const EMPTY: PostJobInput = { title: "", title_ar: "", category: "", employment_type: "full_time", location_mode: "on_site", location_text: "", apply_url: "", salary_min: null, salary_max: null, salary_currency: "SAR", salary_period: "", experience_min: null, experience_max: null, experience_level: null, education_level_required: null, gender_preference: null, nationality_requirement: "", designation: "", description: "", description_ar: "", application_deadline: "" } as PostJobInput;
 
 // Years of experience: digits only, capped at two digits (0–60 enforced by schema).
 const parseYears = (x: string): number | null => {
@@ -115,9 +115,10 @@ export default function PostJob() {
   });
 
   return (
-    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }} keyboardShouldPersistTaps="handled">
+    <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}>
       <Display style={{ fontSize: t.font.size.display }}>{id ? "Edit job" : "Post a job"}</Display>
       <Controller control={control} name="title" render={({ field, fieldState }) => (<Input label="Job title" value={field.value} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="title_ar" render={({ field, fieldState }) => (<Input label="Job title (Arabic, optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} error={fieldState.error?.message} />)} />
       <Picker theme={t} label={i18n.t("Category")} value={category ?? ""} options={categories} onPick={(o) => setValue("category", o, { shouldValidate: formState.isSubmitted })} error={formState.errors.category?.message} />
       <Picker theme={t} label={i18n.t("Employment type")} value={employmentType} options={EMPLOYMENT_TYPES} onPick={(o) => setValue("employment_type", o as PostJobInput["employment_type"])} />
       <Picker theme={t} label={i18n.t("Location")} value={locationMode} options={LOCATION_MODES} onPick={(o) => setValue("location_mode", o as PostJobInput["location_mode"])} />
@@ -163,6 +164,7 @@ export default function PostJob() {
       <Controller control={control} name="nationality_requirement" render={({ field, fieldState }) => (<Input label="Nationality requirement (optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Any GCC national")} error={fieldState.error?.message} />)} />
       <Controller control={control} name="designation" render={({ field, fieldState }) => (<Input label="Designation (optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
       <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value} onChangeText={field.onChange} multiline maxLength={5000} placeholder={i18n.t("Describe the role, responsibilities, and requirements")} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="description_ar" render={({ field, fieldState }) => (<Input label="Description (Arabic, optional)" value={field.value ?? ""} onChangeText={field.onChange} multiline maxLength={5000} error={fieldState.error?.message} />)} />
       <Controller control={control} name="application_deadline" render={({ field, fieldState }) => (<Input label="Application deadline (YYYY-MM-DD)" value={field.value} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2026-12-31" error={fieldState.error?.message} />)} />
       <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>Required skills</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{skills.map((s) => <Chip key={s.id} label={s.name} onRemove={() => removeJobSkill(s.id)} />)}</View>
@@ -181,13 +183,13 @@ export default function PostJob() {
         />
       </View>
       {!featuredAllowed ? (
-        <Pressable onPress={() => router.push("/(employer)/billing")} style={{ backgroundColor: t.color.primaryTint, borderRadius: t.radius.md, padding: 11 }}>
-          <Text style={{ fontSize: t.font.size.micro, color: t.color.primaryDeep }}>🔒 Featured listings are a Pro feature. Upgrade to promote your jobs.</Text>
-        </Pressable>
+        <View style={{ backgroundColor: t.color.primaryTint, borderRadius: t.radius.md, padding: 11 }}>
+          <Text style={{ fontSize: t.font.size.micro, color: t.color.primaryDeep }}>Featured listings are available on eligible organization plans.</Text>
+        </View>
       ) : null}
       {submitError ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.body }}>{submitError}</Text> : null}
       {formState.isSubmitted && !formState.isValid ? <Text style={{ color: t.color.danger, fontSize: t.font.size.meta }}>Please fix the highlighted fields above.</Text> : null}
       <Button label={id ? "Save changes" : "Post job"} loading={formState.isSubmitting} onPress={onSubmit} />
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

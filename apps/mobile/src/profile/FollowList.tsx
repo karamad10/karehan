@@ -1,4 +1,5 @@
-import { FlatList, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
+import Animated, { LinearTransition } from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { Screen, Avatar, Text, RoleBadge, SkeletonList, EmptyState } from "../ui";
 import { useTheme } from "../theme/useTheme";
@@ -36,7 +37,8 @@ export function FollowList({
 
   return (
     <Screen>
-      <FlatList
+      <Animated.FlatList
+        itemLayoutAnimation={LinearTransition.springify().mass(0.5).damping(18).stiffness(160)}
         data={data}
         keyExtractor={(u) => u.id}
         contentContainerStyle={{ gap: t.spacing.sm }}

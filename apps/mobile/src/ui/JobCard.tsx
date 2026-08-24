@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
 import { SymbolView } from "expo-symbols";
@@ -10,7 +11,18 @@ import { useI18n } from "../i18n/useI18n";
 import { tapLight } from "../lib/haptics";
 import { formatExperience } from "../jobs/experience";
 
-export function JobCard({ job, company, bookmarked, match = 0, onPress, onBookmark }: {
+// Friendly "last updated" label: today / yesterday / Nd ago / a date.
+function updatedLabel(iso: string, t: (k: string) => string): string {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days <= 0) return t("today");
+  if (days === 1) return t("yesterday");
+  if (days < 7) return `${days}${t("d ago")}`;
+  return new Date(iso).toLocaleDateString();
+}
+
+// Memoized: list rows only re-render when their own props change (needs stable
+// handler props from the parent — see the useCallback'd renderItem in jobs.tsx).
+export const JobCard = memo(function JobCard({ job, company, bookmarked, match = 0, onPress, onBookmark }: {
   job: any; company?: { name?: string; logo_url?: string } | null; bookmarked: boolean; match?: number; onPress: () => void; onBookmark: () => void;
 }) {
   const t = useTheme();
@@ -91,6 +103,11 @@ export function JobCard({ job, company, bookmarked, match = 0, onPress, onBookma
           </View>
         ) : null}
       </View>
+      {job.updated_at || job.created_at ? (
+        <Text style={{ marginTop: 8, fontSize: t.font.size.micro, color: t.color.muted }}>
+          {`${i18n.t("Updated")} ${updatedLabel(job.updated_at ?? job.created_at, i18n.t)}`}
+        </Text>
+      ) : null}
     </Card>
   );
-}
+});

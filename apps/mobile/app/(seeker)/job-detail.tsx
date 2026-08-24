@@ -5,11 +5,12 @@ import * as Linking from "expo-linking";
 import { Screen, Display, Text, Button, Chip, JobCard, SectionCard, SkeletonList, Avatar, StatusPill } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
+import { jobShareUrl } from "../../src/lib/links";
 import { useJob } from "../../src/jobs/useJob";
 import { useJobFeed } from "../../src/jobs/useJobFeed";
 import { useBookmarks } from "../../src/jobs/useBookmarks";
 import { useApplicationForJob } from "../../src/applications/useApplicationForJob";
-import { useMyApplications } from "../../src/applications/useMyApplications";
+import { useWithdrawApplication } from "../../src/applications/useWithdrawApplication";
 import { useApply } from "../../src/applications/useApply";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { formatExperience } from "../../src/jobs/experience";
@@ -24,7 +25,7 @@ export default function JobDetail() {
   const { data, isLoading } = useJob(id);
   const { isBookmarked, toggle } = useBookmarks();
   const { data: myApp } = useApplicationForJob(id);
-  const { withdraw } = useMyApplications();
+  const { confirmWithdraw, pendingId } = useWithdrawApplication();
   const { applyExternal } = useApply();
   const seekerProfile = useSeekerProfile();
   const category = (data?.job as any)?.category;
@@ -40,6 +41,12 @@ export default function JobDetail() {
 
   const j: any = data.job;
   const c: any = data.company ?? {};
+  // Show Arabic content when the AR locale is active and a translation exists,
+  // otherwise fall back to the base field (audit #14). Text keeps natural
+  // direction so mixed AR/EN paragraphs render correctly.
+  const jobTitle = i18n.language === "ar" && j.title_ar ? j.title_ar : j.title;
+  const jobDescription = i18n.language === "ar" && j.description_ar ? j.description_ar : j.description;
+  const descriptionIsTranslated = i18n.language === "ar" && !!j.description_ar;
   const sal = j.salary_min
     ? `${j.salary_currency ?? ""} ${j.salary_min}${j.salary_max ? `–${j.salary_max}` : ""}`.trim()
     : "Not disclosed";
@@ -49,10 +56,12 @@ export default function JobDetail() {
   const match = jobMatchScore({ jobSkillIds: data.skills, seekerSkillIds: seekerSkillNames, jobLocationText: j.location_text, seekerLocation });
 
   const onShare = async () => {
-    const url = Linking.createURL("/(seeker)/job-detail", { queryParams: { id: j.id } });
+    // A real HTTPS link (not the raw custom scheme) so messaging apps linkify it
+    // and it opens the app via universal/App Links, or the web fallback (#17).
+    const url = jobShareUrl(j.id);
     const where = c.company_name ? ` at ${c.company_name}` : "";
     try {
-      await Share.share({ message: `${j.title}${where}\n${url}`, url });
+      await Share.share({ message: `${jobTitle}${where}\n${url}`, url });
     } catch {
       /* user dismissed */
     }
@@ -64,7 +73,7 @@ export default function JobDetail() {
         style={{ backgroundColor: t.color.paper }}
         contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: 120 }}
       >
-        <Display raw style={{ fontSize: t.font.size.display }}>{j.title}</Display>
+        <Display raw style={{ fontSize: t.font.size.display }}>{jobTitle}</Display>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12 }}>
           <Avatar uri={c.logo_url} monogram={(c.company_name?.[0] ?? "•").toUpperCase()} size={44} />
           <Text raw style={{ color: t.color.muted }}>
@@ -105,7 +114,10 @@ export default function JobDetail() {
           </View>
         </View>
         <SectionCard label="Description" icon="doc">
-          <Text raw style={{ color: t.color.ink }}>{j.description}</Text>
+          <Text raw style={{ color: t.color.ink }}>{jobDescription}</Text>
+          {i18n.language === "ar" && !descriptionIsTranslated ? (
+            <Text style={{ color: t.color.muted, fontSize: t.font.size.micro, marginTop: 4 }}>Shown in the original language</Text>
+          ) : null}
         </SectionCard>
         {data.skills.length ? (
           <SectionCard label="Required skills" icon="skills">
@@ -163,7 +175,7 @@ export default function JobDetail() {
         {myApp ? (
           myApp.status === "submitted" ? (
             <View style={{ flexShrink: 0 }}>
-              <Button label="Withdraw" variant="secondary" onPress={async () => { await withdraw(myApp.id); }} />
+              <Button label="Withdraw" variant="secondary" loading={pendingId === myApp.id} onPress={() => confirmWithdraw(myApp.id)} />
             </View>
           ) : (
             <View style={{ alignItems: i18n.isRTL ? "flex-start" : "flex-end", gap: 4 }}>

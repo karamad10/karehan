@@ -19,6 +19,7 @@ function EmployerTabs() {
       backBehavior="history"
       tabBar={(props) => <SageTabBar {...props} />}
       screenOptions={{
+        animation: "shift",
         headerRight: () => <NotificationBellButton to="/(employer)/notifications" />,
         headerStyle: { backgroundColor: theme.color.paper },
         headerShadowVisible: false,
@@ -28,6 +29,7 @@ function EmployerTabs() {
         tabBarInactiveTintColor: theme.color.muted,
         tabBarLabelStyle: { fontFamily: theme.font.family.uiBold, fontSize: 11 },
         tabBarStyle: { backgroundColor: theme.color.surface, borderTopColor: theme.color.line },
+        tabBarHideOnKeyboard: true,
         tabBarBadgeStyle: { backgroundColor: theme.color.primary, color: theme.color.onPrimary, fontFamily: theme.font.family.uiBold },
       }}
     >
@@ -83,6 +85,16 @@ function EmployerTabs() {
         }}
       />
       <Tabs.Screen
+        name="matches"
+        options={{
+          title: t("TalentAi"),
+          headerShown: false,
+          tabBarIcon: ({ color, focused, size }) => (
+            <TabIcon symbol={tabSymbols.ai} color={color} focused={focused} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: t("Profile"),
@@ -107,6 +119,8 @@ function EmployerTabs() {
       <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
       <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
       <Tabs.Screen name="company-setup" options={{ href: null, title: t("Complete your company") }} />
+      <Tabs.Screen name="companion-setup" options={{ href: null, title: t("AI job companion") }} />
+      <Tabs.Screen name="my-posts" options={{ href: null, title: t("My Posts") }} />
     </Tabs>
     </CandidateFiltersProvider>
   );

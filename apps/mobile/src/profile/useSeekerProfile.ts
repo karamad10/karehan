@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
+import { qk } from "../lib/queryKeys";
 import { computeCompleteness } from "@talentsouq/shared";
 
 export function useSeekerProfile() {
@@ -9,7 +10,7 @@ export function useSeekerProfile() {
   const qc = useQueryClient();
 
   const query = useQuery({
-    queryKey: ["seeker-profile", uid],
+    queryKey: qk.seekerProfile(uid),
     enabled: !!uid,
     queryFn: async () => {
       const [{ data: base }, { data: seeker }, { data: exp }, { data: edu }, { data: skills }, { data: languages }, { data: certifications }] = await Promise.all([
@@ -26,9 +27,9 @@ export function useSeekerProfile() {
         seeker,
         experience: exp ?? [],
         education: edu ?? [],
-        skills: (skills ?? []).map((s: any) => ({ id: s.skill_id, name: s.skills?.name })),
-        languages: (languages ?? []).map((l: any) => ({ id: l.language_id, name: l.languages?.name, level: l.level })),
-        certifications: (certifications ?? []).map((c: any) => ({ id: c.certification_id, name: c.certifications?.name })),
+        skills: (skills ?? []).map((s) => ({ id: s.skill_id, name: s.skills?.name })),
+        languages: (languages ?? []).map((l) => ({ id: l.language_id, name: l.languages?.name, level: l.level })),
+        certifications: (certifications ?? []).map((c) => ({ id: c.certification_id, name: c.certifications?.name })),
       };
     },
   });
@@ -51,6 +52,6 @@ export function useSeekerProfile() {
     },
   });
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["seeker-profile", uid] });
+  const invalidate = () => qc.invalidateQueries({ queryKey: qk.seekerProfile(uid) });
   return { uid, ...query, completeness, persistCompleteness, invalidate };
 }

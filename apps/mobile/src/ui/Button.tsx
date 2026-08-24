@@ -1,9 +1,13 @@
 import { Pressable, ActivityIndicator, View } from "react-native";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from "react-native-reanimated";
 import { useTheme } from "../theme/useTheme";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
 import { useI18n } from "../i18n/useI18n";
 import { tapLight } from "../lib/haptics";
+import { PRESS_SPRING } from "./Motion";
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 type Variant = "primary" | "secondary" | "ghost" | "destructive";
 
@@ -43,26 +47,37 @@ export function Button({
   const bg = disabled ? (v === "ghost" ? "transparent" : t.color.line) : colors.bg;
   const fg = disabled ? t.color.muted : colors.fg;
   const borderColor = disabled ? t.color.line : colors.border;
+
+  // Springy press feedback on the UI thread.
+  const pressed = useSharedValue(0);
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: withSpring(1 - pressed.value * 0.04, PRESS_SPRING) }],
+    opacity: withTiming(1 - pressed.value * 0.15, { duration: 90 }),
+  }));
+
   return (
-    <Pressable
+    <AnimatedPressable
       accessibilityRole="button"
       disabled={disabled || loading}
+      onPressIn={() => (pressed.value = 1)}
+      onPressOut={() => (pressed.value = 0)}
       onPress={() => {
         tapLight();
         onPress();
       }}
-      style={({ pressed }) => ({
-        minHeight: size === "sm" ? 38 : 50,
-        paddingHorizontal: size === "sm" ? t.spacing.md : t.spacing.lg,
-        borderRadius: t.radius.md,
-        borderWidth: v === "secondary" ? 1.5 : 0,
-        borderColor,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: bg,
-        opacity: pressed ? 0.85 : 1,
-        transform: [{ scale: pressed ? 0.98 : 1 }],
-      })}
+      style={[
+        {
+          minHeight: size === "sm" ? 38 : 50,
+          paddingHorizontal: size === "sm" ? t.spacing.md : t.spacing.lg,
+          borderRadius: t.radius.md,
+          borderWidth: v === "secondary" ? 1.5 : 0,
+          borderColor,
+          alignItems: "center",
+          justifyContent: "center",
+          backgroundColor: bg,
+        },
+        animatedStyle,
+      ]}
     >
       {loading ? (
         <ActivityIndicator color={fg} />
@@ -88,6 +103,6 @@ export function Button({
           </Text>
         </View>
       )}
-    </Pressable>
+    </AnimatedPressable>
   );
 }

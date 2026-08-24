@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, View } from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Alert, Pressable, RefreshControl, View } from "react-native";
+import Animated, { LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Chip, EmptyState, ErrorState, Icon, PageTitle, SkeletonList, Text, Input, JobCard } from "../../src/ui";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useTheme } from "../../src/theme/useTheme";
@@ -22,6 +23,14 @@ export default function JobsFeed() {
   const { view } = useLocalSearchParams<{ view?: string }>();
   const [keyword, setKeyword] = useState("");
   const [mode, setMode] = useState<"browse" | "saved">(view === "saved" ? "saved" : "browse");
+  // The Jobs tab stays mounted, so the useState initializer above only runs
+  // once. When the home "Saved" shortcut re-navigates here with view=saved, sync
+  // the mode on focus so Saved opens in a single tap (audit #11).
+  useFocusEffect(
+    useCallback(() => {
+      if (view === "saved") setMode("saved");
+    }, [view]),
+  );
   const bookmarks = useBookmarks();
   const savedSearches = useSavedSearches();
   const { isBookmarked, toggle } = bookmarks;
@@ -182,7 +191,8 @@ export default function JobsFeed() {
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-      <FlatList
+      <Animated.FlatList
+        itemLayoutAnimation={LinearTransition.springify().mass(0.5).damping(18).stiffness(160)}
         style={{ backgroundColor: t.color.paper }}
         contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}
         data={(data ?? []) as any[]}
@@ -195,6 +205,8 @@ export default function JobsFeed() {
             : null
         }
         keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets
         removeClippedSubviews
         onEndReachedThreshold={0.4}
         onEndReached={() => {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { Alert, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, RefreshControl, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
-import { Button, Display, Input, SectionCard, SkeletonList, Text } from "../ui";
+import { Button, Display, Input, KeyboardFormScrollView, SectionCard, SkeletonList, Text } from "../ui";
 import { useAuth } from "../auth/useAuth";
 import { useI18n } from "../i18n/useI18n";
 import { useTheme } from "../theme/useTheme";
@@ -38,9 +38,9 @@ export function ThreadScreen() {
   };
 
   return (
-    <ScrollView
+    <KeyboardFormScrollView
       style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}
+      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm, paddingBottom: t.spacing.xl * 2 }}
       refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
     >
       <Display raw style={{ fontSize: t.font.size.display }}>
@@ -98,6 +98,6 @@ export function ThreadScreen() {
           <Button label="Send" icon="send" loading={sending} disabled={!body.trim()} onPress={onSend} />
         </View>
       </SectionCard>
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

@@ -1,4 +1,4 @@
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { Text } from "../ui/Text";
 import { Avatar } from "../ui/Avatar";
@@ -70,9 +70,9 @@ export function PostCard({ post, canMessage, onMessage, onPressAuthor }: { post:
           <Text raw style={{ color: t.color.ink, fontSize: t.font.size.body, lineHeight: 22 }}>{post.body}</Text>
         ) : null}
       </View>
-      {post.image_url ? (
+      {post.images.length === 1 ? (
         <Image
-          source={{ uri: post.image_url }}
+          source={{ uri: post.images[0].url }}
           contentFit="cover"
           transition={250}
           accessibilityIgnoresInvertColors
@@ -85,6 +85,23 @@ export function PostCard({ post, canMessage, onMessage, onPressAuthor }: { post:
             backgroundColor: t.color.line,
           }}
         />
+      ) : post.images.length > 1 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: t.spacing.md, gap: t.spacing.sm }}
+        >
+          {post.images.map((img, i) => (
+            <Image
+              key={`${img.url}-${i}`}
+              source={{ uri: img.url }}
+              contentFit="cover"
+              transition={250}
+              accessibilityIgnoresInvertColors
+              style={{ width: 240, height: 240, borderRadius: t.radius.lg, backgroundColor: t.color.line }}
+            />
+          ))}
+        </ScrollView>
       ) : null}
       {canMessage && onMessage ? (
         <View
