@@ -379,6 +379,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Plans & billing": "الباقات والفوترة",
     "Notifications": "الإشعارات",
     "Notifications, {count} unread": "الإشعارات، {count} غير مقروءة",
+    "Messages, {count} unread": "الرسائل، {count} غير مقروءة",
     "Profile {percent}% complete": "الملف الشخصي مكتمل بنسبة {percent}٪",
     "No notifications yet.": "لا توجد إشعارات بعد.",
     "Mark all read": "تحديد الكل كمقروء",

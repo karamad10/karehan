@@ -1,9 +1,9 @@
 import { Tabs } from "expo-router";
 import { JobFiltersProvider } from "../../src/jobs/JobFiltersContext";
-import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { HeaderActions } from "../../src/ui/HeaderActions";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
-import { useMessagesRealtime, useUnreadMessageCount } from "../../src/messages/useMessages";
+import { useMessagesRealtime } from "../../src/messages/useMessages";
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
 import { TabBar } from "../../src/ui/TabBar";
 
@@ -11,7 +11,6 @@ function SeekerTabs() {
   const { t } = useI18n();
   const theme = useTheme();
   useMessagesRealtime();
-  const unread = useUnreadMessageCount();
   return (
     <JobFiltersProvider>
       <Tabs
@@ -19,7 +18,7 @@ function SeekerTabs() {
         tabBar={(props) => <TabBar {...props} />}
         screenOptions={{
           animation: "shift",
-          headerRight: () => <NotificationBellButton to="/(seeker)/notifications" />,
+          headerRight: () => <HeaderActions messagesTo="/(seeker)/messages" notifTo="/(seeker)/notifications" />,
           headerStyle: { backgroundColor: theme.color.paper },
           headerShadowVisible: false,
           headerTintColor: theme.color.ink,
@@ -49,17 +48,6 @@ function SeekerTabs() {
             headerShown: false,
             tabBarIcon: ({ color, focused, size }) => (
               <TabIcon symbol={tabSymbols.jobs} color={color} focused={focused} size={size} />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="messages"
-          options={{
-            title: t("Messages"),
-            headerShown: false,
-            tabBarBadge: unread || undefined,
-            tabBarIcon: ({ color, focused, size }) => (
-              <TabIcon symbol={tabSymbols.messages} color={color} focused={focused} size={size} />
             ),
           }}
         />
@@ -105,6 +93,12 @@ function SeekerTabs() {
         <Tabs.Screen name="job-detail" options={{ href: null, title: t("Job") }} />
         <Tabs.Screen name="apply" options={{ href: null, title: t("Apply") }} />
         <Tabs.Screen name="saved" options={{ href: null, title: t("Saved jobs") }} />
+        {/* Messages is no longer a tab. Six tabs truncated every label at
+            11px, and messaging is a place you enter from a notification or a
+            profile rather than one you switch between. It now sits beside the
+            bell in the header, badge and all. Still reachable; nothing was
+            deleted. */}
+        <Tabs.Screen name="messages" options={{ href: null, title: t("Messages") }} />
         <Tabs.Screen name="message-thread" options={{ href: null, title: t("Conversation") }} />
         <Tabs.Screen name="notifications" options={{ href: null, title: t("Notifications") }} />
         <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />

@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useTheme } from "../theme/useTheme";
+import { AnimatedPressable, usePressScale } from "./Motion";
 import { useI18n } from "../i18n/useI18n";
 import { Avatar, type AvatarSize } from "./Avatar";
 import { Text } from "./Text";
@@ -41,6 +42,7 @@ export const ListRow = memo(function ListRow({
 }) {
   const t = useTheme();
   const { isRTL } = useI18n();
+  const press = usePressScale();
   const filled = tone === "surface2";
   const row = isRTL ? "row-reverse" : "row";
 
@@ -88,14 +90,16 @@ export const ListRow = memo(function ListRow({
 
   if (onPress) {
     return (
-      <Pressable
+      <AnimatedPressable
         accessibilityRole="button"
         accessibilityLabel={title}
         onPress={onPress}
-        style={({ pressed }) => [shell, { opacity: pressed ? 0.94 : 1 }]}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        style={[shell, press.style]}
       >
         {body}
-      </Pressable>
+      </AnimatedPressable>
     );
   }
   return <View style={shell}>{body}</View>;

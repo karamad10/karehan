@@ -46,7 +46,7 @@ export default function Applications() {
   };
 
   return (
-    <TabScreen title="Applications" eyebrow="Tracking" notifTo="/(seeker)/notifications" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
+    <TabScreen title="Applications" eyebrow="Tracking" notifTo="/(seeker)/notifications" messagesTo="/(seeker)/messages" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
         <View style={{ flexDirection: "row", backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, padding: 4, gap: 4 }}>
           {tabButton("easy", `${i18n.t("Easy Applies")}${easyCount ? ` (${easyCount})` : ""}`)}
           {tabButton("external", `${i18n.t("External Applies")}${externalCount ? ` (${externalCount})` : ""}`)}

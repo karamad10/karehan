@@ -1,21 +1,31 @@
 import { type ReactNode } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
-import { Avatar, Display, Text, Icon, HeroPanel, HeroChip, HeroDivider, HeroStat, HeroStatRow, HERO_DIM, HERO_VEIL } from "../ui";
+import { Avatar, Display, Text, Icon } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
+import { roleTint } from "../theme/tokens";
 
-const HERO_AVATAR = 96;
-const HERO_AVATAR_FRAME = HERO_AVATAR + 6;
+const AVATAR = 96;
+/** Paper ring around the avatar where it punches out of the cover band. */
+const RING = 4;
+const COVER = 92;
 
 /**
- * Brand identity hero shared by the public profile and the user's own profile.
+ * The profile identity header — cover band, overlapping avatar, details on paper.
  *
- * Same props, same data — this is a purely visual rebuild. It was the most
- * off-scale file in the app (radius 26/34/15, padding 20, gaps 18/14/6/28,
- * fontSize 22/20) and, more seriously, it mixed the `onPrimary` token with six
- * hardcoded `rgba(255,255,255,…)` values — so in dark mode the name rendered
- * near-black while the subtitle beside it rendered white. Everything now
- * derives from the token via <HeroPanel>.
+ * The previous version was the same solid brand-filled HeroPanel the home
+ * screen uses, so profile and home opened to an identical teal block and the
+ * profile had no identity of its own. It also meant every word of a person's
+ * name, headline and location was set on a saturated field: legible, but at
+ * `onPrimary`-on-`primary` for the whole block, with the secondary rows dimmed
+ * to opacity 0.86 on top of that.
+ *
+ * Here the brand is a band, not a bed. The avatar breaks the band's lower edge
+ * so the header reads as one object, and every piece of text below it sits on
+ * paper at full `ink`/`muted` contrast.
+ *
+ * Props are unchanged — the public profile, the seeker profile and the employer
+ * profile all render this and none of them needed an edit.
  */
 export function ProfileHero({
   name,
@@ -47,105 +57,198 @@ export function ProfileHero({
 }) {
   const t = useTheme();
   const { isRTL, t: tr } = useI18n();
-  const onP = t.color.onPrimary;
+  const row = isRTL ? "row-reverse" : "row";
+  const align = isRTL ? "flex-end" : "flex-start";
+  // Role identity lives in the tint (see RoleBadge). Every caller passes an
+  // already-translated label, so matching against the translated constants is
+  // language-safe; an unrecognised label just falls through to the seeker tint,
+  // which is cosmetic only.
+  const tint =
+    roleLabel === tr("Admin")
+      ? { bg: t.color.slateTint, fg: t.color.slate }
+      : roleTint[t.mode][roleLabel === tr("Employer") ? "employer" : "seeker"];
 
   return (
-    <HeroPanel>
-      <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.md }}>
-        <Pressable
-          accessibilityRole={onEditAvatar ? "button" : undefined}
-          accessibilityLabel={onEditAvatar ? tr("Edit photo") : undefined}
-          disabled={!onEditAvatar}
-          onPress={onEditAvatar}
-          style={{
-            width: HERO_AVATAR_FRAME,
-            height: HERO_AVATAR_FRAME,
-            padding: 3,
-            borderRadius: t.radius.lg,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <View
-            style={{
-              position: "absolute",
-              top: 0,
-              bottom: 0,
-              left: 0,
-              right: 0,
-              backgroundColor: onP,
-              opacity: HERO_VEIL,
-              borderRadius: t.radius.lg,
-            }}
-          />
-          <Avatar uri={avatarUrl} monogram={(name[0] ?? "?").toUpperCase()} size={HERO_AVATAR} />
-          {onEditAvatar ? (
-            <View
-              style={{
-                position: "absolute",
-                bottom: 0,
-                right: isRTL ? undefined : 0,
-                left: isRTL ? 0 : undefined,
-                width: 32,
-                height: 32,
-                borderRadius: t.radius.pill,
-                backgroundColor: t.color.primary,
-                borderWidth: 2,
-                borderColor: onP,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {avatarBusy ? <ActivityIndicator size="small" color={onP} /> : <Icon name="edit" size={14} color={onP} />}
-            </View>
-          ) : null}
-        </Pressable>
-
+    <View
+      style={{
+        backgroundColor: t.color.surface,
+        borderColor: t.color.line,
+        borderWidth: 1,
+        borderRadius: t.radius.lg,
+        overflow: "hidden",
+      }}
+    >
+      {/* Cover. Two soft discs derived from onPrimary give the band some depth
+          without an image or a gradient package. */}
+      <View style={{ height: COVER, backgroundColor: t.color.primary }}>
         <View
           style={{
-            flex: 1,
-            minWidth: 0,
-            minHeight: HERO_AVATAR_FRAME,
-            justifyContent: "center",
+            position: "absolute",
+            top: -70,
+            right: isRTL ? undefined : -40,
+            left: isRTL ? -40 : undefined,
+            width: 190,
+            height: 190,
+            borderRadius: 95,
+            backgroundColor: t.color.onPrimary,
+            opacity: 0.08,
+          }}
+        />
+        <View
+          style={{
+            position: "absolute",
+            bottom: -60,
+            right: isRTL ? undefined : 70,
+            left: isRTL ? 70 : undefined,
+            width: 130,
+            height: 130,
+            borderRadius: 65,
+            backgroundColor: t.color.onPrimary,
+            opacity: 0.06,
+          }}
+        />
+      </View>
+
+      <View style={{ paddingHorizontal: t.spacing.md, paddingBottom: t.spacing.md, gap: t.spacing.sm }}>
+        <View
+          style={{
+            flexDirection: row,
+            alignItems: "flex-end",
+            justifyContent: "space-between",
             gap: t.spacing.sm,
-            alignItems: isRTL ? "flex-end" : "flex-start",
+            marginTop: -(AVATAR + RING * 2) / 2,
           }}
         >
-          <Display
-            raw
-            numberOfLines={2}
-            style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg, color: onP }}
+          <Pressable
+            accessibilityRole={onEditAvatar ? "button" : undefined}
+            accessibilityLabel={onEditAvatar ? tr("Edit photo") : undefined}
+            disabled={!onEditAvatar}
+            onPress={onEditAvatar}
+            style={({ pressed }) => ({
+              padding: RING,
+              borderRadius: t.radius.lg + RING,
+              backgroundColor: t.color.surface,
+              opacity: pressed ? 0.85 : 1,
+            })}
           >
+            <Avatar uri={avatarUrl} monogram={(name[0] ?? "?").toUpperCase()} size={AVATAR} />
+            {onEditAvatar ? (
+              <View
+                style={{
+                  position: "absolute",
+                  bottom: 0,
+                  right: isRTL ? undefined : 0,
+                  left: isRTL ? 0 : undefined,
+                  width: 32,
+                  height: 32,
+                  borderRadius: t.radius.pill,
+                  backgroundColor: t.color.primary,
+                  borderWidth: 2,
+                  borderColor: t.color.surface,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {avatarBusy ? (
+                  <ActivityIndicator size="small" color={t.color.onPrimary} />
+                ) : (
+                  <Icon name="edit" size={14} color={t.color.onPrimary} />
+                )}
+              </View>
+            ) : null}
+          </Pressable>
+
+          {/* Role sits beside the avatar rather than under the name, which is
+              the one strip of space the overlap leaves empty. */}
+          <View
+            style={{
+              backgroundColor: tint.bg,
+              borderRadius: t.radius.pill,
+              paddingVertical: t.spacing.xs,
+              paddingHorizontal: t.spacing.ms,
+              marginBottom: t.spacing.xs,
+            }}
+          >
+            <Text
+              raw
+              numberOfLines={1}
+              style={{
+                color: tint.fg,
+                fontSize: t.font.size.micro,
+                lineHeight: t.font.line.micro,
+                fontFamily: t.font.family.uiBold,
+              }}
+            >
+              {roleLabel}
+            </Text>
+          </View>
+        </View>
+
+        <View style={{ gap: t.spacing.xs, alignItems: align }}>
+          <Display raw numberOfLines={2} style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg, color: t.color.ink }}>
             {name}
           </Display>
-          <HeroChip label={roleLabel} />
           {subtitle ? (
             <Text
               raw
               numberOfLines={1}
-              style={{ color: onP, opacity: HERO_DIM, fontSize: t.font.size.body, lineHeight: t.font.line.body }}
+              style={{ color: t.color.muted, fontSize: t.font.size.body, lineHeight: t.font.line.body }}
             >
               {subtitle}
             </Text>
           ) : null}
           {location ? (
-            <Text
-              raw
-              numberOfLines={1}
-              style={{ color: onP, opacity: HERO_DIM, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}
-            >
-              {location}
-            </Text>
+            <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.xs }}>
+              <Icon name="location" size={13} color={t.color.muted} />
+              <Text
+                raw
+                numberOfLines={1}
+                style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}
+              >
+                {location}
+              </Text>
+            </View>
           ) : null}
         </View>
+
+        <View style={{ height: 1, backgroundColor: t.color.line, marginTop: t.spacing.xs }} />
+
+        <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.lg }}>
+          <ProfileStat value={followers} label="Followers" onPress={onFollowers} />
+          <ProfileStat value={following} label="Following" onPress={onFollowing} />
+          {children ? <View style={{ flex: 1, alignItems: isRTL ? "flex-start" : "flex-end" }}>{children}</View> : null}
+        </View>
       </View>
+    </View>
+  );
+}
 
-      <HeroDivider />
-
-      <HeroStatRow trailing={children}>
-        <HeroStat value={followers} label="Followers" onPress={onFollowers} />
-        <HeroStat value={following} label="Following" onPress={onFollowing} />
-      </HeroStatRow>
-    </HeroPanel>
+/** One count in the hero's stat row. Reads as "128 Followers", inline. */
+function ProfileStat({ value, label, onPress }: { value: number; label: string; onPress?: () => void }) {
+  const t = useTheme();
+  const { isRTL, t: tr } = useI18n();
+  const body = (
+    <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "baseline", gap: t.spacing.xs }}>
+      <Text
+        raw
+        style={{ fontFamily: t.font.family.uiBold, fontSize: t.font.size.title, lineHeight: t.font.line.title, color: t.color.ink }}
+      >
+        {String(value)}
+      </Text>
+      <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+        {tr(label)}
+      </Text>
+    </View>
+  );
+  if (!onPress) return body;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${tr(label)}: ${value}`}
+      onPress={onPress}
+      style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+    >
+      {body}
+    </Pressable>
   );
 }

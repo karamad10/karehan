@@ -2,7 +2,7 @@ import { Alert, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Screen, PageTitle, Text, Button, EmptyState, ErrorState, Icon, SectionCard, SkeletonList } from "../../src/ui";
-import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { HeaderActions } from "../../src/ui/HeaderActions";
 import { useTheme } from "../../src/theme/useTheme";
 import { useVacancySummary, EXPIRING_WINDOW_DAYS } from "../../src/employer/useVacancySummary";
 import { useI18n } from "../../src/i18n/useI18n";
@@ -48,7 +48,7 @@ export default function MyJobs() {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
       <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }} refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}>
-        <PageTitle title="My jobs" eyebrow="Listings" right={<NotificationBellButton to="/(employer)/notifications" />} />
+        <PageTitle title="My jobs" eyebrow="Listings" right={<HeaderActions messagesTo="/(employer)/messages" notifTo="/(employer)/notifications" />} />
 
         <SectionCard label="Vacancy management" icon="chart">
           <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: t.spacing.sm }}>

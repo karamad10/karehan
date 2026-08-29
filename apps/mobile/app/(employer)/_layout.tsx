@@ -1,9 +1,9 @@
 import { Tabs } from "expo-router";
 import { CandidateFiltersProvider } from "../../src/invites/CandidateFiltersContext";
-import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { HeaderActions } from "../../src/ui/HeaderActions";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
-import { useMessagesRealtime, useUnreadMessageCount } from "../../src/messages/useMessages";
+import { useMessagesRealtime } from "../../src/messages/useMessages";
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
 import { TabBar } from "../../src/ui/TabBar";
 
@@ -11,7 +11,6 @@ function EmployerTabs() {
   const { t } = useI18n();
   const theme = useTheme();
   useMessagesRealtime();
-  const unread = useUnreadMessageCount();
   return (
     <CandidateFiltersProvider>
     <Tabs
@@ -19,7 +18,7 @@ function EmployerTabs() {
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{
         animation: "shift",
-        headerRight: () => <NotificationBellButton to="/(employer)/notifications" />,
+        headerRight: () => <HeaderActions messagesTo="/(employer)/messages" notifTo="/(employer)/notifications" />,
         headerStyle: { backgroundColor: theme.color.paper },
         headerShadowVisible: false,
         headerTintColor: theme.color.ink,
@@ -47,17 +46,6 @@ function EmployerTabs() {
           of the bar — which is what forced "Applicants" and "Dashboard" to
           truncate at 11px. Still reachable; nothing was deleted. */}
       <Tabs.Screen name="dashboard" options={{ href: null, title: t("Dashboard") }} />
-      <Tabs.Screen
-        name="messages"
-        options={{
-          title: t("Messages"),
-          headerShown: false,
-          tabBarBadge: unread || undefined,
-          tabBarIcon: ({ color, focused, size }) => (
-            <TabIcon symbol={tabSymbols.messages} color={color} focused={focused} size={size} />
-          ),
-        }}
-      />
       <Tabs.Screen
         name="jobs"
         options={{
@@ -104,6 +92,12 @@ function EmployerTabs() {
       <Tabs.Screen name="post-job" options={{ href: null, title: t("Post a job") }} />
       <Tabs.Screen name="job-applicants" options={{ href: null, title: t("Applicants") }} />
       <Tabs.Screen name="applicant" options={{ href: null, title: t("Applicant") }} />
+      {/* Messages is no longer a tab. Six tabs truncated every label at
+          11px, and messaging is a place you enter from a notification or a
+          profile rather than one you switch between. It now sits beside the
+          bell in the header, badge and all. Still reachable; nothing was
+          deleted. */}
+      <Tabs.Screen name="messages" options={{ href: null, title: t("Messages") }} />
       <Tabs.Screen name="message-thread" options={{ href: null, title: t("Conversation") }} />
       <Tabs.Screen name="notifications" options={{ href: null, title: t("Notifications") }} />
       <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />

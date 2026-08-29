@@ -24,7 +24,31 @@ Sentry.init({
   tracesSampleRate: 0.2,
 });
 
-const queryClient = new QueryClient();
+/**
+ * Query defaults.
+ *
+ * There were none: every hook fell back to react-query's `staleTime: 0`, so
+ * every screen re-fetched on every mount and every tab switch. Switching tabs
+ * kept both screens mounted AND put a network round-trip in front of the
+ * transition, which is most of what "changing tabs feels slow" was.
+ *
+ * 60s is short enough that a returning user sees fresh data and long enough
+ * that flipping between tabs is instant. Individual hooks that need something
+ * different (useProfileIdentity asks for 5 minutes) still override it.
+ */
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,
+      gcTime: 5 * 60_000,
+      // A failed request retried three times keeps a spinner on screen for
+      // several seconds before the error state the user could have acted on.
+      retry: 1,
+      refetchOnReconnect: true,
+      refetchOnMount: false,
+    },
+  },
+});
 
 /** Redeem a pending invite and tell the user what happened. */
 function useInviteRedemption() {

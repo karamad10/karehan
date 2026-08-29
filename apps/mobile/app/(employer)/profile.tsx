@@ -1,7 +1,7 @@
 import { ScrollView, View, Alert, Pressable } from "react-native";
-import { useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Screen, Text, SectionCard, SkeletonList, Button, Icon } from "../../src/ui";
+import { Screen, Text, SectionCard, SegmentedControl, SkeletonList, Button, Icon } from "../../src/ui";
 import type { IconName } from "../../src/ui/Icon";
 import { TabScreen } from "../../src/ui/TabScreen";
 import { useTheme } from "../../src/theme/useTheme";
@@ -14,6 +14,13 @@ import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
 import { LINKS, openInApp } from "../../src/lib/links";
 
+/** Company facts in one pane; billing, settings and legal in the other. */
+const TABS = [
+  { value: "company", label: "Company" },
+  { value: "settings", label: "Settings" },
+] as const;
+type Tab = (typeof TABS)[number]["value"];
+
 export default function EmployerProfile() {
   const t = useTheme();
   const router = useRouter();
@@ -21,6 +28,7 @@ export default function EmployerProfile() {
   const { t: translate } = useI18n();
   const { data, isLoading } = useEmployerProfile();
   const counts = useFollowCounts(userId ?? undefined);
+  const [tab, setTab] = useState<Tab>("company");
   // Reset the Profile tab to the top on focus (audit #12).
   const scrollRef = useRef<ScrollView>(null);
   useFocusEffect(
@@ -28,6 +36,11 @@ export default function EmployerProfile() {
       scrollRef.current?.scrollTo({ y: 0, animated: false });
     }, []),
   );
+
+  const selectTab = useCallback((next: Tab) => {
+    setTab(next);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, []);
 
   const confirmDelete = () =>
     Alert.alert(
@@ -51,7 +64,13 @@ export default function EmployerProfile() {
   // Essentials remaining for the company-setup wizard CTA.
   const companyLeft = [!c.company_name, !c.description, !(c.contact_email || c.contact_phone)].filter(Boolean).length;
   return (
-    <TabScreen title="Profile" eyebrow="Account" notifTo="/(employer)/notifications" scrollRef={scrollRef}>
+    <TabScreen
+      title="Profile"
+      eyebrow="Account"
+      notifTo="/(employer)/notifications"
+      messagesTo="/(employer)/messages"
+      scrollRef={scrollRef}
+    >
       <ProfileHero
         name={c.company_name ?? translate("Your company")}
         avatarUrl={c.logo_url}
@@ -63,99 +82,115 @@ export default function EmployerProfile() {
         onFollowers={() => router.push({ pathname: "/(employer)/follows-list", params: { id: userId ?? "", kind: "followers" } })}
         onFollowing={() => router.push({ pathname: "/(employer)/follows-list", params: { id: userId ?? "", kind: "following" } })}
       />
-      {companyLeft ? (
-        <Button
-          label={`Complete your company · ${companyLeft} left`}
-          icon="company"
-          onPress={() => router.push("/(employer)/company-setup")}
-        />
-      ) : null}
-      <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(employer)/my-posts")} />
-      <SectionCard label="About" icon="company" action="Edit" onAction={() => router.push("/(employer)/c-about")}>
-        <Text raw style={{ color: t.color.ink }}>{c.description ?? translate("Describe your company.")}</Text>
-      </SectionCard>
-      <SectionCard
-        label="Company details"
-        icon="doc"
-        action="Edit"
-        onAction={() => router.push("/(employer)/c-details")}
-      >
-        <Text style={{ color: t.color.ink }}>
-          {[
-            c.industry && `Industry: ${c.industry}`,
-            c.size && `Size: ${c.size}`,
-            c.hq_location && `HQ: ${c.hq_location}`,
-            c.website && `Web: ${c.website}`,
-          ]
-            .filter(Boolean)
-            .join("\n") || "Add company details."}
-        </Text>
-      </SectionCard>
-      <SectionCard label="Contact" icon="message" action="Edit" onAction={() => router.push("/(employer)/c-contact")}>
-        <Text style={{ color: t.color.ink }}>
-          {[c.contact_name, c.contact_email, c.contact_phone].filter(Boolean).join("\n") ||
-            "Add a contact."}
-        </Text>
-      </SectionCard>
-      <SectionCard label="Verification" icon="verified">
-        <Text
-          style={{
-            color: c.email_domain_verified ? t.color.successDeep : t.color.muted,
-            fontSize: 12.5,
-          }}
-        >
-          {c.email_domain_verified
-            ? "✓ Business email domain verified"
-            : "Not verified yet — verification coming later."}
-        </Text>
-      </SectionCard>
-      <SectionCard label="Subscription" icon="billing" action="Open" onAction={() => router.push("/(employer)/billing")}>
-        <Text style={{ color: t.color.ink }}>View your organization plan and available features.</Text>
-      </SectionCard>
-      {/* Section 9 — Account Settings. Flat, chevron-navigated list per the
-          spec. Two rows are deliberately inert: "Users & Permissions" needs a
-          multi-user organization model that does not exist (an employer account
-          is a single profile today), and "Integrations" has no provider wired.
-          They are shown disabled rather than omitted so the IA matches the spec
-          and the gap is visible instead of silent. */}
-      <SectionCard label="Account settings" icon="settings">
-        <View style={{ gap: 2 }}>
-          <SettingsRow icon="company" label="Company Profile" onPress={() => router.push("/(employer)/company-setup")} />
-          <SettingsRow icon="people" label="Users & Permissions" onPress={() => router.push("/(employer)/members")} />
-          <SettingsRow icon="billing" label="Billing & Invoices" onPress={() => router.push("/(employer)/billing")} />
-          <SettingsRow icon="premium" label="Subscription & Credits" onPress={() => router.push("/(employer)/credits")} />
-          <SettingsRow icon="shield" label="Security Settings" onPress={() => router.push("/(auth)/forgot-password")} />
-          <SettingsRow icon="plug" label="Integrations" note="Not available yet" />
-          <SettingsRow icon="bell" label="Notifications" onPress={() => router.push("/(employer)/notification-settings")} />
-          <SettingsRow icon="info" label="About TalentSouq" onPress={() => router.push("/(employer)/about")} />
-        </View>
-      </SectionCard>
 
-      <SectionCard label="Legal" icon="doc">
-        <View style={{ gap: 8 }}>
-          <Text
-            style={{ color: t.color.primary, fontSize: t.font.size.body }}
-            onPress={() => openInApp(LINKS.privacy)}
-          >
-            {translate("Privacy Policy")}
-          </Text>
-          <Text
-            style={{ color: t.color.primary, fontSize: t.font.size.body }}
-            onPress={() => openInApp(LINKS.terms)}
-          >
-            {translate("Terms of Service")}
-          </Text>
-        </View>
-      </SectionCard>
+      <SegmentedControl options={TABS} value={tab} onChange={selectTab} />
 
-      <SectionCard label="Account" icon="settings">
-        <View style={{ gap: 10 }}>
-          <LanguageSwitcher />
-          <ThemeSwitcher />
-          <Button label="Sign out" icon="signout" variant="secondary" onPress={signOut} />
-          <Button label="Delete account" icon="trash" variant="destructive" onPress={confirmDelete} />
-        </View>
-      </SectionCard>
+      {tab === "company" ? (
+        <>
+          {companyLeft ? (
+            <Button
+              label={`Complete your company · ${companyLeft} left`}
+              icon="company"
+              onPress={() => router.push("/(employer)/company-setup")}
+            />
+          ) : null}
+          <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(employer)/my-posts")} />
+          <SectionCard label="About" icon="company" action="Edit" onAction={() => router.push("/(employer)/c-about")}>
+            <Text raw style={{ color: t.color.ink }}>{c.description ?? translate("Describe your company.")}</Text>
+          </SectionCard>
+          <SectionCard
+            label="Company details"
+            icon="doc"
+            action="Edit"
+            onAction={() => router.push("/(employer)/c-details")}
+          >
+            <Text style={{ color: t.color.ink }}>
+              {[
+                c.industry && `Industry: ${c.industry}`,
+                c.size && `Size: ${c.size}`,
+                c.hq_location && `HQ: ${c.hq_location}`,
+                c.website && `Web: ${c.website}`,
+              ]
+                .filter(Boolean)
+                .join("\n") || "Add company details."}
+            </Text>
+          </SectionCard>
+          <SectionCard label="Contact" icon="message" action="Edit" onAction={() => router.push("/(employer)/c-contact")}>
+            <Text style={{ color: t.color.ink }}>
+              {[c.contact_name, c.contact_email, c.contact_phone].filter(Boolean).join("\n") ||
+                "Add a contact."}
+            </Text>
+          </SectionCard>
+          <SectionCard label="Verification" icon="verified">
+            <Text
+              style={{
+                color: c.email_domain_verified ? t.color.successDeep : t.color.muted,
+                fontSize: t.font.size.meta,
+                lineHeight: t.font.line.meta,
+              }}
+            >
+              {c.email_domain_verified
+                ? "✓ Business email domain verified"
+                : "Not verified yet — verification coming later."}
+            </Text>
+          </SectionCard>
+        </>
+      ) : (
+        <>
+          <SectionCard label="Subscription" icon="billing" action="Open" onAction={() => router.push("/(employer)/billing")}>
+            <Text style={{ color: t.color.ink }}>View your organization plan and available features.</Text>
+          </SectionCard>
+          {/* Section 9 — Account Settings. Flat, chevron-navigated list per the
+              spec. Two rows are deliberately inert: "Users & Permissions" needs a
+              multi-user organization model that does not exist (an employer account
+              is a single profile today), and "Integrations" has no provider wired.
+              They are shown disabled rather than omitted so the IA matches the spec
+              and the gap is visible instead of silent. */}
+          <SectionCard label="Account settings" icon="settings">
+            <View style={{ gap: 2 }}>
+              <SettingsRow icon="company" label="Company Profile" onPress={() => router.push("/(employer)/company-setup")} />
+              <SettingsRow icon="people" label="Users & Permissions" onPress={() => router.push("/(employer)/members")} />
+              <SettingsRow icon="billing" label="Billing & Invoices" onPress={() => router.push("/(employer)/billing")} />
+              <SettingsRow icon="premium" label="Subscription & Credits" onPress={() => router.push("/(employer)/credits")} />
+              <SettingsRow icon="shield" label="Security Settings" onPress={() => router.push("/(auth)/forgot-password")} />
+              <SettingsRow icon="plug" label="Integrations" note="Not available yet" />
+              <SettingsRow icon="bell" label="Notifications" onPress={() => router.push("/(employer)/notification-settings")} />
+              <SettingsRow icon="info" label="About TalentSouq" onPress={() => router.push("/(employer)/about")} />
+            </View>
+          </SectionCard>
+
+          <SectionCard label="Preferences" icon="settings">
+            <View style={{ gap: t.spacing.ms }}>
+              <LanguageSwitcher />
+              <ThemeSwitcher />
+            </View>
+          </SectionCard>
+
+          <SectionCard label="Legal" icon="doc">
+            <View style={{ gap: t.spacing.sm }}>
+              <Text
+                style={{ color: t.color.primary, fontSize: t.font.size.body }}
+                onPress={() => openInApp(LINKS.privacy)}
+              >
+                {translate("Privacy Policy")}
+              </Text>
+              <Text
+                style={{ color: t.color.primary, fontSize: t.font.size.body }}
+                onPress={() => openInApp(LINKS.terms)}
+              >
+                {translate("Terms of Service")}
+              </Text>
+            </View>
+          </SectionCard>
+
+          <SectionCard label="Account" icon="person">
+            <View style={{ gap: t.spacing.ms }}>
+              <Button label="Sign out" icon="signout" variant="secondary" onPress={signOut} />
+              <Button label="Delete account" icon="trash" variant="destructive" onPress={confirmDelete} />
+            </View>
+          </SectionCard>
+        </>
+      )}
     </TabScreen>
   );
 }
@@ -181,8 +216,8 @@ function SettingsRow({
       style={({ pressed }) => ({
         flexDirection: isRTL ? "row-reverse" : "row",
         alignItems: "center",
-        gap: 10,
-        paddingVertical: 11,
+        gap: t.spacing.ms,
+        paddingVertical: t.spacing.ms,
         opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
       })}
     >

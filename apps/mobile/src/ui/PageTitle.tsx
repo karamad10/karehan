@@ -55,7 +55,10 @@ export function PageTitle({
           {title}
         </Display>
       </View>
-      {right ? <View style={{ paddingTop: 2 }}>{right}</View> : null}
+      {/* -4 re-centres the 40pt header action against the title block. The
+          old +2 was tuned for a 28pt glyph; without this the larger tap
+          target would visibly drop every header icon in the app. */}
+      {right ? <View style={{ marginTop: -4 }}>{right}</View> : null}
     </View>
   );
 }

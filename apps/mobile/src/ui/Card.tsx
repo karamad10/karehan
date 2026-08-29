@@ -1,6 +1,7 @@
 import { type ReactNode } from "react";
-import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import { View, type StyleProp, type ViewStyle } from "react-native";
 import { useTheme } from "../theme/useTheme";
+import { AnimatedPressable, usePressScale } from "./Motion";
 
 type Props = {
   children: ReactNode;
@@ -25,6 +26,7 @@ type Props = {
  */
 export function Card({ children, onPress, padded = true, highlighted, inset, style }: Props) {
   const t = useTheme();
+  const press = usePressScale();
   const shell: ViewStyle = {
     backgroundColor: inset ? t.color.surface2 : t.color.surface,
     borderColor: highlighted ? t.color.accent : t.color.line,
@@ -36,13 +38,15 @@ export function Card({ children, onPress, padded = true, highlighted, inset, sty
   };
   if (onPress) {
     return (
-      <Pressable
+      <AnimatedPressable
         accessibilityRole="button"
         onPress={onPress}
-        style={({ pressed }) => [shell, style, { opacity: pressed ? 0.94 : 1 }]}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        style={[shell, style, press.style]}
       >
         {children}
-      </Pressable>
+      </AnimatedPressable>
     );
   }
   return <View style={[shell, style]}>{children}</View>;
