@@ -79,7 +79,8 @@ export function AtsFunnelRow({
               raw
               numberOfLines={2}
               style={{
-                marginTop: 6, textAlign: "center", fontSize: 10,
+                marginTop: t.spacing.sm, textAlign: "center",
+                fontSize: t.font.size.micro, lineHeight: t.font.line.micro,
                 color: isSelected ? t.color.ink : t.color.muted,
                 fontFamily: t.font.family.uiBold,
               }}

@@ -10,8 +10,7 @@ import { Text } from "./Text";
 import { tapSelection } from "../lib/haptics";
 import { PRESS_SPRING } from "./Motion";
 
-const ICON_SLOT_SIZE = 28;
-const LABEL_LINE_HEIGHT = 14;
+const ICON_SLOT = 28;
 const TAB_SPRING = { mass: 0.5, damping: 15, stiffness: 220 } as const;
 
 type TabButtonProps = {
@@ -19,14 +18,13 @@ type TabButtonProps = {
   label: string;
   color: string;
   badge?: string | number;
-  isRTL: boolean;
   renderIcon: (color: string) => React.ReactNode;
   onPress: () => void;
 };
 
 // One nav item with UI-thread motion: the active tab lifts + scales its icon and
 // fades in a soft pill behind it; every tap gives a quick press dip.
-function TabButton({ focused, label, color, badge, isRTL, renderIcon, onPress }: TabButtonProps) {
+function TabButton({ focused, label, color, badge, renderIcon, onPress }: TabButtonProps) {
   const t = useTheme();
   const active = useSharedValue(focused ? 1 : 0);
   const pressed = useSharedValue(0);
@@ -54,17 +52,28 @@ function TabButton({ focused, label, color, badge, isRTL, renderIcon, onPress }:
       onPressIn={() => (pressed.value = 1)}
       onPressOut={() => (pressed.value = 0)}
       onPress={onPress}
-      style={{ flex: 1, flexBasis: 0, minWidth: 0, alignItems: "center", justifyContent: "flex-start", paddingVertical: 2 }}
+      style={{ flex: 1, flexBasis: 0, minWidth: 0, alignItems: "center", paddingVertical: 2 }}
     >
       <View style={{ width: "100%", alignItems: "center", justifyContent: "center", gap: 2 }}>
-        <View style={{ width: ICON_SLOT_SIZE + 20, height: ICON_SLOT_SIZE, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: ICON_SLOT + 20, height: ICON_SLOT, alignItems: "center", justifyContent: "center" }}>
+          {/* The active pill is `surface2` on a `surface` bar. In the old light
+              theme both were #FFFFFF, so this was invisible; surface2 is now a
+              real tint and the two can never collide again (tokens.test.ts). */}
           <Animated.View
             style={[
-              { position: "absolute", width: ICON_SLOT_SIZE + 20, height: ICON_SLOT_SIZE, borderRadius: ICON_SLOT_SIZE, backgroundColor: t.color.surface2 },
+              {
+                position: "absolute",
+                width: ICON_SLOT + 20,
+                height: ICON_SLOT,
+                borderRadius: t.radius.pill,
+                backgroundColor: t.color.surface2,
+              },
               pillStyle,
             ]}
           />
-          <Animated.View style={[{ width: ICON_SLOT_SIZE, height: ICON_SLOT_SIZE, alignItems: "center", justifyContent: "center" }, iconStyle]}>
+          <Animated.View
+            style={[{ width: ICON_SLOT, height: ICON_SLOT, alignItems: "center", justifyContent: "center" }, iconStyle]}
+          >
             {renderIcon(color)}
             {badge != null && badge !== "" ? (
               <View
@@ -75,13 +84,17 @@ function TabButton({ focused, label, color, badge, isRTL, renderIcon, onPress }:
                   minWidth: 16,
                   height: 16,
                   paddingHorizontal: 4,
-                  borderRadius: 8,
+                  borderRadius: t.radius.pill,
                   backgroundColor: t.color.danger,
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <Text raw style={{ color: t.color.onDanger, fontSize: 10, fontFamily: t.font.family.uiBold }}>
+                <Text
+                  raw
+                  maxFontSizeMultiplier={1.2}
+                  style={{ color: t.color.onDanger, fontSize: 10, fontFamily: t.font.family.uiBold }}
+                >
                   {badge}
                 </Text>
               </View>
@@ -91,15 +104,18 @@ function TabButton({ focused, label, color, badge, isRTL, renderIcon, onPress }:
         <Text
           raw
           numberOfLines={1}
+          // Without this a large-text user blows the label past its cell and it
+          // clips mid-word. The icon still carries the meaning.
+          maxFontSizeMultiplier={1.3}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
           style={{
             alignSelf: "stretch",
-            height: LABEL_LINE_HEIGHT,
             color,
-            fontSize: 11,
-            lineHeight: LABEL_LINE_HEIGHT,
+            fontSize: t.font.size.micro,
+            lineHeight: t.font.line.micro,
             includeFontPadding: false,
             textAlign: "center",
-            textAlignVertical: "center",
             fontFamily: focused ? t.font.family.uiBold : t.font.family.ui,
           }}
         >
@@ -111,12 +127,17 @@ function TabButton({ focused, label, color, badge, isRTL, renderIcon, onPress }:
 }
 
 /**
- * TalentSouq bottom nav: a flat bar (surface, hairline top border) with an
- * icon + label per tab; the active tab is tinted teal, inactive is muted —
- * matching the brand style guide. Hidden routes (expo-router `href: null`)
- * carry tabBarItemStyle.display === "none" and are skipped.
+ * Bottom navigation: a flat bar (surface + hairline top border), icon and label
+ * per tab, active tinted brand and inactive muted.
+ *
+ * Renamed from `SageTabBar` — "Sage" was a palette that died two rebrands before
+ * this one, and the component's own doc comment still described a teal active
+ * tint while the employer stack rendered it violet.
+ *
+ * Hidden routes (expo-router `href: null`) carry
+ * tabBarItemStyle.display === "none" and are skipped.
  */
-export function SageTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
+export function TabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
   const t = useTheme();
   const i18n = useI18n();
 
@@ -135,7 +156,7 @@ export function SageTabBar({ state, descriptors, navigation, insets }: BottomTab
         backgroundColor: t.color.surface,
         borderTopWidth: 1,
         borderTopColor: t.color.line,
-        paddingTop: 8,
+        paddingTop: t.spacing.sm,
         paddingBottom: Math.max(insets.bottom, 10),
         paddingHorizontal: 6,
       }}
@@ -144,24 +165,20 @@ export function SageTabBar({ state, descriptors, navigation, insets }: BottomTab
         const { options } = descriptors[route.key];
         const focused = state.index === index;
         const label = typeof options.title === "string" ? options.title : route.name;
-        const color = focused ? t.color.primary : t.color.muted;
-
-        const onPress = () => {
-          tapSelection();
-          const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-          if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
-        };
 
         return (
           <TabButton
             key={route.key}
             focused={focused}
             label={label}
-            color={color}
+            color={focused ? t.color.primary : t.color.muted}
             badge={options.tabBarBadge as string | number | undefined}
-            isRTL={i18n.isRTL}
             renderIcon={(c) => options.tabBarIcon?.({ focused, color: c, size: 24 })}
-            onPress={onPress}
+            onPress={() => {
+              tapSelection();
+              const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+              if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+            }}
           />
         );
       })}

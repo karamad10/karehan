@@ -85,9 +85,9 @@ export default function FindCandidates() {
           Filters{filterCount ? ` (${filterCount})` : ""}
         </Text>
       </View>
-      <View style={{ gap: 5 }}>
-        <Text style={{ fontSize: 10, letterSpacing: 1.4, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
-          {i18n.t("Sort by").toUpperCase()}
+      <View style={{ gap: t.spacing.sm }}>
+        <Text style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
+          {i18n.t("Sort by")}
         </Text>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.spacing.xs }}>
           {CANDIDATE_SORTS.map((s) => (
@@ -95,8 +95,8 @@ export default function FindCandidates() {
           ))}
         </View>
       </View>
-      <Text style={{ fontSize: t.font.size.micro, color: t.color.muted, fontFamily: t.font.family.uiBold, letterSpacing: 0.8 }}>
-        {i18n.t("INVITE TO").toUpperCase()}
+      <Text style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
+        {i18n.t("Invite to")}
       </Text>
       {activeJobs.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.spacing.xs }}>

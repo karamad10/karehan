@@ -41,6 +41,7 @@ export const icons = {
   bell: { ios: "bell", android: "notifications", web: "notifications" },
   chevronDown: { ios: "chevron.down", android: "keyboard_arrow_down", web: "keyboard_arrow_down" },
   chevronRight: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
+  chevronLeft: { ios: "chevron.left", android: "chevron_left", web: "chevron_left" },
   sun: { ios: "sun.max.fill", android: "light_mode", web: "light_mode" },
   moon: { ios: "moon.fill", android: "dark_mode", web: "dark_mode" },
   eye: { ios: "eye", android: "visibility", web: "visibility" },

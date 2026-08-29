@@ -1,4 +1,4 @@
-import { Linking, ScrollView, StyleSheet, View, useColorScheme } from "react-native";
+import { Linking, ScrollView, View, useColorScheme } from "react-native";
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
@@ -25,6 +25,9 @@ const LINKS = {
   terms: "https://talentsouq.it.com/terms",
   contact: "mailto:hello@talentsouq.it.com",
 };
+
+/** RN's `StyleSheet.absoluteFillObject` is missing from this version's types. */
+const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
 
 function Value({ icon, title, body }: { icon: IconName; title: string; body: string }) {
   const t = useTheme();
@@ -88,13 +91,13 @@ export function AboutScreen() {
               needs a guaranteed floor to stay legible in both themes. */}
           <View
             style={{
-              ...StyleSheet.absoluteFillObject,
+              ...FILL,
               backgroundColor: isDark ? "rgba(13,19,21,0.62)" : "rgba(250,251,252,0.72)",
             }}
           />
           <View
             style={{
-              ...StyleSheet.absoluteFillObject,
+              ...FILL,
               justifyContent: "flex-end",
               padding: t.screenPadding,
               gap: t.spacing.sm,

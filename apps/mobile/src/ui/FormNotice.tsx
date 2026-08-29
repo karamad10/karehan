@@ -24,7 +24,7 @@ export function FormNotice({ title, message, tone = "success" }: Props) {
         flexDirection: "row",
         alignItems: "flex-start",
         gap: t.spacing.sm,
-        padding: 14,
+        padding: t.spacing.ms,
         borderRadius: t.radius.md,
         borderWidth: 1,
         borderColor: color,
@@ -32,13 +32,13 @@ export function FormNotice({ title, message, tone = "success" }: Props) {
       }}
     >
       <View style={{ paddingTop: 1 }}>
-        <Icon name={tone === "success" ? "verified" : "person"} size={21} color={color} />
+        <Icon name={tone === "success" ? "verified" : "info"} size={20} color={color} />
       </View>
-      <View style={{ flex: 1, gap: 3 }}>
-        <Text raw style={{ color, fontFamily: t.font.family.uiBold, fontSize: t.font.size.body }}>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text raw style={{ color, fontFamily: t.font.family.uiBold, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>
           {title}
         </Text>
-        <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta, lineHeight: 19 }}>
+        <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
           {message}
         </Text>
       </View>

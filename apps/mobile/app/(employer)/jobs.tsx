@@ -54,17 +54,17 @@ export default function MyJobs() {
           <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: t.spacing.sm }}>
             {metrics.map((m) => (
               <View key={m.label} style={{ flexGrow: 1, flexBasis: "22%", minWidth: 0 }}>
-                <Text raw style={{ fontSize: t.font.size.lg, fontFamily: t.font.family.display, color: t.color[m.tone] }}>
+                <Text raw style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg, fontFamily: t.font.family.display, color: t.color[m.tone] }}>
                   {m.value}
                 </Text>
-                <Text raw numberOfLines={2} style={{ fontSize: 10, letterSpacing: 0.6, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
-                  {i18n.t(m.label).toUpperCase()}
+                <Text raw numberOfLines={2} style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>
+                  {i18n.t(m.label)}
                 </Text>
               </View>
             ))}
           </View>
           {summary.expiring > 0 ? (
-            <Text style={{ color: t.color.accent, fontSize: t.font.size.micro, marginTop: t.spacing.sm }}>
+            <Text style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, marginTop: t.spacing.sm }}>
               {`${summary.expiring} closing within ${EXPIRING_WINDOW_DAYS} days.`}
             </Text>
           ) : null}

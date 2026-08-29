@@ -150,9 +150,9 @@ export default function JobsFeed() {
         </>
       ) : null}
       {savedSearches.data.length ? (
-        <View style={{ gap: 5 }}>
-          <Text style={{ fontSize: 10, letterSpacing: 1.4, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
-            {i18n.t("Job alerts").toUpperCase()}
+        <View style={{ gap: t.spacing.sm }}>
+          <Text style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
+            {i18n.t("Job alerts")}
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.spacing.xs }}>
             {savedSearches.data.map((s) => (

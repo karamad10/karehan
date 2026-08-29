@@ -5,7 +5,7 @@ import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
 import { useMessagesRealtime, useUnreadMessageCount } from "../../src/messages/useMessages";
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
-import { SageTabBar } from "../../src/ui/SageTabBar";
+import { TabBar } from "../../src/ui/TabBar";
 
 function SeekerTabs() {
   const { t } = useI18n();
@@ -16,7 +16,7 @@ function SeekerTabs() {
     <JobFiltersProvider>
       <Tabs
         backBehavior="history"
-        tabBar={(props) => <SageTabBar {...props} />}
+        tabBar={(props) => <TabBar {...props} />}
         screenOptions={{
           animation: "shift",
           headerRight: () => <NotificationBellButton to="/(seeker)/notifications" />,

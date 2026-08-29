@@ -5,7 +5,7 @@ import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
 import { useMessagesRealtime, useUnreadMessageCount } from "../../src/messages/useMessages";
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
-import { SageTabBar } from "../../src/ui/SageTabBar";
+import { TabBar } from "../../src/ui/TabBar";
 
 function EmployerTabs() {
   const { t } = useI18n();
@@ -16,7 +16,7 @@ function EmployerTabs() {
     <CandidateFiltersProvider>
     <Tabs
       backBehavior="history"
-      tabBar={(props) => <SageTabBar {...props} />}
+      tabBar={(props) => <TabBar {...props} />}
       screenOptions={{
         animation: "shift",
         headerRight: () => <NotificationBellButton to="/(employer)/notifications" />,
@@ -42,16 +42,11 @@ function EmployerTabs() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: t("Dashboard"),
-          headerShown: false,
-          tabBarIcon: ({ color, focused, size }) => (
-            <TabIcon symbol={tabSymbols.dashboard} color={color} focused={focused} size={size} />
-          ),
-        }}
-      />
+      {/* Dashboard is no longer a tab. It is an 18-line screen showing one stat
+          and a button to the adjacent Jobs tab, and it was consuming a seventh
+          of the bar — which is what forced "Applicants" and "Dashboard" to
+          truncate at 11px. Still reachable; nothing was deleted. */}
+      <Tabs.Screen name="dashboard" options={{ href: null, title: t("Dashboard") }} />
       <Tabs.Screen
         name="messages"
         options={{

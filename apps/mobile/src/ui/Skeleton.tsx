@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Animated, Easing, View, type DimensionValue } from "react-native";
 import { useTheme } from "../theme/useTheme";
+import { Card } from "./Card";
 
 /** Pulsing placeholder bar. Compose into screen-specific skeletons. */
 function Skeleton({
@@ -44,30 +45,28 @@ function Skeleton({
   );
 }
 
-/** Generic card-shaped skeleton: avatar dot + text bars in the Card shell. */
+/**
+ * Generic card-shaped skeleton: avatar + text bars.
+ *
+ * Uses the real <Card> rather than re-creating its shell, so the placeholder and
+ * the content that replaces it share a border, radius and padding. The avatar
+ * block is a squircle at the Avatar radius — it was a circle (radius 20), so
+ * the shape visibly changed the moment real data arrived.
+ */
 function SkeletonCard() {
   const t = useTheme();
   return (
-    <View
-      style={{
-        backgroundColor: t.color.surface,
-        borderColor: t.color.line,
-        borderWidth: 1,
-        borderRadius: t.radius.lg,
-        padding: t.spacing.md,
-        gap: t.spacing.sm,
-      }}
-    >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Skeleton width={40} height={40} radius={20} />
-        <View style={{ flex: 1, gap: 6 }}>
+    <Card>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: t.spacing.ms }}>
+        <Skeleton width={44} height={44} radius={t.radius.md} />
+        <View style={{ flex: 1, gap: t.spacing.sm }}>
           <Skeleton width="55%" height={12} />
           <Skeleton width="35%" height={10} />
         </View>
       </View>
       <Skeleton width="92%" height={12} />
       <Skeleton width="70%" height={12} />
-    </View>
+    </Card>
   );
 }
 

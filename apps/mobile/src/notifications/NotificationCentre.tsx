@@ -1,7 +1,7 @@
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { useRouter } from "expo-router";
 import { notificationRoute } from "@talentsouq/shared";
-import { Display, EmptyState, ErrorState, SkeletonList, Text } from "../ui";
+import { Button, EmptyState, ErrorState, IconButton, PageTitle, SkeletonList, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useNotifications } from "./useNotifications";
 import { useI18n } from "../i18n/useI18n";
@@ -21,24 +21,16 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
   return (
     <ScrollView
       style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: 6 }}
+      contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.sm }}
       refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching ?? false} onRefresh={refetch} />}
     >
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: "space-between", alignItems: "baseline" }}>
-        <Display style={{ fontSize: t.font.size.display }}>Notifications</Display>
-        <Text
-          onPress={markAllRead}
-          style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
-        >
-          Mark all read
-        </Text>
+      <PageTitle
+        title="Notifications"
+        right={<IconButton icon="settings" label="Notification settings" onPress={() => router.push(settingsHref as never)} />}
+      />
+      <View style={{ alignItems: i18n.isRTL ? "flex-start" : "flex-end" }}>
+        <Button label="Mark all read" variant="ghost" size="sm" onPress={markAllRead} />
       </View>
-      <Text
-        onPress={() => router.push(settingsHref as never)}
-        style={{ color: t.color.muted, fontSize: t.font.size.meta, marginBottom: 6 }}
-      >
-        ⚙ Settings
-      </Text>
       {isLoading ? <SkeletonList count={4} /> : null}
       {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
       {!isLoading && !isError && (data ?? []).length === 0 ? (
@@ -50,9 +42,10 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
           onPress={() => open(n)}
           style={{
             flexDirection: i18n.isRTL ? "row-reverse" : "row",
-            gap: 11,
-            padding: 12,
-            borderRadius: 14,
+            gap: t.spacing.ms,
+            padding: t.spacing.ms,
+            borderRadius: t.radius.md,
+            minHeight: 52,
             backgroundColor: n.read ? "transparent" : t.color.primaryTint,
           }}
         >
@@ -60,15 +53,15 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
             style={{
               width: 8,
               height: 8,
-              borderRadius: 4,
-              marginTop: 6,
+              borderRadius: t.radius.pill,
+              marginTop: t.spacing.sm,
               backgroundColor: n.read ? "transparent" : t.color.primary,
             }}
           />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text raw style={{ fontSize: t.font.size.body, fontWeight: "700" }}>{n.title}</Text>
-            <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted, marginTop: 1 }}>{n.body}</Text>
-            <Text style={{ fontSize: t.font.size.micro, color: t.color.muted, marginTop: 3 }}>
+            <Text raw style={{ fontSize: t.font.size.body, lineHeight: t.font.line.body, fontFamily: t.font.family.uiBold, color: t.color.ink }}>{n.title}</Text>
+            <Text raw style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>{n.body}</Text>
+            <Text style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.subtle, marginTop: t.spacing.xs }}>
               {new Date(n.created_at).toLocaleString()}
             </Text>
           </View>

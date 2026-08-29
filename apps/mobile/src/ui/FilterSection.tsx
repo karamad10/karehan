@@ -43,10 +43,11 @@ export function FilterSection({
           flexDirection: i18n.isRTL ? "row-reverse" : "row",
           alignItems: "center",
           gap: t.spacing.sm,
-          paddingVertical: 14,
+          minHeight: 44,
+          paddingVertical: t.spacing.ms,
         }}
       >
-        <Text style={{ flex: 1, fontSize: t.font.size.body, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
+        <Text style={{ flex: 1, fontSize: t.font.size.body, lineHeight: t.font.line.body, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
           {label}
         </Text>
         <Text
@@ -55,6 +56,7 @@ export function FilterSection({
           style={{
             maxWidth: "45%",
             fontSize: t.font.size.meta,
+            lineHeight: t.font.line.meta,
             color: active ? t.color.primaryDeep : t.color.muted,
             fontFamily: active ? t.font.family.uiBold : t.font.family.ui,
           }}
@@ -62,7 +64,7 @@ export function FilterSection({
           {value}
         </Text>
         <View style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}>
-          <Icon name="chevronDown" size={14} color={t.color.muted} />
+          <Icon name="chevronDown" size={16} color={t.color.muted} />
         </View>
       </Pressable>
       {expanded ? <View style={{ paddingBottom: t.spacing.md, gap: t.spacing.sm }}>{children}</View> : null}

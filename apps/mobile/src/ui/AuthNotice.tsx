@@ -40,7 +40,7 @@ export function AuthNotice({
       <View style={{ alignItems: "center", gap: 7 }}>
         <Text
           raw
-          style={{ fontFamily: t.font.family.display, fontSize: 20, color: t.color.primary, letterSpacing: 0.3 }}
+          style={{ fontFamily: t.font.family.display, fontSize: t.font.size.lg, lineHeight: t.font.line.lg, color: t.color.primary }}
         >
           TalentSouq
         </Text>
@@ -51,7 +51,7 @@ export function AuthNotice({
         style={{
           width: 76,
           height: 76,
-          borderRadius: 38,
+          borderRadius: t.radius.lg,
           backgroundColor: t.color.primaryTint,
           borderWidth: 1,
           borderColor: t.color.line,
@@ -63,7 +63,7 @@ export function AuthNotice({
         <EnvelopeMark color={t.color.primaryDeep} />
       </View>
 
-      <Display style={{ fontSize: 26, textAlign: "center", marginTop: t.spacing.xs }}>{title}</Display>
+      <Display style={{ textAlign: "center", marginTop: t.spacing.xs }}>{title}</Display>
       <Text
         style={{ color: t.color.muted, textAlign: "center", fontSize: t.font.size.body, lineHeight: 22, maxWidth: 300 }}
       >

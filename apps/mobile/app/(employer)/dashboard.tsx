@@ -50,11 +50,11 @@ export default function Dashboard() {
 
   const metric = (label: string, value: number, tone: "ink" | "accent" | "danger" = "ink") => (
     <View key={label} style={{ flexGrow: 1, flexBasis: "22%", minWidth: 0 }}>
-      <Text raw style={{ fontSize: t.font.size.lg, fontFamily: t.font.family.display, color: t.color[tone] }}>
+      <Text raw style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg, fontFamily: t.font.family.display, color: t.color[tone] }}>
         {value}
       </Text>
-      <Text raw numberOfLines={2} style={{ fontSize: 10, letterSpacing: 0.6, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
-        {i18n.t(label).toUpperCase()}
+      <Text raw numberOfLines={2} style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>
+        {i18n.t(label)}
       </Text>
     </View>
   );

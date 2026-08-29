@@ -15,15 +15,23 @@ export function RowActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete
       accessibilityRole="button"
       accessibilityLabel={tr(label)}
       onPress={onPress}
-      hitSlop={6}
-      style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}
+      // No hitSlop: the box is already 44×44. Padding it further made the Edit
+      // and Delete targets overlap, so a near-miss on Edit could land on a
+      // destructive action.
+      style={({ pressed }) => ({
+        width: 44,
+        height: 44,
+        alignItems: "center",
+        justifyContent: "center",
+        opacity: pressed ? 0.6 : 1,
+      })}
     >
-      <Icon name={icon} size={18} color={color} />
+      <Icon name={icon} size={20} color={color} />
     </Pressable>
   );
 
   return (
-    <View style={{ flexDirection: isRTL ? "row-reverse" : "row" }}>
+    <View style={{ flexDirection: isRTL ? "row-reverse" : "row", gap: t.spacing.xs }}>
       {onEdit ? btn("edit", t.color.primary, onEdit, "Edit") : null}
       {btn("trash", t.color.danger, () => confirmDelete(tr, onDelete), "Delete")}
     </View>

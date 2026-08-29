@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { SymbolView } from "expo-symbols";
-import { Card, Chip, EmptyState, ErrorState, PageTitle, SkeletonList, Text } from "../ui";
+import { Card, Chip, EmptyState, ErrorState, Icon, IconButton, PageTitle, SkeletonList, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useAuth } from "../auth/useAuth";
@@ -174,17 +174,25 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
                       hitSlop={6}
                       style={{ position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: t.color.danger, alignItems: "center", justifyContent: "center" }}
                     >
-                      <Text raw style={{ color: t.color.onDanger, fontSize: 13, fontFamily: t.font.family.uiBold }}>✕</Text>
+                      <Icon name="close" size={14} color={t.color.onDanger} />
                     </Pressable>
                   </View>
                   {imageUris.length > 1 ? (
                     <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                      <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Move left")} disabled={index === 0} onPress={() => moveImage(index, index - 1)} hitSlop={6}>
-                        <Text raw style={{ color: index === 0 ? t.color.line : t.color.primary, fontSize: 16 }}>‹</Text>
-                      </Pressable>
-                      <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Move right")} disabled={index === imageUris.length - 1} onPress={() => moveImage(index, index + 1)} hitSlop={6}>
-                        <Text raw style={{ color: index === imageUris.length - 1 ? t.color.line : t.color.primary, fontSize: 16 }}>›</Text>
-                      </Pressable>
+                      <IconButton
+                        icon="chevronLeft"
+                        label="Move left"
+                        tone="primary"
+                        disabled={index === 0}
+                        onPress={() => moveImage(index, index - 1)}
+                      />
+                      <IconButton
+                        icon="chevronRight"
+                        label="Move right"
+                        tone="primary"
+                        disabled={index === imageUris.length - 1}
+                        onPress={() => moveImage(index, index + 1)}
+                      />
                     </View>
                   ) : null}
                 </View>

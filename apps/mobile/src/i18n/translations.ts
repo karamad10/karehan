@@ -25,6 +25,10 @@ export const translations: Record<Language, Record<string, string>> = {
       "يربط تالنت سوق الباحثين عن عمل بالشركات التي توظّف في الإمارات والسعودية وسائر دول الخليج.",
     "We built it because hiring in the region still runs on scattered inboxes, forwarded CVs and messages that go nowhere. A marketplace should be clearer than that.":
       "أنشأناه لأن التوظيف في المنطقة ما زال يعتمد على بريد متفرّق وسير ذاتية مُعاد توجيهها ورسائل لا تصل. السوق يجب أن يكون أوضح من ذلك.",
+    "Sort by": "ترتيب حسب",
+    "Excellent match": "تطابق ممتاز",
+    "Strong match": "تطابق قوي",
+    "Good match": "تطابق جيد",
     "Contact us": "تواصل معنا",
     "Read more": "اقرأ المزيد",
     "Show less": "عرض أقل",

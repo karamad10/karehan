@@ -103,9 +103,25 @@ export function DateField(props: Props) {
           <Pressable
             key={it.key}
             onPress={() => onSelect(it.key)}
-            style={{ paddingVertical: 11, paddingHorizontal: 12, borderRadius: t.radius.sm, backgroundColor: active ? t.color.primary : "transparent" }}
+            style={{
+              minHeight: 44,
+              justifyContent: "center",
+              paddingVertical: t.spacing.ms,
+              paddingHorizontal: t.spacing.ms,
+              borderRadius: t.radius.sm,
+              backgroundColor: active ? t.color.primary : "transparent",
+            }}
           >
-            <Text raw style={{ textAlign: "center", color: active ? t.color.onPrimary : t.color.ink, fontFamily: active ? t.font.family.uiBold : t.font.family.ui }}>
+            <Text
+              raw
+              style={{
+                textAlign: "center",
+                color: active ? t.color.onPrimary : t.color.ink,
+                fontSize: t.font.size.body,
+                lineHeight: t.font.line.body,
+                fontFamily: active ? t.font.family.uiBold : t.font.family.ui,
+              }}
+            >
               {it.label}
             </Text>
           </Pressable>
@@ -124,20 +140,32 @@ export function DateField(props: Props) {
         onPress={openPicker}
         style={{
           borderWidth: 1.5,
-          borderColor: error ? t.color.danger : t.color.line,
+          borderColor: error ? t.color.danger : t.color.fieldBorder,
           borderRadius: t.radius.md,
           backgroundColor: t.color.surface2,
-          paddingVertical: 14,
-          paddingHorizontal: 15,
-          minHeight: 50,
+          paddingVertical: t.spacing.ms,
+          paddingHorizontal: t.spacing.md,
+          minHeight: 48,
           justifyContent: "center",
         }}
       >
-        <Text raw style={{ color: props.value ? t.color.ink : t.color.muted, fontSize: t.font.size.body, textAlign: isRTL ? "right" : "left" }}>
+        <Text
+          raw
+          style={{
+            color: props.value ? t.color.ink : t.color.subtle,
+            fontSize: t.font.size.body,
+            lineHeight: t.font.line.body,
+            textAlign: isRTL ? "right" : "left",
+          }}
+        >
           {display}
         </Text>
       </Pressable>
-      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{error}</Text> : null}
+      {error ? (
+        <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+          {error}
+        </Text>
+      ) : null}
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>

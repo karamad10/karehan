@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Display, Text, Input, PillPicker, Button, Chip, KeyboardFormScrollView } from "../ui";
+import { Display, Text, Input, PillPicker, Button, Chip, KeyboardFormScrollView, IconButton } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { SetupProgress } from "./SetupProgress";
@@ -176,10 +176,8 @@ export function CompanionSetupScreen({ audience }: { audience: MatchAudience }) 
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
       <View style={{ paddingHorizontal: t.spacing.md, paddingTop: t.spacing.sm, gap: t.spacing.md }}>
         <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Display raw style={{ fontSize: 22 }}>{tr("AI job companion")}</Display>
-          <Pressable accessibilityRole="button" accessibilityLabel={tr("Close")} hitSlop={12} onPress={() => router.back()}>
-            <Text raw style={{ color: t.color.muted, fontSize: 22, fontFamily: t.font.family.uiBold }}>✕</Text>
-          </Pressable>
+          <Display raw style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg }}>{tr("AI job companion")}</Display>
+          <IconButton icon="close" label="Close" onPress={() => router.back()} />
         </View>
         <SetupProgress steps={STEPS} index={index} onJump={goTo} done={done} leftCount={leftCount} />
       </View>

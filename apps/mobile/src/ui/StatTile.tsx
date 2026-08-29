@@ -33,26 +33,32 @@ export function StatTile({
     borderRadius: t.radius.lg,
     paddingVertical: t.spacing.md,
     paddingHorizontal: t.spacing.sm,
-    gap: 2,
+    gap: t.spacing.xs,
   };
 
   const content: ReactNode = (
     <>
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
-        {icon ? <Icon name={icon} size={12} color={t.color.muted} /> : null}
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.xs }}>
+        {icon ? <Icon name={icon} size={16} color={t.color.muted} /> : null}
         <Text
           raw
           numberOfLines={2}
-          style={{ flex: 1, fontSize: 10, letterSpacing: 0.8, color: t.color.muted, fontFamily: t.font.family.uiBold }}
+          style={{
+            flex: 1,
+            fontSize: t.font.size.meta,
+            lineHeight: t.font.line.meta,
+            color: t.color.muted,
+            fontFamily: t.font.family.ui,
+          }}
         >
-          {i18n.t(label).toUpperCase()}
+          {i18n.t(label)}
         </Text>
       </View>
       <Text
         raw
         style={{
           fontSize: t.font.size.display,
-          lineHeight: t.font.size.display + 4,
+          lineHeight: t.font.line.display,
           color: t.color[tone],
           fontFamily: t.font.family.display,
         }}

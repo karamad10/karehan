@@ -44,17 +44,20 @@ export function CountryPickerModal({
           <View style={{ paddingHorizontal: t.spacing.md }}>
             <TextInput
               placeholder={tr("Search country")}
-              placeholderTextColor={t.color.muted}
+              placeholderTextColor={t.color.subtle}
               value={q}
               onChangeText={setQ}
               autoCorrect={false}
               style={{
                 borderWidth: 1.5,
-                borderColor: t.color.line,
+                borderColor: t.color.fieldBorder,
                 borderRadius: t.radius.md,
                 backgroundColor: t.color.surface2,
-                paddingVertical: 12,
-                paddingHorizontal: 14,
+                paddingVertical: t.spacing.ms,
+                paddingHorizontal: t.spacing.md,
+                minHeight: 48,
+                fontSize: t.font.size.body,
+                fontFamily: t.font.family.ui,
                 color: t.color.ink,
                 textAlign: isRTL ? "right" : "left",
               }}
@@ -77,7 +80,7 @@ export function CountryPickerModal({
                   opacity: pressed ? 0.6 : 1,
                 })}
               >
-                <Text raw style={{ fontSize: 22 }}>{item.flag}</Text>
+                <Text raw style={{ fontSize: t.font.size.lg }}>{item.flag}</Text>
                 <Text raw style={{ flex: 1, color: t.color.ink, fontSize: t.font.size.body, textAlign: isRTL ? "right" : "left" }}>
                   {language === "ar" ? item.ar : item.en}
                 </Text>
