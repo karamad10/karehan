@@ -18,7 +18,7 @@ export function ThemeSwitcher({ hideLabel = false }: { hideLabel?: boolean }) {
   return (
     <View style={{ gap: theme.spacing.xs }}>
       {hideLabel ? null : (
-        <Text raw style={{ fontSize: theme.font.sm, color: theme.color.muted }}>{t("Appearance")}</Text>
+        <Text raw style={{ fontSize: theme.font.size.meta, color: theme.color.muted }}>{t("Appearance")}</Text>
       )}
       <View
         style={{
@@ -51,7 +51,7 @@ export function ThemeSwitcher({ hideLabel = false }: { hideLabel?: boolean }) {
               <Text
                 style={{
                   color: selected ? theme.color.onPrimary : theme.color.ink,
-                  fontSize: theme.font.sm,
+                  fontSize: theme.font.size.meta,
                   fontFamily: theme.font.family.uiBold,
                 }}
               >

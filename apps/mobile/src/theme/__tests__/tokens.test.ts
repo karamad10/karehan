@@ -1,35 +1,75 @@
-import { themes, tokens } from "../tokens";
+import { families, roleTint, themes, themesArabic, tokens } from "../tokens";
 
-it("exposes one shared primary that both legacy role accents funnel into (light + dark)", () => {
-  for (const theme of [themes.light, themes.dark]) {
-    expect(theme.color.primary).toMatch(/^#/);
-    expect(theme.color.seeker).toBe(theme.color.primary);
-    expect(theme.color.employer).toBe(theme.color.primary);
-    expect(theme.color.emerald).toBe(theme.color.primary);
-    expect(theme.color.indigo).toBe(theme.color.primary);
-    expect(theme.color.ochre).toBe(theme.color.accent);
-    expect(theme.color.text).toBe(theme.color.ink);
-    expect(theme.color.bg).toBe(theme.color.paper);
-    expect(theme.color.border).toBe(theme.color.line);
-  }
-});
-
-it("light and dark themes expose identical color keys", () => {
+it("light and dark expose an identical colour key set", () => {
   expect(Object.keys(themes.dark.color).sort()).toEqual(Object.keys(themes.light.color).sort());
   expect(themes.light.mode).toBe("light");
   expect(themes.dark.mode).toBe("dark");
-  // The premium redesign intentionally ships dark-by-default.
-  expect(tokens.color.paper).toBe(themes.dark.color.paper);
 });
 
-it("exposes the spacing scale and the canonical 6-step font size scale", () => {
-  expect(tokens.spacing.md).toBeGreaterThan(0);
-  expect(tokens.radius.md).toBeGreaterThan(0);
-  expect(tokens.font.size.display).toBe(28);
-  expect(tokens.font.size.lg).toBe(20);
-  expect(tokens.font.size.title).toBe(17);
-  expect(tokens.font.size.body).toBe(15);
-  expect(tokens.font.size.meta).toBe(13);
-  expect(tokens.font.size.micro).toBe(12);
-  expect(tokens.font.family.display).toMatch(/Poppins/);
+it("defaults to light", () => {
+  expect(tokens.mode).toBe("light");
+  expect(tokens.color.paper).toBe(themes.light.color.paper);
+});
+
+it("brand and success are distinct — colour has to carry meaning", () => {
+  // They were byte-identical (#10B981) before the rebrand, so an Apply button,
+  // a "92% match" and a "Hired" badge were the same colour.
+  for (const theme of [themes.light, themes.dark]) {
+    expect(theme.color.primary).not.toBe(theme.color.success);
+  }
+});
+
+it("surface and surface2 are distinct so inset fields read as inset", () => {
+  for (const theme of [themes.light, themes.dark]) {
+    expect(theme.color.surface).not.toBe(theme.color.surface2);
+  }
+});
+
+it("drops the dead token groups", () => {
+  const color = tokens.color as Record<string, unknown>;
+  for (const alias of ["seeker", "employer", "emerald", "indigo", "ochre", "text", "bg", "border", "tint"]) {
+    expect(color[alias]).toBeUndefined();
+  }
+  expect((tokens as Record<string, unknown>).gradient).toBeUndefined();
+});
+
+it("exposes one type scale with a line height for every step", () => {
+  const font = tokens.font as unknown as Record<string, unknown>;
+  // The second, contradictory scale (font.sm/md/lg/xl) is gone.
+  for (const legacy of ["sm", "md", "xl"]) expect(font[legacy]).toBeUndefined();
+
+  expect(tokens.font.size).toEqual({ display: 28, lg: 20, title: 17, body: 15, meta: 13, micro: 11 });
+  for (const step of Object.keys(tokens.font.size) as (keyof typeof tokens.font.size)[]) {
+    expect(tokens.font.line[step]).toBeGreaterThan(tokens.font.size[step]);
+  }
+});
+
+it("spacing carries the 12 and 48 steps whose absence caused the magic numbers", () => {
+  expect(tokens.spacing).toEqual({ xs: 4, sm: 8, ms: 12, md: 16, lg: 24, xl: 32, xxl: 48 });
+  // Pre-existing names keep their values so no call site silently resizes.
+  expect(tokens.spacing.md).toBe(16);
+  expect(tokens.spacing.sm).toBe(8);
+});
+
+it("radius is four values", () => {
+  expect(tokens.radius).toEqual({ sm: 8, md: 10, lg: 14, pill: 999 });
+});
+
+it("loads an Arabic-capable family for Arabic", () => {
+  // Poppins had zero Arabic coverage while the app shipped a full Arabic locale.
+  expect(themes.light.font.family).toBe(families.latin);
+  expect(themesArabic.light.font.family).toBe(families.arabic);
+  expect(families.arabic.ui).toMatch(/Arabic/);
+  // Four weights, including the regular the app never had.
+  expect(families.latin.ui).toMatch(/400Regular/);
+});
+
+it("role tint is the only role-dependent value, and covers both modes", () => {
+  for (const mode of ["light", "dark"] as const) {
+    for (const role of ["seeker", "employer"] as const) {
+      expect(roleTint[mode][role].bg).toMatch(/^#/);
+      expect(roleTint[mode][role].fg).toMatch(/^#/);
+    }
+    expect(roleTint[mode].seeker.bg).not.toBe(roleTint[mode].employer.bg);
+  }
 });

@@ -27,7 +27,8 @@ export function Text({ style, children, raw, ...rest }: AppTextProps) {
       style={[
         {
           color: t.color.ink,
-          fontSize: t.font.md,
+          fontSize: t.font.size.body,
+          lineHeight: t.font.line.body,
           fontFamily: t.font.family.ui,
           textAlign: i18n.isRTL ? "right" : "left",
           writingDirection: i18n.isRTL ? "rtl" : "ltr",
@@ -49,7 +50,9 @@ export function Display({ style, children, raw, ...rest }: AppTextProps) {
       style={[
         {
           color: t.color.ink,
-          fontSize: t.font.xl,
+          fontSize: t.font.size.display,
+          lineHeight: t.font.line.display,
+          letterSpacing: t.font.tracking.display,
           fontFamily: t.font.family.display,
           textAlign: i18n.isRTL ? "right" : "left",
           writingDirection: i18n.isRTL ? "rtl" : "ltr",

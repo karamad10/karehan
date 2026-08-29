@@ -52,13 +52,15 @@ export default function RootLayout() {
     <KeyboardProvider>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
-            <I18nProvider>
+          {/* I18n wraps Theme: the resolved theme carries the font family set,
+              which must be the Arabic-capable one when the language is Arabic. */}
+          <I18nProvider>
+            <ThemeProvider>
               <AuthProvider>
                 <Guard />
               </AuthProvider>
-            </I18nProvider>
-          </ThemeProvider>
+            </ThemeProvider>
+          </I18nProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
     </KeyboardProvider>

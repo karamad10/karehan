@@ -1,6 +1,5 @@
 import { Tabs } from "expo-router";
 import { JobFiltersProvider } from "../../src/jobs/JobFiltersContext";
-import { RoleThemeProvider } from "../../src/theme/ThemeProvider";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
@@ -121,8 +120,6 @@ function SeekerTabs() {
 
 export default function SeekerLayout() {
   return (
-    <RoleThemeProvider role="seeker">
-      <SeekerTabs />
-    </RoleThemeProvider>
+    <SeekerTabs />
   );
 }

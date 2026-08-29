@@ -54,7 +54,7 @@ export function GradeField({
             selected={grade ?? undefined}
             onSelect={(v) => onGradeChange(v ?? "")}
           />
-          {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.sm }}>{error}</Text> : null}
+          {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{error}</Text> : null}
         </View>
       ) : null}
     </View>

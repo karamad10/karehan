@@ -63,7 +63,7 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
                   tone="surface2"
                   avatarUri={item.imageUri}
                   monogram={item.title[0]}
-                  avatarSize={40}
+                  avatarSize="sm"
                   title={item.title}
                   subtitle={item.sub}
                   onPress={() => open(item)}

@@ -36,11 +36,16 @@ export function Button({
   const t = useTheme();
   const i18n = useI18n();
   const v: Variant = variant ?? (accent === "danger" ? "destructive" : "primary");
-  // Brand buttons: primary = solid teal; secondary = white with an orange
-  // outline (never solid orange); ghost = teal text link; destructive = red.
+  // primary   = solid brand
+  // secondary = neutral outline. It used to be painted with `accent` (the
+  //   premium amber) at 2.15:1 on white across 35 call sites — including
+  //   "Sign in with Apple" and "Sign out" — so the app's most common button
+  //   wore the colour reserved for "Featured". accent is now Featured-only.
+  // ghost     = brand text link
+  // destructive = solid danger
   const colors = {
     primary: { bg: t.color.primary, fg: t.color.onPrimary, border: "transparent" },
-    secondary: { bg: t.color.surface, fg: t.color.accent, border: t.color.accent },
+    secondary: { bg: t.color.surface, fg: t.color.ink, border: t.color.fieldBorder },
     ghost: { bg: "transparent", fg: t.color.primary, border: "transparent" },
     destructive: { bg: t.color.danger, fg: t.color.onDanger, border: "transparent" },
   }[v];
@@ -67,7 +72,9 @@ export function Button({
       }}
       style={[
         {
-          minHeight: size === "sm" ? 38 : 50,
+          // 44 is the platform minimum tap target; `sm` was 38 and shipped
+          // below it everywhere it was used.
+          minHeight: size === "sm" ? 44 : 48,
           paddingHorizontal: size === "sm" ? t.spacing.md : t.spacing.lg,
           borderRadius: t.radius.md,
           borderWidth: v === "secondary" ? 1.5 : 0,

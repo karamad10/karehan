@@ -133,11 +133,11 @@ export function DateField(props: Props) {
           justifyContent: "center",
         }}
       >
-        <Text raw style={{ color: props.value ? t.color.ink : t.color.muted, fontSize: t.font.md, textAlign: isRTL ? "right" : "left" }}>
+        <Text raw style={{ color: props.value ? t.color.ink : t.color.muted, fontSize: t.font.size.body, textAlign: isRTL ? "right" : "left" }}>
           {display}
         </Text>
       </Pressable>
-      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.sm }}>{error}</Text> : null}
+      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{error}</Text> : null}
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>

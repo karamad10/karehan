@@ -65,7 +65,7 @@ export function AuthNotice({
 
       <Display style={{ fontSize: 26, textAlign: "center", marginTop: t.spacing.xs }}>{title}</Display>
       <Text
-        style={{ color: t.color.muted, textAlign: "center", fontSize: t.font.md, lineHeight: 22, maxWidth: 300 }}
+        style={{ color: t.color.muted, textAlign: "center", fontSize: t.font.size.body, lineHeight: 22, maxWidth: 300 }}
       >
         {body}
       </Text>

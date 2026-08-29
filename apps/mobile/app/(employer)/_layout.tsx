@@ -1,6 +1,5 @@
 import { Tabs } from "expo-router";
 import { CandidateFiltersProvider } from "../../src/invites/CandidateFiltersContext";
-import { RoleThemeProvider } from "../../src/theme/ThemeProvider";
 import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
@@ -128,8 +127,6 @@ function EmployerTabs() {
 
 export default function EmployerLayout() {
   return (
-    <RoleThemeProvider role="employer">
-      <EmployerTabs />
-    </RoleThemeProvider>
+    <EmployerTabs />
   );
 }

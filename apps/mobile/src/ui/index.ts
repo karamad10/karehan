@@ -3,12 +3,13 @@ export * from "./Button";
 export * from "./Input";
 export * from "./Screen";
 export * from "./KeyboardFormScrollView";
-export * from "./PremiumBackground";
 export * from "./AuthNotice";
 export * from "./AuthHeader";
 export * from "./NotificationBell";
 export * from "./CompletenessRing";
 export * from "./Card";
+export * from "./Badge";
+export * from "./Prose";
 export * from "./Chip";
 export * from "./PillPicker";
 export * from "./MultiSelectList";
@@ -39,3 +40,9 @@ export * from "./StatusPill";
 export * from "./TabIcon";
 export * from "./Motion";
 export * from "./ListRow";
+
+// NOT exported here on purpose: TabScreen and AppLoadingScreen.
+// TabScreen imports NotificationBellButton -> useNotifications -> supabase ->
+// AsyncStorage. Re-exporting it drags that whole native chain into every file
+// that imports from this barrel, which breaks the test environment. Deep-import
+// them instead until TabScreen takes the bell as a prop.

@@ -1,22 +1,25 @@
 import { type ReactNode } from "react";
 import { View } from "react-native";
-import { Image } from "expo-image";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
-
-// Full-color mark for light backgrounds; white+orange reversed mark for dark
-// (the navy "T" would otherwise vanish on the dark navy surface).
-const TS_MARK_LIGHT = require("../../assets/images/ts-mark.png");
-const TS_MARK_DARK = require("../../assets/images/ts-mark-ondark.png");
+import { Display, Text } from "./Text";
 
 /**
- * In-page screen header (TalentSouq): a persistent brand bar — the TS logo mark
- * on the leading side and screen actions (bell, etc.) trailing. The screen name
- * itself lives in the bottom tab bar, so no redundant title is shown here.
- * `title`/`eyebrow` are accepted for call-site compatibility (used for a11y).
+ * The screen header.
+ *
+ * This component previously accepted `title` and `eyebrow` and rendered
+ * NEITHER — only a 34px logo mark, with `title` used solely as an
+ * accessibilityLabel. Because <TabScreen> makes it every tab header, the
+ * consequence was that no tab screen displayed its own name and no type larger
+ * than 17px existed anywhere the user actually spends time. The app had no
+ * focal point at all, and eight screens opened with an identical brand bar.
+ *
+ * It now renders the title it is given. This is the single highest-leverage
+ * change in the redesign.
  */
 export function PageTitle({
   title,
+  eyebrow,
   right,
 }: {
   title: string;
@@ -27,19 +30,32 @@ export function PageTitle({
   const i18n = useI18n();
   return (
     <View
-      accessibilityLabel={title}
       style={{
         flexDirection: i18n.isRTL ? "row-reverse" : "row",
-        alignItems: "center",
+        alignItems: "flex-start",
         justifyContent: "space-between",
-        minHeight: 40,
-        borderBottomWidth: 1,
-        borderBottomColor: t.color.line,
-        paddingBottom: t.spacing.sm,
+        gap: t.spacing.md,
+        marginBottom: t.spacing.xs,
       }}
     >
-      <Image source={t.mode === "dark" ? TS_MARK_DARK : TS_MARK_LIGHT} contentFit="contain" style={{ width: 34, height: 34 }} accessibilityIgnoresInvertColors />
-      {right}
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        {eyebrow ? (
+          <Text
+            numberOfLines={1}
+            style={{
+              color: t.color.muted,
+              fontSize: t.font.size.meta,
+              lineHeight: t.font.line.meta,
+            }}
+          >
+            {eyebrow}
+          </Text>
+        ) : null}
+        <Display numberOfLines={2} style={{ color: t.color.ink }}>
+          {title}
+        </Display>
+      </View>
+      {right ? <View style={{ paddingTop: 2 }}>{right}</View> : null}
     </View>
   );
 }

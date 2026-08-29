@@ -68,7 +68,7 @@ export function PhoneInput({
           }}
         >
           <Text raw style={{ fontSize: 20 }}>{country?.flag ?? "🏳️"}</Text>
-          <Text raw style={{ color: t.color.ink, fontSize: t.font.md }}>{country?.dial ?? ""}</Text>
+          <Text raw style={{ color: t.color.ink, fontSize: t.font.size.body }}>{country?.dial ?? ""}</Text>
           <Icon name="chevronDown" size={14} color={t.color.muted} />
         </Pressable>
         <TextInput
@@ -96,7 +96,7 @@ export function PhoneInput({
           }}
         />
       </View>
-      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.sm }}>{error}</Text> : null}
+      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{error}</Text> : null}
 
       <CountryPickerModal
         visible={pickerOpen}

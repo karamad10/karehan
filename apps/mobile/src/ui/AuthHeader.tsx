@@ -50,7 +50,7 @@ export function AuthHeader({
       ) : null}
       <Display style={{ fontSize: 32, letterSpacing: -0.8, textAlign: align }}>{title}</Display>
       {subtitle ? (
-        <Text style={{ color: t.color.muted, fontSize: t.font.md, lineHeight: 22, textAlign: align }}>
+        <Text style={{ color: t.color.muted, fontSize: t.font.size.body, lineHeight: 22, textAlign: align }}>
           {subtitle}
         </Text>
       ) : null}

@@ -39,7 +39,7 @@ export function DevQuickLogin({ onPick }: { onPick: (email: string, password: st
               flex: 1,
               alignItems: "center",
               paddingVertical: 9,
-              borderRadius: t.radius.chip,
+              borderRadius: t.radius.md,
               borderWidth: 1,
               borderColor: t.color.line,
               backgroundColor: t.color.surface2,

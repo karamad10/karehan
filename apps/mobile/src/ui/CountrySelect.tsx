@@ -46,12 +46,12 @@ export function CountrySelect({
         }}
       >
         {country ? <Text raw style={{ fontSize: 20 }}>{country.flag}</Text> : null}
-        <Text raw style={{ flex: 1, color: country ? t.color.ink : t.color.muted, fontSize: t.font.md, textAlign: isRTL ? "right" : "left" }}>
+        <Text raw style={{ flex: 1, color: country ? t.color.ink : t.color.muted, fontSize: t.font.size.body, textAlign: isRTL ? "right" : "left" }}>
           {country ? (language === "ar" ? country.ar : country.en) : tr("Select country")}
         </Text>
         <Icon name="chevronDown" size={16} color={t.color.muted} />
       </Pressable>
-      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.sm }}>{error}</Text> : null}
+      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{error}</Text> : null}
 
       <CountryPickerModal visible={open} onClose={() => setOpen(false)} onSelect={onChange} />
     </View>

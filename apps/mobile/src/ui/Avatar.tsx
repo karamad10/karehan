@@ -2,34 +2,49 @@ import { View } from "react-native";
 import { Image } from "expo-image";
 import { useTheme } from "../theme/useTheme";
 import { Text } from "./Text";
+
+/** Named sizes only — no free numbers. `md` is the list default and the tap-target constant. */
+export const avatarSize = { xs: 32, sm: 40, md: 44, lg: 64, xl: 96 } as const;
+export type AvatarSize = keyof typeof avatarSize;
+
+/**
+ * Avatar.
+ *
+ * Two fixes beyond the repaint: the well used `successTint` with `successDeep`
+ * initials, so every person in the app sat in a green box that read as a
+ * "positive" status; and the corner was `size * 0.32`, which gave every one of
+ * the six sizes in use a different radius. Now neutral, with two radii off the
+ * scale.
+ */
 export function Avatar({
   uri,
   monogram,
-  size = 62,
+  size = "md",
 }: {
   uri?: string | null;
   monogram: string;
-  size?: number;
+  size?: AvatarSize | number;
 }) {
   const t = useTheme();
-  // Sage avatars are squircles (rounded-rect), never circles.
-  const squircle = Math.round(size * 0.32);
-  if (uri)
+  const px = typeof size === "number" ? size : avatarSize[size];
+  const radius = px >= avatarSize.lg ? t.radius.lg : t.radius.md;
+  if (uri) {
     return (
       <Image
         source={{ uri }}
         contentFit="cover"
         transition={150}
-        style={{ width: size, height: size, borderRadius: squircle, backgroundColor: t.color.successTint }}
+        style={{ width: px, height: px, borderRadius: radius, backgroundColor: t.color.surface2 }}
       />
     );
+  }
   return (
     <View
       style={{
-        width: size,
-        height: size,
-        borderRadius: squircle,
-        backgroundColor: t.color.successTint,
+        width: px,
+        height: px,
+        borderRadius: radius,
+        backgroundColor: t.color.surface2,
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -37,9 +52,10 @@ export function Avatar({
       <Text
         raw
         style={{
-          fontFamily: t.font.family.display,
-          fontSize: size * 0.4,
-          color: t.color.successDeep,
+          fontFamily: t.font.family.uiBold,
+          fontSize: Math.round(px * 0.38),
+          lineHeight: Math.round(px * 0.46),
+          color: t.color.muted,
         }}
       >
         {monogram}

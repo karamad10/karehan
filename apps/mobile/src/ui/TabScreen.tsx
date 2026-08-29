@@ -38,7 +38,7 @@ export function TabScreen({
       <ScrollView
         ref={scrollRef}
         style={{ backgroundColor: t.color.paper }}
-        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing[gap] }}
+        contentContainerStyle={{ padding: t.screenPadding, gap: gap === "sm" ? t.spacing.ms : t.blockGap, paddingBottom: t.spacing.xxl }}
         refreshControl={onRefresh ? <RefreshControl tintColor={t.color.primary} refreshing={!!refreshing} onRefresh={onRefresh} /> : undefined}
       >
         <PageTitle title={title} eyebrow={eyebrow} right={right} />
