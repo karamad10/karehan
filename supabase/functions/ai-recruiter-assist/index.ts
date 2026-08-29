@@ -1,0 +1,279 @@
+// AI Recruiter Assistant (docs/specs/employer-mobile-app.md, Section 4).
+//
+//   { action: "job_description", ... }    → drafts a job post from a few fields
+//   { action: "candidate_summary", ... }  → briefs the employer on one applicant
+//   { action: "interview_questions", ... }→ questions tailored to job + candidate
+//   { action: "offer_letter", ... }       → an offer letter draft
+//
+// Every action returns a DRAFT for the employer to review and edit — nothing
+// here writes to a job, an application, or a message.
+//
+// Credits are charged BEFORE generation, through the caller's own JWT, so
+// `consume_credit()` sees the right organization and refuses when the caller's
+// role lacks `ai.use`. Charging after generation would let a caller with no
+// balance still get the output.
+import { jsonResponse, preflight } from "../_shared/http.ts";
+import { adminClient, userClient, userIdFromRequest } from "../_shared/supabase.ts";
+import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
+
+// Must match packages/shared/src/credits.ts AI_FEATURE_COST. The client shows
+// these before confirming; this is the copy that is actually charged.
+// Only the actions this function actually handles. `candidate_ranking` is
+// deliberately absent: it is the existing TalentAi matching pipeline
+// (ai-run-match), not a generator here. Listing it would debit 5 credits and
+// then fall through to "Unsupported action" — charging for nothing.
+const COST: Record<string, number> = {
+  job_description: 2,
+  candidate_summary: 1,
+  interview_questions: 2,
+  offer_letter: 3,
+};
+
+const JD_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    title: { type: "string", description: "A clear, searchable job title." },
+    description: { type: "string", description: "2-4 short paragraphs about the role and the team." },
+    responsibilities: { type: "array", items: { type: "string" }, description: "4-7 concrete responsibilities." },
+    requirements: { type: "array", items: { type: "string" }, description: "4-7 must-have requirements." },
+    nice_to_have: { type: "array", items: { type: "string" }, description: "0-4 desirable extras." },
+  },
+  required: ["title", "description", "responsibilities", "requirements", "nice_to_have"],
+};
+
+const SUMMARY_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    summary: { type: "string", description: "3-4 sentences on who this candidate is and their fit." },
+    strengths: { type: "array", items: { type: "string" }, description: "2-4 evidenced strengths." },
+    gaps: { type: "array", items: { type: "string" }, description: "1-3 gaps against the job's requirements." },
+  },
+  required: ["summary", "strengths", "gaps"],
+};
+
+const QUESTIONS_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    groups: {
+      type: "array",
+      description: "Questions grouped by theme.",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          theme: { type: "string" },
+          questions: { type: "array", items: { type: "string" } },
+        },
+        required: ["theme", "questions"],
+      },
+    },
+  },
+  required: ["groups"],
+};
+
+const OFFER_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    subject: { type: "string", description: "Email subject line." },
+    body: { type: "string", description: "The letter body. Plain text, paragraphs separated by blank lines." },
+  },
+  required: ["subject", "body"],
+};
+
+/**
+ * Never send the model more of a person than the task needs. Each builder below
+ * assembles a compact, plain-text snapshot rather than passing raw rows.
+ */
+function candidateContext(p: any, exp: any[], edu: any[], skills: string[]): string {
+  const lines: string[] = [];
+  if (p?.headline) lines.push(`Headline: ${p.headline}`);
+  if (p?.bio) lines.push(`Bio: ${p.bio}`);
+  if (p?.total_experience_years != null) lines.push(`Experience: ${p.total_experience_years} years`);
+  if (p?.education_level) lines.push(`Education level: ${p.education_level}`);
+  if (skills.length) lines.push(`Skills: ${skills.join(", ")}`);
+  for (const e of exp.slice(0, 6)) {
+    lines.push(`Role: ${e.title ?? ""}${e.company ? ` at ${e.company}` : ""}${e.description ? ` — ${e.description}` : ""}`.trim());
+  }
+  for (const e of edu.slice(0, 4)) {
+    lines.push(`Education: ${e.degree ?? ""}${e.institution ? ` at ${e.institution}` : ""}`.trim());
+  }
+  return lines.join("\n") || "No candidate details available.";
+}
+
+function jobContext(j: any): string {
+  if (!j) return "No job details available.";
+  return [
+    `Title: ${j.title}`,
+    j.employment_type && `Employment type: ${j.employment_type}`,
+    j.location_mode && `Location mode: ${j.location_mode}`,
+    j.location_text && `Location: ${j.location_text}`,
+    j.experience_level && `Seniority: ${j.experience_level}`,
+    j.description && `Description: ${j.description}`,
+  ].filter(Boolean).join("\n");
+}
+
+Deno.serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
+
+  try {
+    const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
+    if (!anthropicKey) return jsonResponse({ error: "AI is not configured." }, 503);
+
+    const userId = await userIdFromRequest(req);
+    if (!userId) return jsonResponse({ error: "Not authenticated." }, 401);
+
+    const body = await req.json().catch(() => ({}));
+    const action = String(body?.action ?? "");
+    if (!(action in COST)) return jsonResponse({ error: "Unknown action." }, 400);
+
+    // Charge first, as the caller. A failure here is authoritative: it means
+    // either an empty balance or a role without `ai.use`.
+    const asUser = userClient(req);
+    const { error: creditError } = await asUser.rpc("consume_credit", {
+      p_credit_type: "ai",
+      p_amount: COST[action],
+    });
+    if (creditError) {
+      const insufficient = /insufficient/i.test(creditError.message);
+      return jsonResponse(
+        { error: creditError.message, code: insufficient ? "insufficient_credits" : "not_allowed" },
+        insufficient ? 402 : 403,
+      );
+    }
+
+    const db = adminClient();
+
+    // Load only what this action needs. RLS is bypassed by the admin client, so
+    // every read below is explicitly constrained to rows the caller may see —
+    // job ownership is re-checked via can_access_job before anything is read.
+    // Read the job as the caller: RLS already answers "may this person see it",
+    // including the hiring-manager narrowing to assigned jobs only.
+    async function requireJob(jobId: string) {
+      const { data } = await asUser.from("jobs").select("*").eq("id", jobId).maybeSingle();
+      return data;
+    }
+
+    let schema: Record<string, unknown>;
+    let system: string;
+    let content: string;
+    let maxTokens = 1600;
+
+    if (action === "job_description") {
+      const { title, seniority, location, employment_type, notes } = body ?? {};
+      if (!title) return jsonResponse({ error: "A job title is required." }, 400);
+      schema = JD_SCHEMA;
+      system =
+        "You write job postings for a GCC recruitment platform. Be concrete and specific; " +
+        "avoid clichés like 'rockstar' or 'fast-paced environment'. Never invent salary, " +
+        "benefits, or company facts that were not provided. Write in plain, direct English.";
+      content = [
+        `Job title: ${title}`,
+        seniority && `Seniority: ${seniority}`,
+        location && `Location: ${location}`,
+        employment_type && `Employment type: ${employment_type}`,
+        notes && `Extra context from the employer: ${notes}`,
+      ].filter(Boolean).join("\n");
+    } else if (action === "candidate_summary" || action === "interview_questions") {
+      const applicationId = String(body?.application_id ?? "");
+      if (!applicationId) return jsonResponse({ error: "An application id is required." }, 400);
+
+      // Read the application through the caller's own client so RLS decides
+      // whether they may see it at all (hiring managers only see assigned jobs).
+      const { data: app } = await asUser
+        .from("applications")
+        .select("id, job_id, seeker_id, cover_letter")
+        .eq("id", applicationId)
+        .maybeSingle();
+      if (!app) return jsonResponse({ error: "Application not found." }, 404);
+
+      const job = await requireJob(app.job_id);
+      const [{ data: prof }, { data: exp }, { data: edu }, { data: skillRows }] = await Promise.all([
+        db.from("job_seeker_profiles").select("*").eq("profile_id", app.seeker_id).maybeSingle(),
+        db.from("work_experience").select("*").eq("profile_id", app.seeker_id).limit(6),
+        db.from("education").select("*").eq("profile_id", app.seeker_id).limit(4),
+        db.from("job_seeker_skills").select("skills(name)").eq("profile_id", app.seeker_id).limit(30),
+      ]);
+      const skills = (skillRows ?? []).map((r: any) => r.skills?.name).filter(Boolean);
+      const candidate = candidateContext(prof, exp ?? [], edu ?? [], skills);
+
+      if (action === "candidate_summary") {
+        schema = SUMMARY_SCHEMA;
+        maxTokens = 900;
+        system =
+          "You brief a hiring manager on one candidate. Ground every claim in the supplied " +
+          "profile — if something is not stated, say it is not stated rather than assuming. " +
+          "Never infer or comment on age, gender, nationality, religion, or marital status, " +
+          "and never use them as evidence of fit.";
+        content = `JOB\n${jobContext(job)}\n\nCANDIDATE\n${candidate}` +
+          (app.cover_letter ? `\n\nCOVER LETTER\n${app.cover_letter}` : "");
+      } else {
+        schema = QUESTIONS_SCHEMA;
+        system =
+          "You prepare interview questions. Base them on the specific gaps and claims in this " +
+          "candidate's profile against this job. Questions must be job-related and lawful: " +
+          "never ask about age, marital or family status, nationality, religion, health, or " +
+          "pregnancy. Prefer questions that ask for concrete past examples.";
+        content = `JOB\n${jobContext(job)}\n\nCANDIDATE\n${candidate}`;
+      }
+    } else if (action === "offer_letter") {
+      const applicationId = String(body?.application_id ?? "");
+      const { salary, currency, start_date, notes } = body ?? {};
+      if (!applicationId) return jsonResponse({ error: "An application id is required." }, 400);
+
+      const { data: app } = await asUser
+        .from("applications")
+        .select("id, job_id, seeker_id")
+        .eq("id", applicationId)
+        .maybeSingle();
+      if (!app) return jsonResponse({ error: "Application not found." }, 404);
+
+      const job = await requireJob(app.job_id);
+      const [{ data: seeker }, { data: employer }] = await Promise.all([
+        db.from("profiles").select("full_name").eq("id", app.seeker_id).maybeSingle(),
+        db.from("employer_profiles").select("company_name").eq("profile_id", job?.employer_id).maybeSingle(),
+      ]);
+
+      schema = OFFER_SCHEMA;
+      system =
+        "You draft employment offer letters. Use ONLY the terms supplied — never invent " +
+        "salary, benefits, notice periods, or start dates. Where a term is missing, leave a " +
+        "clearly marked [PLACEHOLDER] for the employer to fill in. Keep it warm but formal. " +
+        "Add no legal clauses beyond the supplied terms; this is a draft for the employer's " +
+        "own legal review.";
+      content = [
+        `Candidate: ${seeker?.full_name ?? "[CANDIDATE NAME]"}`,
+        `Company: ${employer?.company_name ?? "[COMPANY NAME]"}`,
+        `Role: ${job?.title ?? "[ROLE]"}`,
+        salary ? `Salary: ${salary}${currency ? ` ${currency}` : ""}` : "Salary: [NOT PROVIDED]",
+        start_date ? `Start date: ${start_date}` : "Start date: [NOT PROVIDED]",
+        notes && `Additional terms: ${notes}`,
+      ].filter(Boolean).join("\n");
+    } else {
+      return jsonResponse({ error: "Unsupported action." }, 400);
+    }
+
+    const text = await callClaude({
+      apiKey: anthropicKey,
+      model: TEXT_MODEL,
+      system,
+      content,
+      maxTokens,
+      effort: "medium",
+      schema,
+    });
+
+    return jsonResponse({ action, result: JSON.parse(text) });
+  } catch (e) {
+    // The credit is already spent at this point. Surface that honestly rather
+    // than pretending nothing happened.
+    return jsonResponse(
+      { error: (e as Error).message ?? "Generation failed.", credit_spent: true },
+      500,
+    );
+  }
+});

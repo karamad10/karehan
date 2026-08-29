@@ -7,7 +7,7 @@
 // intent_parsed + intent_embedding from here.
 import { jsonResponse, preflight } from "../_shared/http.ts";
 import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
-import { callClaude, embed } from "../_shared/ai.ts";
+import { callClaude, embed, CHEAP_MODEL } from "../_shared/ai.ts";
 
 // JSON Schema for Claude structured outputs — mirrors matchIntentSchema in
 // @talentsouq/shared (kept in sync by hand; Deno functions can't import the
@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
 
     const parsed = JSON.parse(await callClaude({
       apiKey: anthropicKey,
-      model: "claude-haiku-4-5",
+      model: CHEAP_MODEL,
       system: systemPrompt(audience),
       content: text.slice(0, 4000),
       schema: INTENT_SCHEMA,

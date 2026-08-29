@@ -20,3 +20,16 @@ export async function userIdFromRequest(req: Request): Promise<string | null> {
   const { data } = await asUser.auth.getUser();
   return data?.user?.id ?? null;
 }
+
+/**
+ * A client that acts AS THE CALLER, carrying their JWT. Required for anything
+ * that must resolve `auth.uid()` server-side or be filtered by RLS — notably
+ * `consume_credit()`, whose whole purpose is to charge the caller's own
+ * organization and to refuse when their role does not permit the action.
+ * Never substitute `adminClient()` here: it bypasses both.
+ */
+export function userClient(req: Request): SupabaseClient {
+  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
+  });
+}

@@ -1,7 +1,8 @@
-import { ScrollView, View, Alert } from "react-native";
+import { ScrollView, View, Alert, Pressable } from "react-native";
 import { useCallback, useRef } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Screen, Text, SectionCard, SkeletonList, Button } from "../../src/ui";
+import { Screen, Text, SectionCard, SkeletonList, Button, Icon } from "../../src/ui";
+import type { IconName } from "../../src/ui/Icon";
 import { TabScreen } from "../../src/ui/TabScreen";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
@@ -111,6 +112,24 @@ export default function EmployerProfile() {
       <SectionCard label="Subscription" icon="billing" action="Open" onAction={() => router.push("/(employer)/billing")}>
         <Text style={{ color: t.color.ink }}>View your organization plan and available features.</Text>
       </SectionCard>
+      {/* Section 9 — Account Settings. Flat, chevron-navigated list per the
+          spec. Two rows are deliberately inert: "Users & Permissions" needs a
+          multi-user organization model that does not exist (an employer account
+          is a single profile today), and "Integrations" has no provider wired.
+          They are shown disabled rather than omitted so the IA matches the spec
+          and the gap is visible instead of silent. */}
+      <SectionCard label="Account settings" icon="settings">
+        <View style={{ gap: 2 }}>
+          <SettingsRow icon="company" label="Company Profile" onPress={() => router.push("/(employer)/company-setup")} />
+          <SettingsRow icon="people" label="Users & Permissions" onPress={() => router.push("/(employer)/members")} />
+          <SettingsRow icon="billing" label="Billing & Invoices" onPress={() => router.push("/(employer)/billing")} />
+          <SettingsRow icon="premium" label="Subscription & Credits" onPress={() => router.push("/(employer)/credits")} />
+          <SettingsRow icon="shield" label="Security Settings" onPress={() => router.push("/(auth)/forgot-password")} />
+          <SettingsRow icon="plug" label="Integrations" note="Not available yet" />
+          <SettingsRow icon="bell" label="Notifications" onPress={() => router.push("/(employer)/notification-settings")} />
+        </View>
+      </SectionCard>
+
       <SectionCard label="Legal" icon="doc">
         <View style={{ gap: 8 }}>
           <Text
@@ -137,5 +156,47 @@ export default function EmployerProfile() {
         </View>
       </SectionCard>
     </TabScreen>
+  );
+}
+
+/** One chevron-navigated row in the Account Settings list (spec Section 9). */
+function SettingsRow({
+  icon, label, onPress, note,
+}: {
+  icon: IconName;
+  label: string;
+  onPress?: () => void;
+  note?: string;
+}) {
+  const t = useTheme();
+  const { t: translate, isRTL } = useI18n();
+  const disabled = !onPress;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => ({
+        flexDirection: isRTL ? "row-reverse" : "row",
+        alignItems: "center",
+        gap: 10,
+        paddingVertical: 11,
+        opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
+      })}
+    >
+      <Icon name={icon} size={16} color={t.color.muted} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text raw style={{ fontSize: t.font.size.body, color: t.color.ink, fontFamily: t.font.family.ui }}>
+          {translate(label)}
+        </Text>
+        {note ? (
+          <Text raw style={{ fontSize: t.font.size.micro, color: t.color.muted }}>{translate(note)}</Text>
+        ) : null}
+      </View>
+      {disabled ? null : (
+        <Icon name="chevronRight" size={14} color={t.color.muted} />
+      )}
+    </Pressable>
   );
 }

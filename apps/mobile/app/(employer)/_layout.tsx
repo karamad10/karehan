@@ -114,6 +114,13 @@ function EmployerTabs() {
       <Tabs.Screen name="notifications" options={{ href: null, title: t("Notifications") }} />
       <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
       <Tabs.Screen name="billing" options={{ href: null, title: t("Billing") }} />
+      <Tabs.Screen name="credits" options={{ href: null, title: t("Subscription & credits") }} />
+      <Tabs.Screen name="ats" options={{ href: null, title: t("Pipeline") }} />
+      <Tabs.Screen name="interviews" options={{ href: null, title: t("Interview center") }} />
+      <Tabs.Screen name="members" options={{ href: null, title: t("Users & permissions") }} />
+      <Tabs.Screen name="assessments" options={{ href: null, title: t("Assessment center") }} />
+      <Tabs.Screen name="branding" options={{ href: null, title: t("Employer branding") }} />
+      <Tabs.Screen name="folders" options={{ href: null, title: t("CV folders") }} />
       <Tabs.Screen name="find-candidates" options={{ href: null, title: t("Find candidates") }} />
       <Tabs.Screen name="candidate-filters" options={{ href: null, title: t("Candidate filters") }} />
       <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />

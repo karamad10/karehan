@@ -338,6 +338,11 @@ export type Database = {
       }
       employer_profiles: {
         Row: {
+          cover_image_url: string | null
+          career_page_intro: string | null
+          career_page_headline: string | null
+          career_page_slug: string | null
+          career_page_enabled: boolean
           ai_match_enabled: boolean
           intent_embedding: string | null
           intent_parsed: Json | null
@@ -360,6 +365,11 @@ export type Database = {
           website: string | null
         }
         Insert: {
+          cover_image_url?: string | null
+          career_page_intro?: string | null
+          career_page_headline?: string | null
+          career_page_slug?: string | null
+          career_page_enabled?: boolean
           ai_match_enabled?: boolean
           intent_embedding?: string | null
           intent_parsed?: Json | null
@@ -382,6 +392,11 @@ export type Database = {
           website?: string | null
         }
         Update: {
+          cover_image_url?: string | null
+          career_page_intro?: string | null
+          career_page_headline?: string | null
+          career_page_slug?: string | null
+          career_page_enabled?: boolean
           ai_match_enabled?: boolean
           intent_embedding?: string | null
           intent_parsed?: Json | null
@@ -1067,6 +1082,435 @@ export type Database = {
         }
         Relationships: []
       }
+      interviews: {
+        Row: {
+          application_id: string
+          created_at: string
+          duration_minutes: number
+          employer_id: string
+          id: string
+          location: string | null
+          meeting_url: string | null
+          mode: string
+          notes: string | null
+          scheduled_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          application_id: string
+          created_at?: string
+          duration_minutes?: number
+          employer_id: string
+          id?: string
+          location?: string | null
+          meeting_url?: string | null
+          mode?: string
+          notes?: string | null
+          scheduled_at: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          duration_minutes?: number
+          employer_id?: string
+          id?: string
+          location?: string | null
+          meeting_url?: string | null
+          mode?: string
+          notes?: string | null
+          scheduled_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      interview_feedback: {
+        Row: {
+          body: string | null
+          concerns: string | null
+          employer_id: string
+          interview_id: string
+          rating: number | null
+          recommendation: string | null
+          strengths: string | null
+          updated_at: string
+        }
+        Insert: {
+          body?: string | null
+          concerns?: string | null
+          employer_id: string
+          interview_id: string
+          rating?: number | null
+          recommendation?: string | null
+          strengths?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          concerns?: string | null
+          employer_id?: string
+          interview_id?: string
+          rating?: number | null
+          recommendation?: string | null
+          strengths?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      employer_credits: {
+        Row: {
+          credit_type: string
+          employer_id: string
+          period_end: string
+          period_start: string
+          total: number
+          updated_at: string
+          used: number
+        }
+        Insert: {
+          credit_type: string
+          employer_id: string
+          period_end?: string
+          period_start?: string
+          total?: number
+          updated_at?: string
+          used?: number
+        }
+        Update: {
+          credit_type?: string
+          employer_id?: string
+          period_end?: string
+          period_start?: string
+          total?: number
+          updated_at?: string
+          used?: number
+        }
+        Relationships: []
+      }
+      credit_plan_allowances: {
+        Row: { credit_type: string; plan: string; total: number }
+        Insert: { credit_type: string; plan: string; total: number }
+        Update: { credit_type?: string; plan?: string; total?: number }
+        Relationships: []
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+        }
+        Relationships: []
+      }
+      organization_members: {
+        Row: {
+          created_at: string
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          organization_id: string
+          role?: Database["public"]["Enums"]["org_role"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      job_assignments: {
+        Row: {
+          created_at: string
+          job_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          job_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          job_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      role_permissions: {
+        Row: {
+          permission: string
+          role: Database["public"]["Enums"]["org_role"]
+        }
+        Insert: {
+          permission: string
+          role: Database["public"]["Enums"]["org_role"]
+        }
+        Update: {
+          permission?: string
+          role?: Database["public"]["Enums"]["org_role"]
+        }
+        Relationships: []
+      }
+      organization_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          organization_id: string
+          role: Database["public"]["Enums"]["org_role"]
+          token: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          organization_id: string
+          role?: Database["public"]["Enums"]["org_role"]
+          token?: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          organization_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          token?: string
+        }
+        Relationships: []
+      }
+      candidate_searches: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          filters: Json
+          id: string
+          label: string
+          organization_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          filters?: Json
+          id?: string
+          label: string
+          organization_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          filters?: Json
+          id?: string
+          label?: string
+          organization_id?: string
+        }
+        Relationships: []
+      }
+      cv_folders: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          organization_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          organization_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+        }
+        Relationships: []
+      }
+      cv_folder_items: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          folder_id: string
+          note: string | null
+          seeker_id: string
+        }
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          folder_id: string
+          note?: string | null
+          seeker_id: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          folder_id?: string
+          note?: string | null
+          seeker_id?: string
+        }
+        Relationships: []
+      }
+      assessment_templates: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          launch_url: string
+          name: string
+          organization_id: string
+          provider: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind: string
+          launch_url: string
+          name: string
+          organization_id: string
+          provider: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          launch_url?: string
+          name?: string
+          organization_id?: string
+          provider?: string
+        }
+        Relationships: []
+      }
+      assessments: {
+        Row: {
+          application_id: string | null
+          completed_at: string | null
+          id: string
+          max_score: number | null
+          organization_id: string
+          provider_ref: string | null
+          result_url: string | null
+          score: number | null
+          seeker_id: string
+          sent_at: string
+          sent_by: string | null
+          status: string
+          template_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          application_id?: string | null
+          completed_at?: string | null
+          id?: string
+          max_score?: number | null
+          organization_id: string
+          provider_ref?: string | null
+          result_url?: string | null
+          score?: number | null
+          seeker_id: string
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+          template_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string | null
+          completed_at?: string | null
+          id?: string
+          max_score?: number | null
+          organization_id?: string
+          provider_ref?: string | null
+          result_url?: string | null
+          score?: number | null
+          seeker_id?: string
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+          template_id?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      company_media: {
+        Row: {
+          author_name: string | null
+          author_role: string | null
+          body: string | null
+          created_at: string
+          id: string
+          image_url: string | null
+          is_published: boolean
+          kind: string
+          organization_id: string
+          position: number
+          title: string
+          updated_at: string
+          video_url: string | null
+        }
+        Insert: {
+          author_name?: string | null
+          author_role?: string | null
+          body?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_published?: boolean
+          kind: string
+          organization_id: string
+          position?: number
+          title: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Update: {
+          author_name?: string | null
+          author_role?: string | null
+          body?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_published?: boolean
+          kind?: string
+          organization_id?: string
+          position?: number
+          title?: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           body: string
@@ -1380,6 +1824,15 @@ export type Database = {
       check_session_user: { Args: never; Returns: string }
       cleanup_expired_test_data: { Args: never; Returns: Json }
       delete_own_account: { Args: never; Returns: undefined }
+      accept_organization_invite: { Args: { p_token: string }; Returns: string }
+      sync_employer_credits: {
+        Args: never
+        Returns: Database["public"]["Tables"]["employer_credits"]["Row"][]
+      }
+      consume_credit: {
+        Args: { p_credit_type: string; p_amount?: number }
+        Returns: Database["public"]["Tables"]["employer_credits"]["Row"]
+      }
       set_initial_social_signup_role: {
         Args: { requested_role: Database["public"]["Enums"]["user_role"] }
         Returns: Database["public"]["Enums"]["user_role"]
@@ -1404,13 +1857,16 @@ export type Database = {
         | "submitted"
         | "under_review"
         | "shortlisted"
+        | "interview"
+        | "offer"
         | "rejected"
         | "hired"
       education_level: "high_school" | "diploma" | "bachelors" | "masters" | "phd"
       employment_type: "full_time" | "part_time" | "contract" | "freelance"
       experience_level: "entry" | "mid" | "senior" | "executive"
       gender: "male" | "female" | "other"
-      job_status: "active" | "paused" | "closed"
+      job_status: "draft" | "active" | "paused" | "closed"
+      org_role: "owner" | "admin" | "recruiter" | "hiring_manager" | "viewer"
       language_level: "basic" | "conversational" | "fluent" | "native"
       location_mode: "on_site" | "remote" | "hybrid"
       notice_period:
@@ -1428,6 +1884,7 @@ export type Database = {
         | "broadcast"
         | "job_alert"
         | "invite_received"
+        | "interview_scheduled"
       user_role: "job_seeker" | "employer" | "admin"
       visa_status:
         | "own_visa"
@@ -1569,6 +2026,8 @@ export const Constants = {
         "submitted",
         "under_review",
         "shortlisted",
+        "interview",
+        "offer",
         "rejected",
         "hired",
       ],
@@ -1576,7 +2035,8 @@ export const Constants = {
       employment_type: ["full_time", "part_time", "contract", "freelance"],
       experience_level: ["entry", "mid", "senior", "executive"],
       gender: ["male", "female", "other"],
-      job_status: ["active", "paused", "closed"],
+      job_status: ["draft", "active", "paused", "closed"],
+      org_role: ["owner", "admin", "recruiter", "hiring_manager", "viewer"],
       language_level: ["basic", "conversational", "fluent", "native"],
       location_mode: ["on_site", "remote", "hybrid"],
       notice_period: ["immediate", "15_days", "1_month", "2_months", "3_months"],
