@@ -1,23 +1,36 @@
 import { useMemo } from "react";
-import { Pressable, View } from "react-native";
-import { useRouter, type Href } from "expo-router";
+import { View } from "react-native";
+import { useRouter } from "expo-router";
 import { APPLICATION_STATUSES, statusMeta, type ApplicationStatus } from "@talentsouq/shared";
-import { Card, Icon, Text, type IconName } from "../ui";
+import { Badge, Card, Icon, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useMyApplications } from "../applications/useMyApplications";
 import { useMyInvites } from "../invites/useMyInvites";
 
-const QUICK_LINKS: { key: string; label: string; icon: IconName; to: Href }[] = [
-  { key: "jobs", label: "Find jobs", icon: "search", to: "/(seeker)/jobs" },
-  { key: "saved", label: "Saved", icon: "bookmark", to: { pathname: "/(seeker)/jobs", params: { view: "saved" } } },
-  { key: "applications", label: "Applications", icon: "doc", to: "/(seeker)/applications" },
-  { key: "profile", label: "Profile", icon: "person", to: "/(seeker)/profile" },
-];
+/** Status → Badge tone. Mirrors StatusPill so a status reads the same everywhere. */
+const TONES = {
+  neutral: "neutral",
+  review: "brand",
+  shortlist: "brand",
+  interview: "brand",
+  offer: "success",
+  hired: "success",
+  rejected: "danger",
+} as const;
 
 /**
- * Seeker-only home extras shown above the social feed: quick links to the main
- * destinations and a compact summary of the seeker's application statuses.
+ * Seeker-only home extras shown above the feed.
+ *
+ * The four-tile quick-link grid that used to sit here is gone. Three of its four
+ * tiles (Find jobs, Applications, Profile) linked to tabs that are in the tab
+ * bar roughly 40pt below them — it doubled the navigation surface for no new
+ * capability and was a third of everything stacked above the first post. The
+ * fourth (Saved) lives on the Jobs screen.
+ *
+ * What remains earns its place: an invitation is time-sensitive and appears
+ * nowhere else, and the applications summary carries per-status counts the tab
+ * bar cannot show.
  */
 export function SeekerHomeBlocks() {
   const t = useTheme();
@@ -35,58 +48,92 @@ export function SeekerHomeBlocks() {
     return { counts, total: (data ?? []).length };
   }, [data]);
 
+  const row = i18n.isRTL ? "row-reverse" : "row";
+
   return (
-    <View style={{ gap: t.spacing.md }}>
+    <View style={{ gap: t.spacing.ms }}>
       {pendingCount > 0 ? (
-        <Card onPress={() => router.push("/(seeker)/invites")} style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.sm, borderColor: t.color.accent }}>
-          <View style={{ width: 38, height: 38, borderRadius: t.radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.accentTint }}>
-            <Icon name="send" size={18} color={t.color.accent} />
+        <Card
+          onPress={() => router.push("/(seeker)/invites")}
+          style={{ flexDirection: row, alignItems: "center", gap: t.spacing.ms }}
+        >
+          {/* Was `accent` — the Featured/Premium colour. An invitation is not a
+              paid feature; it is the most important thing on the screen. */}
+          <View
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: t.radius.md,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: t.color.primaryTint,
+            }}
+          >
+            <Icon name="send" size={20} color={t.color.primaryDeep} />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: t.font.family.uiBold }}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                fontFamily: t.font.family.uiBold,
+                fontSize: t.font.size.body,
+                lineHeight: t.font.line.body,
+                color: t.color.ink,
+              }}
+            >
               {pendingCount === 1 ? i18n.t("You have a new invitation") : `${pendingCount} ${i18n.t("new invitations")}`}
             </Text>
-            <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{i18n.t("Employers invited you to apply")}</Text>
+            <Text
+              numberOfLines={1}
+              style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}
+            >
+              {i18n.t("Employers invited you to apply")}
+            </Text>
           </View>
+          <Icon name="chevronRight" size={16} color={t.color.subtle} />
         </Card>
       ) : null}
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
-        {QUICK_LINKS.map((link) => (
-          <Pressable
-            key={link.key}
-            accessibilityRole="button"
-            accessibilityLabel={i18n.t(link.label)}
-            onPress={() => router.push(link.to)}
-            style={{ flex: 1, alignItems: "center", gap: 6, backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, paddingVertical: t.spacing.sm }}
-          >
-            <View style={{ width: 38, height: 38, borderRadius: t.radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: t.color.primaryTint }}>
-              <Icon name={link.icon} size={18} color={t.color.primaryDeep} />
-            </View>
-            <Text style={{ fontSize: t.font.size.micro, color: t.color.muted, fontFamily: t.font.family.uiBold }} numberOfLines={1}>
-              {i18n.t(link.label)}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
 
-      <Card onPress={() => router.push("/(seeker)/applications")} style={{ gap: t.spacing.sm }}>
-        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Text style={{ fontSize: t.font.size.body, fontFamily: t.font.family.uiBold }}>{i18n.t("Your applications")}</Text>
-          <Text style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold, color: t.color.primary }}>{total}</Text>
+      <Card onPress={() => router.push("/(seeker)/applications")}>
+        <View style={{ flexDirection: row, alignItems: "center", justifyContent: "space-between" }}>
+          <Text
+            style={{
+              fontSize: t.font.size.body,
+              lineHeight: t.font.line.body,
+              fontFamily: t.font.family.uiBold,
+              color: t.color.ink,
+            }}
+          >
+            {i18n.t("Your applications")}
+          </Text>
+          <Text
+            raw
+            style={{
+              fontSize: t.font.size.lg,
+              lineHeight: t.font.line.lg,
+              fontFamily: t.font.family.uiBold,
+              color: t.color.primary,
+            }}
+          >
+            {String(total)}
+          </Text>
         </View>
         {total === 0 ? (
-          <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>
+          <Text style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>
             {i18n.t("Jobs you apply to will show up here with their status.")}
           </Text>
         ) : (
-          <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: 6 }}>
-            {APPLICATION_STATUSES.filter((s) => (counts[s] ?? 0) > 0).map((s) => (
-              <View key={s} style={{ backgroundColor: t.color.primaryTint, borderRadius: t.radius.pill, paddingVertical: 3, paddingHorizontal: 9 }}>
-                <Text style={{ fontSize: t.font.size.micro, color: t.color.ink }}>
-                  {i18n.t(statusMeta(s).label)} · {counts[s]}
-                </Text>
-              </View>
-            ))}
+          <View style={{ flexDirection: row, flexWrap: "wrap", gap: t.spacing.sm }}>
+            {APPLICATION_STATUSES.filter((s) => (counts[s] ?? 0) > 0).map((s) => {
+              const meta = statusMeta(s);
+              return (
+                <Badge
+                  key={s}
+                  label={`${i18n.t(meta.label)} · ${counts[s]}`}
+                  tone={TONES[meta.variant as keyof typeof TONES] ?? "neutral"}
+                />
+              );
+            })}
           </View>
         )}
       </Card>

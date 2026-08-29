@@ -59,6 +59,11 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
   const [imageLayout, setImageLayout] = useState<"cropped" | "large">("cropped");
   const [highlighted, setHighlighted] = useState(false);
   const [uploadInfo, setUploadInfo] = useState<{ done: number; total: number } | null>(null);
+  // The composer used to be permanently mounted, so ~175pt of write-a-post
+  // chrome sat above the feed on every visit — including for job seekers, who
+  // open this screen to read, not to publish. It now starts as a one-line
+  // prompt and expands on tap.
+  const [composerOpen, setComposerOpen] = useState(false);
   const canHighlight = role === "employer" && subscription.isPro;
   const showPremium = role === "employer";
 
@@ -102,6 +107,7 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
       // failure never discards typed content (audit #16b).
       setBody("");
       setImageUris([]);
+      setComposerOpen(false);
       setImageLayout("cropped");
       setHighlighted(false);
       Alert.alert(i18n.t("Published"));
@@ -130,8 +136,19 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
         title="Home"
         right={<NotificationBellButton to={appRole === "employer" ? "/(employer)/notifications" : "/(seeker)/notifications"} />}
       />
+      {!composerOpen ? (
+        <Card onPress={() => setComposerOpen(true)}>
+          <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.ms }}>
+            <Icon name="edit" size={20} color={t.color.muted} />
+            <Text style={{ flex: 1, color: t.color.subtle, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>
+              Share an update
+            </Text>
+          </View>
+        </Card>
+      ) : (
       <Card style={{ gap: t.spacing.sm }}>
         <TextInput
+          autoFocus
           accessibilityLabel={i18n.t("Write a post")}
           value={body}
           onChangeText={setBody}
@@ -298,6 +315,7 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
           </Pressable>
         </View>
       </Card>
+      )}
       {appRole === "seeker" ? <SeekerHomeBlocks /> : null}
     </View>
   );
@@ -315,7 +333,7 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
       <Animated.FlatList
         itemLayoutAnimation={LinearTransition.springify().mass(0.5).damping(18).stiffness(160)}
         style={{ backgroundColor: t.color.paper }}
-        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
+        contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md }}
         data={feed}
         keyExtractor={(item) => (item.kind === "post" ? `post-${item.post.id}` : `news-${item.news.id}`)}
         ListHeaderComponent={header}
