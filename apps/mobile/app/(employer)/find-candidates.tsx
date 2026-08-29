@@ -162,7 +162,7 @@ export default function FindCandidates() {
                     <Text style={{ color: t.color.muted, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>{i18n.t("Match")}</Text>
                     <View style={{ flexDirection: "row", gap: 3 }}>
                       {[1, 2, 3, 4, 5].map((n) => (
-                        <View key={n} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: n <= (s as any).match ? t.color.accent : t.color.line }} />
+                        <View key={n} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: n <= (s as any).match ? t.color.primary : t.color.line }} />
                       ))}
                     </View>
                   </View>

@@ -14,8 +14,14 @@
 export const CREDIT_TYPES = ["job", "cv_search", "ai", "assessment"] as const;
 export type CreditType = (typeof CREDIT_TYPES)[number];
 
-/** Semantic theme-token key backing each gauge arc. */
-export type CreditTone = "accent" | "success" | "primary" | "slate";
+/**
+ * Semantic theme-token key backing each gauge arc.
+ *
+ * `accent` is deliberately NOT a member: it is the Featured/Premium colour and
+ * is reserved for that badge alone. A credit balance is not a paid upsell, and
+ * painting one dial orange made it read as one.
+ */
+export type CreditTone = "primaryDeep" | "success" | "primary" | "slate";
 
 export type CreditBalance = {
   credit_type: CreditType;
@@ -33,10 +39,10 @@ export function creditLabel(type: CreditType): string {
   }
 }
 
-/** Spec colour -> semantic token. gold->accent, emerald->success, purple->primary, blue->slate. */
+/** Spec colour -> semantic token. gold->primaryDeep, emerald->success, purple->primary, blue->slate. */
 export function creditTone(type: CreditType): CreditTone {
   switch (type) {
-    case "job": return "accent";
+    case "job": return "primaryDeep";
     case "cv_search": return "success";
     case "ai": return "primary";
     case "assessment": return "slate";

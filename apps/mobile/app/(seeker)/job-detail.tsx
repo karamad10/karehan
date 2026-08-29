@@ -94,7 +94,7 @@ export default function JobDetail() {
             <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>{i18n.t("Job Match")}</Text>
             <View style={{ flexDirection: "row", gap: 4 }}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <View key={n} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: n <= match ? t.color.accent : t.color.line }} />
+                <View key={n} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: n <= match ? t.color.primary : t.color.line }} />
               ))}
             </View>
           </View>

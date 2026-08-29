@@ -44,7 +44,7 @@ export function AuthNotice({
         >
           TalentSouq
         </Text>
-        <View style={{ width: 26, height: 2, borderRadius: 2, backgroundColor: t.color.accent }} />
+        <View style={{ width: 26, height: 2, borderRadius: 2, backgroundColor: t.color.primary }} />
       </View>
 
       <View

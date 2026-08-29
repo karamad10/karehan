@@ -59,8 +59,8 @@ export function PostCard({ post, canMessage, onMessage, onPressAuthor }: { post:
                 paddingHorizontal: 10,
               }}
             >
-              <Icon name="premium" size={11} color={t.color.accent} />
-              <Text style={{ color: t.color.accent, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>
+              <Icon name="premium" size={14} color={t.color.accentDeep} />
+              <Text style={{ color: t.color.accentDeep, fontSize: t.font.size.micro, lineHeight: t.font.line.micro, fontFamily: t.font.family.uiBold }}>
                 Premium
               </Text>
             </View>
