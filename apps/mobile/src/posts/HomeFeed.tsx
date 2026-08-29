@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, FlatList, RefreshControl, View } from "react-
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { EmptyState, ErrorState, SkeletonList, Text } from "../ui";
+import { EmptyState, ErrorState, PageTitle, SkeletonList, Text } from "../ui";
 import { HeaderActions } from "../ui/HeaderActions";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
@@ -15,9 +15,9 @@ import { useJobNews } from "./useJobNews";
 import { PostRow } from "./PostRow";
 import { NewsStripe } from "./NewsStripe";
 import { PostComposer } from "./PostComposer";
-import { HomeHero } from "../home/HomeHero";
+import { SeekerDashboard } from "../home/SeekerDashboard";
 import { ComposerPrompt } from "./ComposerPrompt";
-import { useProfileIdentity } from "../profile/useProfileIdentity";
+import { greetingLabel } from "../lib/greeting";
 import { EmployerDashboard } from "../employer/EmployerDashboard";
 import type { JobNewsItem, UserPost } from "./types";
 
@@ -49,9 +49,9 @@ function mixFeed(posts: UserPost[], news: JobNewsItem[]): FeedItem[] {
 type ComposerState = null | { withPicker: boolean };
 
 /**
- * The block above the feed: header actions, identity hero, composer.
+ * The block above the feed: page header, the role's dashboard, composer.
  *
- * For employers it also carries the whole spec dashboard
+ * For employers it carries the whole spec dashboard
  * (docs/specs/employer-mobile-app.md). That surface used to live only at
  * `/(employer)/dashboard`, which was `href: null` with nothing in the app
  * linking to it — the spec's core screen was unreachable by any tap. Rendering
@@ -80,8 +80,6 @@ const FeedHeader = memo(function FeedHeader({
   onCloseComposer: () => void;
 }) {
   const t = useTheme();
-  const { isRTL } = useI18n();
-  const identity = useProfileIdentity();
   const base = appRole === "employer" ? "/(employer)" : "/(seeker)";
   return (
     <View
@@ -92,28 +90,27 @@ const FeedHeader = memo(function FeedHeader({
         paddingBottom: t.spacing.lg,
       }}
     >
-      <View style={{ flexDirection: isRTL ? "row-reverse" : "row", justifyContent: isRTL ? "flex-start" : "flex-end" }}>
-        <HeaderActions messagesTo={`${base}/messages`} notifTo={`${base}/notifications`} />
-      </View>
-      <HomeHero role={appRole} roleLabel={appRole === "employer" ? "Employer" : "Job seeker"} />
-      {appRole === "employer" ? (
-        <>
-          <EmployerDashboard />
-          {/* The dashboard is long; without a break the first post reads as a
-              tenth section rather than the start of the feed. */}
-          <Text
-            style={{
-              color: t.color.muted,
-              fontSize: t.font.size.meta,
-              lineHeight: t.font.line.meta,
-              fontFamily: t.font.family.uiBold,
-              marginTop: t.spacing.sm,
-            }}
-          >
-            From your network
-          </Text>
-        </>
-      ) : null}
+      {/* The same header every other tab screen uses. The greeting survives as
+          the eyebrow — it was the one piece of the old hero worth keeping. */}
+      <PageTitle
+        title="Home"
+        eyebrow={greetingLabel()}
+        right={<HeaderActions messagesTo={`${base}/messages`} notifTo={`${base}/notifications`} />}
+      />
+      {appRole === "employer" ? <EmployerDashboard /> : <SeekerDashboard />}
+      {/* The dashboard is long; without a break the first post reads as one
+          more section rather than the start of the feed. */}
+      <Text
+        style={{
+          color: t.color.muted,
+          fontSize: t.font.size.meta,
+          lineHeight: t.font.line.meta,
+          fontFamily: t.font.family.uiBold,
+          marginTop: t.spacing.sm,
+        }}
+      >
+        From your network
+      </Text>
       {composer ? (
         <PostComposer
           showPremium={showPremium}
@@ -122,12 +119,7 @@ const FeedHeader = memo(function FeedHeader({
           onClose={onCloseComposer}
         />
       ) : (
-        <ComposerPrompt
-          name={identity.name}
-          avatarUrl={identity.avatarUrl}
-          onPress={onOpenComposer}
-          onPickImage={onOpenComposerWithPicker}
-        />
+        <ComposerPrompt onPress={onOpenComposer} onPickImage={onOpenComposerWithPicker} />
       )}
     </View>
   );

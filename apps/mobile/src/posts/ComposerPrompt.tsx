@@ -1,5 +1,5 @@
 import { Pressable, View } from "react-native";
-import { Avatar, Icon, Text } from "../ui";
+import { Icon, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 
@@ -13,15 +13,16 @@ import { useI18n } from "../i18n/useI18n";
  *
  * This is a single 56pt row that opens the real composer on tap. Same
  * capability, a tenth of the footprint.
+ *
+ * It leads with a pencil rather than the user's avatar: the avatar was a 40pt
+ * monogram block of the viewer's own initials, which is decoration, not
+ * information — and it made this row the second place on the screen shouting
+ * the same two letters. Dropping it also drops a query from the home header.
  */
 export function ComposerPrompt({
-  avatarUrl,
-  name,
   onPress,
   onPickImage,
 }: {
-  avatarUrl?: string | null;
-  name: string;
   onPress: () => void;
   onPickImage: () => void;
 }) {
@@ -42,7 +43,7 @@ export function ComposerPrompt({
         minHeight: 56,
       }}
     >
-      <Avatar uri={avatarUrl} monogram={(name[0] ?? "?").toUpperCase()} size="sm" />
+      <Icon name="edit" size={18} color={t.color.muted} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={tr("Write a post")}
@@ -60,12 +61,14 @@ export function ComposerPrompt({
         accessibilityRole="button"
         accessibilityLabel={tr("Add image")}
         onPress={onPickImage}
+        hitSlop={8}
         style={({ pressed }) => ({
-          width: 44,
-          height: 44,
+          width: 40,
+          height: 40,
+          borderRadius: t.radius.pill,
           alignItems: "center",
           justifyContent: "center",
-          opacity: pressed ? 0.6 : 1,
+          backgroundColor: pressed ? t.color.surface2 : "transparent",
         })}
       >
         <Icon name="image" size={20} color={t.color.muted} />

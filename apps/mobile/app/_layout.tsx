@@ -34,7 +34,7 @@ Sentry.init({
  *
  * 60s is short enough that a returning user sees fresh data and long enough
  * that flipping between tabs is instant. Individual hooks that need something
- * different (useProfileIdentity asks for 5 minutes) still override it.
+ * different still override it per query.
  */
 const queryClient = new QueryClient({
   defaultOptions: {

@@ -25,7 +25,10 @@ const TONES: Record<StatusVariant, BadgeTone> = {
   rejected: "danger",
 };
 
-export function StatusPill({ status }: { status: ApplicationStatus }) {
+export function StatusPill({ status, count }: { status: ApplicationStatus; count?: number }) {
   const { label, variant } = statusMeta(status);
-  return <Badge label={label} tone={TONES[variant]} />;
+  // `count` turns the pill into a tally ("Submitted · 1") for the home
+  // breakdown. Undefined — the common case, one row's own status — is the plain
+  // label, so no existing call site changes.
+  return <Badge label={count === undefined ? label : `${label} · ${count}`} tone={TONES[variant]} />;
 }

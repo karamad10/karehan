@@ -1,0 +1,66 @@
+import { render, screen, fireEvent } from "@testing-library/react-native";
+import { SeekerDashboard } from "../SeekerDashboard";
+
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
+
+const mockApplications = jest.fn();
+const mockInvites = jest.fn();
+jest.mock("../../applications/useMyApplications", () => ({ useMyApplications: () => mockApplications() }));
+jest.mock("../../invites/useMyInvites", () => ({ useMyInvites: () => mockInvites() }));
+
+const rows = [
+  { status: "submitted" },
+  { status: "under_review" },
+  { status: "shortlisted" },
+  { status: "rejected" },
+  { status: "hired" },
+];
+
+beforeEach(() => {
+  mockPush.mockClear();
+  mockApplications.mockReturnValue({ data: rows, isLoading: false });
+  mockInvites.mockReturnValue({ pendingCount: 2 });
+});
+
+it("counts applications, those still in play, and pending invitations", () => {
+  render(<SeekerDashboard />);
+  // 5 total; "in progress" excludes the two terminal states (rejected, hired).
+  expect(screen.getByLabelText("Applications: 5")).toBeOnTheScreen();
+  expect(screen.getByLabelText("In progress: 3")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Invitations: 2")).toBeOnTheScreen();
+});
+
+it("breaks the total down by status, tallied", () => {
+  render(<SeekerDashboard />);
+  expect(screen.getByText("Submitted · 1")).toBeOnTheScreen();
+  expect(screen.getByText("Under review · 1")).toBeOnTheScreen();
+  expect(screen.getByText("Not selected · 1")).toBeOnTheScreen();
+  expect(screen.getByText("Hired · 1")).toBeOnTheScreen();
+});
+
+it("omits statuses nobody is at, rather than showing a row of zeros", () => {
+  render(<SeekerDashboard />);
+  expect(screen.queryByText(/^Interview ·/)).toBeNull();
+  expect(screen.queryByText(/^Offer ·/)).toBeNull();
+});
+
+it("says so plainly when there are no applications", () => {
+  mockApplications.mockReturnValue({ data: [], isLoading: false });
+  render(<SeekerDashboard />);
+  expect(screen.getByText("You haven't applied to anything yet.")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Applications: 0")).toBeOnTheScreen();
+});
+
+it("routes to the applications list and the job search", () => {
+  render(<SeekerDashboard />);
+
+  fireEvent.press(screen.getByLabelText("Applications: 5"));
+  expect(mockPush).toHaveBeenCalledWith("/(seeker)/applications");
+
+  fireEvent.press(screen.getByLabelText("Invitations: 2"));
+  expect(mockPush).toHaveBeenCalledWith("/(seeker)/invites");
+
+  fireEvent.press(screen.getByText("Browse jobs"));
+  expect(mockPush).toHaveBeenCalledWith("/(seeker)/jobs");
+});
