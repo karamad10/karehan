@@ -81,4 +81,4 @@ xcrun simctl launch booted "$bundle_id"
 
 echo
 echo "Launched $bundle_id in the iOS Simulator."
-echo "For live reload/dev server, run: pnpm --filter @karehan/mobile start"
+echo "For live reload/dev server, run: pnpm --filter @talentsouq/mobile start"

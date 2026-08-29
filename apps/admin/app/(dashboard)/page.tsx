@@ -22,6 +22,7 @@ import { requireAdmin } from "@/lib/requireAdmin";
 import { setJobHidden } from "./jobs/actions";
 import { setUserStatus } from "./users/actions";
 import { setGenderPreferenceEnabled } from "./settings/actions";
+import Link from "next/link";
 
 async function count(
   table: string,
@@ -140,7 +141,7 @@ export default async function Overview() {
         actions={
           <>
             <a href="/analytics" className="btn-secondary">Open analytics</a>
-            <a href="/jobs?hidden=true" className="btn-secondary">Review hidden</a>
+            <Link href="/jobs?hidden=true" className="btn-secondary">Review hidden</Link>
             <a href="/broadcasts" className="btn-primary">New broadcast</a>
           </>
         }
@@ -250,7 +251,7 @@ export default async function Overview() {
 
       {/* Moderation — act directly from here */}
       <div className="grid gap-5 xl:grid-cols-3">
-        <Panel title="Hidden jobs" eyebrow="Unhide directly" actions={<a href="/jobs?hidden=true" className="text-xs font-bold text-indigo">All</a>}>
+        <Panel title="Hidden jobs" eyebrow="Unhide directly" actions={<Link href="/jobs?hidden=true" className="text-xs font-bold text-indigo">All</Link>}>
           {hidden.length === 0 ? <EmptyState title="Nothing hidden" /> : (
             <ul className="space-y-3">
               {hidden.map((j) => (
@@ -290,7 +291,7 @@ export default async function Overview() {
           )}
         </Panel>
 
-        <Panel title="Newest live jobs" eyebrow="Hide if needed" actions={<a href="/jobs" className="text-xs font-bold text-indigo">All</a>}>
+        <Panel title="Newest live jobs" eyebrow="Hide if needed" actions={<Link href="/jobs" className="text-xs font-bold text-indigo">All</Link>}>
           {live.length === 0 ? <EmptyState title="No active jobs" /> : (
             <ul className="space-y-3">
               {live.map((j) => (

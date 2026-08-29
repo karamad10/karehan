@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Alert } from "react-native";
 import { Slot, useRouter, useSegments } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -13,6 +14,8 @@ import { usePushRegistration } from "../src/notifications/usePushRegistration";
 import { routeForStatus } from "../src/lib/routeForStatus";
 import { fontMap } from "../src/theme/fonts";
 import { AppLoadingScreen } from "../src/ui/AppLoadingScreen";
+import { usePendingInvite } from "../src/employer/usePendingInvite";
+import { useI18n } from "../src/i18n/useI18n";
 
 Sentry.init({
   dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
@@ -23,9 +26,28 @@ Sentry.init({
 
 const queryClient = new QueryClient();
 
+/** Redeem a pending invite and tell the user what happened. */
+function useInviteRedemption() {
+  const { outcome, clear } = usePendingInvite();
+  const { t } = useI18n();
+  useEffect(() => {
+    if (outcome.state === "accepted") {
+      Alert.alert(t("You've joined the team"), t("You now have access to this company's hiring."));
+      clear();
+    } else if (outcome.state === "failed") {
+      Alert.alert(t("Couldn't accept the invitation"), outcome.message);
+      clear();
+    }
+  }, [outcome, clear, t]);
+}
+
 function Guard() {
   const { status, role, onboardingCompleted, userId } = useAuth();
   usePushRegistration(userId);
+  // Redeems an organization invitation opened from an email link. Mounted here
+  // rather than on a route because the redirect below fires the moment auth
+  // resolves and would unmount a dedicated /invite screen first.
+  useInviteRedemption();
   const segments = useSegments();
   const router = useRouter();
 

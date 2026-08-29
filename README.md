@@ -219,7 +219,11 @@ V1 was built sub-project by sub-project; each has its own spec and plan under `d
 - Mobile app run/build/release guide: `apps/mobile/README.md`
 - Launch readiness checklist: `docs/launch/launch-readiness.md`
 - Store listing copy and asset checklist: `docs/launch/store-listing.md`
-- Legal drafts: `docs/legal/privacy-policy.md`, `docs/legal/terms-of-service.md`
+- Employer app functional spec: `docs/specs/employer-mobile-app.md`
+- Legal text: `docs/legal/privacy-policy.md`, `docs/legal/terms-of-service.md`
+  ⚠ These now hold the Triovate-authored text (India governing law). The **published**
+  pages at `/privacy` and `/terms` are hardcoded separately in `apps/admin/app/*/page.tsx`
+  and still say UAE law. See the flag header in either legal file.
 - Design specs: `docs/superpowers/specs/`
 - Implementation plans: `docs/superpowers/plans/`
 - Historical foundation/auth status: `docs/superpowers/foundation-auth-status.md`

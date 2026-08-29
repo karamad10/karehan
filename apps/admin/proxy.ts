@@ -27,9 +27,10 @@ export async function proxy(req: NextRequest) {
 export const config = {
   // This is only the optimistic authenticated-user gate. `requireAdmin()` in
   // the dashboard layout and each page remains the authoritative role check.
-  // `jobs` (public job deep-link fallback) and `.well-known` (App Links /
+  // `jobs` (public job deep-link fallback), `careers` (public employer career
+  // pages, spec Section 7) and `.well-known` (App Links /
   // Universal Links association files) MUST stay public — Apple forbids a
   // redirect on the AASA, and recipients without the app need the fallback
   // page (audit #17).
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|login$|jobs|privacy$|terms$|\\.well-known).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|login$|jobs|careers|invite|privacy$|terms$|\\.well-known).*)"],
 };

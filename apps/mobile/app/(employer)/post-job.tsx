@@ -17,6 +17,7 @@ import { searchPredefined } from "../../src/profile/skills";
 import { supabase } from "../../src/lib/supabase";
 import { useI18n } from "../../src/i18n/useI18n";
 import { formatDateInput } from "../../src/lib/dateInput";
+import { JobDescriptionAssist } from "../../src/employer/JobDescriptionAssist";
 import { useGenderPreferenceEnabled } from "../../src/lib/useAppSettings";
 
 const CURRENCIES = ["SAR", "AED", "USD"] as const;
@@ -78,6 +79,7 @@ export default function PostJob() {
   const { control, handleSubmit, reset, setValue, formState } = useForm<PostJobInput>({
     resolver: zodResolver(postJobSchema) as Resolver<PostJobInput>, defaultValues: EMPTY,
   });
+  const titleValue = useWatch({ control, name: "title" });
   const category = useWatch({ control, name: "category" });
   const employmentType = useWatch({ control, name: "employment_type" });
   const locationMode = useWatch({ control, name: "location_mode" });
@@ -163,6 +165,17 @@ export default function PostJob() {
       ) : null}
       <Controller control={control} name="nationality_requirement" render={({ field, fieldState }) => (<Input label="Nationality requirement (optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Any GCC national")} error={fieldState.error?.message} />)} />
       <Controller control={control} name="designation" render={({ field, fieldState }) => (<Input label="Designation (optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
+      <JobDescriptionAssist
+        title={titleValue ?? ""}
+        employmentType={employmentType}
+        location={locationMode}
+        seniority={experienceLevel}
+        onDraft={(draft) => {
+          // Only fill the title when the employer left it to us.
+          if (!titleValue?.trim()) setValue("title", draft.title, { shouldValidate: true });
+          setValue("description", draft.description, { shouldValidate: true });
+        }}
+      />
       <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value} onChangeText={field.onChange} multiline maxLength={5000} placeholder={i18n.t("Describe the role, responsibilities, and requirements")} error={fieldState.error?.message} />)} />
       <Controller control={control} name="description_ar" render={({ field, fieldState }) => (<Input label="Description (Arabic, optional)" value={field.value ?? ""} onChangeText={field.onChange} multiline maxLength={5000} error={fieldState.error?.message} />)} />
       <Controller control={control} name="application_deadline" render={({ field, fieldState }) => (<Input label="Application deadline (YYYY-MM-DD)" value={field.value} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2026-12-31" error={fieldState.error?.message} />)} />

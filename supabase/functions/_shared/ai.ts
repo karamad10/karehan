@@ -7,6 +7,14 @@ const VOYAGE_URL = "https://api.voyageai.com/v1/embeddings";
 
 export const EMBEDDING_MODEL = "voyage-3"; // 1024 dims — matches the vector(1024) columns
 
+/**
+ * Model ids, in one place so a bump is a single edit rather than a grep.
+ * TEXT_MODEL is the current Opus generation; CHEAP_MODEL handles short,
+ * well-specified extraction where the larger model earns nothing.
+ */
+export const TEXT_MODEL = "claude-opus-5";
+export const CHEAP_MODEL = "claude-haiku-4-5";
+
 type ClaudeParams = {
   apiKey: string;
   model: string;

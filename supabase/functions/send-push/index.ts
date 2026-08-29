@@ -2,6 +2,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const PREF_FLAG: Record<string, "app_status_updates" | "new_applicants" | "billing_alerts"> = {
   status_update: "app_status_updates",
+  // An interview invite is an update on the seeker's own application, so it
+  // honours the same toggle instead of falling through as always-on.
+  interview_scheduled: "app_status_updates",
   application_received: "new_applicants",
   subscription_activated: "billing_alerts",
   payment_failed: "billing_alerts",

@@ -3,7 +3,7 @@
 // that the existing push pipeline delivers). Used by both the weekly cron
 // (ai-weekly-match) and the on-demand "Show me jobs now" button (ai-run-match).
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { callClaude } from "./ai.ts";
+import { callClaude, TEXT_MODEL } from "./ai.ts";
 
 export const MAX_MATCHES = 5;
 
@@ -39,7 +39,7 @@ async function writeDigest(anthropicKey: string, audience: Audience, intentSumma
         ? "You are a warm, concise job-search companion for a Gulf/GCC recruitment app. Write a 1-2 sentence friendly summary of these job matches, then a short one-line reason per match tying it to what the seeker wants. Never invent details beyond what's given."
         : "You are a concise hiring companion for a Gulf/GCC recruitment app. Write a 1-2 sentence summary of these candidate matches for the employer, then a short one-line reason per match. Never invent details beyond what's given.";
     const out = JSON.parse(await callClaude({
-      apiKey: anthropicKey, model: "claude-opus-4-8", maxTokens: 700, effort: "low", schema: DIGEST_SCHEMA,
+      apiKey: anthropicKey, model: TEXT_MODEL, maxTokens: 700, effort: "low", schema: DIGEST_SCHEMA,
       system, content: `What they want: ${intentSummary}\n\nMatches:\n${list}\n\nReturn exactly ${matches.length} reasons, in order.`,
     }));
     const reasons: string[] = Array.isArray(out.reasons) ? out.reasons : [];

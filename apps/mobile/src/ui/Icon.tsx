@@ -48,6 +48,15 @@ export const icons = {
   check: { ios: "checkmark", android: "check", web: "check" },
   camera: { ios: "camera", android: "photo_camera", web: "photo_camera" },
   image: { ios: "photo", android: "image", web: "image" },
+  lock: { ios: "lock", android: "lock", web: "lock" },
+  video: { ios: "video", android: "videocam", web: "videocam" },
+  ai: { ios: "wand.and.stars", android: "auto_fix_high", web: "auto_fix_high" },
+  shield: { ios: "lock.shield", android: "shield", web: "shield" },
+  plug: { ios: "app.connected.to.app.below.fill", android: "power", web: "power" },
+  folder: { ios: "folder", android: "folder", web: "folder" },
+  copy: { ios: "doc.on.doc", android: "content_copy", web: "content_copy" },
+  clipboard: { ios: "list.clipboard", android: "assignment", web: "assignment" },
+  phone: { ios: "phone", android: "call", web: "call" },
 } satisfies Record<string, IconSpec>;
 
 export type IconName = keyof typeof icons;

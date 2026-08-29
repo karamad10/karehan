@@ -4,6 +4,7 @@ import { Pager, PAGE } from "@/components/Pager";
 import { setJobHidden, setJobStatus } from "./actions";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fmtDate } from "@/lib/format";
+import Link from "next/link";
 
 type JobRow = {
   id: string;
@@ -77,7 +78,7 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
           <select name="featured" defaultValue={sp.featured ?? ""} className="field"><option value="">Featured: any</option><option value="true">Featured only</option></select>
           <select name="hidden" defaultValue={sp.hidden ?? ""} className="field"><option value="">Hidden: any</option><option value="true">Hidden only</option></select>
           <button className="btn-primary">Filter</button>
-          {hasFilters ? <a href="/jobs" className="btn-secondary">Clear</a> : null}
+          {hasFilters ? <Link href="/jobs" className="btn-secondary">Clear</Link> : null}
         </form>
 
         {rows.length === 0 ? <EmptyState title="No jobs match this view" /> : null}
