@@ -127,6 +127,7 @@ export default function EmployerProfile() {
           <SettingsRow icon="shield" label="Security Settings" onPress={() => router.push("/(auth)/forgot-password")} />
           <SettingsRow icon="plug" label="Integrations" note="Not available yet" />
           <SettingsRow icon="bell" label="Notifications" onPress={() => router.push("/(employer)/notification-settings")} />
+          <SettingsRow icon="info" label="About TalentSouq" onPress={() => router.push("/(employer)/about")} />
         </View>
       </SectionCard>
 

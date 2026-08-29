@@ -188,6 +188,12 @@ export default function SeekerProfile() {
         <View style={{ gap: 8 }}>
           <Text
             style={{ color: t.color.primary, fontSize: t.font.size.body }}
+            onPress={() => router.push("/(seeker)/about")}
+          >
+            {translate("About TalentSouq")}
+          </Text>
+          <Text
+            style={{ color: t.color.primary, fontSize: t.font.size.body }}
             onPress={() => openInApp(LINKS.privacy)}
           >
             {translate("Privacy Policy")}

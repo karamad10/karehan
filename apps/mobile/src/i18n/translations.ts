@@ -9,6 +9,26 @@ export const languageNames: Record<Language, string> = {
 export const translations: Record<Language, Record<string, string>> = {
   en: {},
   ar: {
+    // ── Rebrand: About page + new UI primitives ──
+    "About TalentSouq": "عن تالنت سوق",
+    "Hiring across the Gulf, without the noise.": "التوظيف في الخليج، بلا ضجيج.",
+    "Both sides, one place": "الطرفان في مكان واحد",
+    "Seekers and employers work from the same marketplace, so a role and the right person are never more than a match apart.":
+      "الباحثون عن عمل وأصحاب العمل في السوق نفسه، فلا يفصل بين الوظيفة والشخص المناسب سوى تطابق واحد.",
+    "Real status, always": "حالة واضحة دائماً",
+    "Every application shows where it stands — submitted, under review, shortlisted or closed. No silence.":
+      "كل طلب يوضّح موقعه — مُقدَّم، قيد المراجعة، في القائمة المختصرة، أو مغلق. بلا صمت.",
+    "Built for the region": "مصمّم للمنطقة",
+    "Arabic and English throughout, Gulf salary conventions, and the visa and location fields hiring here actually depends on.":
+      "بالعربية والإنجليزية بالكامل، وأعراف الرواتب الخليجية، وحقول التأشيرة والموقع التي يعتمد عليها التوظيف هنا فعلياً.",
+    "TalentSouq connects people looking for work with the companies hiring across the UAE, Saudi Arabia and the wider Gulf.":
+      "يربط تالنت سوق الباحثين عن عمل بالشركات التي توظّف في الإمارات والسعودية وسائر دول الخليج.",
+    "We built it because hiring in the region still runs on scattered inboxes, forwarded CVs and messages that go nowhere. A marketplace should be clearer than that.":
+      "أنشأناه لأن التوظيف في المنطقة ما زال يعتمد على بريد متفرّق وسير ذاتية مُعاد توجيهها ورسائل لا تصل. السوق يجب أن يكون أوضح من ذلك.",
+    "Contact us": "تواصل معنا",
+    "Read more": "اقرأ المزيد",
+    "Show less": "عرض أقل",
+    "+{count} more": "+{count} أخرى",
     "Language": "اللغة",
     "Something went wrong": "حدث خطأ ما",
     "We couldn't load this right now. Please try again.": "تعذّر تحميل هذا الآن. حاول مرة أخرى.",

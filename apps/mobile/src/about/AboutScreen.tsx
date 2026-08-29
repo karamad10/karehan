@@ -6,7 +6,6 @@ import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Display, Text } from "../ui/Text";
 import { Button } from "../ui/Button";
-import { Prose } from "../ui/Prose";
 import { Icon, type IconName } from "../ui/Icon";
 
 // The skyline artwork lives HERE and only here.
@@ -107,7 +106,10 @@ export function AboutScreen() {
               style={{ width: 56, height: 56 }}
               accessibilityIgnoresInvertColors
             />
-            <Display style={{ color: t.color.ink }}>TalentSouq</Display>
+            {/* raw: a brand name must never be run through the translation table */}
+            <Display raw style={{ color: t.color.ink }}>
+              TalentSouq
+            </Display>
             <Text style={{ color: t.color.muted, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>
               Hiring across the Gulf, without the noise.
             </Text>
@@ -115,9 +117,18 @@ export function AboutScreen() {
         </View>
 
         <View style={{ padding: t.screenPadding, gap: t.blockGap }}>
-          <Prose collapsible={false}>
-            {`TalentSouq connects people looking for work with the companies hiring across the UAE, Saudi Arabia and the wider Gulf. Employers post a role and see the candidates who actually match it. Candidates keep one profile, apply in a tap, and can see exactly where every application stands.\n\nWe built it because hiring in the region still runs on scattered inboxes, forwarded CVs and messages that go nowhere. A marketplace should be clearer than that.`}
-          </Prose>
+          {/* Deliberately <Text>, not <Prose>: Prose renders `raw` because it
+              carries user-supplied content (job and company descriptions) that
+              must never be run through the translation table. This is UI copy,
+              so it should translate. */}
+          <View style={{ gap: t.spacing.ms }}>
+            <Text style={{ fontSize: t.font.size.body, lineHeight: t.font.line.body, color: t.color.ink }}>
+              TalentSouq connects people looking for work with the companies hiring across the UAE, Saudi Arabia and the wider Gulf.
+            </Text>
+            <Text style={{ fontSize: t.font.size.body, lineHeight: t.font.line.body, color: t.color.muted }}>
+              We built it because hiring in the region still runs on scattered inboxes, forwarded CVs and messages that go nowhere. A marketplace should be clearer than that.
+            </Text>
+          </View>
 
           <View style={{ height: 1, backgroundColor: t.color.line }} />
 

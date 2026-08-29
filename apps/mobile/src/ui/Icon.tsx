@@ -57,6 +57,7 @@ export const icons = {
   copy: { ios: "doc.on.doc", android: "content_copy", web: "content_copy" },
   clipboard: { ios: "list.clipboard", android: "assignment", web: "assignment" },
   phone: { ios: "phone", android: "call", web: "call" },
+  info: { ios: "info.circle", android: "info", web: "info" },
 } satisfies Record<string, IconSpec>;
 
 export type IconName = keyof typeof icons;

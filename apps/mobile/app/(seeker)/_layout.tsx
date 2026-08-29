@@ -113,6 +113,7 @@ function SeekerTabs() {
         <Tabs.Screen name="companion-setup" options={{ href: null, title: t("AI job companion") }} />
         <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
         <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
+        <Tabs.Screen name="about" options={{ href: null, title: t("About TalentSouq") }} />
       </Tabs>
     </JobFiltersProvider>
   );
