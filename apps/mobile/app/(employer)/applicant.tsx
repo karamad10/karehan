@@ -7,7 +7,11 @@ import { useApplicant } from "../../src/applications/useApplicant";
 import { useApplicantProfile } from "../../src/applications/useApplicantProfile";
 import { useApplicantNote } from "../../src/applications/useApplicantNote";
 import { useStartMessageThread } from "../../src/messages/useMessages";
-import { APPLICATION_STATUSES, statusMeta, type ApplicationStatus } from "@talentsouq/shared";
+import { ASSIGNABLE_STATUSES, statusMeta, type ApplicationStatus } from "@talentsouq/shared";
+import { InterviewScheduler } from "../../src/employer/InterviewScheduler";
+import { AiAssistCard, Bullets, Paragraph } from "../../src/employer/AiAssistCard";
+import { useRecruiterAi } from "../../src/employer/useRecruiterAi";
+import { SendAssessmentCard } from "../../src/employer/SendAssessmentCard";
 
 export default function ApplicantScreen() {
   const t = useTheme();
@@ -18,6 +22,7 @@ export default function ApplicantScreen() {
   const { data: prof } = useApplicantProfile(seekerId);
   const { start } = useStartMessageThread();
   const { note, save: saveNote, isSaving } = useApplicantNote(applicationId);
+  const ai = useRecruiterAi();
   // null = untouched (mirror the server value); a string = user is editing.
   const [draft, setDraft] = useState<string | null>(null);
   const noteValue = draft ?? note;
@@ -54,7 +59,7 @@ export default function ApplicantScreen() {
       <Button label="Message applicant" icon="message" onPress={openMessages} />
       <SectionCard label="Set status">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
-          {APPLICATION_STATUSES.map((s) => (
+          {ASSIGNABLE_STATUSES.map((s) => (
             <Pressable key={s} onPress={() => setStatus(s)}>
               <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: s === current ? t.color.primary : t.color.line, backgroundColor: s === current ? t.color.primaryTint : "transparent" }}>
                 <Text style={{ fontSize: t.font.size.meta, color: s === current ? t.color.primaryDeep : t.color.muted }}>{statusMeta(s).label}</Text>
@@ -63,6 +68,45 @@ export default function ApplicantScreen() {
           ))}
         </View>
       </SectionCard>
+      {/* AI Recruiter Assistant (spec Section 4) — each generator shows its
+          credit cost before the employer confirms, and returns a draft. */}
+      <AiAssistCard
+        feature="candidate_summary"
+        hint="A short brief on this candidate's fit for the role."
+        run={() => ai.generateCandidateSummary(app.id)}
+        render={(r) => (
+          <>
+            <Paragraph>{r.summary}</Paragraph>
+            <Bullets title="Strengths" items={r.strengths} />
+            <Bullets title="Gaps" items={r.gaps} />
+          </>
+        )}
+      />
+      <AiAssistCard
+        feature="interview_questions"
+        hint="Questions tailored to this candidate and this job."
+        run={() => ai.generateInterviewQuestions(app.id)}
+        render={(r) => (
+          <>
+            {r.groups.map((g) => (
+              <Bullets key={g.theme} title={g.theme} items={g.questions} />
+            ))}
+          </>
+        )}
+      />
+      <AiAssistCard
+        feature="offer_letter"
+        hint="An offer letter draft. Terms you don't supply are left as placeholders."
+        run={() => ai.generateOfferLetter({ applicationId: app.id })}
+        render={(r) => (
+          <>
+            <Paragraph>{r.subject}</Paragraph>
+            <Paragraph>{r.body}</Paragraph>
+          </>
+        )}
+      />
+      <SendAssessmentCard applicationId={app.id} seekerId={app.seeker_id} />
+      <InterviewScheduler applicationId={app.id} />
       <SectionCard label="Private note" icon="edit">
         <View style={{ gap: t.spacing.sm }}>
           <Input

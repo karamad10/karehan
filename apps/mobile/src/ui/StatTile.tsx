@@ -1,0 +1,93 @@
+import type { ReactNode } from "react";
+import { Pressable, View, type ViewStyle } from "react-native";
+import { useTheme } from "../theme/useTheme";
+import { useI18n } from "../i18n/useI18n";
+import { Icon, type IconName } from "./Icon";
+import { Text } from "./Text";
+
+/**
+ * One of the four stat tiles on the Welcome / dashboard summary card
+ * (spec: Welcome section). Tappable when `onPress` is given.
+ *
+ * The tile is a single flex item — Pressable *is* the tile rather than wrapping
+ * it — because nesting the basis inside a Pressable would apply `flexBasis` to
+ * the column (cross) axis and squash the height instead of setting the width.
+ */
+export function StatTile({
+  value, label, icon, onPress, tone = "ink",
+}: {
+  value: number | string;
+  label: string;
+  icon?: IconName;
+  onPress?: () => void;
+  tone?: "ink" | "accent" | "primary" | "success";
+}) {
+  const t = useTheme();
+  const i18n = useI18n();
+
+  const tile: ViewStyle = {
+    flexGrow: 1,
+    flexBasis: "45%",
+    minWidth: 0,
+    backgroundColor: t.color.surface2,
+    borderRadius: t.radius.lg,
+    paddingVertical: t.spacing.md,
+    paddingHorizontal: t.spacing.sm,
+    gap: 2,
+  };
+
+  const content: ReactNode = (
+    <>
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
+        {icon ? <Icon name={icon} size={12} color={t.color.muted} /> : null}
+        <Text
+          raw
+          numberOfLines={2}
+          style={{ flex: 1, fontSize: 10, letterSpacing: 0.8, color: t.color.muted, fontFamily: t.font.family.uiBold }}
+        >
+          {i18n.t(label).toUpperCase()}
+        </Text>
+      </View>
+      <Text
+        raw
+        style={{
+          fontSize: t.font.size.display,
+          lineHeight: t.font.size.display + 4,
+          color: t.color[tone],
+          fontFamily: t.font.family.display,
+        }}
+      >
+        {value}
+      </Text>
+    </>
+  );
+
+  if (!onPress) return <View style={tile}>{content}</View>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${i18n.t(label)}: ${value}`}
+      onPress={onPress}
+      style={({ pressed }) => [tile, { opacity: pressed ? 0.75 : 1 }]}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+/** Wrapping row so four tiles lay out 2x2 on a phone and 4-up on a tablet. */
+export function StatTileRow({ children }: { children: ReactNode }) {
+  const t = useTheme();
+  const i18n = useI18n();
+  return (
+    <View
+      style={{
+        flexDirection: i18n.isRTL ? "row-reverse" : "row",
+        flexWrap: "wrap",
+        gap: t.spacing.sm,
+      }}
+    >
+      {children}
+    </View>
+  );
+}

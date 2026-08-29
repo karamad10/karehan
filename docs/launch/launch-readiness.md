@@ -133,6 +133,9 @@ pnpm dlx eas-cli submit --platform ios --profile production --latest --wait
 
 ## 7. Legal And Store Listing
 
+- ⚠ **STALE as of 2026-08-29** — `docs/legal/*` was replaced with Triovate-authored text
+  under **Indian** governing law. The two lines below describe the superseded UAE draft.
+  Re-confirm entity + jurisdiction before launch. See the flag header in the legal files.
 - ✅ Privacy Policy drafted: `docs/legal/privacy-policy.md` — placeholders filled (entity: TalentSouq L.L.C, jurisdiction: UAE, contact: privacy@talentsouq.com). Sentry added to service providers.
 - ✅ Terms of Service drafted: `docs/legal/terms-of-service.md` — placeholders filled including refund policy and liability cap (AED 500 / fees paid).
 - ⏳ Lawyer review of both legal docs before hosting. Note: company incorporated in Netherlands; confirm UAE governing law is enforceable for EU users.

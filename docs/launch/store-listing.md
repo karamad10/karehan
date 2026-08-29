@@ -20,6 +20,8 @@ Positioning: TalentSouq is a dual-sided recruitment marketplace for the Gulf/GCC
 
 The final privacy policy and terms drafts live in:
 
+- ⚠ 2026-08-29: both legal files now carry Triovate/India text; the live `/privacy`
+  and `/terms` pages are hardcoded in `apps/admin` and still say UAE. Resolve before submitting.
 - `docs/legal/privacy-policy.md`
 - `docs/legal/terms-of-service.md`
 

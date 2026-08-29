@@ -5,7 +5,7 @@
 // returns text suggestions the app lets them review before saving.
 import { jsonResponse, preflight } from "../_shared/http.ts";
 import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
-import { callClaude } from "../_shared/ai.ts";
+import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
 
 const CV_SCHEMA = {
   type: "object",
@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     if (action === "bio") {
       const text = await callClaude({
         apiKey: anthropicKey,
-        model: "claude-opus-4-8",
+        model: TEXT_MODEL,
         maxTokens: 600,
         effort: "low",
         system: "You are a career coach for a Gulf/GCC recruitment app. Rewrite the job seeker's bio into a compelling, professional first-person summary of 2-4 sentences. Use only facts present in their profile — do not invent employers, titles, or achievements. Return only the bio text, no preamble.",
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
     // action === "cv"
     const text = await callClaude({
       apiKey: anthropicKey,
-      model: "claude-opus-4-8",
+      model: TEXT_MODEL,
       maxTokens: 800,
       effort: "low",
       schema: CV_SCHEMA,

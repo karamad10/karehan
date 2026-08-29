@@ -1,0 +1,227 @@
+import { useState } from "react";
+import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import {
+  ORG_ROLES, assignableRoles, roleLabel, roleDescription, isJobScoped, type OrgRole,
+} from "@talentsouq/shared";
+import {
+  Avatar, Button, EmptyState, ErrorState, Icon, Input, PageTitle, SectionCard,
+  SkeletonList, Text,
+} from "../../src/ui";
+import { useTheme } from "../../src/theme/useTheme";
+import { useI18n } from "../../src/i18n/useI18n";
+import { useOrganization, useOrgMembers, type OrgMember } from "../../src/employer/useOrganization";
+
+/**
+ * Users & Permissions (spec Section 9).
+ *
+ * Every control here is also enforced by RLS. Hiding a row from a recruiter is
+ * a courtesy; the database refuses the write regardless.
+ */
+export default function Members() {
+  const t = useTheme();
+  const i18n = useI18n();
+  const { role, allows } = useOrganization();
+  const {
+    members, invites, isLoading, isError, isRefetching, refetch,
+    invite, revokeInvite, setRole, removeMember,
+  } = useOrgMembers();
+
+  const [email, setEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<OrgRole>("recruiter");
+  const [sending, setSending] = useState(false);
+
+  const canManage = allows("org.manage_members");
+  const grantable = assignableRoles(role);
+
+  if (isLoading) return <View style={{ flex: 1, backgroundColor: t.color.paper, padding: t.spacing.md }}><SkeletonList count={3} /></View>;
+  if (isError) return <View style={{ flex: 1, backgroundColor: t.color.paper, padding: t.spacing.md }}><ErrorState onRetry={refetch} /></View>;
+
+  const onInvite = async () => {
+    const trimmed = email.trim();
+    if (!trimmed.includes("@")) {
+      Alert.alert(i18n.t("Check the email address"), i18n.t("Enter a valid email address."));
+      return;
+    }
+    setSending(true);
+    try {
+      await invite(trimmed, inviteRole);
+      setEmail("");
+      Alert.alert(i18n.t("Invitation sent"), i18n.t("They'll get access once they accept."));
+    } catch (e: any) {
+      const duplicate = e?.code === "23505";
+      Alert.alert(
+        i18n.t("Couldn't send the invitation"),
+        duplicate ? i18n.t("There's already a pending invitation for that address.") : (e?.message ?? i18n.t("Please try again.")),
+      );
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const changeRole = (m: OrgMember) => {
+    if (!canManage) return;
+    Alert.alert(
+      i18n.t("Change role"),
+      m.full_name ?? m.email ?? i18n.t("This member"),
+      [
+        ...grantable.map((r) => ({
+          text: i18n.t(roleLabel(r)),
+          onPress: () => {
+            setRole(m.user_id, r).catch((e: any) =>
+              Alert.alert(i18n.t("Couldn't change the role"), e?.message ?? i18n.t("Please try again.")));
+          },
+        })),
+        { text: i18n.t("Cancel"), style: "cancel" as const },
+      ],
+    );
+  };
+
+  const confirmRemove = (m: OrgMember) => {
+    Alert.alert(
+      i18n.t("Remove from the team?"),
+      i18n.t("They'll lose access to this company's jobs and applicants."),
+      [
+        { text: i18n.t("Cancel"), style: "cancel" },
+        {
+          text: i18n.t("Remove"),
+          style: "destructive",
+          onPress: () => {
+            removeMember(m.user_id).catch((e: any) =>
+              Alert.alert(i18n.t("Couldn't remove them"), e?.message ?? i18n.t("Please try again.")));
+          },
+        },
+      ],
+    );
+  };
+
+  return (
+    <ScrollView
+      style={{ backgroundColor: t.color.paper }}
+      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
+      refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
+    >
+      <PageTitle title="Users & permissions" eyebrow="Account" />
+
+      <SectionCard label={`Team · ${members.length}`} icon="people">
+        {members.length === 0 ? <EmptyState icon="people" title="No team members yet" body="Invite a colleague to share the hiring workload." /> : null}
+        <View style={{ gap: 2 }}>
+          {members.map((m) => (
+            <View
+              key={m.user_id}
+              style={{
+                flexDirection: i18n.isRTL ? "row-reverse" : "row",
+                alignItems: "center", gap: 10, paddingVertical: 9,
+              }}
+            >
+              <Avatar uri={m.avatar_url} monogram={(m.full_name?.[0] ?? m.email?.[0] ?? "•").toUpperCase()} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text raw numberOfLines={1} style={{ fontSize: t.font.size.body, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
+                  {m.full_name ?? m.email ?? i18n.t("Member")}
+                </Text>
+                <Text raw numberOfLines={1} style={{ fontSize: t.font.size.micro, color: t.color.muted }}>
+                  {i18n.t(roleLabel(m.role))}
+                  {isJobScoped(m.role) ? ` · ${i18n.t("assigned jobs only")}` : ""}
+                </Text>
+              </View>
+              {canManage ? (
+                <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 12 }}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Change role")} onPress={() => changeRole(m)}>
+                    <Icon name="edit" size={15} color={t.color.primary} />
+                  </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Remove")} onPress={() => confirmRemove(m)}>
+                    <Icon name="trash" size={15} color={t.color.danger} />
+                  </Pressable>
+                </View>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      </SectionCard>
+
+      {canManage ? (
+        <SectionCard label="Invite a colleague" icon="add">
+          <View style={{ gap: t.spacing.sm }}>
+            <Input
+              label="Email address"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              placeholder="colleague@company.com"
+            />
+            <Text raw style={{ fontSize: t.font.size.micro, color: t.color.muted }}>{i18n.t("Role")}</Text>
+            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: 7 }}>
+              {grantable.map((r) => {
+                const selected = inviteRole === r;
+                return (
+                  <Pressable
+                    key={r}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    onPress={() => setInviteRole(r)}
+                    style={{
+                      paddingVertical: 6, paddingHorizontal: 12,
+                      borderRadius: t.radius.pill, borderWidth: 1,
+                      borderColor: selected ? t.color.primary : t.color.line,
+                      backgroundColor: selected ? t.color.primaryTint : "transparent",
+                    }}
+                  >
+                    <Text raw style={{ fontSize: t.font.size.meta, color: selected ? t.color.primaryDeep : t.color.muted }}>
+                      {i18n.t(roleLabel(r))}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text raw style={{ fontSize: t.font.size.micro, color: t.color.muted }}>
+              {i18n.t(roleDescription(inviteRole))}
+            </Text>
+            <Button label="Send invitation" icon="send" loading={sending} onPress={onInvite} />
+          </View>
+        </SectionCard>
+      ) : null}
+
+      {canManage && invites.length ? (
+        <SectionCard label={`Pending invitations · ${invites.length}`} icon="clock">
+          <View style={{ gap: 2 }}>
+            {invites.map((inv) => (
+              <View
+                key={inv.id}
+                style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 10, paddingVertical: 8 }}
+              >
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text raw numberOfLines={1} style={{ fontSize: t.font.size.meta, color: t.color.ink }}>{inv.email}</Text>
+                  <Text raw style={{ fontSize: t.font.size.micro, color: t.color.muted }}>
+                    {i18n.t(roleLabel(inv.role))} · {i18n.t("expires")} {new Date(inv.expires_at).toLocaleDateString()}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={i18n.t("Revoke")}
+                  onPress={() => revokeInvite(inv.id).catch(() => Alert.alert(i18n.t("Couldn't revoke the invitation"), i18n.t("Please try again.")))}
+                >
+                  <Icon name="close" size={15} color={t.color.danger} />
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        </SectionCard>
+      ) : null}
+
+      <SectionCard label="What each role can do" icon="shield">
+        <View style={{ gap: 10 }}>
+          {ORG_ROLES.map((r) => (
+            <View key={r}>
+              <Text raw style={{ fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
+                {i18n.t(roleLabel(r))}
+              </Text>
+              <Text raw style={{ fontSize: t.font.size.micro, color: t.color.muted }}>
+                {i18n.t(roleDescription(r))}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </SectionCard>
+    </ScrollView>
+  );
+}
