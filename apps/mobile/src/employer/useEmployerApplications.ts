@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type { ApplicationStatus } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
-import { useAuth } from "../auth/useAuth";
+import { useOrganization } from "./useOrganization";
 
 export type EmployerApplication = {
   id: string;
@@ -20,8 +20,10 @@ export type EmployerApplication = {
  * join — but we pass it anyway so the query plan uses the job index.
  */
 export function useEmployerApplications() {
-  const { userId } = useAuth();
-  const uid = userId ?? undefined;
+  // Scoped to the organisation so every member sees the same pipeline, not
+  // just the jobs the founder happens to own.
+  const { organizationId } = useOrganization();
+  const uid = organizationId ?? undefined;
   return useQuery({
     queryKey: ["employer-applications", uid],
     enabled: !!uid,

@@ -1,20 +1,26 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
+import { useOrganization } from "../employer/useOrganization";
 import type { PostJobInput } from "@talentsouq/shared";
 
 export function useEmployerJobs() {
   const { userId } = useAuth();
+  // Jobs belong to the ORGANISATION, not the person who posted them. Filtering
+  // by auth.uid() showed an invited colleague an empty list, and stamping it on
+  // insert was rejected outright by the `org creates jobs` policy.
+  const { organizationId } = useOrganization();
   const uid = userId ?? undefined;
+  const orgId = organizationId ?? undefined;
   const qc = useQueryClient();
   const query = useQuery({
-    queryKey: ["employer-jobs", uid], enabled: !!uid,
+    queryKey: ["employer-jobs", orgId], enabled: !!orgId,
     queryFn: async () => {
-      const { data } = await supabase.from("jobs").select("*").eq("employer_id", uid!).order("created_at", { ascending: false });
+      const { data } = await supabase.from("jobs").select("*").eq("employer_id", orgId!).order("created_at", { ascending: false });
       return data ?? [];
     },
   });
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["employer-jobs", uid] });
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["employer-jobs", orgId] });
   // The schema tolerates "" on optional text fields; store null instead so
   // filters (ilike) and displays never see empty strings.
   const normalizeJob = (input: PostJobInput) => ({
@@ -26,8 +32,8 @@ export function useEmployerJobs() {
     description_ar: input.description_ar || null,
   });
   async function createJob(input: PostJobInput, skillIds: string[], isFeatured = false) {
-    if (!uid) throw new Error("You must be signed in to post a job.");
-    const { data, error } = await supabase.from("jobs").insert({ ...normalizeJob(input), employer_id: uid, is_featured: isFeatured }).select("id").single();
+    if (!orgId) throw new Error("You must belong to a company to post a job.");
+    const { data, error } = await supabase.from("jobs").insert({ ...normalizeJob(input), employer_id: orgId, is_featured: isFeatured }).select("id").single();
     if (error) throw error;
     if (skillIds.length) {
       const { error: skillsError } = await supabase.from("job_skills").insert(skillIds.map((skill_id) => ({ job_id: data.id, skill_id })));
@@ -52,7 +58,7 @@ export function useEmployerJobs() {
    * and prefixes the title so the two are distinguishable in the list.
    */
   async function duplicateJob(id: string) {
-    if (!uid) throw new Error("You must be signed in to duplicate a job.");
+    if (!orgId) throw new Error("You must belong to a company to duplicate a job.");
     const { data: source, error } = await supabase.from("jobs").select("*").eq("id", id).single();
     if (error) throw error;
 
@@ -66,7 +72,7 @@ export function useEmployerJobs() {
       .from("jobs")
       .insert({
         ...fields,
-        employer_id: uid,
+        employer_id: orgId,
         title: `${(fields as { title: string }).title} (copy)`,
         status: "draft",
         is_featured: false,
@@ -91,5 +97,5 @@ export function useEmployerJobs() {
     if (error) throw error;
     invalidate();
   }
-  return { uid, ...query, invalidate, createJob, updateJob, duplicateJob, setStatus };
+  return { uid, organizationId: orgId ?? null, ...query, invalidate, createJob, updateJob, duplicateJob, setStatus };
 }

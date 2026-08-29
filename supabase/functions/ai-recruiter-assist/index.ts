@@ -18,9 +18,12 @@ import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
 
 // Must match packages/shared/src/credits.ts AI_FEATURE_COST. The client shows
 // these before confirming; this is the copy that is actually charged.
+// Only the actions this function actually handles. `candidate_ranking` is
+// deliberately absent: it is the existing TalentAi matching pipeline
+// (ai-run-match), not a generator here. Listing it would debit 5 credits and
+// then fall through to "Unsupported action" — charging for nothing.
 const COST: Record<string, number> = {
   job_description: 2,
-  candidate_ranking: 5,
   candidate_summary: 1,
   interview_questions: 2,
   offer_letter: 3,

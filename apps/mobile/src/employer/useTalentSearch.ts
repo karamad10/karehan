@@ -130,7 +130,14 @@ export function useCvFolderItems(folderId?: string) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("cv_folder_items")
-        .select("seeker_id, note, created_at, profiles(full_name, avatar_url), job_seeker_profiles(headline)")
+        // `cv_folder_items` has TWO foreign keys to `profiles` (seeker_id and
+        // added_by), so an unqualified `profiles(...)` embed is ambiguous
+        // (PGRST201). And there is no FK to `job_seeker_profiles` at all, so it
+        // cannot be embedded directly (PGRST200) — reach it through profiles.
+        .select(
+          "seeker_id, note, created_at, " +
+            "profiles!cv_folder_items_seeker_id_fkey(full_name, avatar_url, job_seeker_profiles(headline))",
+        )
         .eq("folder_id", folderId!)
         .order("created_at", { ascending: false });
       if (error) throw error;
@@ -139,7 +146,7 @@ export function useCvFolderItems(folderId?: string) {
         note: r.note,
         name: r.profiles?.full_name ?? null,
         avatar_url: r.profiles?.avatar_url ?? null,
-        headline: r.job_seeker_profiles?.headline ?? null,
+        headline: r.profiles?.job_seeker_profiles?.headline ?? null,
       }));
     },
   });

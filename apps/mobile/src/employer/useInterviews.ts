@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
+import { useOrganization } from "./useOrganization";
 
 export type InterviewMode = "video" | "phone" | "on_site";
 export type InterviewStatus = "scheduled" | "completed" | "canceled" | "no_show";
@@ -34,8 +35,11 @@ export function addDays(d: Date, n: number): Date {
  * ascending, which the spec requires for "Today's Interviews".
  */
 export function useInterviews(range?: { from?: Date; to?: Date }) {
-  const { userId } = useAuth();
-  const uid = userId ?? undefined;
+  // `set_interview_employer` stamps the owning ORGANISATION on insert, so the
+  // read filter has to match it — filtering by auth.uid() hid every interview
+  // booked by anyone who was not the founding owner.
+  const { organizationId } = useOrganization();
+  const uid = organizationId ?? undefined;
   const from = range?.from ?? startOfDay();
   const to = range?.to ?? addDays(startOfDay(), 1);
   const key = [from.toISOString(), to.toISOString()];
@@ -84,7 +88,9 @@ export function useInterviews(range?: { from?: Date; to?: Date }) {
     meeting_url?: string | null;
     notes?: string | null;
   }) {
-    if (!uid) throw new Error("You must be signed in to schedule an interview.");
+    if (!uid) throw new Error("You must belong to a company to schedule an interview.");
+    // employer_id is overwritten server-side by set_interview_employer(); sent
+    // here only to satisfy the NOT NULL column.
     const { error } = await supabase.from("interviews").insert({ ...input, employer_id: uid });
     if (error) throw error;
     invalidate();

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { toEmbedUrl } from "@talentsouq/shared";
+import Link from "next/link";
 
 // Public career page (spec Section 7, "Career Page").
 //
@@ -240,7 +241,7 @@ export default async function CareerPage(
           </a>
         ) : null}
         <p className="mt-2">
-          Powered by <a href="/" className="text-indigo underline">TalentSouq</a>
+          Powered by <Link href="/" className="text-indigo underline">TalentSouq</Link>
         </p>
       </footer>
     </main>
