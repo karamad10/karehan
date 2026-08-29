@@ -21,12 +21,12 @@ import { useSubscription } from "../billing/useSubscription";
  * rather than a floating rail — a 4px rail pinned to a phone's left edge
  * collides with the back-swipe gesture area.
  *
- * This is the content only, with no screen shell, because it has two homes: the
- * employer Home tab (as the feed's list header) and the standalone
- * `/(employer)/dashboard` route. It previously lived inside that route alone,
- * which was `href: null` with nothing linking to it — so the spec's core screen
- * shipped invisible. Extracting the body was the whole fix; the section cards,
- * the CTAs and all three data hooks are unchanged.
+ * This is the content only, with no screen shell, so `app/(employer)/home.tsx`
+ * can wrap it in its own header. It previously lived only at the standalone
+ * `/(employer)/dashboard` route, which was `href: null` with nothing linking
+ * to it — so the spec's core screen shipped invisible. That route is gone now
+ * that Home renders this directly; the section cards, the CTAs and all three
+ * data hooks are unchanged.
  */
 export function EmployerDashboard() {
   const t = useTheme();
@@ -79,7 +79,7 @@ export function EmployerDashboard() {
       </SectionCard>
 
       {/* Section 1 — Talent Search */}
-      <SectionCard label="01 · Find — Talent search" icon="search">
+      <SectionCard label="Find — Talent search" icon="search">
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, marginBottom: t.spacing.sm }}>
           Search verified talent across the GCC and international markets.
         </Text>
@@ -88,7 +88,7 @@ export function EmployerDashboard() {
       </SectionCard>
 
       {/* Section 2 — Vacancy Management */}
-      <SectionCard label="01 · Find — Vacancy management" icon="briefcase" action="Manage jobs" onAction={() => router.push("/(employer)/jobs")}>
+      <SectionCard label="Find — Vacancy management" icon="briefcase" action="Manage jobs" onAction={() => router.push("/(employer)/jobs")}>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: t.spacing.sm }}>
           {metric("Active jobs", vacancies.summary.active)}
           {metric("Draft jobs", vacancies.summary.draft)}
@@ -98,7 +98,7 @@ export function EmployerDashboard() {
       </SectionCard>
 
       {/* Section 3 — ATS */}
-      <SectionCard label="04 · Hire — Applicant tracking" icon="people" action="Open ATS" onAction={() => router.push("/(employer)/ats")}>
+      <SectionCard label="Hire — Applicant tracking" icon="people" action="Open ATS" onAction={() => router.push("/(employer)/ats")}>
         <AtsFunnelRow
           funnel={ats.funnel}
           onSelect={(stage) => router.push({ pathname: "/(employer)/ats", params: { stage } })}
@@ -113,7 +113,7 @@ export function EmployerDashboard() {
       </SectionCard>
 
       {/* Section 5 — Interview Center */}
-      <SectionCard label="03 · Interview — Interview center" icon="calendar" action="View calendar" onAction={() => router.push("/(employer)/interviews")}>
+      <SectionCard label="Interview — Interview center" icon="calendar" action="View calendar" onAction={() => router.push("/(employer)/interviews")}>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.xs }}>
           <Icon name="clock" size={13} color={t.color.muted} />
           <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
@@ -127,21 +127,21 @@ export function EmployerDashboard() {
       {/* Section 6 — Assessment Center. Provider-agnostic: the app records
           the assessment and hands the candidate to whatever URL the chosen
           provider gives, so no vendor is baked in. */}
-      <SectionCard label="02 · Assess — Assessment center" icon="clipboard" action="Launch assessment" onAction={() => router.push("/(employer)/assessments")}>
+      <SectionCard label="Assess — Assessment center" icon="clipboard" action="Launch assessment" onAction={() => router.push("/(employer)/assessments")}>
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
           Psychometric, technical, English, and video screening.
         </Text>
       </SectionCard>
 
       {/* Section 7 — Employer Branding */}
-      <SectionCard label="01 · Find — Employer branding" icon="company" action="Manage profile" onAction={() => router.push("/(employer)/branding")}>
+      <SectionCard label="Find — Employer branding" icon="company" action="Manage profile" onAction={() => router.push("/(employer)/branding")}>
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
           Your career page, employee stories, and videos.
         </Text>
       </SectionCard>
 
       {/* Section 8 — Subscription & Credits */}
-      <SectionCard label="07 · Intelligence — Subscription & credits" icon="premium" action="View" onAction={() => router.push("/(employer)/credits")}>
+      <SectionCard label="Intelligence — Subscription & credits" icon="premium" action="View" onAction={() => router.push("/(employer)/credits")}>
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
           Job, CV search, AI, and assessment credit balances.
         </Text>

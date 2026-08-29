@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, FlatList, RefreshControl, View } from "react-
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { EmptyState, ErrorState, PageTitle, SkeletonList, Text } from "../ui";
+import { EmptyState, ErrorState, PageTitle, SkeletonList } from "../ui";
 import { HeaderActions } from "../ui/HeaderActions";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
@@ -15,10 +15,7 @@ import { useJobNews } from "./useJobNews";
 import { PostRow } from "./PostRow";
 import { NewsStripe } from "./NewsStripe";
 import { PostComposer } from "./PostComposer";
-import { SeekerDashboard } from "../home/SeekerDashboard";
 import { ComposerPrompt } from "./ComposerPrompt";
-import { greetingLabel } from "../lib/greeting";
-import { EmployerDashboard } from "../employer/EmployerDashboard";
 import type { JobNewsItem, UserPost } from "./types";
 
 type FeedItem =
@@ -49,21 +46,18 @@ function mixFeed(posts: UserPost[], news: JobNewsItem[]): FeedItem[] {
 type ComposerState = null | { withPicker: boolean };
 
 /**
- * The block above the feed: page header, the role's dashboard, composer.
+ * The block above the feed list: page header, then composer.
  *
- * For employers it carries the whole spec dashboard
- * (docs/specs/employer-mobile-app.md). That surface used to live only at
- * `/(employer)/dashboard`, which was `href: null` with nothing in the app
- * linking to it — the spec's core screen was unreachable by any tap. Rendering
- * it as this list's header puts every stat tile, funnel bubble and section CTA
- * one tap from the Home tab without adding a sixth tab, which is what pushed it
- * out of the bar in the first place.
+ * The role dashboard used to render here too — this screen was Home. It now
+ * leads its own Home screen instead, reachable one tap from Feed via the
+ * header's back action, and Feed is reachable from Home via the header's
+ * feed icon (see `FeedButton`). Neither surface has to carry the other's
+ * content just to stay one tap away.
  *
  * Memoised and given only stable props, so scrolling the list — and, since the
  * draft moved into PostComposer, typing a post — no longer re-renders it.
  */
 const FeedHeader = memo(function FeedHeader({
-  appRole,
   composer,
   showPremium,
   canHighlight,
@@ -71,7 +65,6 @@ const FeedHeader = memo(function FeedHeader({
   onOpenComposerWithPicker,
   onCloseComposer,
 }: {
-  appRole: "seeker" | "employer";
   composer: ComposerState;
   showPremium: boolean;
   canHighlight: boolean;
@@ -80,7 +73,6 @@ const FeedHeader = memo(function FeedHeader({
   onCloseComposer: () => void;
 }) {
   const t = useTheme();
-  const base = appRole === "employer" ? "/(employer)" : "/(seeker)";
   return (
     <View
       style={{
@@ -90,27 +82,7 @@ const FeedHeader = memo(function FeedHeader({
         paddingBottom: t.spacing.lg,
       }}
     >
-      {/* The same header every other tab screen uses. The greeting survives as
-          the eyebrow — it was the one piece of the old hero worth keeping. */}
-      <PageTitle
-        title="Home"
-        eyebrow={greetingLabel()}
-        right={<HeaderActions messagesTo={`${base}/messages`} notifTo={`${base}/notifications`} />}
-      />
-      {appRole === "employer" ? <EmployerDashboard /> : <SeekerDashboard />}
-      {/* The dashboard is long; without a break the first post reads as one
-          more section rather than the start of the feed. */}
-      <Text
-        style={{
-          color: t.color.muted,
-          fontSize: t.font.size.meta,
-          lineHeight: t.font.line.meta,
-          fontFamily: t.font.family.uiBold,
-          marginTop: t.spacing.sm,
-        }}
-      >
-        From your network
-      </Text>
+      <PageTitle title="Feed" eyebrow="From your network" />
       {composer ? (
         <PostComposer
           showPremium={showPremium}
@@ -232,7 +204,6 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
         renderItem={renderItem}
         ListHeaderComponent={
           <FeedHeader
-            appRole={appRole}
             composer={composer}
             showPremium={showPremium}
             canHighlight={canHighlight}

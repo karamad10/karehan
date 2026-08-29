@@ -41,11 +41,9 @@ function EmployerTabs() {
           ),
         }}
       />
-      {/* Dashboard is no longer a tab. It is an 18-line screen showing one stat
-          and a button to the adjacent Jobs tab, and it was consuming a seventh
-          of the bar — which is what forced "Applicants" and "Dashboard" to
-          truncate at 11px. Still reachable; nothing was deleted. */}
-      <Tabs.Screen name="dashboard" options={{ href: null, title: t("Dashboard") }} />
+      {/* Feed is reached from Home's header icon, next to Messages — not a
+          seventh tab. */}
+      <Tabs.Screen name="feed" options={{ href: null, title: t("Feed") }} />
       <Tabs.Screen
         name="jobs"
         options={{

@@ -186,6 +186,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Update password": "تحديث كلمة المرور",
     "Create account": "إنشاء حساب",
     "Home": "الرئيسية",
+    "Feed": "التحديثات",
     "Write a post": "اكتب منشوراً",
     "Share hiring updates, career wins, or job-search advice.": "شارك تحديثات التوظيف أو إنجازاتك المهنية أو نصائح البحث عن عمل.",
     "Add a square image": "أضف صورة مربعة",

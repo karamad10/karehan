@@ -34,23 +34,47 @@ export function SectionCard({
   const t = useTheme();
   const i18n = useI18n();
   const row = i18n.isRTL ? "row-reverse" : "row";
+
+  // Call sites bake the lifecycle stage into the label ("03 · Interview —
+  // Interview center") so the rail from the web prototype survives as text.
+  // Rendered on one line, that prefix was fighting the title and the action
+  // link for space and clipping mid-word. Splitting it into a small eyebrow
+  // above the title keeps the stage info without the title ever truncating.
+  const dashIndex = label.indexOf(" — ");
+  const eyebrow = dashIndex === -1 ? null : label.slice(0, dashIndex);
+  const title = dashIndex === -1 ? label : label.slice(dashIndex + 3);
+
   return (
     <Card>
       <View style={{ flexDirection: row, justifyContent: "space-between", alignItems: "center", gap: t.spacing.sm }}>
         <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm, flex: 1, minWidth: 0 }}>
           {icon ? <Icon name={icon} size={20} color={t.color.muted} /> : null}
-          <Text
-            numberOfLines={1}
-            style={{
-              flexShrink: 1,
-              fontSize: t.font.size.title,
-              lineHeight: t.font.line.title,
-              color: t.color.ink,
-              fontFamily: t.font.family.uiBold,
-            }}
-          >
-            {label}
-          </Text>
+          <View style={{ flexShrink: 1, minWidth: 0 }}>
+            {eyebrow ? (
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontSize: t.font.size.micro,
+                  lineHeight: t.font.line.micro,
+                  color: t.color.subtle,
+                  fontFamily: t.font.family.uiBold,
+                }}
+              >
+                {eyebrow}
+              </Text>
+            ) : null}
+            <Text
+              numberOfLines={1}
+              style={{
+                fontSize: t.font.size.title,
+                lineHeight: t.font.line.title,
+                color: t.color.ink,
+                fontFamily: t.font.family.uiBold,
+              }}
+            >
+              {title}
+            </Text>
+          </View>
         </View>
         {action ? (
           <Pressable
