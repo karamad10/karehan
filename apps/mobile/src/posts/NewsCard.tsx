@@ -12,25 +12,40 @@ export function NewsCard({ item }: { item: JobNewsItem }) {
   return (
     <Card onPress={() => Linking.openURL(item.url)} style={{ gap: t.spacing.xs }}>
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", justifyContent: "space-between", gap: t.spacing.md }}>
-        <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
-          <Icon name="news" size={12} color={t.color.primary} />
+        {/* Was a hardcoded ALL-CAPS "JOBS NEWS" with 1px tracking — the same
+            shouting eyebrow removed everywhere else. It survived the earlier
+            sweep because the string is a literal, not a .toUpperCase() call. */}
+        <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.xs }}>
+          <Icon name="news" size={16} color={t.color.primary} />
           <Text
-            raw
             style={{
               color: t.color.primary,
-              fontSize: t.font.size.micro,
+              fontSize: t.font.size.meta,
+              lineHeight: t.font.line.meta,
               fontFamily: t.font.family.uiBold,
-              letterSpacing: 1,
             }}
           >
-            JOBS NEWS
+            Jobs news
           </Text>
         </View>
-        <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
+        <Text
+          raw
+          numberOfLines={1}
+          style={{ flexShrink: 1, color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}
+        >
           {item.source}
         </Text>
       </View>
-      <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold, lineHeight: 22 }}>
+      <Text
+        raw
+        numberOfLines={3}
+        style={{
+          fontSize: t.font.size.title,
+          lineHeight: t.font.line.title,
+          fontFamily: t.font.family.uiBold,
+          color: t.color.ink,
+        }}
+      >
         {item.title}
       </Text>
       {item.publishedAt ? (

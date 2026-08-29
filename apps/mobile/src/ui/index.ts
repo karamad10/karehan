@@ -9,6 +9,7 @@ export * from "./NotificationBell";
 export * from "./CompletenessRing";
 export * from "./Card";
 export * from "./Badge";
+export * from "./HeroPanel";
 export * from "./Prose";
 export * from "./Chip";
 export * from "./PillPicker";

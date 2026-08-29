@@ -5,7 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { SymbolView } from "expo-symbols";
-import { Card, Chip, EmptyState, ErrorState, Icon, IconButton, PageTitle, SkeletonList, Text } from "../ui";
+import { Card, Chip, EmptyState, ErrorState, Icon, IconButton, SkeletonList, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useAuth } from "../auth/useAuth";
@@ -16,31 +16,33 @@ import { useCreatePost, usePosts } from "./usePosts";
 import { useJobNews } from "./useJobNews";
 import { PostCard } from "./PostCard";
 import { NewsCard } from "./NewsCard";
-import { SeekerHomeBlocks } from "../home/SeekerHomeBlocks";
+import { HomeHero } from "../home/HomeHero";
+import { ComposerPrompt } from "./ComposerPrompt";
+import { useProfileIdentity } from "../profile/useProfileIdentity";
 import { POST_MAX_CHARS, POST_MAX_IMAGES, type JobNewsItem, type UserPost } from "./types";
 
 type FeedItem =
   | { kind: "post"; post: UserPost }
   | { kind: "news"; news: JobNewsItem };
 
+/**
+ * One post, then one news item, repeating.
+ *
+ * The old rule was irregular — news after the 2nd post, then after every 3rd —
+ * so the feed had no discernible rhythm and two unrelated content types
+ * appeared at unpredictable intervals. A strict alternation makes the pattern
+ * legible: you learn after two screens that news is interleaved, not random.
+ *
+ * Whichever list runs out first, the remainder of the other is appended rather
+ * than dropped.
+ */
 function mixFeed(posts: UserPost[], news: JobNewsItem[]): FeedItem[] {
   const items: FeedItem[] = [];
-  let newsIndex = 0;
-
-  posts.forEach((post, index) => {
-    if (index === 1 && news[newsIndex]) {
-      items.push({ kind: "news", news: news[newsIndex++] });
-    }
-    items.push({ kind: "post", post });
-    if ((index + 1) % 3 === 0 && news[newsIndex]) {
-      items.push({ kind: "news", news: news[newsIndex++] });
-    }
-  });
-
-  if (!posts.length) {
-    news.slice(0, 6).forEach((item) => items.push({ kind: "news", news: item }));
+  const max = Math.max(posts.length, news.length);
+  for (let i = 0; i < max; i++) {
+    if (posts[i]) items.push({ kind: "post", post: posts[i] });
+    if (news[i]) items.push({ kind: "news", news: news[i] });
   }
-
   return items;
 }
 
@@ -64,6 +66,7 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
   // open this screen to read, not to publish. It now starts as a one-line
   // prompt and expands on tap.
   const [composerOpen, setComposerOpen] = useState(false);
+  const identity = useProfileIdentity();
   const canHighlight = role === "employer" && subscription.isPro;
   const showPremium = role === "employer";
 
@@ -132,19 +135,20 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
 
   const header = (
     <View style={{ gap: t.spacing.md, marginBottom: t.spacing.md }}>
-      <PageTitle
-        title="Home"
-        right={<NotificationBellButton to={appRole === "employer" ? "/(employer)/notifications" : "/(seeker)/notifications"} />}
-      />
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: i18n.isRTL ? "flex-start" : "flex-end" }}>
+        <NotificationBellButton to={appRole === "employer" ? "/(employer)/notifications" : "/(seeker)/notifications"} />
+      </View>
+      <HomeHero role={appRole} roleLabel={appRole === "employer" ? "Employer" : "Job seeker"} />
       {!composerOpen ? (
-        <Card onPress={() => setComposerOpen(true)}>
-          <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.ms }}>
-            <Icon name="edit" size={20} color={t.color.muted} />
-            <Text style={{ flex: 1, color: t.color.subtle, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>
-              Share an update
-            </Text>
-          </View>
-        </Card>
+        <ComposerPrompt
+          name={identity.name}
+          avatarUrl={identity.avatarUrl}
+          onPress={() => setComposerOpen(true)}
+          onPickImage={() => {
+            setComposerOpen(true);
+            pickImage();
+          }}
+        />
       ) : (
       <Card style={{ gap: t.spacing.sm }}>
         <TextInput
@@ -316,7 +320,6 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
         </View>
       </Card>
       )}
-      {appRole === "seeker" ? <SeekerHomeBlocks /> : null}
     </View>
   );
 
