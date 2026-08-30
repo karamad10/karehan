@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import { CandidateFiltersProvider } from "../../src/invites/CandidateFiltersContext";
 import { HeaderActions } from "../../src/ui/HeaderActions";
+import { BackButton } from "../../src/ui/BackButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
 import { useMessagesRealtime } from "../../src/messages/useMessages";
@@ -18,6 +19,7 @@ function EmployerTabs() {
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{
         animation: "shift",
+        headerLeft: () => <BackButton />,
         headerRight: () => <HeaderActions messagesTo="/(employer)/messages" notifTo="/(employer)/notifications" />,
         headerStyle: { backgroundColor: theme.color.paper },
         headerShadowVisible: false,

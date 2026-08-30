@@ -1,6 +1,7 @@
 import { Tabs } from "expo-router";
 import { JobFiltersProvider } from "../../src/jobs/JobFiltersContext";
 import { HeaderActions } from "../../src/ui/HeaderActions";
+import { BackButton } from "../../src/ui/BackButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
 import { useMessagesRealtime } from "../../src/messages/useMessages";
@@ -18,6 +19,7 @@ function SeekerTabs() {
         tabBar={(props) => <TabBar {...props} />}
         screenOptions={{
           animation: "shift",
+          headerLeft: () => <BackButton />,
           headerRight: () => <HeaderActions messagesTo="/(seeker)/messages" notifTo="/(seeker)/notifications" />,
           headerStyle: { backgroundColor: theme.color.paper },
           headerShadowVisible: false,

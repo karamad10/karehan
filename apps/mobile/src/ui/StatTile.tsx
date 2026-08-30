@@ -14,13 +14,18 @@ import { Text } from "./Text";
  * the column (cross) axis and squash the height instead of setting the width.
  */
 export function StatTile({
-  value, label, icon, onPress, tone = "ink",
+  value, label, icon, onPress, tone = "ink", labelLines = 2,
 }: {
   value: number | string;
   label: string;
   icon?: IconName;
   onPress?: () => void;
   tone?: "ink" | "accent" | "primary" | "success";
+  /** Cap the label to one line (ellipsis instead of wrapping) so this tile's
+   *  value lands at the same height as its neighbours in the row, when a
+   *  longer label would otherwise wrap and push it down. Defaults to 2 —
+   *  full label, wrapping as needed — for every other tile. */
+  labelLines?: 1 | 2;
 }) {
   const t = useTheme();
   const i18n = useI18n();
@@ -42,7 +47,7 @@ export function StatTile({
         {icon ? <Icon name={icon} size={16} color={t.color.muted} /> : null}
         <Text
           raw
-          numberOfLines={2}
+          numberOfLines={labelLines}
           style={{
             flex: 1,
             fontSize: t.font.size.meta,

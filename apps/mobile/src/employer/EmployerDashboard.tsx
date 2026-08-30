@@ -72,7 +72,8 @@ export function EmployerDashboard() {
             onPress={() => router.push({ pathname: "/(employer)/ats", params: { stage: "offer" } })}
           />
           <StatTile
-            label="Interviews this week" value={summary.interviewsThisWeek} icon="calendar" tone="success"
+            label="Weekly interviews" value={summary.interviewsThisWeek} icon="calendar" tone="success"
+            labelLines={1}
             onPress={() => router.push("/(employer)/interviews")}
           />
         </StatTileRow>
