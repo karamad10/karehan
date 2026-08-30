@@ -98,10 +98,10 @@ export function CreditGauge({ balance, size = 108 }: { balance: CreditBalance; s
           </G>
         </Svg>
         <View style={{ position: "absolute", alignItems: "center" }}>
-          <Text raw style={{ fontSize: t.font.size.lg, fontFamily: t.font.family.display, color: t.color.ink }}>
+          <Text raw style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg, fontFamily: t.font.family.display, color: t.color.ink }}>
             {balance.used}
           </Text>
-          <Text raw style={{ fontSize: t.font.size.micro, color: t.color.muted, fontFamily: t.font.family.ui }}>
+          <Text raw style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.muted, fontFamily: t.font.family.ui }}>
             / {balance.total}
           </Text>
         </View>
@@ -110,13 +110,14 @@ export function CreditGauge({ balance, size = 108 }: { balance: CreditBalance; s
         raw
         numberOfLines={2}
         style={{
-          marginTop: 6, textAlign: "center", fontSize: t.font.size.micro,
+          marginTop: t.spacing.sm, textAlign: "center",
+          fontSize: t.font.size.micro, lineHeight: t.font.line.micro,
           color: t.color.ink, fontFamily: t.font.family.uiBold,
         }}
       >
         {label}
       </Text>
-      <Text raw style={{ textAlign: "center", fontSize: t.font.size.micro, color: t.color.muted }}>
+      <Text raw style={{ textAlign: "center", fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.subtle }}>
         {remaining} {i18n.t("left")}
       </Text>
     </View>

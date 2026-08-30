@@ -28,7 +28,7 @@ export function GradeField({
   const hint = gradeRangeHint(system);
 
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: t.spacing.ms }}>
       <PillPicker
         label={tr("Grade (optional)")}
         options={GRADE_SYSTEM_OPTIONS.map((o) => ({ value: o.key, label: tr(o.label) }))}
@@ -48,13 +48,17 @@ export function GradeField({
           error={error}
         />
       ) : system === "class" ? (
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: t.spacing.xs }}>
           <PillPicker
             options={GRADE_CLASSES.map((c) => ({ value: c, label: tr(c) }))}
             selected={grade ?? undefined}
             onSelect={(v) => onGradeChange(v ?? "")}
           />
-          {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.sm }}>{error}</Text> : null}
+          {error ? (
+            <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+              {error}
+            </Text>
+          ) : null}
         </View>
       ) : null}
     </View>

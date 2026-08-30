@@ -3,6 +3,7 @@ import { isVisibleToSeekers } from "@talentsouq/shared";
 import { useEmployerJobs } from "../jobs/useEmployerJobs";
 import { useEmployerApplications } from "./useEmployerApplications";
 import { useInterviewsThisWeek } from "./useInterviews";
+import { greetingFor } from "../lib/greeting";
 
 /** An application counts as "new" for this many days after it arrives. */
 export const NEW_APPLICATION_WINDOW_DAYS = 7;
@@ -14,15 +15,9 @@ export type DashboardSummary = {
   interviewsThisWeek: number;
 };
 
-export type Greeting = "Morning" | "Afternoon" | "Evening";
-
-/** Time-of-day aware greeting (spec: Welcome card). */
-export function greetingFor(date = new Date()): Greeting {
-  const h = date.getHours();
-  if (h < 12) return "Morning";
-  if (h < 18) return "Afternoon";
-  return "Evening";
-}
+// Re-exported: the greeting is shared with the seeker home, so it lives in
+// src/lib/greeting.ts rather than inside an employer-only module.
+export { greetingFor, type Greeting } from "../lib/greeting";
 
 /**
  * The Welcome card's four stat tiles (spec, `GET /dashboard/summary`).

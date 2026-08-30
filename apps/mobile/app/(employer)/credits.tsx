@@ -21,8 +21,8 @@ export default function Credits() {
   const { balances, isLoading, isError, isRefetching, refetch } = useEmployerCredits();
   const { isPro, isTrialing, currentPeriodEnd } = useSubscription();
 
-  if (isLoading) return <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}><View style={{ padding: t.spacing.md }}><SkeletonList count={2} /></View></SafeAreaView>;
-  if (isError) return <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}><View style={{ padding: t.spacing.md }}><ErrorState onRetry={refetch} /></View></SafeAreaView>;
+  if (isLoading) return <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}><View style={{ padding: t.screenPadding }}><SkeletonList count={2} /></View></SafeAreaView>;
+  if (isError) return <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}><View style={{ padding: t.screenPadding }}><ErrorState onRetry={refetch} /></View></SafeAreaView>;
 
   const resets = balances.find((b) => b.period_end)?.period_end;
 
@@ -30,16 +30,16 @@ export default function Credits() {
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
       <ScrollView
         style={{ backgroundColor: t.color.paper }}
-        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
+        contentContainerStyle={{ padding: t.screenPadding, gap: t.blockGap, paddingBottom: t.spacing.xxl }}
         refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
       >
         <PageTitle title="Subscription & credits" eyebrow="Intelligence" />
 
         <SectionCard label="Your package" icon="premium" action="Upgrade" onAction={() => router.push("/(employer)/billing")}>
-          <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
+          <Text raw style={{ fontSize: t.font.size.title, lineHeight: t.font.line.title, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
             {isPro ? (isTrialing ? i18n.t("Pro · Trial") : i18n.t("Pro")) : i18n.t("Free plan")}
           </Text>
-          <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, marginTop: 2 }}>
+          <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, marginTop: 2 }}>
             {currentPeriodEnd
               ? `${i18n.t("Renews")} ${new Date(currentPeriodEnd).toLocaleDateString()}`
               : i18n.t("Plan changes are managed by your organization.")}
@@ -60,17 +60,17 @@ export default function Credits() {
             ))}
           </View>
           {resets ? (
-            <Text style={{ color: t.color.muted, fontSize: t.font.size.micro, marginTop: t.spacing.md, textAlign: "center" }}>
+            <Text style={{ color: t.color.subtle, fontSize: t.font.size.micro, lineHeight: t.font.line.micro, marginTop: t.spacing.md, textAlign: "center" }}>
               {`${i18n.t("Resets")} ${new Date(resets).toLocaleDateString()}`}
             </Text>
           ) : null}
         </SectionCard>
 
         <SectionCard label="AI credit costs" icon="ai">
-          <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, marginBottom: t.spacing.sm }}>
+          <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, marginBottom: t.spacing.sm }}>
             What each assistant feature costs before you confirm it.
           </Text>
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: t.spacing.sm }}>
             {AI_FEATURES.map((f) => (
               <View
                 key={f}
@@ -80,10 +80,10 @@ export default function Credits() {
                   alignItems: "center",
                 }}
               >
-                <Text style={{ flex: 1, fontSize: t.font.size.meta, color: t.color.ink }}>{aiFeatureLabel(f)}</Text>
+                <Text style={{ flex: 1, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.ink }}>{aiFeatureLabel(f)}</Text>
                 <Text
                   raw
-                  style={{ fontSize: t.font.size.meta, color: t.color.primary, fontFamily: t.font.family.uiBold }}
+                  style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.primary, fontFamily: t.font.family.uiBold }}
                 >
                   {AI_FEATURE_COST[f]}
                 </Text>

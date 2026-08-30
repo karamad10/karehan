@@ -1,6 +1,14 @@
 import { type ReactNode } from "react";
-import { type ViewStyle } from "react-native";
-import Animated, { FadeInDown, FadeOut, LinearTransition } from "react-native-reanimated";
+import { Pressable, type ViewStyle } from "react-native";
+import Animated, {
+  FadeInDown,
+  FadeOut,
+  LinearTransition,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 
 // Shared spring feel for the whole app's micro-interactions. Snappy but soft —
 // tuned to feel responsive on a tap without overshooting.
@@ -34,4 +42,31 @@ export function Appear({
       {children}
     </Animated.View>
   );
+}
+
+export const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/**
+ * Spring press feedback on the UI thread — the same feel <Button> has.
+ *
+ * Cards and list rows used `({ pressed }) => ({ opacity: pressed ? 0.94 : 1 })`,
+ * which is a JS-thread step change: it lands a frame late under load and has no
+ * release, so a tap reads as a flicker rather than a press. Spread the result
+ * onto an <AnimatedPressable>.
+ */
+export function usePressScale(scale = 0.98) {
+  const pressed = useSharedValue(0);
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scale: withSpring(1 - pressed.value * (1 - scale), PRESS_SPRING) }],
+    opacity: withTiming(1 - pressed.value * 0.06, { duration: 90 }),
+  }));
+  return {
+    style,
+    onPressIn: () => {
+      pressed.value = 1;
+    },
+    onPressOut: () => {
+      pressed.value = 0;
+    },
+  };
 }

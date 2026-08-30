@@ -1,26 +1,30 @@
 import { Tabs } from "expo-router";
 import { JobFiltersProvider } from "../../src/jobs/JobFiltersContext";
-import { RoleThemeProvider } from "../../src/theme/ThemeProvider";
-import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { HeaderActions } from "../../src/ui/HeaderActions";
+import { BackButton } from "../../src/ui/BackButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
-import { useMessagesRealtime, useUnreadMessageCount } from "../../src/messages/useMessages";
+import { useMessagesRealtime } from "../../src/messages/useMessages";
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
-import { SageTabBar } from "../../src/ui/SageTabBar";
+import { TabBar } from "../../src/ui/TabBar";
 
 function SeekerTabs() {
   const { t } = useI18n();
   const theme = useTheme();
   useMessagesRealtime();
-  const unread = useUnreadMessageCount();
   return (
     <JobFiltersProvider>
       <Tabs
         backBehavior="history"
-        tabBar={(props) => <SageTabBar {...props} />}
+        tabBar={(props) => <TabBar {...props} />}
         screenOptions={{
           animation: "shift",
-          headerRight: () => <NotificationBellButton to="/(seeker)/notifications" />,
+          // Every pushed screen renders its own <PageTitle>, so a native header
+          // title just repeats it one line above at a smaller size. The header
+          // keeps the back action and the header actions only.
+          headerTitle: "",
+          headerLeft: () => <BackButton />,
+          headerRight: () => <HeaderActions messagesTo="/(seeker)/messages" notifTo="/(seeker)/notifications" />,
           headerStyle: { backgroundColor: theme.color.paper },
           headerShadowVisible: false,
           headerTintColor: theme.color.ink,
@@ -50,17 +54,6 @@ function SeekerTabs() {
             headerShown: false,
             tabBarIcon: ({ color, focused, size }) => (
               <TabIcon symbol={tabSymbols.jobs} color={color} focused={focused} size={size} />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="messages"
-          options={{
-            title: t("Messages"),
-            headerShown: false,
-            tabBarBadge: unread || undefined,
-            tabBarIcon: ({ color, focused, size }) => (
-              <TabIcon symbol={tabSymbols.messages} color={color} focused={focused} size={size} />
             ),
           }}
         />
@@ -106,6 +99,15 @@ function SeekerTabs() {
         <Tabs.Screen name="job-detail" options={{ href: null, title: t("Job") }} />
         <Tabs.Screen name="apply" options={{ href: null, title: t("Apply") }} />
         <Tabs.Screen name="saved" options={{ href: null, title: t("Saved jobs") }} />
+        {/* Messages is no longer a tab. Six tabs truncated every label at
+            11px, and messaging is a place you enter from a notification or a
+            profile rather than one you switch between. It now sits beside the
+            bell in the header, badge and all. Still reachable; nothing was
+            deleted. */}
+        <Tabs.Screen name="messages" options={{ href: null, title: t("Messages") }} />
+        {/* Feed is reached from Home's header icon, next to Messages — not a
+            seventh tab. */}
+        <Tabs.Screen name="feed" options={{ href: null, title: t("Feed") }} />
         <Tabs.Screen name="message-thread" options={{ href: null, title: t("Conversation") }} />
         <Tabs.Screen name="notifications" options={{ href: null, title: t("Notifications") }} />
         <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
@@ -114,6 +116,7 @@ function SeekerTabs() {
         <Tabs.Screen name="companion-setup" options={{ href: null, title: t("AI job companion") }} />
         <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
         <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
+        <Tabs.Screen name="about" options={{ href: null, title: t("About TalentSouq") }} />
       </Tabs>
     </JobFiltersProvider>
   );
@@ -121,8 +124,6 @@ function SeekerTabs() {
 
 export default function SeekerLayout() {
   return (
-    <RoleThemeProvider role="seeker">
-      <SeekerTabs />
-    </RoleThemeProvider>
+    <SeekerTabs />
   );
 }

@@ -60,7 +60,7 @@ export function PremiumModules({ plan }: { plan: Plan }) {
                     alignItems: "center", justifyContent: "center",
                   }}
                 >
-                  <Icon name={MODULE_ICON[m]} size={16} color={t.color.accent} />
+                  <Icon name={MODULE_ICON[m]} size={16} color={t.color.accentDeep} />
                 </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text raw style={{ fontSize: t.font.size.body, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
@@ -122,7 +122,7 @@ function PremiumUpsellSheet({
                   alignItems: "center", justifyContent: "center",
                 }}
               >
-                <Icon name="lock" size={20} color={t.color.accent} />
+                <Icon name="lock" size={20} color={t.color.accentDeep} />
               </View>
               <Text raw style={{ fontSize: t.font.size.lg, fontFamily: t.font.family.display, color: t.color.ink }}>
                 {i18n.t(premiumModuleLabel(m))}

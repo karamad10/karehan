@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, Linking, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Button, EmptyState, ErrorState, Icon, SkeletonList, Text, SectionCard, StatusPill } from "../../src/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, SkeletonList, Text, StatusPill } from "../../src/ui";
 import { TabScreen } from "../../src/ui/TabScreen";
 import { ApplyStatusFeedback } from "../../src/applications/ApplyStatusFeedback";
 import { useTheme } from "../../src/theme/useTheme";
@@ -46,7 +46,7 @@ export default function Applications() {
   };
 
   return (
-    <TabScreen title="Applications" eyebrow="Tracking" notifTo="/(seeker)/notifications" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
+    <TabScreen title="Applications" eyebrow="Tracking" notifTo="/(seeker)/notifications" messagesTo="/(seeker)/messages" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
         <View style={{ flexDirection: "row", backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, padding: 4, gap: 4 }}>
           {tabButton("easy", `${i18n.t("Easy Applies")}${easyCount ? ` (${easyCount})` : ""}`)}
           {tabButton("external", `${i18n.t("External Applies")}${externalCount ? ` (${externalCount})` : ""}`)}
@@ -61,27 +61,38 @@ export default function Applications() {
           />
         ) : null}
         {shown.map((a: any) => (
-          <SectionCard key={a.id} label={a.company ?? "Application"} icon="company">
-            <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold }} onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: a.job_id } })}>{a.title}</Text>
-            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-              {a.isExternal ? (
-                <View style={{ backgroundColor: t.color.accentTint, borderRadius: t.radius.pill, paddingVertical: 3, paddingHorizontal: 9 }}>
-                  <Text style={{ color: t.color.accent, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>{i18n.t("Applied externally")}</Text>
-                </View>
-              ) : (
-                <StatusPill status={a.status} />
-              )}
-              <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
-                <Icon name="calendar" size={12} />
-                <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{new Date(a.created_at).toLocaleDateString()}</Text>
-              </View>
+          // Was a <SectionCard> whose required label shouted the company name in
+          // ALL-CAPS above every row, with the job title as a <Text onPress>
+          // pseudo-button. The whole card is now the tap target.
+          <Card key={a.id} onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: a.job_id } })}>
+            <View style={{ gap: 2 }}>
+              <Text
+                raw
+                numberOfLines={2}
+                style={{
+                  fontSize: t.font.size.title,
+                  lineHeight: t.font.line.title,
+                  fontFamily: t.font.family.uiBold,
+                  color: t.color.ink,
+                }}
+              >
+                {a.title}
+              </Text>
+              <Text
+                raw
+                numberOfLines={1}
+                style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}
+              >
+                {[a.company, new Date(a.created_at).toLocaleDateString()].filter(Boolean).join(" · ")}
+              </Text>
+            </View>
+            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.sm }}>
+              {/* Was an accentTint/accent pill — accent means Featured/Premium,
+                  and applying on a company's own site is neither. */}
+              {a.isExternal ? <Badge label={i18n.t("Applied externally")} tone="neutral" /> : <StatusPill status={a.status} />}
             </View>
             <View
               style={{
-                borderTopColor: t.color.line,
-                borderTopWidth: 1,
-                marginTop: 12,
-                paddingTop: 12,
                 flexDirection: i18n.isRTL ? "row-reverse" : "row",
                 alignItems: "center",
                 justifyContent: "space-between",
@@ -94,15 +105,18 @@ export default function Applications() {
                 <Button label="Message employer" icon="message" variant="secondary" size="sm" onPress={() => openMessages(a.id)} />
               )}
               {a.status === "submitted" ? (
-                <Text
-                  onPress={pendingId ? undefined : () => confirmWithdraw(a.id)}
-                  style={{ color: pendingId === a.id ? t.color.muted : t.color.danger, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
-                >
-                  {i18n.t(pendingId === a.id ? "Withdrawing…" : "Withdraw")}
-                </Text>
+                // Withdraw is destructive and was a <Text onPress> with no
+                // accessibility role and no minimum tap target.
+                <Button
+                  label={pendingId === a.id ? "Withdrawing…" : "Withdraw"}
+                  variant="ghost"
+                  size="sm"
+                  disabled={!!pendingId}
+                  onPress={() => confirmWithdraw(a.id)}
+                />
               ) : null}
             </View>
-          </SectionCard>
+          </Card>
         ))}
         {!isLoading && !isError && all.length > 0 ? <ApplyStatusFeedback topic="apply_status" /> : null}
     </TabScreen>

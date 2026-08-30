@@ -19,7 +19,7 @@ export default function Applicants() {
     },
   });
   return (
-    <TabScreen title="Applicants" eyebrow="Candidates" notifTo="/(employer)/notifications" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
+    <TabScreen title="Applicants" eyebrow="Candidates" notifTo="/(employer)/notifications" messagesTo="/(employer)/messages" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
         {isLoading ? <SkeletonList count={3} /> : null}
         {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
         {!isLoading && !isError && (data ?? []).length === 0 ? <EmptyState icon="people" title="No applicants yet" body="Applicants for your job posts will appear here." /> : null}

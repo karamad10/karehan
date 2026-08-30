@@ -1,43 +1,52 @@
 import { type ReactNode } from "react";
-import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import { View, type StyleProp, type ViewStyle } from "react-native";
 import { useTheme } from "../theme/useTheme";
+import { AnimatedPressable, usePressScale } from "./Motion";
 
 type Props = {
   children: ReactNode;
   onPress?: () => void;
   /** Set false when content (e.g. images) manages its own insets */
   padded?: boolean;
-  /** Premium/featured: amber hairline instead of the neutral one */
+  /** Featured/Premium only — the accent hairline. Never for emphasis in general. */
   highlighted?: boolean;
+  /** Nested inside another Card: filled, borderless, tighter. */
+  inset?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-/** The one card shell: posts, news, jobs, message rows all share it. */
-export function Card({ children, onPress, padded = true, highlighted, style }: Props) {
+/**
+ * The one card shell.
+ *
+ * Depth comes from a hairline, not a shadow. Previously this component held the
+ * app's ONLY two shadow declarations, so the 17 hand-rolled cards elsewhere sat
+ * visibly flat beside it — three of them in the same column on the seeker home.
+ * Removing the shadow makes every card in the app agree, which is most of what
+ * "crowded" was.
+ */
+export function Card({ children, onPress, padded = true, highlighted, inset, style }: Props) {
   const t = useTheme();
+  const press = usePressScale();
   const shell: ViewStyle = {
-    backgroundColor: t.color.surface,
+    backgroundColor: inset ? t.color.surface2 : t.color.surface,
     borderColor: highlighted ? t.color.accent : t.color.line,
-    borderWidth: 1,
-    borderRadius: t.radius.lg,
-    padding: padded ? t.spacing.md : 0,
+    borderWidth: inset ? 0 : 1,
+    borderRadius: inset ? t.radius.md : t.radius.lg,
+    padding: padded ? (inset ? t.spacing.ms : t.spacing.md) : 0,
+    gap: t.spacing.ms,
     overflow: "hidden",
-    // ink-tinted shadow reads softer than black on the white canvas
-    shadowColor: t.mode === "light" ? t.color.ink : "#000",
-    shadowOpacity: 0.09,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 3,
   };
   if (onPress) {
     return (
-      <Pressable
+      <AnimatedPressable
         accessibilityRole="button"
         onPress={onPress}
-        style={({ pressed }) => [shell, style, { transform: [{ scale: pressed ? 0.99 : 1 }], opacity: pressed ? 0.96 : 1 }]}
+        onPressIn={press.onPressIn}
+        onPressOut={press.onPressOut}
+        style={[shell, style, press.style]}
       >
         {children}
-      </Pressable>
+      </AnimatedPressable>
     );
   }
   return <View style={[shell, style]}>{children}</View>;

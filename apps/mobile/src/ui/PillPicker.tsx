@@ -1,15 +1,21 @@
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
+import { Chip } from "./Chip";
 import { Text } from "./Text";
-import { tapSelection } from "../lib/haptics";
 
 export type PillOption = { value: string; label: string };
 
 /**
- * A labelled row of single-select pills. Tapping the active pill clears it (unless
- * `clearable={false}`). Used across the search filter screens and the seeker
- * details form. Option labels are already translated by the caller.
+ * A labelled row of single-select pills. Tapping the active pill clears it
+ * (unless `clearable={false}`). Option labels are already translated by caller.
+ *
+ * Now renders <Chip> instead of hand-rolling its own pill. It previously
+ * duplicated Chip's box exactly (6/12 padding, pill radius, 1px border) but
+ * bounded it with `line` at 1.20:1 and sat at ~32pt — under the tap-target
+ * minimum. That duplication was one of six competing pill geometries in the
+ * app; reusing Chip means a filter row and a tag row now align optically and
+ * there is one place left to change a pill.
  */
 export function PillPicker({
   label,
@@ -27,36 +33,28 @@ export function PillPicker({
   const t = useTheme();
   const i18n = useI18n();
   return (
-    <View style={{ gap: 6 }}>
-      {label ? <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{label}</Text> : null}
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: 7 }}>
+    <View style={{ gap: t.spacing.sm }}>
+      {label ? (
+        <Text style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>
+          {label}
+        </Text>
+      ) : null}
+      <View
+        style={{
+          flexDirection: i18n.isRTL ? "row-reverse" : "row",
+          flexWrap: "wrap",
+          gap: t.spacing.sm,
+        }}
+      >
         {options.map((o) => {
           const on = selected === o.value;
           return (
-            <Pressable
+            <Chip
               key={o.value}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              onPress={() => {
-                tapSelection();
-                onSelect(on && clearable ? undefined : o.value);
-              }}
-            >
-              <View
-                style={{
-                  paddingVertical: 6,
-                  paddingHorizontal: 12,
-                  borderRadius: t.radius.pill,
-                  borderWidth: 1,
-                  borderColor: on ? t.color.primary : t.color.line,
-                  backgroundColor: on ? t.color.primaryTint : "transparent",
-                }}
-              >
-                <Text raw style={{ fontSize: t.font.size.meta, color: on ? t.color.primaryDeep : t.color.muted }}>
-                  {o.label}
-                </Text>
-              </View>
-            </Pressable>
+              label={o.label}
+              selected={on}
+              onPress={() => onSelect(on && clearable ? undefined : o.value)}
+            />
           );
         })}
       </View>

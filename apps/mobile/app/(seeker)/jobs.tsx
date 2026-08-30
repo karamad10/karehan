@@ -4,7 +4,7 @@ import Animated, { LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { Chip, EmptyState, ErrorState, Icon, PageTitle, SkeletonList, Text, Input, JobCard } from "../../src/ui";
-import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { HeaderActions } from "../../src/ui/HeaderActions";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useJobFeed } from "../../src/jobs/useJobFeed";
@@ -96,7 +96,7 @@ export default function JobsFeed() {
 
   const header = (
     <View style={{ gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
-      <PageTitle title="Find your next role" eyebrow="Discover" right={<NotificationBellButton to="/(seeker)/notifications" />} />
+      <PageTitle title="Find your next role" eyebrow="Discover" right={<HeaderActions messagesTo="/(seeker)/messages" notifTo="/(seeker)/notifications" />} />
       <View
         style={{
           flexDirection: "row",
@@ -150,9 +150,9 @@ export default function JobsFeed() {
         </>
       ) : null}
       {savedSearches.data.length ? (
-        <View style={{ gap: 5 }}>
-          <Text style={{ fontSize: 10, letterSpacing: 1.4, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
-            {i18n.t("Job alerts").toUpperCase()}
+        <View style={{ gap: t.spacing.sm }}>
+          <Text style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
+            {i18n.t("Job alerts")}
           </Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.spacing.xs }}>
             {savedSearches.data.map((s) => (

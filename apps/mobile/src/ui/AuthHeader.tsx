@@ -26,21 +26,37 @@ export function AuthHeader({
   const rowDir = i18n.isRTL ? "row-reverse" : "row";
   const align = i18n.isRTL ? "right" : "left";
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: rowDir, alignItems: "center", gap: 10, marginBottom: t.spacing.sm }}>
-        <Image source={t.mode === "dark" ? TS_MARK_DARK : TS_MARK_LIGHT} contentFit="contain" style={{ width: 40, height: 40 }} />
-        <Text raw style={{ fontFamily: t.font.family.display, fontSize: 20, letterSpacing: -0.2, color: t.color.ink }}>
-          TalentSouq
-        </Text>
-      </View>
-      {eyebrow ? (
+    <View style={{ gap: t.spacing.sm }}>
+      <View style={{ flexDirection: rowDir, alignItems: "center", gap: t.spacing.ms, marginBottom: t.spacing.sm }}>
+        <Image
+          source={t.mode === "dark" ? TS_MARK_DARK : TS_MARK_LIGHT}
+          contentFit="contain"
+          style={{ width: 40, height: 40 }}
+          accessibilityIgnoresInvertColors
+        />
         <Text
           raw
           style={{
             fontFamily: t.font.family.display,
-            fontSize: 11,
-            letterSpacing: 1.4,
-            textTransform: "uppercase",
+            fontSize: t.font.size.lg,
+            lineHeight: t.font.line.lg,
+            letterSpacing: t.font.tracking.lg,
+            color: t.color.ink,
+          }}
+        >
+          TalentSouq
+        </Text>
+      </View>
+      {/* Sentence case, not ALL-CAPS with 1.4 tracking: the old treatment was
+          shouting, and `.toUpperCase()` is a no-op in Arabic while the tracking
+          breaks cursive joining. */}
+      {eyebrow ? (
+        <Text
+          raw
+          style={{
+            fontFamily: t.font.family.uiBold,
+            fontSize: t.font.size.meta,
+            lineHeight: t.font.line.meta,
             color: t.color.primary,
             textAlign: align,
           }}
@@ -48,9 +64,16 @@ export function AuthHeader({
           {i18n.t(eyebrow)}
         </Text>
       ) : null}
-      <Display style={{ fontSize: 32, letterSpacing: -0.8, textAlign: align }}>{title}</Display>
+      <Display style={{ textAlign: align }}>{title}</Display>
       {subtitle ? (
-        <Text style={{ color: t.color.muted, fontSize: t.font.md, lineHeight: 22, textAlign: align }}>
+        <Text
+          style={{
+            color: t.color.muted,
+            fontSize: t.font.size.body,
+            lineHeight: t.font.line.body,
+            textAlign: align,
+          }}
+        >
           {subtitle}
         </Text>
       ) : null}
@@ -64,7 +87,7 @@ export function AuthDivider({ label }: { label: string }) {
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: t.spacing.md }}>
       <View style={{ flex: 1, height: 1, backgroundColor: t.color.line }} />
-      <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{label}</Text>
+      <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>{label}</Text>
       <View style={{ flex: 1, height: 1, backgroundColor: t.color.line }} />
     </View>
   );

@@ -3,7 +3,6 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import { loginSchema, type LoginInput } from "@talentsouq/shared";
-import { View } from "react-native";
 import { Screen, Input, Button, ServerError, AuthHeader, AuthDivider } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
@@ -63,14 +62,7 @@ export default function LoginScreen() {
       />
       <Button label="Forgot password?" variant="ghost" onPress={() => router.push("/(auth)/forgot-password")} />
       <AuthDivider label="or continue with" />
-      <View style={{ flexDirection: "row", gap: 11 }}>
-        <View style={{ flex: 1 }}>
-          <Button label="Google" variant="secondary" loading={socialProvider === "google"} onPress={() => onSocialSignIn("google")} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Button label="Apple" variant="secondary" loading={socialProvider === "apple"} onPress={() => onSocialSignIn("apple")} />
-        </View>
-      </View>
+      <Button label="Google" variant="secondary" loading={socialProvider === "google"} onPress={() => onSocialSignIn("google")} />
     </Screen>
   );
 }

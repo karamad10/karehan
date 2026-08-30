@@ -94,7 +94,7 @@ export default function JobDetail() {
             <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>{i18n.t("Job Match")}</Text>
             <View style={{ flexDirection: "row", gap: 4 }}>
               {[1, 2, 3, 4, 5].map((n) => (
-                <View key={n} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: n <= match ? t.color.accent : t.color.line }} />
+                <View key={n} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: n <= match ? t.color.primary : t.color.line }} />
               ))}
             </View>
           </View>
@@ -135,8 +135,8 @@ export default function JobDetail() {
         ) : null}
         {similarJobs.length ? (
           <View style={{ gap: t.spacing.sm }}>
-            <Text style={{ fontSize: 10, letterSpacing: 1.4, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
-              {i18n.t("Similar jobs").toUpperCase()}
+            <Text style={{ fontSize: t.font.size.title, lineHeight: t.font.line.title, color: t.color.ink, fontFamily: t.font.family.uiBold }}>
+              {i18n.t("Similar jobs")}
             </Text>
             {similarJobs.map((s: any) => (
               <JobCard
@@ -167,10 +167,10 @@ export default function JobDetail() {
         }}
       >
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 10, letterSpacing: 1.2, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
-            {i18n.t("Salary").toUpperCase()}
+          <Text style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>
+            {i18n.t("Salary")}
           </Text>
-          <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold }}>{sal}</Text>
+          <Text raw numberOfLines={1} style={{ fontSize: t.font.size.title, lineHeight: t.font.line.title, fontFamily: t.font.family.uiBold }}>{sal}</Text>
         </View>
         {myApp ? (
           myApp.status === "submitted" ? (

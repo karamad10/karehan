@@ -9,6 +9,7 @@ import * as Sentry from "@sentry/react-native";
 import { ThemeProvider } from "../src/theme/ThemeProvider";
 import { I18nProvider } from "../src/i18n/I18nProvider";
 import { AuthProvider } from "../src/auth/AuthProvider";
+import { QueryCacheBoundary } from "../src/auth/QueryCacheBoundary";
 import { useAuth } from "../src/auth/useAuth";
 import { usePushRegistration } from "../src/notifications/usePushRegistration";
 import { routeForStatus } from "../src/lib/routeForStatus";
@@ -24,7 +25,31 @@ Sentry.init({
   tracesSampleRate: 0.2,
 });
 
-const queryClient = new QueryClient();
+/**
+ * Query defaults.
+ *
+ * There were none: every hook fell back to react-query's `staleTime: 0`, so
+ * every screen re-fetched on every mount and every tab switch. Switching tabs
+ * kept both screens mounted AND put a network round-trip in front of the
+ * transition, which is most of what "changing tabs feels slow" was.
+ *
+ * 60s is short enough that a returning user sees fresh data and long enough
+ * that flipping between tabs is instant. Individual hooks that need something
+ * different still override it per query.
+ */
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,
+      gcTime: 5 * 60_000,
+      // A failed request retried three times keeps a spinner on screen for
+      // several seconds before the error state the user could have acted on.
+      retry: 1,
+      refetchOnReconnect: true,
+      refetchOnMount: false,
+    },
+  },
+});
 
 /** Redeem a pending invite and tell the user what happened. */
 function useInviteRedemption() {
@@ -74,13 +99,19 @@ export default function RootLayout() {
     <KeyboardProvider>
       <SafeAreaProvider>
         <QueryClientProvider client={queryClient}>
-          <ThemeProvider>
-            <I18nProvider>
+          {/* I18n wraps Theme: the resolved theme carries the font family set,
+              which must be the Arabic-capable one when the language is Arabic. */}
+          <I18nProvider>
+            <ThemeProvider>
               <AuthProvider>
-                <Guard />
+                {/* Inside AuthProvider (needs the user) and inside
+                    QueryClientProvider (needs the cache). */}
+                <QueryCacheBoundary>
+                  <Guard />
+                </QueryCacheBoundary>
               </AuthProvider>
-            </I18nProvider>
-          </ThemeProvider>
+            </ThemeProvider>
+          </I18nProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
     </KeyboardProvider>

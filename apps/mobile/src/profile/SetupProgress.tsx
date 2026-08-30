@@ -59,7 +59,7 @@ export function SetupProgress({
           {i18n.t(steps[index].label)}
         </Text>
         {typeof leftCount === "number" ? (
-          <Text raw style={{ color: leftCount ? t.color.accent : t.color.primary, fontSize: t.font.size.meta }}>
+          <Text raw style={{ color: leftCount ? t.color.muted : t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
             {leftCount ? `  ·  ${leftCount} ${i18n.t("left")}` : `  ·  ${i18n.t("All set")} ✓`}
           </Text>
         ) : null}

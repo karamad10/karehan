@@ -40,7 +40,7 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
       <View
         style={{
           borderWidth: 1.5,
-          borderColor: error ? t.color.danger : focused ? t.color.primary : t.color.line,
+          borderColor: error ? t.color.danger : focused ? t.color.primary : t.color.fieldBorder,
           borderRadius: t.radius.md,
           backgroundColor: t.color.surface2,
           flexDirection: i18n.isRTL ? "row-reverse" : "row",
@@ -50,7 +50,7 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
       >
         <TextInput
           accessibilityLabel={translatedLabel}
-          placeholderTextColor={t.color.muted}
+          placeholderTextColor={t.color.subtle}
           multiline={multiline}
           secureTextEntry={secureTextEntry && !passwordVisible}
           onFocus={() => setFocused(true)}
@@ -59,7 +59,7 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
             flex: 1,
             paddingVertical: 14,
             paddingHorizontal: 15,
-            fontSize: t.font.md,
+            fontSize: t.font.size.body,
             fontFamily: t.font.family.ui,
             color: t.color.ink,
             // Alignment follows the locale, but we intentionally do NOT force
@@ -91,7 +91,7 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
           </Pressable>
         ) : null}
       </View>
-      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.sm }}>{error}</Text> : null}
+      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{error}</Text> : null}
     </View>
   );
 }

@@ -58,18 +58,20 @@ export function PhoneInput({
           style={{
             flexDirection: "row",
             alignItems: "center",
-            gap: 6,
+            gap: t.spacing.sm,
             borderWidth: 1.5,
-            borderColor: t.color.line,
+            borderColor: t.color.fieldBorder,
             borderRadius: t.radius.md,
             backgroundColor: t.color.surface2,
-            paddingHorizontal: 12,
-            minHeight: 50,
+            paddingHorizontal: t.spacing.ms,
+            minHeight: 48,
           }}
         >
-          <Text raw style={{ fontSize: 20 }}>{country?.flag ?? "🏳️"}</Text>
-          <Text raw style={{ color: t.color.ink, fontSize: t.font.md }}>{country?.dial ?? ""}</Text>
-          <Icon name="chevronDown" size={14} color={t.color.muted} />
+          <Text raw style={{ fontSize: t.font.size.lg }}>{country?.flag ?? "🏳️"}</Text>
+          <Text raw style={{ color: t.color.ink, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>
+            {country?.dial ?? ""}
+          </Text>
+          <Icon name="chevronDown" size={16} color={t.color.muted} />
         </Pressable>
         <TextInput
           value={national}
@@ -80,15 +82,17 @@ export function PhoneInput({
           }}
           keyboardType="phone-pad"
           placeholder={tr("Phone number")}
-          placeholderTextColor={t.color.muted}
+          placeholderTextColor={t.color.subtle}
           style={{
             flex: 1,
             borderWidth: 1.5,
-            borderColor: error ? t.color.danger : t.color.line,
+            borderColor: error ? t.color.danger : t.color.fieldBorder,
             borderRadius: t.radius.md,
             backgroundColor: t.color.surface2,
-            paddingHorizontal: 15,
-            minHeight: 50,
+            paddingHorizontal: t.spacing.md,
+            minHeight: 48,
+            fontSize: t.font.size.body,
+            fontFamily: t.font.family.ui,
             color: t.color.ink,
             // Phone numbers read left-to-right even in RTL.
             textAlign: "left",
@@ -96,7 +100,11 @@ export function PhoneInput({
           }}
         />
       </View>
-      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.sm }}>{error}</Text> : null}
+      {error ? (
+        <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+          {error}
+        </Text>
+      ) : null}
 
       <CountryPickerModal
         visible={pickerOpen}

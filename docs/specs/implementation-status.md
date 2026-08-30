@@ -1,6 +1,6 @@
 # Employer app spec — implementation status
 
-Tracks `employer-mobile-app.md` against the code, as of **2026-08-29**.
+Tracks `employer-mobile-app.md` against the code, as of **2026-08-30**.
 Legend: **Built** · **Partial** · **Not built**.
 
 ## Section by section
@@ -43,7 +43,12 @@ Guard rails: a trigger refuses to remove or demote an organization's last owner 
 | `20260829132000_talent_search_and_assessments.sql` | Saved candidate searches, CV folders, assessment templates + assessments |
 | `20260829133000_branding_and_invites.sql` | `company_media`, career-page columns + public read, `company-media` bucket, org invitations + `accept_organization_invite()` |
 
-⚠ **None of this SQL has been executed.** There is no Postgres, Docker, or Supabase CLI on this machine. Apply to a branch and exercise the RLS paths — particularly the hiring-manager narrowing — before production.
+⚠ **Applied and exercised locally only** (as of 2026-08-30 — the app runs against
+the local stack with this schema). Before production, apply to hosted and
+exercise the RLS paths — particularly the **hiring-manager narrowing**
+(`job_assignments`), which is the one policy that silently returns *fewer* rows
+rather than erroring when it is wrong. Tracked as item 7 in
+[`NEXT_STEPS.md`](../../NEXT_STEPS.md).
 
 ## Notable decisions
 
@@ -60,4 +65,10 @@ Guard rails: a trigger refuses to remove or demote an organization's last owner 
 2. Whether a tier above `pro` exists, and which premium modules it unlocks.
 3. Integrations (Section 9) — no provider chosen.
 4. Assessment result webhook: the table and `provider_ref` are ready; the receiving endpoint is written per-vendor once one is chosen.
-5. Org invitations are created but **no email is sent yet** — the `send-email` function needs a template wired to `organization_invites`.
+5. ~~Org invitations are created but no email is sent yet.~~ **Done** —
+   `20260829150000_organization_invite_email.sql` wires `email_organization_invite()`
+   to `organization_invites`, and the Resend key, `SEND_EMAIL_SECRET`, and the
+   `app.send_email_url` / `app.send_email_key` vault secrets were configured on
+   2026-08-30 (SPF and DMARC published the same day). The trigger is a deliberate
+   no-op when those settings are absent, so it degrades quietly rather than
+   failing the insert.

@@ -2,7 +2,19 @@
 
 A dual-sided **recruitment marketplace** for the Gulf/GCC, built as native iOS & Android apps. Job seekers build a profile and apply to jobs; employers post listings and manage applicants; a super admin moderates the platform.
 
-> **Status:** **V1 feature set complete and UAT wiring in progress** — all seven sub-projects (Foundation, Profiles, Jobs, Applications, Notifications, Payments, Admin) are built. Hosted Supabase, Expo/EAS, and Stripe test-mode billing are now connected; remaining work is end-to-end UAT, push verification, legal/store assets, Apple/Google account setup, and live-mode credentials. See [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md).
+> **Status (2026-08-30): in store review pipelines.** The V1 feature set, the
+> employer spec, and the TalentSouq rebrand are built. Production builds shipped
+> on 2026-08-30 — Android `versionCode 27` to the Play **internal** track, iOS
+> `buildNumber 19` to **TestFlight**.
+>
+> What is left is mostly external: `talentsouq.it.com` does not yet serve HTTPS
+> (which blocks the privacy-policy URL both stores require, the in-app legal
+> links, and job deep links), the legal text still needs replacing with our own,
+> and store assets plus real-device UAT are outstanding.
+>
+> **Start here:** [`NEXT_STEPS.md`](NEXT_STEPS.md) — ordered, with what blocks what.
+> Reference detail lives in [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md)
+> and [`PUBLISHING_TODO.md`](PUBLISHING_TODO.md).
 
 ---
 
@@ -216,8 +228,20 @@ V1 was built sub-project by sub-project; each has its own spec and plan under `d
 
 ## Documentation
 
+**Start here:**
+
+- **What's left before launch, ordered: [`NEXT_STEPS.md`](NEXT_STEPS.md)**
+- Reference detail behind it: `docs/launch/launch-readiness.md`
+- Store submission walkthrough: `PUBLISHING_TODO.md`
+
+Everything else:
+
 - Mobile app run/build/release guide: `apps/mobile/README.md`
-- Launch readiness checklist: `docs/launch/launch-readiness.md`
+- Employer spec vs. what's actually built: `docs/specs/implementation-status.md`
+- AI companion / matching runbook: `docs/ai-matching.md`
+- UX audit reconnaissance: `AUDIT_MAP.md`
+- Play Data safety answers: `docs/launch/play-data-safety.md`
+- Apple privacy nutrition label answers: `docs/launch/apple-app-privacy.md`
 - Store listing copy and asset checklist: `docs/launch/store-listing.md`
 - Employer app functional spec: `docs/specs/employer-mobile-app.md`
 - Legal text: `docs/legal/privacy-policy.md`, `docs/legal/terms-of-service.md`
@@ -233,7 +257,7 @@ V1 was built sub-project by sub-project; each has its own spec and plan under `d
 Run all release commands from the mobile app directory unless noted:
 
 ```bash
-cd /Users/karamad10/Desktop/talentsouq
+cd <repo-root>
 pnpm install
 pnpm --filter @talentsouq/mobile typecheck
 pnpm --filter @talentsouq/mobile lint

@@ -9,7 +9,7 @@ import {
   companyDetailsSchema, type CompanyDetailsInput,
   contactSchema, type ContactInput,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar, KeyboardFormScrollView, PhoneInput } from "../../src/ui";
+import { Display, Text, Input, Button, Avatar, KeyboardFormScrollView, PhoneInput, IconButton } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -52,7 +52,21 @@ export default function CompanySetup() {
     router.replace("/(employer)/home");
   };
   const next = () => (index >= STEPS.length - 1 ? void finish() : goTo(index + 1));
-  const back = () => (index <= 0 ? router.back() : goTo(index - 1));
+  const back = () => (index <= 0 ? void skip() : goTo(index - 1));
+
+  // "Do it later" — same reasoning as the seeker flow: this marks the
+  // onboarding *flow* as seen, not the company profile as complete. It must
+  // write `onboarding_completed` because the root Guard redirects straight back
+  // here while the flag is false, so `router.back()` alone did nothing.
+  const skip = async () => {
+    const { error } = await completeOnboarding();
+    if (error) {
+      Alert.alert(i18n.t("Couldn't skip setup"), error);
+      return;
+    }
+    profile.invalidate();
+    router.replace("/(employer)/home");
+  };
   const stepProps: StepProps = { onNext: next, onBack: back, isFirst: index === 0, isLast: index === STEPS.length - 1 };
 
   const c: any = profile.data ?? {};
@@ -70,9 +84,7 @@ export default function CompanySetup() {
       <View style={{ paddingHorizontal: t.spacing.md, paddingTop: t.spacing.sm, gap: t.spacing.md }}>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
           <Display raw style={{ fontSize: 22 }}>{i18n.t("Complete your company")}</Display>
-          <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Close")} hitSlop={12} onPress={() => router.back()}>
-            <Text raw style={{ color: t.color.muted, fontSize: 22, fontFamily: t.font.family.uiBold }}>✕</Text>
-          </Pressable>
+          <IconButton icon="close" label="Do this later" onPress={() => void skip()} />
         </View>
         <SetupProgress steps={STEPS as unknown as { key: string; label: string }[]} index={index} onJump={goTo} done={stepsDone} leftCount={leftCount} />
       </View>

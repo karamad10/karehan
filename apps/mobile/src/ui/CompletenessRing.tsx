@@ -4,13 +4,28 @@ import { useTheme } from "../theme/useTheme";
 import { Text } from "./Text";
 import { useI18n } from "../i18n/useI18n";
 
+/**
+ * Profile completeness.
+ *
+ * Every colour in this component used to be hardcoded and wrong: the arc
+ * defaulted to `#F1F7D4` (a pale chartreuse belonging to no theme, left over
+ * from a dead palette), the track to `rgba(255,255,255,0.28)` and the label to
+ * `#fff` — and its only caller renders it inside a white <Card>. In light mode
+ * the entire component was invisible. It is now fully tokenised, so it cannot
+ * disappear in either theme.
+ *
+ * Kept as a ring rather than swapped for a progress bar: the ring reads as a
+ * compact status at a glance beside a heading, which is exactly how the profile
+ * nudge uses it. The defect was the colours, not the shape.
+ */
 export function CompletenessRing({
   percent,
   size = 46,
-  color = "#F1F7D4",
+  color,
 }: {
   percent: number;
   size?: number;
+  /** Defaults to the brand colour. */
   color?: string;
 }) {
   const t = useTheme();
@@ -18,25 +33,19 @@ export function CompletenessRing({
   const r = (size - 8) / 2;
   const c = 2 * Math.PI * r;
   const clamped = Math.max(0, Math.min(100, percent));
+  const arc = color ?? t.color.primary;
   return (
     <View
       accessibilityLabel={i18n.t("Profile {percent}% complete", { percent: clamped })}
-      style={{ width: size, alignItems: "center" }}
+      style={{ width: size, alignItems: "center", justifyContent: "center" }}
     >
       <Svg width={size} height={size}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={t.color.line} strokeWidth={4} fill="none" />
         <Circle
           cx={size / 2}
           cy={size / 2}
           r={r}
-          stroke="rgba(255,255,255,0.28)"
-          strokeWidth={4}
-          fill="none"
-        />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={color}
+          stroke={arc}
           strokeWidth={4}
           fill="none"
           strokeLinecap="round"
@@ -46,15 +55,17 @@ export function CompletenessRing({
         />
       </Svg>
       <Text
+        raw
+        maxFontSizeMultiplier={1.2}
         style={{
           position: "absolute",
-          top: size / 2 - 10,
-          color: "#fff",
-          fontSize: 13,
+          color: t.color.ink,
+          fontSize: t.font.size.meta,
+          lineHeight: t.font.line.meta,
           fontFamily: t.font.family.uiBold,
         }}
       >
-        {clamped}
+        {String(clamped)}
       </Text>
     </View>
   );

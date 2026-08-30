@@ -14,8 +14,14 @@
 export const CREDIT_TYPES = ["job", "cv_search", "ai", "assessment"] as const;
 export type CreditType = (typeof CREDIT_TYPES)[number];
 
-/** Semantic theme-token key backing each gauge arc. */
-export type CreditTone = "accent" | "success" | "primary" | "slate";
+/**
+ * Semantic theme-token key backing each gauge arc.
+ *
+ * `accent` is deliberately NOT a member: it is the Featured/Premium colour and
+ * is reserved for that badge alone. A credit balance is not a paid upsell, and
+ * painting one dial orange made it read as one.
+ */
+export type CreditTone = "primaryDeep" | "success" | "primary" | "slate";
 
 export type CreditBalance = {
   credit_type: CreditType;
@@ -33,10 +39,10 @@ export function creditLabel(type: CreditType): string {
   }
 }
 
-/** Spec colour -> semantic token. gold->accent, emerald->success, purple->primary, blue->slate. */
+/** Spec colour -> semantic token. gold->primaryDeep, emerald->success, purple->primary, blue->slate. */
 export function creditTone(type: CreditType): CreditTone {
   switch (type) {
-    case "job": return "accent";
+    case "job": return "primaryDeep";
     case "cv_search": return "success";
     case "ai": return "primary";
     case "assessment": return "slate";
@@ -64,9 +70,18 @@ export function hasCredits(balance: Pick<CreditBalance, "used" | "total"> | unde
  * confirm"). The spec does not state the costs — these are placeholders
  * pending pricing sign-off, kept in one place so they are cheap to change.
  */
+// Candidate Ranking is the fifth feature the spec lists for Section 4, and it is
+// deliberately NOT here. It is free: it is the existing TalentAi weekly-matching
+// pipeline (`ai-run-match`), reached from the dashboard's "Ask AI" CTA via
+// /(employer)/matches — not a paid on-demand generator like the four below.
+//
+// It used to be listed with a cost of 5 credits and a "Candidate Ranking" label,
+// which read as a sixth generator waiting to be wired up. Following that pattern
+// would have produced a 400: `ai-recruiter-assist` never had a dispatch case for
+// it, on purpose. The same explanation lives beside that function's COST table —
+// keep the two in step.
 export const AI_FEATURES = [
   "job_description",
-  "candidate_ranking",
   "candidate_summary",
   "interview_questions",
   "offer_letter",
@@ -75,7 +90,6 @@ export type AiFeature = (typeof AI_FEATURES)[number];
 
 export const AI_FEATURE_COST: Record<AiFeature, number> = {
   job_description: 2,
-  candidate_ranking: 5,
   candidate_summary: 1,
   interview_questions: 2,
   offer_letter: 3,
@@ -84,7 +98,6 @@ export const AI_FEATURE_COST: Record<AiFeature, number> = {
 export function aiFeatureLabel(feature: AiFeature): string {
   switch (feature) {
     case "job_description": return "Job Description Generator";
-    case "candidate_ranking": return "Candidate Ranking";
     case "candidate_summary": return "Candidate Summary Generator";
     case "interview_questions": return "Interview Question Generator";
     case "offer_letter": return "Offer Letter Generator";

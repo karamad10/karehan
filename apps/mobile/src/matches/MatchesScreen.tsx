@@ -19,6 +19,7 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
   const { data, isLoading, isError, isRefetching, refetch } = useMatchDigest(audience);
   const base = audience === "seeker" ? "/(seeker)" : "/(employer)";
   const notifTo = `${base}/notifications` as const;
+  const messagesTo = `${base}/messages` as const;
 
   const open = (item: MatchItem) => {
     if (audience === "seeker") router.push({ pathname: "/(seeker)/job-detail", params: { id: item.id } });
@@ -28,7 +29,7 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
   const items = data?.items ?? [];
 
   return (
-    <TabScreen title="TalentAi" eyebrow="Your AI companion" notifTo={notifTo} refreshing={isRefetching} onRefresh={refetch}>
+    <TabScreen title="TalentAi" eyebrow="Your AI companion" notifTo={notifTo} messagesTo={messagesTo} refreshing={isRefetching} onRefresh={refetch}>
         {/* 1 — AI companion: describe intent + weekly matches toggle */}
         <Appear index={0}>
           <AiMatchCard audience={audience} />
@@ -63,7 +64,7 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
                   tone="surface2"
                   avatarUri={item.imageUri}
                   monogram={item.title[0]}
-                  avatarSize={40}
+                  avatarSize="sm"
                   title={item.title}
                   subtitle={item.sub}
                   onPress={() => open(item)}

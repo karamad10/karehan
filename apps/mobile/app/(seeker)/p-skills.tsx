@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { Display, Text, Input, Button, Chip, KeyboardFormScrollView } from "../../src/ui";
+import { Display, Input, Button, Chip, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
+import { useI18n } from "../../src/i18n/useI18n";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { addSkill, removeSkill, searchPredefined } from "../../src/profile/skills";
 
 export default function EditSkills() {
   const t = useTheme();
+  const i18n = useI18n();
   const { uid, data, invalidate } = useSeekerProfile();
   const [term, setTerm] = useState("");
   const [results, setResults] = useState<{ id: string; name: string }[]>([]);
@@ -49,11 +51,11 @@ export default function EditSkills() {
         onChangeText={onSearch}
         autoCapitalize="none"
       />
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+      {/* Search results were <Text onPress> — no accessibility role, no tap
+          target. They are selectable options, so they are Chips. */}
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: t.spacing.sm }}>
         {results.map((r) => (
-          <Text key={r.id} onPress={() => link(r.name)} style={{ color: t.color.primary }}>
-            + {r.name}
-          </Text>
+          <Chip key={r.id} label={r.name} onPress={() => link(r.name)} />
         ))}
       </View>
       {term.length >= 2 && !results.some((r) => r.name.toLowerCase() === term.toLowerCase()) ? (

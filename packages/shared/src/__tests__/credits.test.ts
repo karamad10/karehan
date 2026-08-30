@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   CREDIT_TYPES, creditFraction, creditsRemaining, hasCredits, creditLabel, creditTone,
   AI_FEATURE_COST, AI_FEATURES,
@@ -11,7 +13,11 @@ it("covers the spec's four credit types", () => {
 });
 
 it("maps each gauge to a semantic tone rather than the spec's literal colour", () => {
-  expect(creditTone("job")).toBe("accent");       // spec: gold
+  // Job credits were `accent` (the spec's gold) until the rebrand reserved
+  // accent for Featured/Premium only — a gauge is not a promotion. They read as
+  // the deeper brand tone now, which is why this assertion changed and the
+  // CreditTone union no longer contains "accent" at all.
+  expect(creditTone("job")).toBe("primaryDeep");   // spec: gold
   expect(creditTone("cv_search")).toBe("success"); // spec: emerald
   expect(creditTone("ai")).toBe("primary");        // spec: purple
   expect(creditTone("assessment")).toBe("slate");  // spec: blue
@@ -43,4 +49,32 @@ it("gates spending on the remaining balance", () => {
 
 it("prices every AI feature so the confirm step can always show a cost", () => {
   for (const f of AI_FEATURES) expect(AI_FEATURE_COST[f]).toBeGreaterThan(0);
+});
+
+/**
+ * The cost table and the edge function that actually charges must agree.
+ *
+ * They silently disagreed: `candidate_ranking` sat here priced at 5 credits and
+ * labelled like a generator, while `ai-recruiter-assist` deliberately had no
+ * dispatch case for it — so following the pattern would have shipped a 400.
+ * Ranking is free: it is the weekly TalentAi matching pipeline (`ai-run-match`).
+ *
+ * This reads the function's own COST table rather than restating it, so the two
+ * cannot drift apart again without a red test.
+ */
+it("prices exactly the features the edge function is able to charge for", () => {
+  const source = readFileSync(
+    join(__dirname, "../../../../supabase/functions/ai-recruiter-assist/index.ts"),
+    "utf8",
+  );
+  const body = source.match(/const COST: Record<string, number> = \{([^}]*)\}/)?.[1];
+  expect(body).toBeDefined();
+
+  const charged = [...(body ?? "").matchAll(/^\s*(\w+):/gm)].map((m) => m[1]).sort();
+  expect(charged).toEqual([...AI_FEATURES].sort());
+});
+
+it("keeps candidate ranking out of the paid generators — it is the free matching pipeline", () => {
+  expect(AI_FEATURES).not.toContain("candidate_ranking");
+  expect(AI_FEATURE_COST).not.toHaveProperty("candidate_ranking");
 });

@@ -88,14 +88,14 @@ export function Bullets({ title, items }: { title?: string; items: string[] }) {
   const i18n = useI18n();
   if (!items?.length) return null;
   return (
-    <View style={{ gap: 3, marginTop: 4 }}>
+    <View style={{ gap: t.spacing.xs, marginTop: t.spacing.xs }}>
       {title ? (
-        <Text raw style={{ fontSize: 10, letterSpacing: 1.1, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
-          {i18n.t(title).toUpperCase()}
+        <Text raw style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
+          {i18n.t(title)}
         </Text>
       ) : null}
       {items.map((item, i) => (
-        <Text key={`${i}-${item.slice(0, 12)}`} raw style={{ color: t.color.ink, fontSize: t.font.size.meta, lineHeight: 20 }}>
+        <Text key={`${i}-${item.slice(0, 12)}`} raw style={{ color: t.color.ink, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
           {`· ${item}`}
         </Text>
       ))}

@@ -14,13 +14,18 @@ import { Text } from "./Text";
  * the column (cross) axis and squash the height instead of setting the width.
  */
 export function StatTile({
-  value, label, icon, onPress, tone = "ink",
+  value, label, icon, onPress, tone = "ink", labelLines = 2,
 }: {
   value: number | string;
   label: string;
   icon?: IconName;
   onPress?: () => void;
   tone?: "ink" | "accent" | "primary" | "success";
+  /** Cap the label to one line (ellipsis instead of wrapping) so this tile's
+   *  value lands at the same height as its neighbours in the row, when a
+   *  longer label would otherwise wrap and push it down. Defaults to 2 —
+   *  full label, wrapping as needed — for every other tile. */
+  labelLines?: 1 | 2;
 }) {
   const t = useTheme();
   const i18n = useI18n();
@@ -33,26 +38,32 @@ export function StatTile({
     borderRadius: t.radius.lg,
     paddingVertical: t.spacing.md,
     paddingHorizontal: t.spacing.sm,
-    gap: 2,
+    gap: t.spacing.xs,
   };
 
   const content: ReactNode = (
     <>
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
-        {icon ? <Icon name={icon} size={12} color={t.color.muted} /> : null}
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.xs }}>
+        {icon ? <Icon name={icon} size={16} color={t.color.muted} /> : null}
         <Text
           raw
-          numberOfLines={2}
-          style={{ flex: 1, fontSize: 10, letterSpacing: 0.8, color: t.color.muted, fontFamily: t.font.family.uiBold }}
+          numberOfLines={labelLines}
+          style={{
+            flex: 1,
+            fontSize: t.font.size.meta,
+            lineHeight: t.font.line.meta,
+            color: t.color.muted,
+            fontFamily: t.font.family.ui,
+          }}
         >
-          {i18n.t(label).toUpperCase()}
+          {i18n.t(label)}
         </Text>
       </View>
       <Text
         raw
         style={{
           fontSize: t.font.size.display,
-          lineHeight: t.font.size.display + 4,
+          lineHeight: t.font.line.display,
           color: t.color[tone],
           fontFamily: t.font.family.display,
         }}

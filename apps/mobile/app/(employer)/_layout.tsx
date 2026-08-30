@@ -1,26 +1,30 @@
 import { Tabs } from "expo-router";
 import { CandidateFiltersProvider } from "../../src/invites/CandidateFiltersContext";
-import { RoleThemeProvider } from "../../src/theme/ThemeProvider";
-import { NotificationBellButton } from "../../src/notifications/NotificationBellButton";
+import { HeaderActions } from "../../src/ui/HeaderActions";
+import { BackButton } from "../../src/ui/BackButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
-import { useMessagesRealtime, useUnreadMessageCount } from "../../src/messages/useMessages";
+import { useMessagesRealtime } from "../../src/messages/useMessages";
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
-import { SageTabBar } from "../../src/ui/SageTabBar";
+import { TabBar } from "../../src/ui/TabBar";
 
 function EmployerTabs() {
   const { t } = useI18n();
   const theme = useTheme();
   useMessagesRealtime();
-  const unread = useUnreadMessageCount();
   return (
     <CandidateFiltersProvider>
     <Tabs
       backBehavior="history"
-      tabBar={(props) => <SageTabBar {...props} />}
+      tabBar={(props) => <TabBar {...props} />}
       screenOptions={{
         animation: "shift",
-        headerRight: () => <NotificationBellButton to="/(employer)/notifications" />,
+        // Every pushed screen renders its own <PageTitle>, so a native header
+        // title just repeats it one line above at a smaller size. The header
+        // keeps the back action and the header actions only.
+        headerTitle: "",
+        headerLeft: () => <BackButton />,
+        headerRight: () => <HeaderActions messagesTo="/(employer)/messages" notifTo="/(employer)/notifications" />,
         headerStyle: { backgroundColor: theme.color.paper },
         headerShadowVisible: false,
         headerTintColor: theme.color.ink,
@@ -43,27 +47,9 @@ function EmployerTabs() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: t("Dashboard"),
-          headerShown: false,
-          tabBarIcon: ({ color, focused, size }) => (
-            <TabIcon symbol={tabSymbols.dashboard} color={color} focused={focused} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="messages"
-        options={{
-          title: t("Messages"),
-          headerShown: false,
-          tabBarBadge: unread || undefined,
-          tabBarIcon: ({ color, focused, size }) => (
-            <TabIcon symbol={tabSymbols.messages} color={color} focused={focused} size={size} />
-          ),
-        }}
-      />
+      {/* Feed is reached from Home's header icon, next to Messages — not a
+          seventh tab. */}
+      <Tabs.Screen name="feed" options={{ href: null, title: t("Feed") }} />
       <Tabs.Screen
         name="jobs"
         options={{
@@ -110,6 +96,12 @@ function EmployerTabs() {
       <Tabs.Screen name="post-job" options={{ href: null, title: t("Post a job") }} />
       <Tabs.Screen name="job-applicants" options={{ href: null, title: t("Applicants") }} />
       <Tabs.Screen name="applicant" options={{ href: null, title: t("Applicant") }} />
+      {/* Messages is no longer a tab. Six tabs truncated every label at
+          11px, and messaging is a place you enter from a notification or a
+          profile rather than one you switch between. It now sits beside the
+          bell in the header, badge and all. Still reachable; nothing was
+          deleted. */}
+      <Tabs.Screen name="messages" options={{ href: null, title: t("Messages") }} />
       <Tabs.Screen name="message-thread" options={{ href: null, title: t("Conversation") }} />
       <Tabs.Screen name="notifications" options={{ href: null, title: t("Notifications") }} />
       <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
@@ -128,6 +120,7 @@ function EmployerTabs() {
       <Tabs.Screen name="company-setup" options={{ href: null, title: t("Complete your company") }} />
       <Tabs.Screen name="companion-setup" options={{ href: null, title: t("AI job companion") }} />
       <Tabs.Screen name="my-posts" options={{ href: null, title: t("My Posts") }} />
+      <Tabs.Screen name="about" options={{ href: null, title: t("About TalentSouq") }} />
     </Tabs>
     </CandidateFiltersProvider>
   );
@@ -135,8 +128,6 @@ function EmployerTabs() {
 
 export default function EmployerLayout() {
   return (
-    <RoleThemeProvider role="employer">
-      <EmployerTabs />
-    </RoleThemeProvider>
+    <EmployerTabs />
   );
 }

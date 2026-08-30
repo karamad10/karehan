@@ -36,22 +36,37 @@ export function CountrySelect({
         style={{
           flexDirection: isRTL ? "row-reverse" : "row",
           alignItems: "center",
-          gap: 10,
+          gap: t.spacing.ms,
           borderWidth: 1.5,
-          borderColor: error ? t.color.danger : t.color.line,
+          // `line` is a 1.20:1 hairline and is illegal as a control boundary.
+          borderColor: error ? t.color.danger : t.color.fieldBorder,
           borderRadius: t.radius.md,
           backgroundColor: t.color.surface2,
-          paddingHorizontal: 15,
-          minHeight: 50,
+          paddingHorizontal: t.spacing.md,
+          minHeight: 48,
         }}
       >
-        {country ? <Text raw style={{ fontSize: 20 }}>{country.flag}</Text> : null}
-        <Text raw style={{ flex: 1, color: country ? t.color.ink : t.color.muted, fontSize: t.font.md, textAlign: isRTL ? "right" : "left" }}>
+        {country ? <Text raw style={{ fontSize: t.font.size.lg }}>{country.flag}</Text> : null}
+        <Text
+          raw
+          numberOfLines={1}
+          style={{
+            flex: 1,
+            color: country ? t.color.ink : t.color.subtle,
+            fontSize: t.font.size.body,
+            lineHeight: t.font.line.body,
+            textAlign: isRTL ? "right" : "left",
+          }}
+        >
           {country ? (language === "ar" ? country.ar : country.en) : tr("Select country")}
         </Text>
         <Icon name="chevronDown" size={16} color={t.color.muted} />
       </Pressable>
-      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.sm }}>{error}</Text> : null}
+      {error ? (
+        <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+          {error}
+        </Text>
+      ) : null}
 
       <CountryPickerModal visible={open} onClose={() => setOpen(false)} onSelect={onChange} />
     </View>

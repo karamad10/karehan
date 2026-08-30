@@ -1,190 +1,230 @@
-const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
-// TalentSouq premium shape language: cards 18–24, buttons/inputs 12–14, only
-// chips/badges/avatars stay fully rounded via `pill`. Selection chips are a
-// softer rounded-rect (`chip`), matching the handoff.
-const radius = { sm: 8, md: 12, lg: 18, xl: 22, chip: 11, pill: 999 };
+// TalentSouq design tokens.
+//
+// Direction: calm professional. Light-first, dark at full parity. ONE brand
+// colour drives every action on BOTH sides of the marketplace — role identity
+// survives only in <RoleBadge> and the tab-bar icon tint, via `roleTint`.
+//
+// Every foreground/background pair declared here is WCAG-verified: body text
+// pairs meet AA 4.5:1, UI boundaries meet 3:1. `src/theme/__tests__/contrast.test.ts`
+// re-derives the ratios so a future edit cannot silently regress one.
+//
+// Deliberately absent (all were dead code — 0 call sites):
+//   · the 12 legacy colour aliases (seeker/employer/emerald/indigo/ochre/…)
+//   · the gradient/glow/"Dubai gold" group (expo-linear-gradient isn't installed)
+//   · the role-forked palette + RoleThemeProvider
+//   · font.{sm,md,lg,xl} — the second, contradictory type scale
+
+// ── Spacing ────────────────────────────────────────────────────────────────
+// `ms` (12) and `xxl` (48) are new. Their absence is why 237 hand-written
+// spacing literals across 20 distinct values accumulated in the screens —
+// 10/11/14 are overwhelmingly reaches for a missing 12. Existing names keep
+// their existing values so no call site silently changes size.
+const spacing = { xs: 4, sm: 8, ms: 12, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
+
+/** Screen edge padding. */
+const screenPadding = 20;
+/** Vertical gap between unrelated blocks. */
+const blockGap = 24;
+
+// ── Radius ─────────────────────────────────────────────────────────────────
+// Four values, down from six tokens plus sixteen hardcoded literals (2→38).
+const radius = { sm: 8, md: 10, lg: 14, pill: 999 } as const;
+
+// ── Type ───────────────────────────────────────────────────────────────────
+// One scale. Every style carries an explicit lineHeight — the app's two longest
+// paragraphs previously specified neither size nor leading.
+//
+// Weights are the four actually loaded (400/500/600/700). React Native cannot
+// synthesise a weight from a named family, so there is no "650": emphasis is
+// expressed by swapping fontFamily, never by fontWeight.
 const font = {
-  sm: 14,
-  md: 16,
-  lg: 22,
-  xl: 32,
-  family: {
-    ui: "Poppins_500Medium",
-    uiBold: "Poppins_600SemiBold",
-    display: "Poppins_700Bold",
+  size: {
+    display: 28,
+    lg: 20,
+    title: 17,
+    body: 15,
+    meta: 13,
+    micro: 11,
   },
-  size: { display: 28, lg: 20, title: 17, body: 15, meta: 13, micro: 12 },
+  line: {
+    display: 34,
+    lg: 26,
+    title: 23,
+    body: 22,
+    meta: 18,
+    micro: 15,
+  },
+  tracking: {
+    display: -0.56,
+    lg: -0.3,
+  },
+} as const;
+
+/** Latin (Inter) and Arabic (IBM Plex Sans Arabic) family sets. */
+export const families = {
+  latin: {
+    ui: "Inter_400Regular",
+    uiMedium: "Inter_500Medium",
+    uiBold: "Inter_600SemiBold",
+    display: "Inter_700Bold",
+  },
+  arabic: {
+    ui: "IBMPlexSansArabic_400Regular",
+    uiMedium: "IBMPlexSansArabic_500Medium",
+    uiBold: "IBMPlexSansArabic_600SemiBold",
+    display: "IBMPlexSansArabic_700Bold",
+  },
+} as const;
+
+export type FontFamilySet = {
+  ui: string;
+  uiMedium: string;
+  uiBold: string;
+  display: string;
 };
 
 type SemanticColors = {
-  /** Screen background (solid fallback under <PremiumBackground>) */
+  /** Screen ground. Flat — there is no image behind content. */
   paper: string;
-  /** Cards, composer, tab bar */
+  /** Cards, sheets, tab bar. */
   surface: string;
-  /** Filled inputs + nested blocks */
+  /** Inset fields and nested blocks. Never equal to `surface`. */
   surface2: string;
-  /** Primary text */
+  /** Primary text. */
   ink: string;
-  /** Secondary text */
+  /** Secondary text. */
   muted: string;
-  /** Hairline borders */
+  /** Tertiary text. Still AA on every ground — it is not a licence to go pale. */
+  subtle: string;
+  /** Hairline dividers. Decorative only — never a control boundary. */
   line: string;
-  /** The active role color: buttons, links, active states (seeker teal / employer violet) */
+  /** Control boundaries (inputs, checkboxes). `line` is 1.20:1 and illegal here. */
+  fieldBorder: string;
+  /** Every action, both roles. */
   primary: string;
-  /** Text on primaryTint surfaces (monograms, selected chips) */
+  /** Text/icons on `primaryTint`. */
   primaryDeep: string;
-  /** Soft brand surfaces: avatar bg, selected chips, role badge */
+  /** Soft brand wash: selected chips, avatar ground. */
   primaryTint: string;
-  /** Text/icons on primary-filled surfaces */
+  /** Text/icons on a `primary` fill. */
   onPrimary: string;
-  /** Premium / Featured only — never for actions */
+  /** The logo orange. Featured/Premium ONLY — never an action, never an icon tint. */
   accent: string;
-  /** Premium badge bg, highlighted-post wash */
+  /** Text on `accentTint`. Raw `accent` is 2.74:1 on paper and must never carry text. */
+  accentDeep: string;
+  /** Featured badge ground. */
   accentTint: string;
-  /** Positive/identity color (stays teal for BOTH roles): match %, hired, verified */
+  /** Positive states. Deliberately NOT the same value as `primary`. */
   success: string;
-  /** Text on successTint surfaces */
   successDeep: string;
-  /** Avatar bg, positive chips, match pills */
   successTint: string;
-  /** Neutral role/label text */
+  /** Neutral label text. */
   slate: string;
-  /** Neutral chip/badge bg */
   slateTint: string;
   danger: string;
   onDanger: string;
   dangerTint: string;
 };
 
-type Gradients = {
-  /** Filled primary button/CTA gradient */
-  primary: readonly [string, string];
-  /** Screen background gradient, top → bottom (2 or 3 stops) */
-  paper: readonly string[];
-  /** Radial glow behind the logo / hero */
-  glow: string;
-  /** Gold Dubai skyline outline (drop-in SVG uses this color @ ~40% opacity) */
-  gold: string;
-};
-
 export type ThemeMode = "light" | "dark";
 export type ThemeRole = "seeker" | "employer";
 
-// ── Premium palette ────────────────────────────────────────────────────────
-// Dark = enterprise-SaaS navy (gradient paper, translucent navy cards, teal/
-// violet role accents, amber premium). Light = same layout on #F7F9FC→#EDF3FA
-// with white cards. Role accents: Seeker = Emerald #10B981, Employer = Violet
-// (#8B7CF6 dark / #7C6FF0 light). `success` is a fixed teal in both roles so
-// "match %"/"verified"/"hired" never turn violet on employer screens.
-
-const darkBase = {
-  paper: "#071A2E",
-  surface: "rgba(17,39,66,0.95)",
-  surface2: "#0C1F38",
-  ink: "#EAF1FB",
-  muted: "#93A4BC",
-  line: "#1E3B5C",
-  accent: "#F59E0B",
-  accentTint: "rgba(245,158,11,0.13)",
-  success: "#10B981",
-  successDeep: "#3FE0C0",
-  successTint: "rgba(16,185,129,0.13)",
-  slate: "#A7B6CC",
-  slateTint: "#223350",
-  danger: "#F26B6E",
-  onDanger: "#2A1112",
-  dangerTint: "rgba(242,107,110,0.13)",
-} as const;
-
-const lightBase = {
-  paper: "#F7F9FC",
+const light: SemanticColors = {
+  paper: "#FAFBFC",
   surface: "#FFFFFF",
-  surface2: "#FFFFFF",
-  ink: "#071A3D",
-  muted: "#64748B",
-  line: "#E4E9F0",
-  accent: "#F59E0B",
-  accentTint: "#FFF0DC",
-  success: "#10B981",
-  successDeep: "#087F77",
-  successTint: "#E0F4F1",
-  slate: "#64748B",
-  slateTint: "#E7EAEE",
-  danger: "#E5484D",
+  surface2: "#F1F4F5",
+  ink: "#0B1B23",
+  muted: "#5C6B73",
+  subtle: "#626D74",
+  line: "#E7EBED",
+  fieldBorder: "#7E8A90",
+  primary: "#0E6E63",
+  primaryDeep: "#0B5A51",
+  primaryTint: "#E6F2F0",
+  onPrimary: "#FFFFFF",
+  accent: "#EA7C20",
+  accentDeep: "#8A4B0A",
+  accentTint: "#FDF1E6",
+  success: "#177344",
+  successDeep: "#14663D",
+  successTint: "#E6F2EB",
+  slate: "#5C6B73",
+  slateTint: "#EDF0F1",
+  danger: "#B42318",
   onDanger: "#FFFFFF",
-  dangerTint: "#FCE7E8",
-} as const;
-
-const roleColors: Record<ThemeMode, Record<ThemeRole, Pick<SemanticColors, "primary" | "primaryDeep" | "primaryTint" | "onPrimary">>> = {
-  dark: {
-    seeker: { primary: "#10B981", primaryDeep: "#3FE0C0", primaryTint: "rgba(16,185,129,0.13)", onPrimary: "#04211E" },
-    employer: { primary: "#8B7CF6", primaryDeep: "#B3A9F7", primaryTint: "rgba(124,111,240,0.13)", onPrimary: "#FFFFFF" },
-  },
-  light: {
-    seeker: { primary: "#10B981", primaryDeep: "#087F77", primaryTint: "#E0F4F1", onPrimary: "#FFFFFF" },
-    employer: { primary: "#7C6FF0", primaryDeep: "#5A4FD0", primaryTint: "#EEEBFD", onPrimary: "#FFFFFF" },
-  },
+  dangerTint: "#FDECEA",
 };
 
-const roleGradients: Record<ThemeMode, Record<ThemeRole, Gradients>> = {
-  dark: {
-    seeker: { primary: ["#0EA98B", "#10B981"], paper: ["#071A2E", "#0A2342", "#0D2749"], glow: "#0E5A8A", gold: "#C89B3C" },
-    employer: { primary: ["#7C6FF0", "#5A6FE0"], paper: ["#0A1330", "#101A3E", "#12204A"], glow: "#7C6FF0", gold: "#C89B3C" },
-  },
-  light: {
-    seeker: { primary: ["#0EA98B", "#10B981"], paper: ["#F7F9FC", "#EDF3FA"], glow: "#0E5A8A", gold: "#C89B3C" },
-    employer: { primary: ["#7C6FF0", "#5A6FE0"], paper: ["#F7F9FC", "#EDF3FA"], glow: "#7C6FF0", gold: "#C89B3C" },
-  },
+const dark: SemanticColors = {
+  paper: "#0D1315",
+  surface: "#151D20",
+  surface2: "#1B2427",
+  ink: "#E8EDEE",
+  muted: "#93A1A6",
+  subtle: "#828F94",
+  line: "#232D31",
+  fieldBorder: "#6E7C81",
+  primary: "#2FA192",
+  primaryDeep: "#45B3A3",
+  primaryTint: "#162B29",
+  onPrimary: "#04211E",
+  accent: "#EA7C20",
+  accentDeep: "#EA7C20",
+  accentTint: "#33291F",
+  success: "#35A167",
+  successDeep: "#4FBE85",
+  successTint: "#12281A",
+  slate: "#93A1A6",
+  slateTint: "#1B2427",
+  danger: "#EA6058",
+  onDanger: "#2A0F0D",
+  dangerTint: "#2B1210",
 };
-
-const buildColors = (mode: ThemeMode, role: ThemeRole): SemanticColors => ({
-  ...(mode === "dark" ? darkBase : lightBase),
-  ...roleColors[mode][role],
-});
 
 /**
- * Legacy color names. Every old accent funnels into the semantic palette so
- * un-migrated call sites stay on-brand; prefer the semantic names above.
+ * The ONLY place the two sides of the marketplace differ visually. Used by
+ * <RoleBadge> and the tab-bar icon tint — never by a button, link or action.
  */
-const aliases = (c: SemanticColors) => ({
-  seeker: c.primary,
-  employer: c.primary,
-  emerald: c.primary,
-  emeraldDeep: c.primaryDeep,
-  tint: c.primaryTint,
-  indigo: c.primary,
-  indigoDeep: c.primaryDeep,
-  indigoTint: c.primaryTint,
-  ochre: c.accent,
-  text: c.ink,
-  bg: c.paper,
-  border: c.line,
+export const roleTint: Record<ThemeMode, Record<ThemeRole, { bg: string; fg: string }>> = {
+  light: {
+    seeker: { bg: "#E6F2F0", fg: "#0E6E63" },
+    employer: { bg: "#ECEFF5", fg: "#3B4E7A" },
+  },
+  dark: {
+    seeker: { bg: "#162B29", fg: "#45B3A3" },
+    employer: { bg: "#1D2433", fg: "#9FB0D4" },
+  },
+};
+
+/** Shadows are for genuinely floating surfaces only. Cards use a hairline. */
+const elevation = {
+  raised: { shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: -2 }, elevation: 8 },
+  overlay: { shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: -4 }, elevation: 16 },
+} as const;
+
+const makeTheme = (mode: ThemeMode, family: FontFamilySet) => ({
+  mode,
+  color: mode === "dark" ? dark : light,
+  spacing,
+  screenPadding,
+  blockGap,
+  radius,
+  elevation,
+  font: { ...font, family },
 });
 
-const makeTheme = (mode: ThemeMode, role: ThemeRole) => {
-  const colors = buildColors(mode, role);
-  return {
-    mode,
-    role,
-    color: { ...colors, ...aliases(colors) },
-    gradient: roleGradients[mode][role],
-    spacing,
-    radius,
-    font,
-  };
-};
-
-// Role-aware themes. `themes[mode]` defaults to the seeker accent (used by the
-// global provider + auth); `roleThemes[mode][role]` is provided per stack.
-export const roleThemes = {
-  light: { seeker: makeTheme("light", "seeker"), employer: makeTheme("light", "employer") },
-  dark: { seeker: makeTheme("dark", "seeker"), employer: makeTheme("dark", "employer") },
-};
-
 export const themes = {
-  light: roleThemes.light.seeker,
-  dark: roleThemes.dark.seeker,
+  light: makeTheme("light", families.latin),
+  dark: makeTheme("dark", families.latin),
 };
 
-export const tokens = themes.dark;
+/** Arabic variants — same palette and metrics, Arabic-capable families. */
+export const themesArabic = {
+  light: makeTheme("light", families.arabic),
+  dark: makeTheme("dark", families.arabic),
+};
+
+/** Light is the default. */
+export const tokens = themes.light;
 export type Tokens = typeof tokens;
+export type { SemanticColors };

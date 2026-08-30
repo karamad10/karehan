@@ -107,4 +107,4 @@ None of these partners receive data for advertising or cross-app tracking purpos
 - For messages: use **"Other User Content"**, mark as **"Linked to identity"**, purpose **"App Functionality"**.
 - Payment info: answer **"No"** — Stripe's hosted checkout means no payment data enters the app.
 - Apple requires the privacy policy URL to be live and publicly accessible before submitting for review.
-  Host the final policy at `https://talentsouq.com/privacy` and enter that URL in App Store Connect.
+  Host the final policy at `https://talentsouq.it.com/privacy` and enter that URL in App Store Connect.

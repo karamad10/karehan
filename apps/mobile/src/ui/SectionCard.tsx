@@ -6,6 +6,18 @@ import { Card } from "./Card";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
 
+/**
+ * A titled block.
+ *
+ * The label used to render at 10px ALL-CAPS with 1.4 letter-spacing on all 45
+ * call sites — nine stacked down the seeker profile, and one on every row of
+ * the employer applicant inbox reading "APPLICANT". It was the single largest
+ * contributor to the app shouting at the user.
+ *
+ * It is now a normal sentence-case heading. Beyond the visual noise, the old
+ * treatment was also broken in Arabic: `.toUpperCase()` is a no-op on Arabic
+ * script and the letter-spacing breaks cursive joining.
+ */
 export function SectionCard({
   label,
   icon,
@@ -21,26 +33,66 @@ export function SectionCard({
 }) {
   const t = useTheme();
   const i18n = useI18n();
+  const row = i18n.isRTL ? "row-reverse" : "row";
+
+  // Call sites bake the lifecycle stage into the label ("03 · Interview —
+  // Interview center") so the rail from the web prototype survives as text.
+  // Rendered on one line, that prefix was fighting the title and the action
+  // link for space and clipping mid-word. Splitting it into a small eyebrow
+  // above the title keeps the stage info without the title ever truncating.
+  const dashIndex = label.indexOf(" — ");
+  const eyebrow = dashIndex === -1 ? null : label.slice(0, dashIndex);
+  const title = dashIndex === -1 ? label : label.slice(dashIndex + 3);
+
   return (
     <Card>
-      <View
-        style={{
-          flexDirection: i18n.isRTL ? "row-reverse" : "row",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: t.spacing.sm,
-        }}
-      >
-        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 6 }}>
-          {icon ? <Icon name={icon} size={13} color={t.color.muted} /> : null}
-          <Text raw style={{ fontSize: 10, letterSpacing: 1.4, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
-            {i18n.t(label).toUpperCase()}
-          </Text>
+      <View style={{ flexDirection: row, justifyContent: "space-between", alignItems: "center", gap: t.spacing.sm }}>
+        <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm, flex: 1, minWidth: 0 }}>
+          {icon ? <Icon name={icon} size={20} color={t.color.muted} /> : null}
+          <View style={{ flexShrink: 1, minWidth: 0 }}>
+            {eyebrow ? (
+              <Text
+                numberOfLines={1}
+                style={{
+                  fontSize: t.font.size.micro,
+                  lineHeight: t.font.line.micro,
+                  color: t.color.subtle,
+                  fontFamily: t.font.family.uiBold,
+                }}
+              >
+                {eyebrow}
+              </Text>
+            ) : null}
+            <Text
+              numberOfLines={1}
+              style={{
+                fontSize: t.font.size.title,
+                lineHeight: t.font.line.title,
+                color: t.color.ink,
+                fontFamily: t.font.family.uiBold,
+              }}
+            >
+              {title}
+            </Text>
+          </View>
         </View>
         {action ? (
-          <Pressable accessibilityRole="button" onPress={onAction}>
-            <Text raw style={{ color: t.color.primary, fontSize: 12, fontFamily: t.font.family.uiBold }}>
-              {i18n.t(action)}
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={12}
+            onPress={onAction}
+            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+          >
+            <Text
+              numberOfLines={1}
+              style={{
+                color: t.color.primary,
+                fontSize: t.font.size.meta,
+                lineHeight: t.font.line.meta,
+                fontFamily: t.font.family.uiBold,
+              }}
+            >
+              {action}
             </Text>
           </Pressable>
         ) : null}

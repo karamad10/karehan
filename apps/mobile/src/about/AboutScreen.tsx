@@ -1,0 +1,179 @@
+import { Linking, ScrollView, View, useColorScheme } from "react-native";
+import { Image } from "expo-image";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Constants from "expo-constants";
+import { useTheme } from "../theme/useTheme";
+import { useI18n } from "../i18n/useI18n";
+import { Display, Text } from "../ui/Text";
+import { Button } from "../ui/Button";
+import { Icon, type IconName } from "../ui/Icon";
+
+// The skyline artwork lives HERE and only here.
+//
+// It used to be rendered full-bleed behind body copy on 21 screens, where a
+// 1.2 MB photograph competed with every card, chip and label on top of it. On a
+// brand page it does the opposite job: it is the content, there is nothing to
+// compete with, and it carries the Gulf identity that the rest of the app now
+// expresses through type and colour instead.
+const SKYLINE_LIGHT = require("../../assets/images/bg-skyline-light.png");
+const SKYLINE_DARK = require("../../assets/images/bg-skyline-dark.png");
+const MARK_LIGHT = require("../../assets/images/ts-mark.png");
+const MARK_DARK = require("../../assets/images/ts-mark-ondark.png");
+
+const LINKS = {
+  privacy: "https://talentsouq.it.com/privacy",
+  terms: "https://talentsouq.it.com/terms",
+  contact: "mailto:hello@talentsouq.it.com",
+};
+
+/** RN's `StyleSheet.absoluteFillObject` is missing from this version's types. */
+const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
+
+function Value({ icon, title, body }: { icon: IconName; title: string; body: string }) {
+  const t = useTheme();
+  const { isRTL } = useI18n();
+  return (
+    <View style={{ flexDirection: isRTL ? "row-reverse" : "row", gap: t.spacing.ms, alignItems: "flex-start" }}>
+      <View
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: t.radius.md,
+          backgroundColor: t.color.primaryTint,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Icon name={icon} size={20} color={t.color.primaryDeep} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <Text
+          style={{
+            fontFamily: t.font.family.uiBold,
+            fontSize: t.font.size.title,
+            lineHeight: t.font.line.title,
+          }}
+        >
+          {title}
+        </Text>
+        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+          {body}
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+export function AboutScreen() {
+  const t = useTheme();
+  const { isRTL } = useI18n();
+  const scheme = useColorScheme();
+  const isDark = t.mode === "dark" || scheme === "dark";
+  const version = Constants.expoConfig?.version ?? "1.0.0";
+
+  const open = (url: string) => {
+    Linking.openURL(url).catch(() => {});
+  };
+
+  return (
+    <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
+      {/* This screen deliberately does NOT use <Screen>/<TabScreen>: it needs a
+          full-bleed hero, so horizontal padding is applied per-section instead. */}
+      <ScrollView contentContainerStyle={{ paddingBottom: t.spacing.xxl }}>
+        <View style={{ height: 260 }}>
+          <Image
+            source={isDark ? SKYLINE_DARK : SKYLINE_LIGHT}
+            contentFit="cover"
+            style={{ width: "100%", height: "100%" }}
+            accessibilityIgnoresInvertColors
+          />
+          {/* Scrim: the artwork's luminance swings top-to-bottom, so text over it
+              needs a guaranteed floor to stay legible in both themes. */}
+          <View
+            style={{
+              ...FILL,
+              backgroundColor: isDark ? "rgba(13,19,21,0.62)" : "rgba(250,251,252,0.72)",
+            }}
+          />
+          <View
+            style={{
+              ...FILL,
+              justifyContent: "flex-end",
+              padding: t.screenPadding,
+              gap: t.spacing.sm,
+            }}
+          >
+            <Image
+              source={isDark ? MARK_DARK : MARK_LIGHT}
+              contentFit="contain"
+              style={{ width: 56, height: 56 }}
+              accessibilityIgnoresInvertColors
+            />
+            {/* raw: a brand name must never be run through the translation table */}
+            <Display raw style={{ color: t.color.ink }}>
+              TalentSouq
+            </Display>
+            <Text style={{ color: t.color.muted, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>
+              Hiring across the Gulf, without the noise.
+            </Text>
+          </View>
+        </View>
+
+        <View style={{ padding: t.screenPadding, gap: t.blockGap }}>
+          {/* Deliberately <Text>, not <Prose>: Prose renders `raw` because it
+              carries user-supplied content (job and company descriptions) that
+              must never be run through the translation table. This is UI copy,
+              so it should translate. */}
+          <View style={{ gap: t.spacing.ms }}>
+            <Text style={{ fontSize: t.font.size.body, lineHeight: t.font.line.body, color: t.color.ink }}>
+              TalentSouq connects people looking for work with the companies hiring across the UAE, Saudi Arabia and the wider Gulf.
+            </Text>
+            <Text style={{ fontSize: t.font.size.body, lineHeight: t.font.line.body, color: t.color.muted }}>
+              We built it because hiring in the region still runs on scattered inboxes, forwarded CVs and messages that go nowhere. A marketplace should be clearer than that.
+            </Text>
+          </View>
+
+          <View style={{ height: 1, backgroundColor: t.color.line }} />
+
+          <View style={{ gap: t.spacing.lg }}>
+            <Value
+              icon="people"
+              title="Both sides, one place"
+              body="Seekers and employers work from the same marketplace, so a role and the right person are never more than a match apart."
+            />
+            <Value
+              icon="verified"
+              title="Real status, always"
+              body="Every application shows where it stands — submitted, under review, shortlisted or closed. No silence."
+            />
+            <Value
+              icon="globe"
+              title="Built for the region"
+              body="Arabic and English throughout, Gulf salary conventions, and the visa and location fields hiring here actually depends on."
+            />
+          </View>
+
+          <View style={{ height: 1, backgroundColor: t.color.line }} />
+
+          <View style={{ gap: t.spacing.sm }}>
+            <Button label="Privacy Policy" variant="secondary" icon="doc" onPress={() => open(LINKS.privacy)} />
+            <Button label="Terms of Service" variant="secondary" icon="doc" onPress={() => open(LINKS.terms)} />
+            <Button label="Contact us" variant="ghost" icon="message" onPress={() => open(LINKS.contact)} />
+          </View>
+
+          <Text
+            raw
+            style={{
+              color: t.color.subtle,
+              fontSize: t.font.size.meta,
+              lineHeight: t.font.line.meta,
+              textAlign: isRTL ? "right" : "left",
+            }}
+          >
+            {`Version ${version}`}
+          </Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}

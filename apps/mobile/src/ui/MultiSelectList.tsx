@@ -93,12 +93,12 @@ export function MultiSelectList({
               accessibilityLabel={option.label}
               onPress={() => toggle(option.value)}
               style={({ pressed }) => ({
-                minHeight: 54,
-                paddingVertical: 11,
-                paddingHorizontal: 13,
+                minHeight: 52,
+                paddingVertical: t.spacing.ms,
+                paddingHorizontal: t.spacing.ms,
                 flexDirection: i18n.isRTL ? "row-reverse" : "row",
                 alignItems: "center",
-                gap: 11,
+                gap: t.spacing.ms,
                 borderTopWidth: index ? 1 : 0,
                 borderTopColor: t.color.line,
                 backgroundColor: checked ? t.color.primaryTint : pressed ? t.color.surface2 : "transparent",
@@ -106,11 +106,11 @@ export function MultiSelectList({
             >
               <View
                 style={{
-                  width: 23,
-                  height: 23,
-                  borderRadius: 7,
+                  width: 22,
+                  height: 22,
+                  borderRadius: t.radius.sm,
                   borderWidth: 1.5,
-                  borderColor: checked ? t.color.primary : t.color.line,
+                  borderColor: checked ? t.color.primary : t.color.fieldBorder,
                   backgroundColor: checked ? t.color.primary : "transparent",
                   alignItems: "center",
                   justifyContent: "center",
@@ -124,13 +124,14 @@ export function MultiSelectList({
                   style={{
                     color: checked ? t.color.primaryDeep : t.color.ink,
                     fontSize: t.font.size.body,
+                    lineHeight: t.font.line.body,
                     fontFamily: checked ? t.font.family.uiBold : t.font.family.ui,
                   }}
                 >
                   {option.label}
                 </Text>
                 {option.description ? (
-                  <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, lineHeight: 17 }}>
+                  <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
                     {option.description}
                   </Text>
                 ) : null}

@@ -1,4 +1,5 @@
 import { Modal, Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Icon, type IconName } from "./Icon";
@@ -25,16 +26,38 @@ export function Sheet({
   actions: SheetAction[];
 }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { isRTL, t: tr } = useI18n();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
         <Pressable
           onPress={(e) => e.stopPropagation()}
-          style={{ backgroundColor: t.color.paper, borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg, padding: t.spacing.md, gap: 4 }}
+          style={{
+            backgroundColor: t.color.surface,
+            borderTopLeftRadius: t.radius.lg,
+            borderTopRightRadius: t.radius.lg,
+            paddingHorizontal: t.screenPadding,
+            paddingTop: t.spacing.md,
+            // Clears the home indicator / Android gesture bar. Measured, not a
+            // fixed guess — the guess was short on tall-navbar Android devices,
+            // which put the last action partly under the bar.
+            paddingBottom: t.spacing.md + insets.bottom,
+            gap: t.spacing.xs,
+          }}
         >
           {title ? (
-            <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold, paddingBottom: t.spacing.xs, textAlign: isRTL ? "right" : "left" }}>
+            <Text
+              raw
+              style={{
+                color: t.color.muted,
+                fontSize: t.font.size.meta,
+                lineHeight: t.font.line.meta,
+                fontFamily: t.font.family.uiBold,
+                paddingBottom: t.spacing.xs,
+                textAlign: isRTL ? "right" : "left",
+              }}
+            >
               {tr(title)}
             </Text>
           ) : null}
@@ -46,13 +69,21 @@ export function Sheet({
               style={({ pressed }) => ({
                 flexDirection: isRTL ? "row-reverse" : "row",
                 alignItems: "center",
-                gap: 12,
-                paddingVertical: 14,
+                gap: t.spacing.ms,
+                minHeight: 52,
                 opacity: pressed ? 0.6 : 1,
               })}
             >
               {a.icon ? <Icon name={a.icon} size={20} color={a.destructive ? t.color.danger : t.color.primary} /> : null}
-              <Text raw style={{ fontSize: t.font.size.body, color: a.destructive ? t.color.danger : t.color.ink, fontFamily: t.font.family.ui }}>
+              <Text
+                raw
+                style={{
+                  fontSize: t.font.size.body,
+                  lineHeight: t.font.line.body,
+                  color: a.destructive ? t.color.danger : t.color.ink,
+                  fontFamily: t.font.family.ui,
+                }}
+              >
                 {tr(a.label)}
               </Text>
             </Pressable>
