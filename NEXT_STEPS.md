@@ -1,100 +1,239 @@
 # TalentSouq — Next Steps
 
-Refinement roadmap for the mobile app, ordered by perceived-quality-per-hour.
-(Tier 1 started 2026-06-12.)
+**Status as of 2026-08-30.** Ordered by what actually blocks a store release.
 
-## Tier 1 — Perceived quality (done 2026-06-12)
+The V1 feature set, the employer spec (`docs/specs/employer-mobile-app.md`), the
+TalentSouq rebrand, and transactional email are all built and merged. Production
+builds for both platforms were submitted on 2026-08-30. What remains is almost
+entirely **external**: a domain that serves traffic, legal text that is ours, and
+store metadata.
 
-- [x] **Skeleton loaders** — replace all bare "Loading…" texts (16 sites) with
-      shimmering placeholder cards (`Skeleton` / `SkeletonCard` in `src/ui`).
-- [x] **Pull-to-refresh** — `RefreshControl` wired to react-query `refetch` on
-      every feed: Home, Jobs, Applications, Messages, Notifications, employer
-      My Jobs / Applicants, Saved.
-- [x] **Micro-interactions** — press-scale on cards and buttons, haptic taps
-      (expo-haptics) on key actions: post, apply, bookmark, send.
-- [x] **Image polish** — `expo-image` for post images and avatars: disk cache,
-      fade-in transition, placeholder while loading.
-- [x] **Arabic catch-up** — add AR translations for every string introduced in
-      the redesign (empty states, titles, buttons, theme switcher) and an RTL
-      pass over the new rows (PostCard, NewsCard, composer).
+Legend: 🔴 blocks release · 🟡 blocks a feature working correctly in production · 🟢 quality/follow-up
 
-## Tier 2 — UX depth
+---
 
-- [x] **Live messages** (done 2026-06-16) — realtime subscription
-      (`useMessagesRealtime`), optimistic send, unread tab badge
-      (`useUnreadMessageCount`, client-side reads in SecureStore).
-      ⚠ Requires applying `supabase/migrations/20260616090000_messages_realtime.sql`
-      to publish the messages tables to `supabase_realtime`. Until then the open
-      conversation stays live via a 10s refetch and inbox via pull-to-refresh.
-      Follow-up: move unread state server-side for cross-device sync.
-- [x] **List virtualization** (done 2026-06-16) — Home and Jobs feeds moved to
-      `FlatList` (header element keeps the composer/search TextInput focus;
-      skeleton/error/empty via `ListEmptyComponent`). Pagination still TODO when
-      data grows.
-- [x] **Inline error states** (done 2026-06-16) — `ErrorState` (icon + message +
-      "Try again") wired into Home, Jobs, Applications, Inbox, Notifications,
-      Saved, employer My Jobs / Applicants / job-applicants.
-- [x] **Job detail upgrade** (done 2026-06-16) — sticky Apply/Withdraw bar with
-      salary, native Share via `Linking.createURL` deep link, "Similar jobs"
-      section (same-category `useJobFeed`).
-- [x] **Onboarding polish** (done 2026-06-16) — role picker is two illustrated
-      selectable `Card`s (tinted icon + title + description).
+## Where things stand (verified 2026-08-30)
 
-Tier 2 complete. Remaining Tier 2 stretch: cursor pagination on feeds when data
-grows; server-side unread state for cross-device sync.
+| Check | Result |
+|---|---|
+| `pnpm --filter @talentsouq/mobile lint` | clean, 0 warnings |
+| `pnpm --filter @talentsouq/mobile typecheck` | clean |
+| `pnpm --filter @talentsouq/mobile test` | 31 suites, 122 tests passing |
+| `pnpm --filter @talentsouq/shared test` | 21 suites, 116 tests passing |
+| `pnpm --filter @talentsouq/admin typecheck` | clean |
+| Android build | versionCode **27**, submitted to Play **internal** track |
+| iOS build | buildNumber **19**, submitted to **TestFlight** |
+| Migrations | 83 in `supabase/migrations/`, applied and exercised locally |
+| Transactional email | Resend key + `SEND_EMAIL_SECRET` + vault secrets set; SPF & DMARC published 2026-08-30 |
 
-## Tier 3 — Trust & growth
+---
 
-- [x] **Employer pipeline** (done 2026-06-16) — applicant filter chips (by status,
-      with counts) + newest/oldest sort on the job-applicants list; private note
-      per applicant (`useApplicantNote` + editor in applicant.tsx).
-      ⚠ Notes require applying `supabase/migrations/20260616093000_applicant_notes.sql`
-      (table + RLS). Before it's applied the editor loads empty and saving errors.
-- [x] **Job alerts** (done 2026-06-16) — `job_alerts` preference column added to
-      `notification_preferences`; `notify_job_alerts` trigger respects it; toggle
-      enabled in NotificationSettings ("Job match alerts" row, sub "When a new job
-      matches one of your saved searches").
-      ⚠ Requires applying `supabase/migrations/20260616095000_job_alerts_pref.sql`.
-- [x] **Sentry + EAS Update** (done 2026-06-16) — `@sentry/react-native ~6.15.0`
-      + `expo-updates ~56.0.2` added; Sentry plugin wired in `app.json`; init in
-      `app/_layout.tsx` (disabled in dev, 20 % traces sample rate); EAS Update
-      URL + `runtimeVersion` policy in `app.json`; build channels
-      (`development` / `preview` / `production`) in `eas.json`.
-      ⚠ Before production build: add `EXPO_PUBLIC_SENTRY_DSN` in the production
-      EAS environment and run `pnpm install` in `apps/mobile`.
-- [x] **Brand assets** (done 2026-06-16) — adaptive icon `backgroundColor` updated
-      to dusk-purple `#4A4466`; Android notification tint updated to teal `#35768A`
-      (was old emerald `#146C5A`). Icon + splash artwork still needs final design
-      pass before store submission.
+## 🔴 1. Point `talentsouq.it.com` at a host that serves the app
 
-## Launch readiness — Android first
+**This is the single biggest blocker — four separate things fail without it.**
 
-- [x] **Fix Expo Doctor warning** (done 2026-06-16) — `@expo/metro-runtime ~56.0.15`
-      pinned in `apps/mobile/package.json`. Run `pnpm install` then
-      `pnpm dlx expo-doctor` to confirm clean.
-- [ ] **Production Android build** — after `pnpm install` and `EXPO_PUBLIC_SENTRY_DSN`:
-      `cd apps/mobile && pnpm dlx eas-cli build --platform android --profile production --wait`
-      then download the `.aab`. *(manual)*
-- [ ] **Google Play service account** — add the uncommitted
-      `apps/mobile/google-play-service-account.json` only if using
-      `eas submit`; manual Play Console upload does not need it. *(manual)*
-- [x] **Legal links** (done 2026-06-16) — "Legal" SectionCard added to both seeker
-      and employer Profile screens; taps open `https://talentsouq.com/privacy` and
-      `https://talentsouq.com/terms` via `Linking.openURL`. AR translations added.
-      ⚠ Docs still need `[BRACKETED]` placeholders filled + lawyer review before
-      publishing. Update the two URLs once the docs are hosted.
-- [ ] **Play Console content** — app access/demo accounts, Data safety,
-      content rating, target audience, privacy policy URL, screenshots, and
-      1024x500 feature graphic. *(manual — use `docs/launch/` for store copy)*
-- [ ] **Real-device UAT** — verify auth, password reset deep link, seeker flow,
-      employer flow, push, Stripe checkout, messages, and account deletion on a
-      development or preview build. *(manual)*
+Verified 2026-08-30: DNS resolves (`162.255.119.34`) and plain HTTP returns a `302`,
+but **HTTPS times out**. The domain is registered but parked, not serving.
+
+Blocked on it:
+
+- Privacy Policy URL — **required** by both App Store and Play Console.
+- The in-app Legal links (`src/about/AboutScreen.tsx` → `/privacy`, `/terms`).
+- Job deep links (`.well-known/apple-app-site-association`, `assetlinks.json`).
+- Public career pages (`apps/admin/app/careers/[slug]`) used by Employer Branding.
+
+Do this:
+
+1. Point the domain at the Vercel deployment that runs `apps/admin` (it already
+   contains `/privacy`, `/terms`, `/careers/[slug]`, `/jobs/[id]`, and both
+   `.well-known` files).
+2. **Redeploy `apps/admin` first** — see item 2; the current deployment is stale.
+3. Verify, expecting `200` on all four:
+
+   ```bash
+   for p in /privacy /terms \
+            /.well-known/assetlinks.json \
+            /.well-known/apple-app-site-association; do
+     printf "%-45s" "$p"
+     curl -sI "https://talentsouq.it.com$p" -o /dev/null -w "%{http_code}\n"
+   done
+   ```
+
+   The two `.well-known` files must return `content-type: application/json`
+   with **no redirect** — a 301/302 breaks Apple and Google verification.
+
+## 🔴 2. Redeploy the admin app (current deployment is stale)
+
+Verified 2026-08-30: `https://talentsouq-admin.vercel.app/privacy` and `/terms`
+both return **404**, even though `apps/admin/app/privacy/page.tsx` and
+`terms/page.tsx` exist on this branch. Both `.well-known` files 404 as well. The
+live deployment predates them.
+
+Redeploy from the current branch, then re-run the curl check above against the
+Vercel URL before pointing the domain at it.
+
+## 🔴 3. Replace the legal text — it is not ours
+
+`docs/legal/privacy-policy.md` and `docs/legal/terms-of-service.md` are
+**Triovate-authored, under Indian governing law**, and reference
+`www.talentsouq.com/ni/nilinks/...` URLs that are not ours. Shipping them is both
+a legal problem and a store-review risk.
+
+The correct entity is TalentSouq L.L.C, Amsterdam, Netherlands. Decide the
+governing law (the company is Dutch; EU users make UAE law hard to enforce),
+have both documents drafted or reviewed by a lawyer, then replace the markdown
+**and** the rendered pages at `apps/admin/app/privacy/page.tsx` and
+`apps/admin/app/terms/page.tsx`, which currently carry their own inline copy.
+
+## 🔴 4. Fill the Play app-signing SHA-256 in `assetlinks.json`
+
+`apps/admin/public/.well-known/assetlinks.json` still contains the literal
+placeholder `REPLACE_WITH_PLAY_APP_SIGNING_SHA256`. Android App Links will not
+verify until it holds a real fingerprint.
+
+Take it from **Play Console → App integrity → App signing key certificate**
+(the *app-signing* key, **not** the upload key `5D:2E…`). Android deep links
+need a rebuild + resubmit after this lands, since verification is checked
+against the shipped app.
+
+## 🔴 5. Store listing content and assets
+
+Copy is written (`docs/launch/store-listing.md`, EN + ar-SA). What's missing is
+artwork and console data entry:
+
+- App icon 1024×1024 (no alpha), Android adaptive foreground, Play feature
+  graphic 1024×500 — drafts exist in Canva, need export into
+  `apps/mobile/assets/images/`.
+- Real device screenshots (iPhone 6.7" and 6.5" sets, plus Android). Use real
+  captures, not mockups.
+- Play Console: Data safety, content rating, target audience, ads declaration,
+  app access / reviewer demo credentials.
+- App Store Connect: privacy nutrition label, age rating, support URL, demo
+  credentials.
+
+Answers for the two privacy questionnaires are already prepared in
+`docs/launch/play-data-safety.md` and `docs/launch/apple-app-privacy.md`.
+
+## 🔴 6. Real-device UAT
+
+Neither store build has been exercised end to end on hardware. On both an
+Android and an iOS build, verify:
+
+sign up → log in → password-reset email → deep link back into the app → set new
+password → seeker profile + CV upload/view → job search/save/apply → employer job
+post → applicant review + status change → interview scheduling → messages and
+unread counts → push delivery → Stripe checkout and portal → account deletion.
+
+Also confirm the **placeholder skyline art** (`apps/mobile/assets/images/bg-skyline-*.png`,
+committed as build-unblocking placeholders) has been replaced with real artwork
+before release — it renders full-bleed at the top of the About screen.
+
+---
+
+## 🟡 7. Confirm hosted Supabase matches local
+
+All 83 migrations are applied and exercised **locally**. The employer-spec work
+(organizations, ATS stages, credits, interviews, assessments, branding) landed as
+migrations `20260829120000` … `20260829180000` and rewrote RLS across the schema.
+
+Before launch, apply them to hosted and exercise the RLS paths — particularly the
+**hiring-manager narrowing** (`job_assignments`), which is the one policy that
+silently returns fewer rows rather than erroring when it is wrong.
+
+Also confirm the push GUCs are set on hosted:
+
+```sql
+alter database postgres set "app.send_push_url" = 'https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/send-push';
+alter database postgres set "app.send_push_key" = '<send-push-secret>';
+```
+
+## 🟡 8. Stripe: test mode → live mode
+
+Checkout, portal, webhook, subscription rows, and employer gating all work in
+**test mode**. Before charging anyone:
+
+- Confirm final commercial pricing.
+- Create live-mode products/prices and swap the keys.
+- Re-point the webhook endpoint at hosted Supabase in live mode.
+- Rotate any test secret that was shared during setup.
+- Re-confirm the web-checkout approach against current App Review and Play
+  billing policy for the final product shape.
+
+## 🟡 9. Credit allowances need pricing sign-off
+
+Per-plan credit allowances live in a **table**, not code, so changing them is a
+data change — but the current numbers are placeholders. The same is true of
+`AI_FEATURE_COST` in `packages/shared/src/credits.ts` (job description 2,
+candidate summary 1, interview questions 2, offer letter 3). Sign these off
+before anyone can buy a plan.
+
+## 🟡 10. iOS push credentials
+
+APNs credentials must be uploaded/configured in EAS before production push works
+on iOS. Android (FCM) is already wired.
+
+---
+
+## 🟢 Follow-ups (not blocking release)
+
+- **`candidate_ranking` is priced but has no generator.** It is listed in
+  `AI_FEATURES`/`AI_FEATURE_COST` at 5 credits, but `ai-recruiter-assist`
+  deliberately omits it — ranking is the TalentAi matching pipeline
+  (`ai-run-match`), reached from "Ask AI". The edge function rejects unknown
+  actions *before* charging, so nothing is billed for nothing today. Either drop
+  it from the cost table with a comment pointing at `ai-run-match`, or build a
+  real list-level ranking generator. Leaving it as-is invites the next engineer
+  to copy the working `AiAssistCard` pattern and ship a 400.
+- **Cursor pagination** on the feeds once data grows (currently `FlatList` +
+  windowing, which is fine at this size).
+- **Server-side unread state** for messages, so unread counts sync across
+  devices (today they live in SecureStore, per-device).
+- **Integrations** in Account Settings stays disabled until there is a provider
+  to integrate.
+- **Premium modules** (Executive Search, Emiratization Hub, Salary Benchmarking)
+  are correctly built as locked + upsell, and stay locked until a tier above
+  `pro` exists.
+
+---
 
 ## Design-system ground rules (do not regress)
 
-- All color via semantic tokens in `src/theme/tokens.ts` — never raw hexes.
-- One action color (teal); sage = identity/positive; lemon = highlights only.
-- Every button is `Button` (variant + optional icon); every icon from the
-  `icons` map in `src/ui/Icon.tsx`; blocks via `SectionCard`; empty lists via
-  `EmptyState`; roles via `RoleBadge`.
-- Light/dark themes keep identical token keys (tested in tokens.test.ts).
+The palette is defined once in `apps/mobile/src/theme/tokens.ts`. Light and dark
+carry **identical token keys** — enforced by `tokens.test.ts`.
+
+- **Never a raw hex in a component.** Every colour comes from a semantic token.
+- **One action colour:** `primary` (teal `#0E6E63`). Buttons, links, active tabs.
+- `accent` (orange `#EA7C20`) means *needs attention* — expiring jobs, pending
+  offers. Not decoration.
+- `success` (green `#177344`) means *positive terminal state* — hired, verified.
+  It is fixed across both role themes, which is why the ATS "Hired" bubble stays
+  green on employer screens instead of picking up the role accent.
+- `danger` is destructive only.
+- `muted` is body/secondary text; `subtle` is one step lighter, for eyebrows and
+  tertiary labels. Using the same token for both is what makes a card read flat.
+- Every button is `Button` (variant + optional icon); every icon comes from the
+  `icons` map in `src/ui/Icon.tsx`; blocks use `SectionCard`; empty lists use
+  `EmptyState`; roles use `RoleBadge`.
+- Header actions go through `HeaderActions` / `HeaderIconButton` so they share
+  one 40pt grid and one badge treatment.
+- RTL is handled **per row** (`flexDirection: isRTL ? "row-reverse" : "row"`),
+  not by `forceRTL`. Any new row needs the same treatment.
+- Every new user-facing string needs an Arabic entry in
+  `src/i18n/translations.ts`.
+
+---
+
+## Verifying a change
+
+```bash
+pnpm --filter @talentsouq/mobile lint
+pnpm --filter @talentsouq/mobile typecheck
+pnpm --filter @talentsouq/mobile test
+pnpm --filter @talentsouq/shared test
+pnpm --filter @talentsouq/admin typecheck
+```
+
+Release commands and the Android signing rules live in
+[`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md) and
+[`PUBLISHING_TODO.md`](PUBLISHING_TODO.md). **Read the signing banner before
+touching anything to do with credentials.**

@@ -1,4 +1,5 @@
 import { Modal, Pressable } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Icon, type IconName } from "./Icon";
@@ -25,6 +26,7 @@ export function Sheet({
   actions: SheetAction[];
 }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { isRTL, t: tr } = useI18n();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -37,8 +39,10 @@ export function Sheet({
             borderTopRightRadius: t.radius.lg,
             paddingHorizontal: t.screenPadding,
             paddingTop: t.spacing.md,
-            // Clears the home indicator; the sheet sits above the safe area.
-            paddingBottom: t.spacing.xl,
+            // Clears the home indicator / Android gesture bar. Measured, not a
+            // fixed guess — the guess was short on tall-navbar Android devices,
+            // which put the last action partly under the bar.
+            paddingBottom: t.spacing.md + insets.bottom,
             gap: t.spacing.xs,
           }}
         >

@@ -2,6 +2,16 @@
 
 Follow-along checklist for shipping the TalentSouq rebrand to the App Store and Play Store.
 
+> **Where this stands (2026-08-30):** the in-repo work is done and both production
+> builds have shipped — Android `versionCode 27` to the Play internal track, iOS
+> `buildNumber 19` to TestFlight. What is left below is store-console data entry
+> and the domain.
+>
+> ⛔ **`talentsouq.it.com` does not serve HTTPS yet** (DNS resolves, port 443 times
+> out), and the deployed admin app 404s on `/privacy`, `/terms` and both
+> `.well-known` files. Every URL-dependent box below is blocked until those two
+> are fixed — see items 1 and 2 in [`NEXT_STEPS.md`](NEXT_STEPS.md).
+
 > **The golden rule:** rebranding = change what **users see** (name, icon, screenshots, domain).
 > It does **NOT** mean changing the app's technical **identifiers**. Changing the bundle
 > identifier / package / slug / signing key creates a **brand-new app** on the stores — you'd
@@ -44,8 +54,8 @@ scheme is already `talentsouq`. Remaining user-facing work:
 - [ ] **General → Support URL / Marketing URL**: point to talentsouq.it.com.
 - [ ] If Associated Domains are added (item #17): enable the **Associated Domains** capability in
       the Apple Developer portal for `com.karehan.app`, add `applinks:talentsouq.it.com`, then rebuild.
-- [ ] New build: `eas build -p ios --profile production` → `eas submit -p ios` (uses existing
-      `ascAppId` 6778230487, `appleTeamId` H6Y78Q6XSV).
+- [x] New build: `eas build -p ios --profile production` → `eas submit -p ios` (uses existing
+      `ascAppId` 6778230487, `appleTeamId` H6Y78Q6XSV). **Done 2026-08-30 — `buildNumber 19`, in TestFlight.**
 - [ ] Submit for review with a note: "App display name updated to TalentSouq; same app, same
       bundle id." (Name changes occasionally trigger a trademark question — have proof of ownership
       of the TalentSouq name ready.)
@@ -59,9 +69,11 @@ scheme is already `talentsouq`. Remaining user-facing work:
 - [ ] **Store settings → Privacy Policy**: `https://talentsouq.it.com/privacy`.
 - [ ] Deep links (item #17): **Setup → App links** should show `talentsouq.it.com` verified once
       `assetlinks.json` (with the **release** SHA-256, not the upload key) is hosted.
-- [ ] New build: `eas build -p android --profile production` → `eas submit -p android`
+- [x] New build: `eas build -p android --profile production` → `eas submit -p android`
       (keeps the existing upload keystore — **do not** pass a new one).
-- [ ] Roll out to the `internal` track first (per `eas.json`), verify, then promote.
+      **Done 2026-08-30 — `versionCode 27`, uploaded with upload key `5D:2E…`.**
+- [x] Roll out to the `internal` track first (per `eas.json`). **Done — sitting on `internal`.**
+- [ ] Verify on hardware, then promote off `internal`.
 
 ## 4. In-repo changes that ship the rebrand (tracked under audit items)
 
@@ -77,11 +89,16 @@ The in-repo work is **done**: HTTPS share URLs (`jobShareUrl`), deep-link routin
 Android verified `intentFilters` in `app.json`, `.well-known` templates + a public
 web fallback page (`apps/admin/`). Three things remain, all yours:
 
+- [ ] **Redeploy `apps/admin` first.** Verified 2026-08-30: the live Vercel
+      deployment 404s on `/privacy`, `/terms`, and both `.well-known` files even
+      though all four exist in the repo. Pointing the domain at a stale deployment
+      just moves the 404s onto the real domain.
 - [ ] **Point `talentsouq.it.com` at the web host** that serves the `.well-known` files
       and `/jobs/[id]` page. They currently live in `apps/admin` (the Vercel Next app,
       which has **no** active middleware gate). If a different host serves
       talentsouq.it.com, copy `apps/admin/public/.well-known/*` and the `/jobs/[id]` route
-      there instead.
+      there instead. Verified 2026-08-30: DNS resolves to `162.255.119.34` but HTTPS
+      times out — the domain is parked, not serving.
 - [ ] **Fill the Android fingerprint**: replace `REPLACE_WITH_PLAY_APP_SIGNING_SHA256`
       in `apps/admin/public/.well-known/assetlinks.json` with the **app-signing**
       SHA-256 from Play Console → _App integrity → App signing key certificate_ (NOT
@@ -101,8 +118,3 @@ web fallback page (`apps/admin/`). Three things remain, all yours:
 - [ ] Tapping a shared job link opens the app (installed) or the web fallback (not installed).
 - [ ] Privacy/Terms open in-app and return 200.
 - [ ] Existing users get the update in place (same app) — not prompted to install a "new" app.
-
-Point talentsouq.it.com at the host serving those files (or copy them if a different host serves it).
-Paste the Play app-signing SHA-256 into assetlinks.json.
-Rebuild + submit so the native associated-domains/intent-filters ship.
-Verify: curl -sI the two .well-known URLs return 200 + correct content-type with no redirect, then test a shared link in WhatsApp.

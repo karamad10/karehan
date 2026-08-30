@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { Display, Text, Input, Button, Chip, KeyboardFormScrollView } from "../../src/ui";
+import { Display, Input, Button, Chip, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";

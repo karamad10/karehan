@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { FlatList, Modal, Pressable, TextInput, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { COUNTRIES } from "@talentsouq/shared";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
@@ -19,6 +20,7 @@ export function CountryPickerModal({
   showDial?: boolean;
 }) {
   const t = useTheme();
+  const insets = useSafeAreaInsets();
   const { language, isRTL, t: tr } = useI18n();
   const [q, setQ] = useState("");
 
@@ -68,6 +70,8 @@ export function CountryPickerModal({
             keyExtractor={(c) => c.code}
             keyboardShouldPersistTaps="handled"
             style={{ marginTop: t.spacing.sm }}
+            // Without this the last country sits under the gesture bar.
+            contentContainerStyle={{ paddingBottom: t.spacing.md + insets.bottom }}
             renderItem={({ item }) => (
               <Pressable
                 onPress={() => { onSelect(item.code); onClose(); }}

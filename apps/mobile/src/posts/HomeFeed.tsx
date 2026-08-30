@@ -4,7 +4,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { EmptyState, ErrorState, PageTitle, SkeletonList } from "../ui";
-import { HeaderActions } from "../ui/HeaderActions";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useAuth } from "../auth/useAuth";

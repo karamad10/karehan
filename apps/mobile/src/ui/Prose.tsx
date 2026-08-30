@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useTheme } from "../theme/useTheme";
-import { useI18n } from "../i18n/useI18n";
 import { Text } from "./Text";
 
 /**
@@ -25,7 +24,6 @@ export function Prose({
   collapsible?: boolean;
 }) {
   const t = useTheme();
-  const i18n = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const clamped = collapsible && !expanded;

@@ -62,7 +62,24 @@ export default function ProfileSetup() {
     router.replace("/(seeker)/home");
   };
   const next = () => (index >= STEPS.length - 1 ? void finish() : goTo(index + 1));
-  const back = () => (index <= 0 ? router.back() : goTo(index - 1));
+  const back = () => (index <= 0 ? void skip() : goTo(index - 1));
+
+  // "Do it later". This marks the onboarding *flow* as seen, not the profile as
+  // complete — completeness is tracked separately and still drives the nudge on
+  // Profile — so the user lands in the app and can finish whenever.
+  //
+  // It has to write `onboarding_completed`, not just navigate: the root Guard
+  // redirects back to this screen on every render while the flag is false, so
+  // `router.back()` alone was silently bounced and the X did nothing.
+  const skip = async () => {
+    const { error } = await completeOnboarding();
+    if (error) {
+      Alert.alert(i18n.t("Couldn't skip setup"), error);
+      return;
+    }
+    profile.invalidate();
+    router.replace("/(seeker)/home");
+  };
 
   const stepProps: StepProps = {
     onNext: next,
@@ -106,7 +123,7 @@ export default function ProfileSetup() {
       <View style={{ paddingHorizontal: t.spacing.md, paddingTop: t.spacing.sm, gap: t.spacing.md }}>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
           <Display raw style={{ fontSize: 22 }}>{i18n.t("Complete your profile")}</Display>
-          <IconButton icon="close" label="Close" onPress={() => router.back()} />
+          <IconButton icon="close" label="Do this later" onPress={() => void skip()} />
         </View>
         <SetupProgress
           steps={STEPS as unknown as { key: string; label: string }[]}

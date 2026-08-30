@@ -46,6 +46,10 @@ supabase/.temp/
 # Personal working notes
 TODO.md
 
+# Generated reports / handoffs (the source of truth is the doc they came from)
+*-Handoff.pdf
+*-handoff.pdf
+
 # Local agent/tooling metadata
 .agents/
 .claude/

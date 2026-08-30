@@ -18,20 +18,25 @@
 
 ---
 
-Consolidated view of everything between "code complete" and "live in the stores." Status as of **2026-06-16**.
+Consolidated view of everything between "code complete" and "live in the stores." Status as of **2026-08-30**.
 
 Legend: ✅ done · ⏳ needs verification/input · ⛔ blocked on external account, credential, or asset.
 
 Secret values stay in git-ignored env files, EAS, Supabase, Stripe, Vercel, or store dashboards. Do not paste them into docs.
 
+> Ordered, current view of what is left: [`NEXT_STEPS.md`](../../NEXT_STEPS.md).
+> This file is the reference detail behind it.
+
 ## Current Build Health
 
 - ✅ Mobile typecheck passes: `pnpm --filter @talentsouq/mobile typecheck`.
-- ✅ Mobile lint passes: `pnpm --filter @talentsouq/mobile lint`.
-- ✅ Mobile tests pass: 19 suites, 44 tests.
+- ✅ Mobile lint passes, 0 warnings: `pnpm --filter @talentsouq/mobile lint`.
+- ✅ Mobile tests pass: 31 suites, 122 tests.
+- ✅ Shared tests pass: 21 suites, 116 tests.
+- ✅ Admin typecheck passes: `pnpm --filter @talentsouq/admin typecheck`.
 - ✅ `expo-doctor` dependency warning resolved: `@expo/metro-runtime ~56.0.15` pinned in `package.json`.
 - ✅ EAS production env contains `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
-- ✅ Android remote `versionCode` is currently `4`.
+- ✅ Android remote `versionCode` is `27`; iOS `buildNumber` is `19` (both 2026-08-30).
 
 ## 1. App Identity And Code
 
@@ -86,7 +91,7 @@ Secret values stay in git-ignored env files, EAS, Supabase, Stripe, Vercel, or s
 Primary Android build command:
 
 ```bash
-cd /Users/karamad10/Desktop/karehan/apps/mobile
+cd apps/mobile
 pnpm dlx eas-cli build --platform android --profile production --wait
 ```
 
@@ -107,28 +112,28 @@ pnpm dlx eas-cli submit --platform android --profile production --latest --wait
 
 - ✅ Android production profile exists in `apps/mobile/eas.json`.
 - ✅ Android package is configured.
-- ⛔ `apps/mobile/google-play-service-account.json` is missing. This only blocks EAS Submit, not EAS Build.
-- ⏳ Build/upload the Android AAB for package `com.karehan.app` using the current EAS upload keystore, SHA1
-  `5D:2E:49:7D:BF:57:C2:11:E5:A6:1B:97:F5:C1:1D:86:D3:EF:8E:C6` (see the **ANDROID SIGNING** banner at the top).
-- ⏳ Pending: Google **upload-key reset** to `5D:2E` — requested 2026-06-19, **applies by 2026-06-21** (per Play Console). Google previously expected `CB:09…`; until the reset applies, uploads are rejected. After it applies, build `ecaaf66a` (and future EAS builds) upload cleanly.
+- ✅ `apps/mobile/google-play-service-account.json` is present (git-ignored), so EAS Submit works.
+- ✅ Google **upload-key reset** to `5D:2E` applied (June 2026). Builds now upload cleanly.
+- ✅ Android production build + auto-submit ran 2026-08-30 → `versionCode 27`, Play **internal** track.
 - ⏳ Do not upload AABs signed with any other key (`CB:09…`, `EF:C2…`, `AA:EB…`); Google Play will reject them for this app record.
-- ⏳ Back up the Android upload keystore from EAS once the Play Console upload succeeds. NEVER regenerate it.
-- ⏳ Create/finish the Google Play app record for `com.karehan.app`.
+- ⏳ Back up the Android upload keystore from EAS. NEVER regenerate it.
+- ⏳ Promote from `internal` once verified on hardware.
 - ⏳ Complete Play Console app content: Data safety, content rating, target audience, ads declaration, privacy policy URL, app access/reviewer credentials.
 - ⏳ Upload screenshots and Play feature graphic.
 
 ## 6. iOS Release Path
 
 ```bash
-cd /Users/karamad10/Desktop/karehan/apps/mobile
+cd apps/mobile
 pnpm dlx eas-cli build --platform ios --profile production --wait
 pnpm dlx eas-cli submit --platform ios --profile production --latest --wait
 ```
 
 - ✅ iOS bundle identifier is configured.
 - ✅ `eas.json` includes Apple ID, App Store Connect app ID, and Apple team ID.
-- ⏳ Confirm Apple Developer Program and App Store Connect access.
-- ⏳ Confirm signing credentials are managed/backed up through EAS.
+- ✅ Apple Developer Program / App Store Connect access confirmed (team `H6Y78Q6XSV`, ASC app `6778230487`).
+- ✅ Signing credentials managed through EAS — distribution cert and provisioning profile valid to **2027-06-09**.
+- ✅ iOS production build + auto-submit ran 2026-08-30 → `buildNumber 19`, TestFlight.
 - ⏳ Complete App Store metadata, privacy nutrition label, age rating, screenshots, support URL, and demo credentials.
 
 ## 7. Legal And Store Listing
@@ -138,8 +143,8 @@ pnpm dlx eas-cli submit --platform ios --profile production --latest --wait
   Re-confirm entity + jurisdiction before launch. See the flag header in the legal files.
 - ✅ Privacy Policy drafted: `docs/legal/privacy-policy.md` — placeholders filled (entity: TalentSouq L.L.C, jurisdiction: UAE, contact: privacy@talentsouq.com). Sentry added to service providers.
 - ✅ Terms of Service drafted: `docs/legal/terms-of-service.md` — placeholders filled including refund policy and liability cap (AED 500 / fees paid).
-- ⏳ Lawyer review of both legal docs before hosting. Note: company incorporated in Netherlands; confirm UAE governing law is enforceable for EU users.
-- ⏳ Host both docs at public URLs (`https://talentsouq.com/privacy` and `https://talentsouq.com/terms`) and add full street address (currently "Amsterdam, Netherlands").
+- ⏳ Lawyer review of both legal docs before hosting. Note: company incorporated in Netherlands; confirm the governing law is enforceable for EU users.
+- ⛔ Host both docs at public URLs (`https://talentsouq.it.com/privacy` and `https://talentsouq.it.com/terms`) and add full street address (currently "Amsterdam, Netherlands"). **The domain does not currently serve HTTPS** — see `NEXT_STEPS.md` item 1.
 - ✅ Legal links added to seeker and employer Profile screens.
 - ✅ Store listing copy: `docs/launch/store-listing.md` — English + Arabic (ar-SA) localization complete.
 - ✅ Google Play Data safety answers: `docs/launch/play-data-safety.md`.
@@ -158,6 +163,11 @@ pnpm dlx eas-cli submit --platform ios --profile production --latest --wait
 - ✅ Vercel env vars are configured for production/preview.
 - ✅ Playwright admin E2E suite exists.
 - ✅ Hosted admin login has been verified.
+- ⛔ **The live deployment is stale.** Verified 2026-08-30: `/privacy`, `/terms`,
+  `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association`
+  all return **404**, although all four exist in `apps/admin` on this branch.
+  This app is also what will serve the public career pages and job deep links,
+  so it must be redeployed before the domain is pointed at it.
 - ⏳ Keep `SUPABASE_SERVICE_ROLE_KEY` server-only.
 - ⏳ Run a smoke test before production store submission:
 
@@ -184,14 +194,22 @@ Before submitting to stores, verify on Android and iOS development/preview build
 
 ## 10. Shortest Critical Path
 
-1. Fix Expo Doctor dependency warning.
-2. Build Android production `.aab`.
-3. Create/finish Google Play Console app record.
-4. Host final privacy policy and terms.
-5. Create production review accounts.
-6. Complete Play Console Data safety/content rating/app access/store assets.
-7. Upload `.aab` manually, or add `google-play-service-account.json` and run EAS Submit.
-8. Run real-device UAT, then submit for review.
+Steps 1–3 of the original path are done (Expo Doctor clean, both production
+builds shipped 2026-08-30, EAS Submit wired for both stores). What is left:
+
+1. Point `talentsouq.it.com` at a host that serves HTTPS — it currently resolves
+   but does not answer on 443.
+2. Redeploy `apps/admin` (the live deployment 404s on `/privacy`, `/terms`, and
+   both `.well-known` files).
+3. Replace the legal text — the current docs are Triovate-authored under Indian
+   law and are not ours.
+4. Fill the Play app-signing SHA-256 into `assetlinks.json`, then rebuild.
+5. Create production review/demo accounts (seeker, employer, admin).
+6. Complete Play Console + App Store Connect content and upload store assets.
+7. Run real-device UAT on both platforms, then submit for review.
+
+The ordered version of this, with verification commands, is
+[`NEXT_STEPS.md`](../../NEXT_STEPS.md).
 
 ## Appendix — Local Development
 

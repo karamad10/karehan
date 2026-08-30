@@ -27,10 +27,20 @@ export function usePosts() {
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       const offset = pageParam as number;
+      // Strictly newest-first.
+      //
+      // This used to sort `is_highlighted desc` first, which pinned every
+      // premium post above every normal one permanently — not "boosted", but
+      // parked at the top of the feed forever. With enough highlighted posts to
+      // fill a page, a post you just wrote was on page 2 and looked like it had
+      // never been published.
+      //
+      // Premium keeps its prominence through the highlight treatment on the row
+      // itself (tinted card + Premium badge), which is visible wherever the post
+      // lands. Ordering stays predictable: what you just posted is at the top.
       const { data, error } = await supabase
         .from("posts")
         .select(SELECT)
-        .order("is_highlighted", { ascending: false })
         .order("created_at", { ascending: false })
         .range(offset, offset + PAGE_SIZE - 1);
       if (error) throw error;

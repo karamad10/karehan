@@ -19,6 +19,10 @@ function SeekerTabs() {
         tabBar={(props) => <TabBar {...props} />}
         screenOptions={{
           animation: "shift",
+          // Every pushed screen renders its own <PageTitle>, so a native header
+          // title just repeats it one line above at a smaller size. The header
+          // keeps the back action and the header actions only.
+          headerTitle: "",
           headerLeft: () => <BackButton />,
           headerRight: () => <HeaderActions messagesTo="/(seeker)/messages" notifTo="/(seeker)/notifications" />,
           headerStyle: { backgroundColor: theme.color.paper },

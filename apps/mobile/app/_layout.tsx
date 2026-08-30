@@ -9,6 +9,7 @@ import * as Sentry from "@sentry/react-native";
 import { ThemeProvider } from "../src/theme/ThemeProvider";
 import { I18nProvider } from "../src/i18n/I18nProvider";
 import { AuthProvider } from "../src/auth/AuthProvider";
+import { QueryCacheBoundary } from "../src/auth/QueryCacheBoundary";
 import { useAuth } from "../src/auth/useAuth";
 import { usePushRegistration } from "../src/notifications/usePushRegistration";
 import { routeForStatus } from "../src/lib/routeForStatus";
@@ -103,7 +104,11 @@ export default function RootLayout() {
           <I18nProvider>
             <ThemeProvider>
               <AuthProvider>
-                <Guard />
+                {/* Inside AuthProvider (needs the user) and inside
+                    QueryClientProvider (needs the cache). */}
+                <QueryCacheBoundary>
+                  <Guard />
+                </QueryCacheBoundary>
               </AuthProvider>
             </ThemeProvider>
           </I18nProvider>

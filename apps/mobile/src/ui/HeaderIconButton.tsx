@@ -33,7 +33,10 @@ export function HeaderIconButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      hitSlop={4}
+      // 40pt is the drawn circle; the slop takes the actual touch target to
+      // ~56pt so the header icons (especially back, which sits tight against
+      // the screen edge) clear the 44pt minimum comfortably.
+      hitSlop={8}
       style={({ pressed }) => ({
         width: 40,
         height: 40,
