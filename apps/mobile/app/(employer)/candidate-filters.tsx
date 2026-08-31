@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Pressable, Switch, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
+  COUNTRIES,
   EDUCATION_LEVELS,
   EDUCATION_LEVEL_LABELS,
   GENDERS,
@@ -14,7 +15,7 @@ import {
   VISA_STATUS_LABELS,
   type CandidateFilterInput,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, PillPicker, FilterSection, KeyboardFormScrollView } from "../../src/ui";
+import { Display, Text, Input, Button, PillPicker, FilterSection, KeyboardFormScrollView, CityCountryField, SearchSelectField } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useCandidateFilters } from "../../src/invites/CandidateFiltersContext";
@@ -102,6 +103,7 @@ export default function CandidateFiltersScreen() {
     ]
       .filter(Boolean)
       .join(" · ") || ANY;
+  const countryOptions = COUNTRIES.map((c) => ({ value: c.en, label: `${c.flag} ${c.en}` }));
 
   return (
     <View style={{ flex: 1, backgroundColor: t.color.paper }}>
@@ -127,7 +129,7 @@ export default function CandidateFiltersScreen() {
         </View>
 
         <FilterSection label={i18n.t("Location")} value={locationSummary} active={!!(local.location || local.willingToRelocate)} expanded={open === "location"} onToggle={() => toggle("location")}>
-          <Input label="City or country" value={local.location ?? ""} onChangeText={(x) => set("location", x)} />
+          <CityCountryField value={local.location ?? ""} onChange={(x) => set("location", x || undefined)} />
           <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
             <Text style={{ fontSize: t.font.size.meta, color: t.color.ink }}>{i18n.t("Willing to relocate")}</Text>
             <Switch value={!!local.willingToRelocate} onValueChange={(v) => set("willingToRelocate", v || undefined)} />
@@ -135,7 +137,7 @@ export default function CandidateFiltersScreen() {
         </FilterSection>
 
         <FilterSection label={i18n.t("Nationality")} value={local.nationality || ANY} active={!!local.nationality} expanded={open === "nat"} onToggle={() => toggle("nat")}>
-          <Input label="Nationality" value={local.nationality ?? ""} onChangeText={(x) => set("nationality", x)} />
+          <SearchSelectField label="Nationality" value={local.nationality} options={countryOptions} onChange={(x) => set("nationality", x)} searchPlaceholder="Search country" />
         </FilterSection>
 
         <FilterSection label={i18n.t("Gender")} value={label(local.gender, GENDER_LABELS)} active={!!local.gender} expanded={open === "gender"} onToggle={() => toggle("gender")}>
@@ -165,7 +167,7 @@ export default function CandidateFiltersScreen() {
         </FilterSection>
 
         <FilterSection label={i18n.t("Industry / category")} value={local.category ?? ANY} active={!!local.category} expanded={open === "cat"} onToggle={() => toggle("cat")}>
-          <PillPicker options={categories.map((c) => ({ value: c, label: c }))} selected={local.category} onSelect={(v) => set("category", v)} />
+          <SearchSelectField label="Industry / category" value={local.category} options={categories.map((c) => ({ value: c, label: c }))} onChange={(v) => set("category", v)} searchPlaceholder="Search industries" />
         </FilterSection>
 
         <FilterSection label={i18n.t("Education")} value={educationSummary} active={!!(local.educationLevel || local.fieldOfStudy)} expanded={open === "edu"} onToggle={() => toggle("edu")}>

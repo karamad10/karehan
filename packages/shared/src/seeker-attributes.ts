@@ -2,12 +2,13 @@
 // seeker profile. Values mirror the Postgres enums (see the 20260715* migrations);
 // labels are the English source strings the app runs through i18n.t().
 
-export const GENDERS = ["male", "female", "other"] as const;
+export const GENDERS = ["male", "female", "other", "prefer_not_to_say"] as const;
 export type Gender = (typeof GENDERS)[number];
 export const GENDER_LABELS: Record<Gender, string> = {
   male: "Male",
   female: "Female",
   other: "Other",
+  prefer_not_to_say: "Prefer not to say",
 };
 
 export const VISA_STATUSES = ["own_visa", "needs_sponsorship", "transferable", "visit_visa"] as const;

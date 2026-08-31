@@ -1,207 +1,115 @@
 import { useState } from "react";
-import { Modal, Pressable, ScrollView, View } from "react-native";
+import { Modal, Platform, Pressable, View } from "react-native";
+import NativeDateTimePicker from "@expo/ui/community/datetime-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Text } from "./Text";
 import { Button } from "./Button";
+import { Icon } from "./Icon";
 
-const MONTHS_EN = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-const MONTHS_AR = [
-  "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
-  "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر",
-];
+const CURRENT_YEAR = new Date().getFullYear();
 
-const thisYear = new Date().getFullYear();
-
-type MonthProps = {
-  mode: "month";
-  label: string;
-  value: string; // "YYYY-MM" or ""
-  onChange: (v: string) => void;
-};
-type YearProps = {
-  mode: "year";
-  label: string;
-  value: number | null;
-  onChange: (v: number | null) => void;
-};
-type Props = (MonthProps | YearProps) & {
+type MonthProps = { mode: "month"; label: string; value: string; onChange: (value: string) => void };
+type DateProps = { mode: "date"; label: string; value: string; onChange: (value: string) => void };
+type YearProps = { mode: "year"; label: string; value: number | null; onChange: (value: number | null) => void };
+type Props = (MonthProps | DateProps | YearProps) & {
   error?: string;
   minYear?: number;
   maxYear?: number;
-  optional?: boolean; // allow a "Clear" action
+  minimumDate?: Date;
+  maximumDate?: Date;
+  optional?: boolean;
   placeholder?: string;
 };
 
-// Replaces free-typed dates (audit #4). No day granularity — a month + year
-// picker for work experience, or a single year for education. Stores ISO
-// ("YYYY-MM" or a numeric year); displays localized month names.
+function valueAsDate(props: Props, fallback: Date): Date {
+  if (props.mode === "year" && props.value) return new Date(props.value, 0, 1, 12);
+  if (props.mode === "month" && props.value) return new Date(`${props.value}-01T12:00:00`);
+  if (props.mode === "date" && props.value) return new Date(`${props.value}T12:00:00`);
+  return fallback;
+}
+
+/** Native Expo calendar used for full dates, month/year, and year-only values. */
 export function DateField(props: Props) {
-  const { label, error, minYear = 1950, maxYear = thisYear, optional, placeholder } = props;
+  const { label, error, minYear = 1950, maxYear = CURRENT_YEAR, optional, placeholder } = props;
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { language, isRTL, t: tr } = useI18n();
-  const months = language === "ar" ? MONTHS_AR : MONTHS_EN;
-  const years = Array.from({ length: maxYear - minYear + 1 }, (_, i) => maxYear - i);
-
+  const { isRTL, t: tr } = useI18n();
+  const earliest = props.minimumDate ?? new Date(minYear, 0, 1, 12);
+  const latest = props.maximumDate ?? new Date(maxYear, 11, 31, 12);
+  const fallback = latest < new Date() ? latest : new Date();
   const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(() => valueAsDate(props, fallback));
 
-  // Draft state while the modal is open.
-  const initialYear = props.mode === "month"
-    ? (props.value ? Number(props.value.slice(0, 4)) : null)
-    : props.value;
-  const initialMonth = props.mode === "month" && props.value ? Number(props.value.slice(5, 7)) : null;
-  const [draftYear, setDraftYear] = useState<number | null>(initialYear);
-  const [draftMonth, setDraftMonth] = useState<number | null>(initialMonth);
-
+  const hasValue = props.mode === "year" ? props.value != null : !!props.value;
   const display = (() => {
-    if (props.mode === "month") {
-      if (!props.value) return placeholder ?? tr("Select month & year");
-      const y = props.value.slice(0, 4);
-      const m = Number(props.value.slice(5, 7));
-      return `${months[m - 1]} ${y}`;
-    }
-    return props.value ? String(props.value) : (placeholder ?? tr("Select year"));
+    if (!hasValue) return placeholder ?? tr(props.mode === "year" ? "Select year" : props.mode === "month" ? "Select month & year" : "Select date");
+    if (props.mode === "year") return String(props.value);
+    const date = valueAsDate(props, fallback);
+    return date.toLocaleDateString([], props.mode === "month" ? { month: "long", year: "numeric" } : { day: "numeric", month: "long", year: "numeric" });
   })();
 
+  const commit = (selected: Date) => {
+    if (props.mode === "year") props.onChange(selected.getFullYear());
+    else if (props.mode === "month") props.onChange(`${selected.getFullYear()}-${String(selected.getMonth() + 1).padStart(2, "0")}`);
+    else props.onChange(`${selected.getFullYear()}-${String(selected.getMonth() + 1).padStart(2, "0")}-${String(selected.getDate()).padStart(2, "0")}`);
+  };
+  const clear = () => props.mode === "year" ? props.onChange(null) : props.onChange("");
   const openPicker = () => {
-    setDraftYear(initialYear);
-    setDraftMonth(initialMonth);
+    setDraft(valueAsDate(props, fallback));
     setOpen(true);
   };
 
-  const commit = () => {
-    if (props.mode === "month") {
-      if (draftYear && draftMonth) {
-        props.onChange(`${draftYear}-${String(draftMonth).padStart(2, "0")}`);
-      }
-    } else if (draftYear) {
-      props.onChange(draftYear);
-    }
-    setOpen(false);
-  };
-
-  const clear = () => {
-    if (props.mode === "month") props.onChange("");
-    else props.onChange(null);
-    setOpen(false);
-  };
-
-  const canConfirm = props.mode === "month" ? !!(draftYear && draftMonth) : !!draftYear;
-
-  const column = (
-    items: { key: number; label: string }[],
-    selected: number | null,
-    onSelect: (v: number) => void,
-  ) => (
-    <ScrollView style={{ flex: 1, maxHeight: 260 }} showsVerticalScrollIndicator={false}>
-      {items.map((it) => {
-        const active = selected === it.key;
-        return (
-          <Pressable
-            key={it.key}
-            onPress={() => onSelect(it.key)}
-            style={{
-              minHeight: 44,
-              justifyContent: "center",
-              paddingVertical: t.spacing.ms,
-              paddingHorizontal: t.spacing.ms,
-              borderRadius: t.radius.sm,
-              backgroundColor: active ? t.color.primary : "transparent",
-            }}
-          >
-            <Text
-              raw
-              style={{
-                textAlign: "center",
-                color: active ? t.color.onPrimary : t.color.ink,
-                fontSize: t.font.size.body,
-                lineHeight: t.font.line.body,
-                fontFamily: active ? t.font.family.uiBold : t.font.family.ui,
-              }}
-            >
-              {it.label}
-            </Text>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
+  const picker = (
+    <NativeDateTimePicker
+      value={draft}
+      mode="date"
+      minimumDate={earliest}
+      maximumDate={latest}
+      presentation={Platform.OS === "android" ? "dialog" : "inline"}
+      accentColor={t.color.primary}
+      onValueChange={(_event, selected) => {
+        setDraft(selected);
+        if (Platform.OS === "android") {
+          commit(selected);
+          setOpen(false);
+        }
+      }}
+      onDismiss={() => setOpen(false)}
+    />
   );
 
   return (
     <View style={{ gap: t.spacing.xs }}>
-      <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
-        {tr(label)}
-      </Text>
+      <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>{tr(label)}</Text>
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={tr(label)}
         onPress={openPicker}
-        style={{
-          borderWidth: 1.5,
-          borderColor: error ? t.color.danger : t.color.fieldBorder,
-          borderRadius: t.radius.md,
-          backgroundColor: t.color.surface2,
-          paddingVertical: t.spacing.ms,
-          paddingHorizontal: t.spacing.md,
-          minHeight: 48,
-          justifyContent: "center",
-        }}
+        style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", borderWidth: 1.5, borderColor: error ? t.color.danger : t.color.fieldBorder, borderRadius: t.radius.md, backgroundColor: t.color.surface2, paddingHorizontal: t.spacing.md, minHeight: 48 }}
       >
-        <Text
-          raw
-          style={{
-            color: props.value ? t.color.ink : t.color.subtle,
-            fontSize: t.font.size.body,
-            lineHeight: t.font.line.body,
-            textAlign: isRTL ? "right" : "left",
-          }}
-        >
-          {display}
-        </Text>
-      </Pressable>
-      {error ? (
-        <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
-          {error}
-        </Text>
-      ) : null}
-
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
-          <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={{
-              backgroundColor: t.color.paper,
-              borderTopLeftRadius: t.radius.lg,
-              borderTopRightRadius: t.radius.lg,
-              padding: t.spacing.md,
-              // The sheet is pinned to the bottom of the window, so without the
-              // inset the confirm row sits under the Android gesture bar / iOS
-              // home indicator and cannot be tapped.
-              paddingBottom: t.spacing.md + insets.bottom,
-              gap: t.spacing.sm,
-            }}
-          >
-            <Text style={{ fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>{label}</Text>
-            <View style={{ flexDirection: isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
-              {props.mode === "month"
-                ? column(months.map((m, i) => ({ key: i + 1, label: m })), draftMonth, setDraftMonth)
-                : null}
-              {column(years.map((y) => ({ key: y, label: String(y) })), draftYear, setDraftYear)}
-            </View>
-            {/* Confirm always sits on its own full-width row. It used to share a
-                row with Clear only when `optional`, so "Done" changed size and
-                position between fields — the same button in three shapes. */}
-            <View style={{ gap: t.spacing.xs }}>
-              <Button label="Done" disabled={!canConfirm} onPress={commit} />
-              {optional ? <Button label="Clear" variant="ghost" onPress={clear} /> : null}
-            </View>
+        <Text raw numberOfLines={1} style={{ flex: 1, color: hasValue ? t.color.ink : t.color.subtle, fontSize: t.font.size.body, textAlign: isRTL ? "right" : "left" }}>{display}</Text>
+        {optional && hasValue ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={tr("Clear")} hitSlop={8} onPress={(event) => { event.stopPropagation(); clear(); }}>
+            <Icon name="close" size={16} color={t.color.muted} />
           </Pressable>
-        </Pressable>
-      </Modal>
+        ) : null}
+      </Pressable>
+      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{error}</Text> : null}
+
+      {open && Platform.OS === "android" ? picker : null}
+      {Platform.OS === "ios" ? (
+        <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+          <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
+            <Pressable onPress={(event) => event.stopPropagation()} style={{ backgroundColor: t.color.paper, borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg, padding: t.spacing.md, paddingBottom: t.spacing.md + insets.bottom, gap: t.spacing.md }}>
+              <Text raw style={{ color: t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>{tr(label)}</Text>
+              {picker}
+              <Button label="Done" onPress={() => { commit(draft); setOpen(false); }} />
+            </Pressable>
+          </Pressable>
+        </Modal>
+      ) : null}
     </View>
   );
 }

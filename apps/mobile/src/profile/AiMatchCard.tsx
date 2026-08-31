@@ -118,6 +118,8 @@ export function AiMatchCard({ audience }: { audience: MatchAudience }) {
         <Checkbox
           label={data?.enabled ? "Weekly matches: on" : "Also send me weekly matches"}
           value={data?.enabled ?? false}
+          loading={setEnabled.isPending}
+          disabled={setEnabled.isPending}
           onValueChange={(v) => setEnabled.mutate(v)}
         />
       </View>

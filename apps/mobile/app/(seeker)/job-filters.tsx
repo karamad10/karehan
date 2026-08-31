@@ -12,9 +12,10 @@ import {
   LOCATION_MODES,
   SALARY_BRACKETS,
   salaryBracketById,
+  COUNTRIES,
   type JobFilterInput,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, MultiSelectList, SingleSelectList, FilterSection, KeyboardFormScrollView } from "../../src/ui";
+import { Display, Text, Input, Button, MultiSelectList, SingleSelectList, FilterSection, KeyboardFormScrollView, SearchSelectField } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useJobFilters } from "../../src/jobs/JobFiltersContext";
@@ -155,7 +156,7 @@ export default function JobFiltersScreen() {
             selected={local.locationModes ?? []}
             onChange={(values) => set("locationModes", values)}
           />
-          <Input label="Country" value={local.country ?? ""} onChangeText={(x) => set("country", x)} />
+          <SearchSelectField label="Country" value={local.country} options={COUNTRIES.map((c) => ({ value: c.en, label: `${c.flag} ${c.en}` }))} onChange={(x) => set("country", x)} searchPlaceholder="Search country" />
           <Input label="City" value={local.city ?? ""} onChangeText={(x) => set("city", x)} />
         </FilterSection>
 
@@ -214,7 +215,7 @@ export default function JobFiltersScreen() {
         ) : null}
 
         <FilterSection label={i18n.t("Nationality")} value={local.nationality || ANY} active={!!local.nationality} expanded={open === "nat"} onToggle={() => toggle("nat")}>
-          <Input label="Nationality" value={local.nationality ?? ""} onChangeText={(x) => set("nationality", x)} />
+          <SearchSelectField label="Nationality" value={local.nationality} options={COUNTRIES.map((c) => ({ value: c.en, label: `${c.flag} ${c.en}` }))} onChange={(x) => set("nationality", x)} searchPlaceholder="Search country" />
         </FilterSection>
 
         <FilterSection label={i18n.t("Designation")} value={local.designation || ANY} active={!!local.designation} expanded={open === "desig"} onToggle={() => toggle("desig")}>

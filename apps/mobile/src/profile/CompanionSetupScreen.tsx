@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Display, Text, Input, PillPicker, Button, Chip, KeyboardFormScrollView, IconButton } from "../ui";
+import { Display, Text, Input, PillPicker, Button, Chip, KeyboardFormScrollView, IconButton, CityCountryField, SearchSelectModal } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { SetupProgress } from "./SetupProgress";
@@ -24,11 +24,16 @@ const STEPS = [
   { key: "about", label: "About" },
 ];
 
-// Quick-add suggestions on the skills step (tap to add, no typing).
+// Quick-add suggestions on the skills step (tap to add, no typing). Only the
+// top 4 render as chips; the rest live in the searchable picker (bug list #8).
 const COMMON_SKILLS = [
   "Communication", "Leadership", "Teamwork", "Problem-solving", "Project management",
   "Customer service", "Data analysis", "TypeScript", "React", "Python", "SQL",
-  "Sales", "Marketing", "Design", "Excel", "English", "Arabic",
+  "Sales", "Marketing", "Design", "Excel", "English", "Arabic", "JavaScript",
+  "Negotiation", "Time management", "Public speaking", "Accounting", "Logistics",
+  "Recruiting", "Nursing", "Teaching", "Legal writing", "Figma", "Node.js",
+  "React Native", "AWS", "Docker", "SEO", "Content writing", "Video editing",
+  "Adobe Photoshop", "Budgeting", "Forecasting", "Supply chain", "Quality assurance",
 ];
 
 // Vertical scroll body + Back/Continue→Finish footer, mirroring the profile
@@ -86,6 +91,7 @@ export function CompanionSetupScreen({ audience }: { audience: MatchAudience }) 
   const [achievements, setAchievements] = useState(a?.achievements ?? "");
   const [salary, setSalary] = useState(a?.salaryMin ? String(a.salaryMin) : "");
 
+  const [skillsPickerOpen, setSkillsPickerOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const scrollRef = useRef<ScrollView>(null);
   useEffect(() => {
@@ -120,7 +126,8 @@ export function CompanionSetupScreen({ audience }: { audience: MatchAudience }) 
   const hasSkill = (s: string) => selectedSkills.some((x) => x.toLowerCase() === s.toLowerCase());
   const addSkill = (s: string) => { if (!hasSkill(s)) setSkills([...selectedSkills, s].join(", ")); };
   const removeSkill = (s: string) => setSkills(selectedSkills.filter((x) => x !== s).join(", "));
-  const suggestions = COMMON_SKILLS.filter((s) => !hasSkill(s)).slice(0, 10);
+  const suggestions = COMMON_SKILLS.filter((s) => !hasSkill(s)).slice(0, 4);
+  const skillOptions = COMMON_SKILLS.map((s) => ({ value: s, label: s }));
 
   const goTo = (i: number) => setIndex(Math.max(0, Math.min(STEPS.length - 1, i)));
   const next = () => (index >= STEPS.length - 1 ? finish() : goTo(index + 1));
@@ -138,7 +145,7 @@ export function CompanionSetupScreen({ audience }: { audience: MatchAudience }) 
     </StepShell>,
     <StepShell key="where" {...shell}>
       <StepTitle title="Where?" subtitle="City or region, and how you want to work." />
-      <Input label="Location" value={locations} onChangeText={setLocations} placeholder="e.g. Amsterdam, or Dubai / GCC" autoCapitalize="sentences" />
+      <CityCountryField value={locations} onChange={setLocations} />
       <PillPicker label={tr("Work style")} options={modeOptions} selected={mode} onSelect={setMode} />
     </StepShell>,
     <StepShell key="skills" {...shell}>
@@ -152,7 +159,7 @@ export function CompanionSetupScreen({ audience }: { audience: MatchAudience }) 
       ) : null}
       {suggestions.length ? (
         <View style={{ gap: 6 }}>
-          <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{tr("Suggested")}</Text>
+          <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{tr("Top matching")}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {suggestions.map((s) => (
               <Chip key={s} label={`+ ${s}`} selected={false} onPress={() => addSkill(s)} />
@@ -160,7 +167,17 @@ export function CompanionSetupScreen({ audience }: { audience: MatchAudience }) 
           </View>
         </View>
       ) : null}
+      <Button label="Search all skills" icon="search" variant="secondary" onPress={() => setSkillsPickerOpen(true)} />
       <Input label="Add your own" value={skills} onChangeText={setSkills} placeholder="e.g. TypeScript, communication, leadership" autoCapitalize="none" />
+      <SearchSelectModal
+        visible={skillsPickerOpen}
+        onClose={() => setSkillsPickerOpen(false)}
+        title={tr("Your key skills")}
+        options={skillOptions}
+        selected={selectedSkills}
+        onToggle={(v) => (hasSkill(v) ? removeSkill(v) : addSkill(v))}
+        searchPlaceholder="Search skills"
+      />
     </StepShell>,
     <StepShell key="about" {...shell}>
       <StepTitle title={seeker ? "A little more" : "What matters"} subtitle={seeker ? "Helps matching and your CV." : "What makes a strong candidate."} />

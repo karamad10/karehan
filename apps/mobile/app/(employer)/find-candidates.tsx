@@ -11,7 +11,7 @@ import {
   VISA_STATUS_LABELS,
   type CandidateSort,
 } from "@talentsouq/shared";
-import { Avatar, Button, Chip, EmptyState, ErrorState, Icon, Input, PageTitle, SkeletonList, Text } from "../../src/ui";
+import { Avatar, Button, Chip, EmptyState, ErrorState, Icon, Input, PageTitle, SearchSelectField, SearchSelectModal, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -20,6 +20,7 @@ import { useSeekerDirectory, rankSeekers, scoreSeekers, type DirectorySeeker } f
 import { useCandidateFilters } from "../../src/invites/CandidateFiltersContext";
 import { useInvites } from "../../src/invites/useInvites";
 import { useRouter } from "expo-router";
+import { useCvFolders } from "../../src/employer/useTalentSearch";
 
 export default function FindCandidates() {
   const t = useTheme();
@@ -28,9 +29,12 @@ export default function FindCandidates() {
   const { filters, setFilters } = useCandidateFilters();
   const [term, setTerm] = useState("");
   const [jobId, setJobId] = useState<string | undefined>();
+  const [folderCandidate, setFolderCandidate] = useState<DirectorySeeker | null>(null);
+  const [pendingAction, setPendingAction] = useState<{ type: "invite" | "folder"; seekerId: string } | null>(null);
   const directory = useSeekerDirectory({ ...filters, keyword: term });
   const { data: jobs } = useEmployerJobs();
   const { sent, sendInvite } = useInvites();
+  const folders = useCvFolders();
 
   const activeJobs = (jobs ?? []).filter((j: any) => j.status === "active");
   const selectedJob = jobId ?? activeJobs[0]?.id;
@@ -66,10 +70,26 @@ export default function FindCandidates() {
       Alert.alert(i18n.t("Pick a job first"), i18n.t("Post or select an active job to invite candidates to."));
       return;
     }
-    const { error } = await sendInvite(selectedJob, seeker.id, "");
-    if (error === "already-invited") Alert.alert(i18n.t("Already invited"), i18n.t("You've already invited this candidate to that job."));
-    else if (error) Alert.alert(i18n.t("Couldn't send invite"), error);
-    else Alert.alert(i18n.t("Invite sent"), i18n.t("We've notified the candidate."));
+    setPendingAction({ type: "invite", seekerId: seeker.id });
+    try {
+      const { error } = await sendInvite(selectedJob, seeker.id, "");
+      if (error === "already-invited") Alert.alert(i18n.t("Already invited"), i18n.t("You've already invited this candidate to that job."));
+      else if (error) Alert.alert(i18n.t("Couldn't send invite"), error);
+      else Alert.alert(i18n.t("Invite sent"), i18n.t("We've notified the candidate."));
+    } finally { setPendingAction(null); }
+  };
+
+  const addToFolder = async (folderId: string) => {
+    const candidate = folderCandidate;
+    setFolderCandidate(null);
+    if (!candidate) return;
+    setPendingAction({ type: "folder", seekerId: candidate.id });
+    try {
+      await folders.addCandidate(folderId, candidate.id);
+      Alert.alert(i18n.t("Added to folder"), candidate.name);
+    } catch (error) {
+      Alert.alert(i18n.t("Couldn't add candidate"), error instanceof Error ? error.message : i18n.t("Please try again."));
+    } finally { setPendingAction(null); }
   };
 
   const header = (
@@ -98,7 +118,9 @@ export default function FindCandidates() {
       <Text style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
         {i18n.t("Invite to")}
       </Text>
-      {activeJobs.length ? (
+      {activeJobs.length > 7 ? (
+        <SearchSelectField label="Job" value={selectedJob} options={activeJobs.map((j: any) => ({ value: j.id, label: j.title }))} onChange={setJobId} searchPlaceholder="Search jobs" />
+      ) : activeJobs.length ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.spacing.xs }}>
           {activeJobs.map((j: any) => (
             <Chip key={j.id} label={j.title} selected={selectedJob === j.id} onPress={() => setJobId(j.id)} />
@@ -181,16 +203,21 @@ export default function FindCandidates() {
                   {s.skills.slice(0, 6).map((sk) => <Chip key={sk} label={sk} />)}
                 </View>
               ) : null}
-              <Button
-                label={invited ? "Invited" : "Invite to apply"}
-                icon="send"
-                size="sm"
-                variant={invited ? "secondary" : "primary"}
-                onPress={() => !invited && invite(s)}
-              />
+              <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 8 }}>
+                <View style={{ flex: 1 }}><Button label="Add to folder" icon="folder" size="sm" variant="secondary" loading={pendingAction?.type === "folder" && pendingAction.seekerId === s.id} disabled={!!pendingAction} onPress={() => folders.folders.length ? setFolderCandidate(s) : Alert.alert(i18n.t("No folders yet"), i18n.t("Create a CV folder first."))} /></View>
+                <View style={{ flex: 1 }}><Button label={invited ? "Invited" : "Invite to apply"} icon="send" size="sm" variant={invited ? "secondary" : "primary"} loading={pendingAction?.type === "invite" && pendingAction.seekerId === s.id} disabled={invited || !!pendingAction} onPress={() => !invited && invite(s)} /></View>
+              </View>
             </View>
           );
         }}
+      />
+      <SearchSelectModal
+        visible={!!folderCandidate}
+        onClose={() => setFolderCandidate(null)}
+        title="Add to CV folder"
+        options={folders.folders.map((f) => ({ value: f.id, label: `${f.name} · ${f.count}` }))}
+        onSelect={(folderId) => { void addToFolder(folderId); }}
+        searchPlaceholder="Search folders"
       />
     </SafeAreaView>
   );

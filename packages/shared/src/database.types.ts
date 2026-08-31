@@ -1864,7 +1864,7 @@ export type Database = {
       education_level: "high_school" | "diploma" | "bachelors" | "masters" | "phd"
       employment_type: "full_time" | "part_time" | "contract" | "freelance"
       experience_level: "entry" | "mid" | "senior" | "executive"
-      gender: "male" | "female" | "other"
+      gender: "male" | "female" | "other" | "prefer_not_to_say"
       job_status: "draft" | "active" | "paused" | "closed"
       org_role: "owner" | "admin" | "recruiter" | "hiring_manager" | "viewer"
       language_level: "basic" | "conversational" | "fluent" | "native"

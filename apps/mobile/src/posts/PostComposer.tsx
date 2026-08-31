@@ -143,9 +143,26 @@ export function PostComposer({
                     accessibilityLabel={i18n.t("Remove image")}
                     onPress={() => setImageUris((prev) => prev.filter((_, i) => i !== index))}
                     hitSlop={6}
-                    style={{ position: "absolute", top: -6, right: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: t.color.danger, alignItems: "center", justifyContent: "center" }}
+                    style={{
+                      position: "absolute",
+                      top: -8,
+                      right: -8,
+                      width: 24,
+                      height: 24,
+                      borderRadius: 12,
+                      backgroundColor: t.color.surface,
+                      borderWidth: 1.5,
+                      borderColor: t.color.line,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      shadowColor: "#000",
+                      shadowOpacity: 0.15,
+                      shadowRadius: 3,
+                      shadowOffset: { width: 0, height: 1 },
+                      elevation: 2,
+                    }}
                   >
-                    <Icon name="close" size={14} color={t.color.onDanger} />
+                    <Icon name="close" size={13} color={t.color.danger} />
                   </Pressable>
                 </View>
                 {imageUris.length > 1 ? (

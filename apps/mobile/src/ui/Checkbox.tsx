@@ -1,4 +1,4 @@
-import { Pressable, View } from "react-native";
+import { ActivityIndicator, Pressable, View } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Icon } from "./Icon";
@@ -16,10 +16,14 @@ export function Checkbox({
   label,
   value,
   onValueChange,
+  disabled,
+  loading,
 }: {
   label: string;
   value: boolean;
   onValueChange: (v: boolean) => void;
+  disabled?: boolean;
+  loading?: boolean;
 }) {
   const t = useTheme();
   const { isRTL, t: tr } = useI18n();
@@ -27,6 +31,7 @@ export function Checkbox({
     <Pressable
       accessibilityRole="checkbox"
       accessibilityState={{ checked: value }}
+      disabled={disabled || loading}
       onPress={() => onValueChange(!value)}
       hitSlop={8}
       style={{
@@ -49,13 +54,13 @@ export function Checkbox({
           justifyContent: "center",
         }}
       >
-        {value ? <Icon name="check" size={14} color={t.color.onPrimary} /> : null}
+        {loading ? <ActivityIndicator size="small" color={t.color.primary} /> : value ? <Icon name="check" size={14} color={t.color.onPrimary} /> : null}
       </View>
       <Text
         raw
         style={{
           flex: 1,
-          color: t.color.ink,
+          color: disabled || loading ? t.color.muted : t.color.ink,
           fontSize: t.font.size.body,
           lineHeight: t.font.line.body,
         }}
