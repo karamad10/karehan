@@ -97,6 +97,26 @@ pnpm dlx supabase@2.116.0 gen types typescript --local > packages/shared/src/dat
 `db reset` destroys and recreates only the local database, then runs migrations
 and seed data. Never point it at a hosted database.
 
+### Fixing a local migration history mismatch
+
+If `pnpm dev:setup` / `pnpm dev:admin` fails on `migration up` with a mismatched
+history error:
+
+```bash
+# 1. Make sure your local git repo is up-to-date (pull latest migrations first)
+git pull
+
+# 2. If the error persists, repair the migration history table
+#    (replace the version numbers with the ones named in the error output)
+pnpm dlx supabase@2.116.0 migration repair --local --status reverted 20260829140000 20260829150000 20260829170000
+
+# 3. Then pull remote migration state to resync local
+pnpm dlx supabase@2.116.0 db pull --local
+```
+
+There is no global `supabase` binary in this repo — always run it via
+`pnpm dlx supabase@2.116.0 ...`, not bare `supabase ...`.
+
 ## Hosted Supabase checks
 
 ```bash
