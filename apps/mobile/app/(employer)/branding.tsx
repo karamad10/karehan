@@ -142,14 +142,24 @@ export default function Branding() {
         </Text>
       </View>
       {canManage ? (
-        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 12 }}>
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 10 }}>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={m.is_published ? i18n.t("Unpublish") : i18n.t("Publish")}
             onPress={() => media.setPublished(m.id, !m.is_published).catch(() =>
               Alert.alert(i18n.t("Couldn't update it"), i18n.t("Please try again.")))}
+            style={{
+              paddingVertical: 6,
+              paddingHorizontal: 12,
+              borderRadius: t.radius.pill,
+              backgroundColor: m.is_published ? t.color.surface2 : t.color.success,
+              borderWidth: m.is_published ? 1 : 0,
+              borderColor: t.color.line,
+            }}
           >
-            <Icon name={m.is_published ? "eyeSlash" : "eye"} size={15} color={t.color.primary} />
+            <Text raw style={{ fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold, color: m.is_published ? t.color.muted : "#FFFFFF" }}>
+              {m.is_published ? i18n.t("Unpublish") : i18n.t("Publish")}
+            </Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"

@@ -11,7 +11,7 @@ type Props = {
   onChangeText: (v: string) => void;
   error?: string;
   secureTextEntry?: boolean;
-  autoCapitalize?: "none" | "sentences";
+  autoCapitalize?: TextInputProps["autoCapitalize"];
   keyboardType?: "default" | "email-address" | "number-pad" | "url";
   placeholder?: string;
   maxLength?: number;

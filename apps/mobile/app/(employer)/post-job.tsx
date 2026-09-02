@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
-import { View, Pressable, Switch } from "react-native";
+import { View, Switch } from "react-native";
 import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import {
   postJobSchema, type PostJobInput, EMPLOYMENT_TYPES, LOCATION_MODES, canFeature,
   EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS, EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS,
-  GENDERS, GENDER_LABELS,
+  GENDERS, GENDER_LABELS, COUNTRIES,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Chip, PillPicker, KeyboardFormScrollView } from "../../src/ui";
+import { Display, Text, Input, Button, Chip, DateField, PillPicker, KeyboardFormScrollView, CityCountryField, SearchSelectField } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 import { useSubscription } from "../../src/billing/useSubscription";
@@ -16,11 +16,12 @@ import { fetchCategories } from "../../src/jobs/categories";
 import { searchPredefined } from "../../src/profile/skills";
 import { supabase } from "../../src/lib/supabase";
 import { useI18n } from "../../src/i18n/useI18n";
-import { formatDateInput } from "../../src/lib/dateInput";
 import { JobDescriptionAssist } from "../../src/employer/JobDescriptionAssist";
 import { useGenderPreferenceEnabled } from "../../src/lib/useAppSettings";
 
 const CURRENCIES = ["SAR", "AED", "USD"] as const;
+const TODAY = new Date();
+const CURRENT_YEAR = TODAY.getFullYear();
 
 const EMPTY: PostJobInput = { title: "", title_ar: "", category: "", employment_type: "full_time", location_mode: "on_site", location_text: "", apply_url: "", salary_min: null, salary_max: null, salary_currency: "SAR", salary_period: "", experience_min: null, experience_max: null, experience_level: null, education_level_required: null, gender_preference: null, nationality_requirement: "", designation: "", description: "", description_ar: "", application_deadline: "" } as PostJobInput;
 
@@ -35,33 +36,6 @@ const parseSalary = (x: string): number | null => {
   const digits = x.replace(/\D/g, "").slice(0, 9);
   return digits ? parseInt(digits, 10) : null;
 };
-
-type PickerProps = {
-  label: string;
-  value: string;
-  options: readonly string[];
-  onPick: (o: string) => void;
-  theme: ReturnType<typeof useTheme>;
-  error?: string;
-};
-
-function Picker({ label, value, options, onPick, theme: t, error }: PickerProps) {
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{label}</Text>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
-        {options.map((o) => (
-          <Pressable key={o} onPress={() => onPick(o)}>
-            <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: value === o ? t.color.primary : error ? t.color.danger : t.color.line, backgroundColor: value === o ? t.color.primaryTint : "transparent" }}>
-              <Text style={{ fontSize: t.font.size.meta, color: value === o ? t.color.primaryDeep : t.color.muted }}>{o.replace("_", " ")}</Text>
-            </View>
-          </Pressable>
-        ))}
-      </View>
-      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{error}</Text> : null}
-    </View>
-  );
-}
 
 export default function PostJob() {
   const t = useTheme(); const router = useRouter();
@@ -121,12 +95,12 @@ export default function PostJob() {
       <Display style={{ fontSize: t.font.size.display }}>{id ? "Edit job" : "Post a job"}</Display>
       <Controller control={control} name="title" render={({ field, fieldState }) => (<Input label="Job title" value={field.value} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
       <Controller control={control} name="title_ar" render={({ field, fieldState }) => (<Input label="Job title (Arabic, optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} error={fieldState.error?.message} />)} />
-      <Picker theme={t} label={i18n.t("Category")} value={category ?? ""} options={categories} onPick={(o) => setValue("category", o, { shouldValidate: formState.isSubmitted })} error={formState.errors.category?.message} />
-      <Picker theme={t} label={i18n.t("Employment type")} value={employmentType} options={EMPLOYMENT_TYPES} onPick={(o) => setValue("employment_type", o as PostJobInput["employment_type"])} />
-      <Picker theme={t} label={i18n.t("Location")} value={locationMode} options={LOCATION_MODES} onPick={(o) => setValue("location_mode", o as PostJobInput["location_mode"])} />
-      <Controller control={control} name="location_text" render={({ field, fieldState }) => (<Input label="Location (city/country)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Riyadh, Saudi Arabia")} error={fieldState.error?.message} />)} />
+      <SearchSelectField label="Category" value={category || undefined} options={categories.map((value) => ({ value, label: value }))} onChange={(value) => value && setValue("category", value, { shouldValidate: formState.isSubmitted })} searchPlaceholder="Search categories" />
+      <SearchSelectField label="Employment type" value={employmentType} options={EMPLOYMENT_TYPES.map((value) => ({ value, label: i18n.t(value.replaceAll("_", " ")) }))} onChange={(value) => value && setValue("employment_type", value as PostJobInput["employment_type"])} />
+      <SearchSelectField label="Location" value={locationMode} options={LOCATION_MODES.map((value) => ({ value, label: i18n.t(value.replaceAll("_", " ")) }))} onChange={(value) => value && setValue("location_mode", value as PostJobInput["location_mode"])} />
+      <Controller control={control} name="location_text" render={({ field }) => (<CityCountryField cityLabel="City (optional)" countryLabel="Country" value={field.value ?? ""} onChange={field.onChange} />)} />
       <Controller control={control} name="apply_url" render={({ field, fieldState }) => (<Input label="External apply URL (optional)" value={field.value ?? ""} onChangeText={field.onChange} autoCapitalize="none" keyboardType="default" maxLength={500} placeholder="https://company.com/careers/123" error={fieldState.error?.message} />)} />
-      <Picker theme={t} label={i18n.t("Salary currency")} value={currency ?? "SAR"} options={CURRENCIES} onPick={(o) => setValue("salary_currency", o)} />
+      <SearchSelectField label="Salary currency" value={currency ?? "SAR"} options={CURRENCIES.map((value) => ({ value, label: value }))} onChange={(value) => value && setValue("salary_currency", value)} />
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
         <View style={{ flex: 1 }}>
           <Controller control={control} name="salary_min" render={({ field, fieldState }) => (<Input label="Salary min (optional)" value={field.value ? String(field.value) : ""} onChangeText={(x) => field.onChange(parseSalary(x))} keyboardType="number-pad" maxLength={9} placeholder="5000" error={fieldState.error?.message} />)} />
@@ -163,7 +137,7 @@ export default function PostJob() {
           onSelect={(v) => setValue("gender_preference", (v ?? null) as PostJobInput["gender_preference"])}
         />
       ) : null}
-      <Controller control={control} name="nationality_requirement" render={({ field, fieldState }) => (<Input label="Nationality requirement (optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Any GCC national")} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="nationality_requirement" render={({ field }) => (<SearchSelectField label="Nationality requirement (optional)" value={field.value || undefined} options={COUNTRIES.map((c) => ({ value: c.en, label: `${c.flag} ${c.en}` }))} onChange={(v) => field.onChange(v ?? "")} searchPlaceholder="Search country" />)} />
       <Controller control={control} name="designation" render={({ field, fieldState }) => (<Input label="Designation (optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
       <JobDescriptionAssist
         title={titleValue ?? ""}
@@ -178,7 +152,7 @@ export default function PostJob() {
       />
       <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value} onChangeText={field.onChange} multiline maxLength={5000} placeholder={i18n.t("Describe the role, responsibilities, and requirements")} error={fieldState.error?.message} />)} />
       <Controller control={control} name="description_ar" render={({ field, fieldState }) => (<Input label="Description (Arabic, optional)" value={field.value ?? ""} onChangeText={field.onChange} multiline maxLength={5000} error={fieldState.error?.message} />)} />
-      <Controller control={control} name="application_deadline" render={({ field, fieldState }) => (<Input label="Application deadline (YYYY-MM-DD)" value={field.value} onChangeText={(x) => field.onChange(formatDateInput(x))} keyboardType="number-pad" maxLength={10} placeholder="2026-12-31" error={fieldState.error?.message} />)} />
+      <Controller control={control} name="application_deadline" render={({ field, fieldState }) => (<DateField mode="date" label="Application deadline" value={field.value} onChange={field.onChange} minYear={CURRENT_YEAR} maxYear={CURRENT_YEAR + 5} minimumDate={TODAY} error={fieldState.error?.message} />)} />
       <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>Required skills</Text>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{skills.map((s) => <Chip key={s.id} label={s.name} onRemove={() => removeJobSkill(s.id)} />)}</View>
       <Input label="Search skills" value={skillTerm} onChangeText={onSkillSearch} autoCapitalize="none" />

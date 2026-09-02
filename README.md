@@ -79,7 +79,7 @@ Architecture, secrets, and the deploy runbook: [`docs/ai-matching.md`](docs/ai-m
 
 ## Prerequisites
 
-- **Node.js** 20+
+- **Node.js** 22+ (current Supabase client libraries no longer support Node.js 20)
 - **pnpm** 9 (via Corepack — `corepack enable`)
 - **Docker** (runs the local Supabase stack)
 - **Supabase CLI** (no global install needed — invoked with `pnpm dlx supabase …`)
@@ -191,6 +191,22 @@ Current hosted test/UAT wiring:
 - Stripe test mode: `TalentSouq Pro` product, monthly/yearly prices, hosted checkout, customer portal, and webhook secrets configured in Supabase.
 - Admin dashboard: deployed on Vercel at `https://talentsouq-admin.vercel.app`.
 
+### Production release
+
+From the repository root, deploy pending production migrations and queue both
+mobile store builds with automatic submission:
+
+```bash
+pnpm run deploy
+```
+
+To validate the production targets and preview pending SQL without changing
+the database or starting builds:
+
+```bash
+DEPLOY_DRY_RUN=1 pnpm run deploy
+```
+
 Secrets are intentionally not committed. Local env files and `supabase/.temp/` are git-ignored. See [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md) for the remaining launch checklist.
 
 ## Testing
@@ -236,6 +252,7 @@ V1 was built sub-project by sub-project; each has its own spec and plan under `d
 
 Everything else:
 
+- Project command reference: [`SHORT-COMMANDS.md`](SHORT-COMMANDS.md)
 - Mobile app run/build/release guide: `apps/mobile/README.md`
 - Employer spec vs. what's actually built: `docs/specs/implementation-status.md`
 - AI companion / matching runbook: `docs/ai-matching.md`
@@ -244,6 +261,8 @@ Everything else:
 - Apple privacy nutrition label answers: `docs/launch/apple-app-privacy.md`
 - Store listing copy and asset checklist: `docs/launch/store-listing.md`
 - Employer app functional spec: `docs/specs/employer-mobile-app.md`
+- Customer web replica architecture: `docs/web/README.md`
+- Customer web replica implementation plan: `docs/web/implementation-plan.md`
 - Legal text: `docs/legal/privacy-policy.md`, `docs/legal/terms-of-service.md`
   ⚠ These now hold the Triovate-authored text (India governing law). The **published**
   pages at `/privacy` and `/terms` are hardcoded separately in `apps/admin/app/*/page.tsx`

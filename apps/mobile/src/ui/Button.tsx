@@ -63,6 +63,8 @@ export function Button({
   return (
     <AnimatedPressable
       accessibilityRole="button"
+      accessibilityLabel={i18n.t(label)}
+      accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
       disabled={disabled || loading}
       onPressIn={() => (pressed.value = 1)}
       onPressOut={() => (pressed.value = 0)}

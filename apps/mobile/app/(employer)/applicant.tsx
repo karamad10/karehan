@@ -74,6 +74,7 @@ export default function ApplicantScreen() {
         feature="candidate_summary"
         hint="A short brief on this candidate's fit for the role."
         run={() => ai.generateCandidateSummary(app.id)}
+        copyText={(r) => [r.summary, "", "Strengths", ...r.strengths.map((x) => `• ${x}`), "", "Gaps", ...r.gaps.map((x) => `• ${x}`)].join("\n")}
         render={(r) => (
           <>
             <Paragraph>{r.summary}</Paragraph>
@@ -86,6 +87,7 @@ export default function ApplicantScreen() {
         feature="interview_questions"
         hint="Questions tailored to this candidate and this job."
         run={() => ai.generateInterviewQuestions(app.id)}
+        copyText={(r) => r.groups.flatMap((g) => [g.theme, ...g.questions.map((x) => `• ${x}`), ""]).join("\n").trim()}
         render={(r) => (
           <>
             {r.groups.map((g) => (

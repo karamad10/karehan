@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Linking, Pressable, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { assessmentKindLabel, assessmentStatusLabel } from "@talentsouq/shared";
 import { Button, Icon, SectionCard, Text } from "../ui";
@@ -28,14 +28,14 @@ export function SendAssessmentCard({
   const { allows } = useOrganization();
   const { templates } = useAssessmentTemplates();
   const { assessments, send } = useAssessments(applicationId);
-  const [sending, setSending] = useState(false);
+  const [sendingId, setSendingId] = useState<string | null>(null);
 
   if (!allows("assessments.manage")) return null;
 
   const onSend = async (templateId: string) => {
     const template = templates.find((x) => x.id === templateId);
     if (!template) return;
-    setSending(true);
+    setSendingId(templateId);
     try {
       const { launchUrl } = await send({ template, seekerId, applicationId });
       if (!launchUrl) {
@@ -54,7 +54,7 @@ export function SendAssessmentCard({
     } catch (e: any) {
       Alert.alert(i18n.t("Couldn't send the assessment"), e?.message ?? i18n.t("Please try again."));
     } finally {
-      setSending(false);
+      setSendingId(null);
     }
   };
 
@@ -108,20 +108,15 @@ export function SendAssessmentCard({
                 <Pressable
                   key={tpl.id}
                   accessibilityRole="button"
-                  disabled={sending}
+                  disabled={!!sendingId}
                   onPress={() => onSend(tpl.id)}
                   style={{
                     paddingVertical: 6, paddingHorizontal: 12,
                     borderRadius: t.radius.pill, borderWidth: 1,
-                    borderColor: t.color.line, opacity: sending ? 0.6 : 1,
+                    borderColor: t.color.line, opacity: sendingId && sendingId !== tpl.id ? 0.5 : 1,
                   }}
                 >
-                  <Text raw style={{ fontSize: t.font.size.meta, color: t.color.primary }}>
-                    {tpl.name}
-                  </Text>
-                  <Text raw style={{ fontSize: t.font.size.micro, color: t.color.muted }}>
-                    {i18n.t(assessmentKindLabel(tpl.kind))}
-                  </Text>
+                  {sendingId === tpl.id ? <ActivityIndicator color={t.color.primary} /> : <><Text raw style={{ fontSize: t.font.size.meta, color: t.color.primary }}>{tpl.name}</Text><Text raw style={{ fontSize: t.font.size.micro, color: t.color.muted }}>{i18n.t(assessmentKindLabel(tpl.kind))}</Text></>}
                 </Pressable>
               ))}
             </View>

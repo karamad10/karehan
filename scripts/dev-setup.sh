@@ -28,7 +28,22 @@ else
 fi
 
 # --- 2. Docker + Supabase --------------------------------------------------
-docker info >/dev/null 2>&1 || die "Docker isn't running. Start Docker Desktop and re-run."
+if ! docker info >/dev/null 2>&1; then
+  if [ "$(uname)" = "Darwin" ] && [ -d "/Applications/Docker.app" ]; then
+    say "Docker isn't running. Starting Docker Desktop…"
+    open -a Docker
+    printf "Waiting for Docker to come up"
+    for _ in $(seq 1 60); do
+      docker info >/dev/null 2>&1 && break
+      printf "."
+      sleep 2
+    done
+    echo
+    docker info >/dev/null 2>&1 || die "Docker Desktop didn't come up in time. Start it manually and re-run."
+  else
+    die "Docker isn't running. Start Docker Desktop and re-run."
+  fi
+fi
 
 if $SUPABASE status >/dev/null 2>&1; then
   echo "✓ Local Supabase already running."

@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { View, ScrollView, Pressable, useWindowDimensions, Alert } from "react-native";
+import { ActivityIndicator, View, ScrollView, Pressable, useWindowDimensions, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useForm, Controller, type Resolver } from "react-hook-form";
@@ -9,7 +9,7 @@ import {
   companyDetailsSchema, type CompanyDetailsInput,
   contactSchema, type ContactInput,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar, KeyboardFormScrollView, PhoneInput, IconButton } from "../../src/ui";
+import { Display, Text, Input, Button, Avatar, CityCountryField, KeyboardFormScrollView, PhoneInput, SearchSelectField, IconButton } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -17,6 +17,7 @@ import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { uploadPublicImage } from "../../src/profile/storage";
 import { SetupProgress } from "../../src/profile/SetupProgress";
 import { useAuth } from "../../src/auth/useAuth";
+import { COMPANY_INDUSTRIES, COMPANY_SIZES } from "../../src/employer/companyOptions";
 
 const STEPS = [
   { key: "company", label: "Company" },
@@ -122,6 +123,7 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
   const { uid, data, invalidate } = profile;
   const c: any = data ?? {};
   const [logo, setLogo] = useState<string | undefined>(c.logo_url ?? undefined);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
   const { control, handleSubmit, formState } = useForm<CompanyDetailsInput>({
     resolver: zodResolver(companyDetailsSchema) as Resolver<CompanyDetailsInput>,
     defaultValues: {
@@ -133,6 +135,7 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
   const pickLogo = async () => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.6, allowsEditing: true, aspect: [1, 1] });
     if (r.canceled || !uid) return;
+    setUploadingLogo(true);
     try {
       const url = await uploadPublicImage("company-logos", uid, r.assets[0].uri);
       setLogo(url);
@@ -140,7 +143,7 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
       invalidate();
     } catch (e: any) {
       Alert.alert(tr("Couldn't upload the photo"), e?.message ?? tr("Please try again."));
-    }
+    } finally { setUploadingLogo(false); }
   };
 
   const submit = handleSubmit(async (v) => {
@@ -157,14 +160,14 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
   return (
     <StepShell onBack={onBack} onNext={submit} isFirst={isFirst} isLast={isLast} nextLabel="Save & continue" loading={formState.isSubmitting}>
       <Text raw style={{ color: t.color.muted }}>{tr("Tell candidates about your company.")}</Text>
-      <Pressable onPress={pickLogo} style={{ alignSelf: "flex-start" }}>
+      <Pressable disabled={uploadingLogo} onPress={pickLogo} style={{ alignSelf: "flex-start", opacity: uploadingLogo ? 0.7 : 1 }}>
         <Avatar uri={logo} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
-        <Text style={{ color: t.color.primary, fontSize: 13, marginTop: 4 }}>Change logo</Text>
+        {uploadingLogo ? <ActivityIndicator color={t.color.primary} style={{ marginTop: 4 }} /> : <Text style={{ color: t.color.primary, fontSize: 13, marginTop: 4 }}>Change logo</Text>}
       </Pressable>
       <Controller control={control} name="company_name" render={({ field, fieldState }) => (<Input label="Company name" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
-      <Controller control={control} name="industry" render={({ field, fieldState }) => (<Input label="Industry" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
-      <Controller control={control} name="size" render={({ field, fieldState }) => (<Input label="Company size" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
-      <Controller control={control} name="hq_location" render={({ field, fieldState }) => (<Input label="Headquarters" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="industry" render={({ field }) => (<SearchSelectField label="Industry" value={field.value ?? undefined} options={COMPANY_INDUSTRIES.map((value) => ({ value, label: value }))} onChange={(value) => field.onChange(value ?? "")} searchPlaceholder="Search industries" />)} />
+      <Controller control={control} name="size" render={({ field }) => (<SearchSelectField label="Company size" value={field.value ?? undefined} options={COMPANY_SIZES.map((value) => ({ value, label: value }))} onChange={(value) => field.onChange(value ?? "")} />)} />
+      <Controller control={control} name="hq_location" render={({ field }) => (<CityCountryField cityLabel="Headquarters city" countryLabel="Headquarters country" value={field.value ?? ""} onChange={field.onChange} />)} />
       <Controller control={control} name="website" render={({ field, fieldState }) => (<Input label="Website" autoCapitalize="none" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
     </StepShell>
   );

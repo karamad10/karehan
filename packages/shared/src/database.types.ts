@@ -939,6 +939,7 @@ export type Database = {
           embedding_updated_at: string | null
           application_deadline: string
           apply_url: string | null
+          client_company_id: string | null
           category: string | null
           created_at: string
           description: string
@@ -975,6 +976,7 @@ export type Database = {
           embedding_updated_at?: string | null
           application_deadline: string
           apply_url?: string | null
+          client_company_id?: string | null
           category?: string | null
           created_at?: string
           description: string
@@ -1011,6 +1013,7 @@ export type Database = {
           embedding_updated_at?: string | null
           application_deadline?: string
           apply_url?: string | null
+          client_company_id?: string | null
           category?: string | null
           created_at?: string
           description?: string
@@ -1463,6 +1466,57 @@ export type Database = {
         }
         Relationships: []
       }
+      client_companies: {
+        Row: {
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          industry: string | null
+          logo_url: string | null
+          name: string
+          notes: string | null
+          organization_id: string
+          status: string
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          industry?: string | null
+          logo_url?: string | null
+          name: string
+          notes?: string | null
+          organization_id: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          industry?: string | null
+          logo_url?: string | null
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: []
+      }
       company_media: {
         Row: {
           author_name: string | null
@@ -1864,7 +1918,7 @@ export type Database = {
       education_level: "high_school" | "diploma" | "bachelors" | "masters" | "phd"
       employment_type: "full_time" | "part_time" | "contract" | "freelance"
       experience_level: "entry" | "mid" | "senior" | "executive"
-      gender: "male" | "female" | "other"
+      gender: "male" | "female" | "other" | "prefer_not_to_say"
       job_status: "draft" | "active" | "paused" | "closed"
       org_role: "owner" | "admin" | "recruiter" | "hiring_manager" | "viewer"
       language_level: "basic" | "conversational" | "fluent" | "native"

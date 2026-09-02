@@ -45,7 +45,7 @@ select
     'Bilal Omar','Noor Ahmed','Samir Malik','Dina Khalil','Adel Rashid'
   ])[((i - 1) % 20) + 1] || ' ' || lpad(i::text, 3, '0'),
   i
-from generate_series(1, 120) as g(i)
+from generate_series(1, 250) as g(i)
 union all
 select
   ('00000000-0000-0000-0003-' || lpad(i::text, 12, '0'))::uuid,
@@ -491,7 +491,7 @@ select
   'seed:uat-heavy',
   now() - ((i % 21) || ' days')::interval,
   now()
-from generate_series(1, 210) as g(i)
+from generate_series(1, 250) as g(i)
 cross join (
   select
     array[
@@ -517,6 +517,50 @@ on conflict (id) do update set
   test_data_expires_at = excluded.test_data_expires_at,
   test_data_label = excluded.test_data_label,
   updated_at = excluded.updated_at;
+
+-- Give the 250 jobs and 250 candidates deterministic, varied test embeddings.
+-- Previously the seed created hundreds of records but left every embedding
+-- null, so the AI matcher correctly returned an empty result every time.
+-- One-hot vectors keep local seeding API-free while still exercising nearest-
+-- neighbour ranking across all 20 job categories.
+update public.jobs j
+set
+  embedding = (
+    '[' || array_to_string(array(
+      select case when n = (((substring(j.id::text from 25))::bigint - 1) % 20) + 1 then '1' else '0' end
+      from generate_series(1, 1024) n
+    ), ',') || ']'
+  )::extensions.vector,
+  embedding_updated_at = now()
+where j.test_data_label = 'seed:uat-heavy';
+
+update public.job_seeker_profiles sp
+set
+  ai_match_enabled = true,
+  intent_text = 'Seeded candidate matching intent',
+  intent_parsed = jsonb_build_object('summary', 'Seeded candidate seeking a matching role'),
+  intent_embedding = (
+    '[' || array_to_string(array(
+      select case when n = (((substring(sp.profile_id::text from 25))::bigint - 1) % 20) + 1 then '1' else '0' end
+      from generate_series(1, 1024) n
+    ), ',') || ']'
+  )::extensions.vector
+from public.profiles p
+where p.id = sp.profile_id and p.test_data_label = 'seed:uat-heavy';
+
+update public.employer_profiles ep
+set
+  ai_match_enabled = true,
+  intent_text = 'Seeded employer matching intent',
+  intent_parsed = jsonb_build_object('summary', 'Seeded employer hiring a matching candidate'),
+  intent_embedding = (
+    '[' || array_to_string(array(
+      select case when n = (((substring(ep.profile_id::text from 25))::bigint - 1) % 20) + 1 then '1' else '0' end
+      from generate_series(1, 1024) n
+    ), ',') || ']'
+  )::extensions.vector
+from public.profiles p
+where p.id = ep.profile_id and p.test_data_label = 'seed:uat-heavy';
 
 insert into public.job_skills (job_id, skill_id)
 select j.id, s.id

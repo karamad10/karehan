@@ -12,9 +12,10 @@ import {
   NOTICE_PERIOD_LABELS,
   VISA_STATUSES,
   VISA_STATUS_LABELS,
+  COUNTRIES,
   seekerDetailsSchema,
 } from "@talentsouq/shared";
-import { Button, Chip, Display, Input, PillPicker, Text, KeyboardFormScrollView } from "../../src/ui";
+import { Button, Chip, DateField, Display, Input, PillPicker, SearchSelectField, Text, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -26,10 +27,10 @@ import {
   removeSeekerLanguage,
   setSeekerLanguage,
 } from "../../src/profile/seekerAttributes";
-import { formatDateInput } from "../../src/lib/dateInput";
 import type { LanguageLevel } from "@talentsouq/shared";
 
 const CURRENCIES = ["AED", "SAR", "QAR", "KWD", "BHD", "OMR", "USD"] as const;
+const MAX_BIRTH_YEAR = new Date().getFullYear() - 14;
 
 type ScalarState = {
   date_of_birth: string;
@@ -163,15 +164,9 @@ export default function EditDetails() {
     >
       <Display style={{ fontSize: 22 }}>Details</Display>
 
-      <Input
-        label="Date of birth (YYYY-MM-DD)"
-        value={form.date_of_birth}
-        onChangeText={(x) => set("date_of_birth", formatDateInput(x))}
-        keyboardType="number-pad"
-        placeholder="1995-06-15"
-      />
+      <DateField mode="date" label="Date of birth" value={form.date_of_birth} onChange={(value) => set("date_of_birth", value)} maxYear={MAX_BIRTH_YEAR} optional />
       <PillPicker label={i18n.t("Gender")} options={opts(GENDERS, GENDER_LABELS)} selected={form.gender} onSelect={(v) => set("gender", v)} />
-      <Input label="Nationality" value={form.nationality} onChangeText={(x) => set("nationality", x)} />
+      <SearchSelectField label="Nationality" value={form.nationality || undefined} options={COUNTRIES.map((c) => ({ value: c.en, label: `${c.flag} ${c.en}` }))} onChange={(x) => set("nationality", x ?? "")} searchPlaceholder="Search country" />
 
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text style={{ fontSize: t.font.size.meta, color: t.color.ink }}>{i18n.t("Willing to relocate")}</Text>
