@@ -939,6 +939,7 @@ export type Database = {
           embedding_updated_at: string | null
           application_deadline: string
           apply_url: string | null
+          client_company_id: string | null
           category: string | null
           created_at: string
           description: string
@@ -975,6 +976,7 @@ export type Database = {
           embedding_updated_at?: string | null
           application_deadline: string
           apply_url?: string | null
+          client_company_id?: string | null
           category?: string | null
           created_at?: string
           description: string
@@ -1011,6 +1013,7 @@ export type Database = {
           embedding_updated_at?: string | null
           application_deadline?: string
           apply_url?: string | null
+          client_company_id?: string | null
           category?: string | null
           created_at?: string
           description?: string
@@ -1460,6 +1463,57 @@ export type Database = {
           status?: string
           template_id?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      client_companies: {
+        Row: {
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          industry: string | null
+          logo_url: string | null
+          name: string
+          notes: string | null
+          organization_id: string
+          status: string
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          industry?: string | null
+          logo_url?: string | null
+          name: string
+          notes?: string | null
+          organization_id: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          industry?: string | null
+          logo_url?: string | null
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          status?: string
+          updated_at?: string
+          website?: string | null
         }
         Relationships: []
       }
