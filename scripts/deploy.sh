@@ -95,7 +95,9 @@ say "Checking production database advisors"
 
 say "Checking pending production migrations"
 "${SUPABASE_CLI[@]}" migration list --linked >/dev/null
-"${SUPABASE_CLI[@]}" db push --linked --dry-run --include-all --yes --skip-vault
+if ! "${SUPABASE_CLI[@]}" db push --linked --dry-run --include-all --yes --skip-vault; then
+  die "Local migrations and the remote database have drifted (see error above). This usually means a schema change was applied directly to the database (Studio, or a manual db push) instead of through a committed migration file. Run 'pnpm run db:check' and follow the repair/db-pull steps before retrying the deploy."
+fi
 
 if [ "$DEPLOY_DRY_RUN" = "1" ]; then
   ok "Dry run complete. No SQL was applied and no builds were started."

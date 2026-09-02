@@ -117,6 +117,28 @@ pnpm dlx supabase@2.116.0 db pull --local
 There is no global `supabase` binary in this repo — always run it via
 `pnpm dlx supabase@2.116.0 ...`, not bare `supabase ...`.
 
+### Staying in sync (avoiding drift in the first place)
+
+Migration history drift happens when the database schema changes without a
+matching committed migration file — almost always from editing tables/policies
+directly in Supabase Studio's Table/SQL editor, or running `db push` from an
+uncommitted local migration on someone else's machine. Rules to avoid it:
+
+- **Never** make schema changes in Supabase Studio directly. Always run
+  `pnpm dlx supabase@2.116.0 migration new <name>`, write the SQL, apply it
+  locally with `migration up`, commit the file, then deploy via `pnpm run deploy`
+  (which pushes migrations before touching builds).
+- Before starting work each day (or before `pnpm run deploy`), run:
+  ```bash
+  pnpm run db:check    # supabase migration list --linked
+  ```
+  and confirm the "Local" and "Remote" columns match. Catching drift here is
+  much cheaper than debugging it mid-deploy.
+- `pull` before you `push`: after `git pull`, re-run `pnpm dev:setup` so your
+  local stack picks up any new migration files teammates added.
+- `pnpm run deploy` now fails fast with a clear message (instead of a raw CLI
+  error) if it detects migration drift before it touches any builds.
+
 ## Hosted Supabase checks
 
 ```bash

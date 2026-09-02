@@ -10,6 +10,7 @@
     "dev:clean": "bash scripts/dev-setup.sh && pnpm --filter @talentsouq/mobile start:clean",
     "dev:admin": "bash scripts/dev-setup.sh && pnpm --filter @talentsouq/admin dev",
     "stop": "pnpm dlx supabase stop",
+    "db:check": "pnpm dlx supabase@2.116.0 migration list --linked",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
