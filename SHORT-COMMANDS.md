@@ -117,12 +117,80 @@ pnpm dlx supabase@2.116.0 db pull --local
 There is no global `supabase` binary in this repo — always run it via
 `pnpm dlx supabase@2.116.0 ...`, not bare `supabase ...`.
 
-### Staying in sync (avoiding drift in the first place)
+### Fixing production migration drift
 
-Migration history drift happens when the database schema changes without a
-matching committed migration file — almost always from editing tables/policies
-directly in Supabase Studio's Table/SQL editor, or running `db push` from an
-uncommitted local migration on someone else's machine. Rules to avoid it:
+This is the one that blocks `pnpm run deploy`:
+
+```
+Remote migration versions not found in local migrations directory.
+✗ Local migrations and the remote database have drifted
+```
+
+It means production's migration history records a version that has **no file in
+this repo**. The repo therefore no longer describes production, and a database
+rebuilt from it would come out wrong — which is why the deploy stops rather than
+shipping against a schema nobody can reproduce.
+
+`pnpm run deploy` names the exact versions. To see them yourself:
+
+```bash
+pnpm run db:check    # rows with an empty "Local" column are the drift
+```
+
+**Step 1 — find out what the version actually did.** Supabase stores the SQL it
+ran, so you never have to guess:
+
+```bash
+pnpm dlx supabase@2.116.0 db query --linked \
+  "select array_to_string(statements, E';\n\n') from supabase_migrations.schema_migrations where version = '<version>';"
+```
+
+**Step 2 — read it, then pick one:**
+
+- **It belongs in the repo** (the usual case). Save it as
+  `supabase/migrations/<version>_<name>.sql` using the **same version number**.
+  Production already records that version, so `db push` will never re-apply it;
+  the file exists so a fresh rebuild lands in the same place. Verify the replay
+  before committing:
+
+  ```bash
+  pnpm dlx supabase@2.116.0 db reset --local   # replays every migration in order
+  ```
+
+  Do not paste the recovered SQL in blind. A `db pull` diffs against whatever
+  local database it found, so it can emit statements for objects that do not
+  exist in a clean replay (dropping a constraint that was never created, say).
+  Keep the intent, drop the noise, and make it idempotent.
+
+- **It was a mistake and is not in production's schema.** Drop the stray row:
+
+  ```bash
+  pnpm dlx supabase@2.116.0 migration repair --status reverted <version>
+  ```
+
+  Only after confirming the objects it names really are absent from production.
+
+Never fix drift by deleting migration files or by editing the remote history to
+match a guess — both leave production undescribed.
+
+### `db pull` is a loaded gun — read what it generates
+
+`supabase db pull` writes the diff that turns **local into remote**. If your
+local database is *behind*, that is what you want. If local is *ahead* — you
+just wrote a migration and applied it locally — the generated
+`*_remote_schema.sql` is a **rollback of your own work**.
+
+That is exactly how `20260902132322_remote_schema.sql` got committed: it dropped
+the `client_companies` table, dropped `jobs.client_company_id`, removed
+`prefer_not_to_say` from the `gender` enum and dropped `posts_created_at_idx` —
+undoing three shipped migrations in production. A second `db pull` put it all
+back but was never committed, which is what produced the drift above.
+
+So: **always open a generated `*_remote_schema.sql` before committing it.** If it
+contains `drop table`, `drop column`, `drop index` or `drop policy` for anything
+you just shipped, delete the file — you pulled in the wrong direction.
+
+### Staying in sync (avoiding drift in the first place)
 
 - **Never** make schema changes in Supabase Studio directly. Always run
   `pnpm dlx supabase@2.116.0 migration new <name>`, write the SQL, apply it
@@ -136,8 +204,8 @@ uncommitted local migration on someone else's machine. Rules to avoid it:
   much cheaper than debugging it mid-deploy.
 - `pull` before you `push`: after `git pull`, re-run `pnpm dev:setup` so your
   local stack picks up any new migration files teammates added.
-- `pnpm run deploy` now fails fast with a clear message (instead of a raw CLI
-  error) if it detects migration drift before it touches any builds.
+- `pnpm run deploy` checks the migration history *before* it touches any builds,
+  and names the exact drifted versions with the commands to fix them.
 
 ## Hosted Supabase checks
 
@@ -197,13 +265,4 @@ pnpm dlx eas-cli@23.1.0 submit --platform android --profile production --latest 
 ```bash
 pnpm --filter @talentsouq/admin build
 pnpm --filter @talentsouq/admin start
-```
-
-## Useful Git checks
-
-```bash
-git status --short
-git diff --check
-git diff --stat
-git log --oneline --decorate -10
 ```

@@ -93,10 +93,93 @@ ok "Production targets verified."
 say "Checking production database advisors"
 "${SUPABASE_CLI[@]}" db advisors --linked --type all --level error --fail-on error
 
-say "Checking pending production migrations"
-"${SUPABASE_CLI[@]}" migration list --linked >/dev/null
+# Compares the remote migration history against the local migration files and
+# reports the two cases separately, because they mean opposite things:
+#
+#   remote-only  a version is recorded on the remote but has no file here. The
+#                deploy CANNOT proceed: the repo no longer describes production,
+#                so a fresh environment built from it would come out wrong. This
+#                is what `db push` reports as the opaque "Remote migration
+#                versions not found in local migrations directory".
+#   local-only   ordinary pending migrations, about to be applied. Not drift.
+#
+# The old check ran `db push --dry-run` and, on any failure, printed one generic
+# paragraph that never named a version — leaving whoever hit it to re-run the
+# CLI by hand to find out which migration was even involved.
+say "Checking migration history against production"
+MIGRATION_REPORT="$("${SUPABASE_CLI[@]}" migration list --linked 2>/dev/null | node -e '
+  let raw = "";
+  process.stdin.on("data", chunk => raw += chunk);
+  process.stdin.on("end", () => {
+    const start = raw.indexOf("{");
+    const end = raw.lastIndexOf("}");
+    if (start === -1 || end === -1) {
+      console.log("UNREADABLE");
+      return;
+    }
+    const rows = JSON.parse(raw.slice(start, end + 1)).migrations ?? [];
+    const remoteOnly = rows.filter(r => !r.local && r.remote).map(r => r.remote);
+    const localOnly = rows.filter(r => r.local && !r.remote).map(r => r.local);
+    console.log(`${remoteOnly.join(",")}|${localOnly.join(",")}`);
+  });
+')"
+
+if [ "$MIGRATION_REPORT" = "UNREADABLE" ] || [ -z "$MIGRATION_REPORT" ]; then
+  die "Could not read the migration history from production. Check your connection and Supabase login, then retry."
+fi
+
+REMOTE_ONLY="${MIGRATION_REPORT%%|*}"
+LOCAL_ONLY="${MIGRATION_REPORT##*|}"
+
+if [ -n "$REMOTE_ONLY" ]; then
+  printf "\n\033[1;31m✗ Migration drift: production has %s no local file explains.\033[0m\n" \
+    "$(printf '%s' "$REMOTE_ONLY" | tr ',' ' ' | wc -w | tr -d ' ') version(s)" >&2
+  printf "\n  Missing locally: %s\n" "$(printf '%s' "$REMOTE_ONLY" | tr ',' ' ')" >&2
+  cat >&2 <<DRIFT
+
+  This means the repo no longer describes production: a database rebuilt from
+  these migrations would NOT match what is live. Deploying now would ship a
+  schema nobody can reproduce, so this is a hard stop.
+
+  It is almost always one of:
+    · a schema edit made directly in Supabase Studio
+    · a 'supabase db pull' whose generated file was never committed
+    · a 'db push' from a branch that was never merged
+
+  To fix, pick ONE:
+
+  A. The change belongs in the repo (usual case). Recover its SQL and commit it
+     under the SAME version number, so history lines up and a fresh rebuild
+     reproduces production:
+
+       pnpm dlx supabase@2.116.0 db query --linked \\
+         "select array_to_string(statements, E';\\n\\n') from supabase_migrations.schema_migrations where version = '<version>';"
+
+     Save it as supabase/migrations/<version>_<name>.sql, READ IT, and check it
+     replays from scratch (pnpm dlx supabase@2.116.0 db reset --local).
+     Production already records the version, so it is never re-applied there.
+
+  B. The change was a mistake and is not in production's schema. Drop the stray
+     history row:
+
+       pnpm dlx supabase@2.116.0 migration repair --status reverted <version>
+
+     Only do this if you have confirmed the objects it names really are absent.
+
+  See SHORT-COMMANDS.md → "Fixing production migration drift".
+DRIFT
+  exit 1
+fi
+
+if [ -n "$LOCAL_ONLY" ]; then
+  ok "Pending migrations to apply: $(printf '%s' "$LOCAL_ONLY" | tr ',' ' ')"
+else
+  ok "Migration history matches production."
+fi
+
+say "Previewing pending production SQL"
 if ! "${SUPABASE_CLI[@]}" db push --linked --dry-run --include-all --yes --skip-vault; then
-  die "Local migrations and the remote database have drifted (see error above). This usually means a schema change was applied directly to the database (Studio, or a manual db push) instead of through a committed migration file. Run 'pnpm run db:check' and follow the repair/db-pull steps before retrying the deploy."
+  die "The migration dry run failed even though the history lines up (see error above). The pending SQL itself is likely invalid — fix it locally and verify with 'pnpm dlx supabase@2.116.0 db reset --local' before retrying."
 fi
 
 if [ "$DEPLOY_DRY_RUN" = "1" ]; then
