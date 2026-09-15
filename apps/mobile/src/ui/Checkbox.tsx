@@ -18,15 +18,29 @@ export function Checkbox({
   onValueChange,
   disabled,
   loading,
+  tone = "surface",
 }: {
   label: string;
   value: boolean;
   onValueChange: (v: boolean) => void;
   disabled?: boolean;
   loading?: boolean;
+  /**
+   * "onPrimary" for a checkbox sitting on the brand panel, where `ink` text and
+   * a `primary` tick are both invisible. Every colour is still a token pair the
+   * panel already uses, so it stays correct in dark mode.
+   */
+  tone?: "surface" | "onPrimary";
 }) {
   const t = useTheme();
   const { isRTL, t: tr } = useI18n();
+  const onHero = tone === "onPrimary";
+  const mark = onHero ? t.color.onPrimary : t.color.primary;
+  const markInk = onHero ? t.color.primary : t.color.onPrimary;
+  const boxBorder = onHero ? t.color.onPrimary : t.color.fieldBorder;
+  const labelColor = onHero
+    ? t.color.onPrimary
+    : disabled || loading ? t.color.muted : t.color.ink;
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -48,19 +62,20 @@ export function Checkbox({
           height: 22,
           borderRadius: t.radius.sm,
           borderWidth: 1.5,
-          borderColor: value ? t.color.primary : t.color.fieldBorder,
-          backgroundColor: value ? t.color.primary : "transparent",
+          borderColor: value ? mark : boxBorder,
+          backgroundColor: value ? mark : "transparent",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        {loading ? <ActivityIndicator size="small" color={t.color.primary} /> : value ? <Icon name="check" size={14} color={t.color.onPrimary} /> : null}
+        {loading ? <ActivityIndicator size="small" color={mark} /> : value ? <Icon name="check" size={14} color={markInk} /> : null}
       </View>
       <Text
         raw
         style={{
           flex: 1,
-          color: disabled || loading ? t.color.muted : t.color.ink,
+          color: labelColor,
+          opacity: onHero && (disabled || loading) ? 0.7 : 1,
           fontSize: t.font.size.body,
           lineHeight: t.font.line.body,
         }}

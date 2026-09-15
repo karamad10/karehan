@@ -20,7 +20,7 @@ export default function JobsFeed() {
   const router = useRouter();
   const i18n = useI18n();
   const { filters, setFilters } = useJobFilters();
-  const { view } = useLocalSearchParams<{ view?: string }>();
+  const { view, q } = useLocalSearchParams<{ view?: string; q?: string }>();
   const [keyword, setKeyword] = useState("");
   const [mode, setMode] = useState<"browse" | "saved">(view === "saved" ? "saved" : "browse");
   // The Jobs tab stays mounted, so the useState initializer above only runs
@@ -37,6 +37,18 @@ export default function JobsFeed() {
       setMode("saved");
       router.setParams({ view: undefined });
     }, [view, router]),
+  );
+  // `?q=` searches for a term on arrival — how the TalentAi tab's skill-demand
+  // card sends you to "the roles asking for React". Cleared once applied, for
+  // the same reason `view` is: it must not re-apply itself on every later visit
+  // and overwrite whatever the user has since typed.
+  useFocusEffect(
+    useCallback(() => {
+      if (!q) return;
+      setKeyword(q);
+      setMode("browse");
+      router.setParams({ q: undefined });
+    }, [q, router]),
   );
   const bookmarks = useBookmarks();
   const savedSearches = useSavedSearches();
