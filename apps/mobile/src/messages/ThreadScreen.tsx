@@ -5,14 +5,35 @@ import { Button, Display, Input, KeyboardFormScrollView, SectionCard, SkeletonLi
 import { useAuth } from "../auth/useAuth";
 import { useI18n } from "../i18n/useI18n";
 import { useTheme } from "../theme/useTheme";
-import { useMarkThreadRead, useMessageThread } from "./useMessages";
+import {
+  threadTargetFromParams,
+  useMarkThreadRead,
+  useMessageThread,
+  useResolveThread,
+} from "./useMessages";
 
 export function ThreadScreen() {
   const t = useTheme();
   const i18n = useI18n();
   const { userId } = useAuth();
-  const { threadId } = useLocalSearchParams<{ threadId: string }>();
+  const params = useLocalSearchParams<{
+    threadId?: string;
+    postId?: string;
+    applicationId?: string;
+    profileId?: string;
+    /** Who the conversation is with, for the header before the thread exists. */
+    title?: string;
+  }>();
+
+  // A thread opened from the inbox arrives with its id. One opened from a
+  // "Message" button arrives with only the subject, and gets an id the moment
+  // the first message is sent — see `onSend`.
+  const [createdThreadId, setCreatedThreadId] = useState<string | undefined>();
+  const threadId = params.threadId ?? createdThreadId;
+  const target = threadTargetFromParams(params);
+
   const { data, isLoading, isRefetching, refetch, send } = useMessageThread(threadId);
+  const resolveThread = useResolveThread();
   const markThreadRead = useMarkThreadRead();
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
@@ -24,11 +45,33 @@ export function ThreadScreen() {
     if (threadId && messageCount > 0) markThreadRead(threadId);
   }, [threadId, messageCount, markThreadRead]);
 
+  // The conversation screen is a tab route, so it stays mounted and is reused
+  // for the next thread you open. Without this the half-written reply to one
+  // person followed you into someone else's conversation, and a thread created
+  // for one subject would be posted to for the next.
+  //
+  // Reset during render rather than in an effect: an effect would let one frame
+  // of the previous conversation's draft paint first.
+  const identity = params.threadId ?? params.postId ?? params.applicationId ?? params.profileId;
+  const [shownIdentity, setShownIdentity] = useState(identity);
+  if (identity !== shownIdentity) {
+    setShownIdentity(identity);
+    setBody("");
+    setSending(false);
+    setCreatedThreadId(undefined);
+  }
+
   const onSend = async () => {
-    if (!body.trim()) return;
+    if (!body.trim() || sending) return;
     setSending(true);
     try {
-      await send(body);
+      let id = threadId;
+      if (!id) {
+        if (!target) throw new Error(i18n.t("This conversation is no longer available."));
+        id = await resolveThread(target);
+        setCreatedThreadId(id);
+      }
+      await send(body, id);
       setBody("");
     } catch (e: any) {
       Alert.alert(i18n.t("Couldn't send"), e?.message ?? i18n.t("Please try again."));
@@ -37,23 +80,36 @@ export function ThreadScreen() {
     }
   };
 
+  // Only a thread that exists can be empty. Before the first send there is
+  // nothing to have loaded, so saying "no messages yet" there is just noise.
+  const showEmptyNote = !!threadId && !isLoading && messageCount === 0;
+
   return (
     <KeyboardFormScrollView
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm, paddingBottom: t.spacing.xl * 2 }}
-      refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
+      refreshControl={
+        threadId
+          ? <RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />
+          : undefined
+      }
     >
       <Display raw style={{ fontSize: t.font.size.display }}>
-        {data?.thread.otherName ?? "Messages"}
+        {data?.thread.otherName ?? params.title ?? "Messages"}
       </Display>
       {data?.thread.jobTitle ? (
         <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
           {data.thread.jobTitle}
         </Text>
       ) : null}
-      {isLoading ? <SkeletonList count={2} /> : null}
-      {!isLoading && (data?.messages ?? []).length === 0 ? (
+      {threadId && isLoading ? <SkeletonList count={2} /> : null}
+      {showEmptyNote ? (
         <Text style={{ color: t.color.muted }}>No messages in this conversation yet.</Text>
+      ) : null}
+      {!threadId ? (
+        <Text style={{ color: t.color.muted }}>
+          Send the first message to start this conversation.
+        </Text>
       ) : null}
       {(data?.messages ?? []).map((message) => {
         const mine = message.sender_id === userId;

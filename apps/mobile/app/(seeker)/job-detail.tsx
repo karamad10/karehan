@@ -106,7 +106,7 @@ export default function JobDetail() {
               icon="bookmark"
               variant="secondary"
               size="sm"
-              onPress={() => toggle(j.id)}
+              onPress={() => { void toggle(j); }}
             />
           </View>
           <View style={{ flex: 1 }}>
@@ -146,7 +146,7 @@ export default function JobDetail() {
                 bookmarked={isBookmarked(s.id)}
                 match={jobMatchScore({ jobSkillIds: s.skillNames, seekerSkillIds: seekerSkillNames, jobLocationText: s.location_text, seekerLocation })}
                 onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: s.id } })}
-                onBookmark={() => toggle(s.id)}
+                onBookmark={() => { void toggle(s); }}
               />
             ))}
           </View>

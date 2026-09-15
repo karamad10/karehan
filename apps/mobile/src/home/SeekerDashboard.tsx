@@ -70,7 +70,16 @@ export function SeekerDashboard() {
           Browse openings across the GCC, or pick up where you left off.
         </Text>
         <Button label="Browse jobs" icon="search" onPress={() => router.push("/(seeker)/jobs")} />
-        <Button label="Saved jobs" icon="bookmark" variant="secondary" onPress={() => router.push("/(seeker)/saved")} />
+        {/* The Jobs tab's Saved view, not a screen of its own. There used to be a
+            second, near-identical /saved route behind this button: no page title,
+            no saved-count, its own copy of the list. Landing there from Home and
+            landing there from the Jobs tab showed two different screens. */}
+        <Button
+          label="Saved jobs"
+          icon="bookmark"
+          variant="secondary"
+          onPress={() => router.push({ pathname: "/(seeker)/jobs", params: { view: "saved" } })}
+        />
       </SectionCard>
     </>
   );

@@ -1,10 +1,8 @@
-import { useState } from "react";
-import { Alert, View } from "react-native";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { Screen, Text, Button, Chip, Icon, type IconName, SkeletonList, SectionCard, EmptyState } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
-import { useStartDirectMessageThread } from "../messages/useMessages";
 import { usePublicProfile } from "./usePublicProfile";
 import { ProfileHero } from "./ProfileHero";
 
@@ -28,8 +26,6 @@ export function PublicProfile({ userId, base }: { userId?: string; base: Base })
   const router = useRouter();
   const { t: tr, isRTL } = useI18n();
   const { data, isLoading, isError, toggleFollow } = usePublicProfile(userId);
-  const directMessages = useStartDirectMessageThread();
-  const [openingMessages, setOpeningMessages] = useState(false);
 
   if (isLoading) return <Screen><SkeletonList count={3} /></Screen>;
   if (isError || !data) return <Screen><EmptyState icon="person" title="Profile unavailable" body="We couldn't load this profile." /></Screen>;
@@ -39,16 +35,9 @@ export function PublicProfile({ userId, base }: { userId?: string; base: Base })
   const roleLabel = isEmployer ? tr("Employer") : data.role === "admin" ? tr("Admin") : tr("Job seeker");
   const openList = (kind: "followers" | "following") =>
     router.push({ pathname: `${base}/follows-list`, params: { id: data.id, kind } });
-  const openMessages = async () => {
-    setOpeningMessages(true);
-    try {
-      const threadId = await directMessages.start(data.id);
-      router.push({ pathname: `${base}/message-thread`, params: { threadId } });
-    } catch (error: any) {
-      Alert.alert(tr("Couldn't open messages"), error?.message ?? tr("Please try again."));
-    } finally {
-      setOpeningMessages(false);
-    }
+  // The thread is created on the first send, not here — see `ThreadScreen`.
+  const openMessages = () => {
+    router.push({ pathname: `${base}/message-thread`, params: { profileId: data.id, title: name } });
   };
   const experienceCount = data.experience.length;
   const skillCount = data.skills.length;
@@ -87,7 +76,6 @@ export function PublicProfile({ userId, base }: { userId?: string; base: Base })
               label="Message"
               icon="message"
               variant="secondary"
-              loading={openingMessages}
               onPress={openMessages}
             />
           </View>

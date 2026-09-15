@@ -1,14 +1,12 @@
 import { memo, useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, RefreshControl, View } from "react-native";
+import { ActivityIndicator, FlatList, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { EmptyState, ErrorState, PageTitle, SkeletonList } from "../ui";
 import { useTheme } from "../theme/useTheme";
-import { useI18n } from "../i18n/useI18n";
 import { useAuth } from "../auth/useAuth";
 import { useSubscription } from "../billing/useSubscription";
-import { useStartPostMessageThread } from "../messages/useMessages";
 import { usePosts } from "./usePosts";
 import { useJobNews } from "./useJobNews";
 import { PostRow } from "./PostRow";
@@ -98,13 +96,11 @@ const FeedHeader = memo(function FeedHeader({
 
 export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
   const t = useTheme();
-  const i18n = useI18n();
   const router = useRouter();
   const { role, userId } = useAuth();
   const subscription = useSubscription();
   const posts = usePosts();
   const news = useJobNews();
-  const postMessages = useStartPostMessageThread();
   // The composer used to be permanently mounted, so ~175pt of write-a-post
   // chrome sat above the feed on every visit — including for job seekers, who
   // open this screen to read, not to publish. It now starts as a one-line
@@ -122,19 +118,19 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
 
   // Row callbacks take ids, so these are allocated once for the whole list
   // rather than twice per row on every render.
+  // Opens the conversation about a post. Deliberately does NOT create the
+  // thread: it used to await an RPC before navigating, which left the user
+  // looking at an unchanged screen for the length of a round-trip and created a
+  // permanent empty conversation in two inboxes even if they never typed
+  // anything. The thread screen creates it on the first send instead.
   const openPostMessages = useCallback(
-    async (postId: string) => {
-      try {
-        const threadId = await postMessages.start(postId);
-        router.push({
-          pathname: appRole === "employer" ? "/(employer)/message-thread" : "/(seeker)/message-thread",
-          params: { threadId },
-        });
-      } catch (error: any) {
-        Alert.alert(i18n.t("Couldn't open messages"), error?.message ?? i18n.t("Please try again."));
-      }
+    (postId: string, authorName?: string | null) => {
+      router.push({
+        pathname: appRole === "employer" ? "/(employer)/message-thread" : "/(seeker)/message-thread",
+        params: { postId, title: authorName ?? undefined },
+      });
     },
-    [appRole, i18n, postMessages, router],
+    [appRole, router],
   );
 
   const openAuthor = useCallback(
@@ -222,7 +218,13 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
         automaticallyAdjustKeyboardInsets
         // Windowing. Without these the list mounts every row it has ever seen
         // and keeps them mounted, which is what made a long feed stutter.
-        removeClippedSubviews
+        //
+        // `removeClippedSubviews` is deliberately NOT among them. It is the one
+        // windowing flag that changes what is *attached* rather than what is
+        // rendered, and on Android it is a long-standing source of rows that go
+        // permanently blank — the whole list can end up an empty white page
+        // after a scroll or a tab switch. The batching props below deliver the
+        // same scroll performance without that failure mode.
         initialNumToRender={5}
         maxToRenderPerBatch={5}
         updateCellsBatchingPeriod={50}

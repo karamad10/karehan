@@ -32,8 +32,10 @@ it("passes ids up, so the list can hold one handler for every row", () => {
   fireEvent.press(screen.getByLabelText("Pearl Logistics"));
   expect(onPressAuthor).toHaveBeenCalledWith("u1");
 
+  // The author's display name rides along so the conversation screen can title
+  // itself before the thread exists — it is created on the first send now.
   fireEvent.press(screen.getByLabelText("Message"));
-  expect(onMessage).toHaveBeenCalledWith("p1");
+  expect(onMessage).toHaveBeenCalledWith("p1", "Pearl Logistics");
 });
 
 it("hides Message on your own post", () => {

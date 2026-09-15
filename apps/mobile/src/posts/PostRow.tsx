@@ -34,7 +34,7 @@ export const PostRow = memo(function PostRow({
 }: {
   post: UserPost;
   canMessage?: boolean;
-  onMessage?: (postId: string) => void;
+  onMessage?: (postId: string, authorName?: string | null) => void;
   onPressAuthor?: (authorId: string) => void;
 }) {
   const t = useTheme();
@@ -189,7 +189,7 @@ export const PostRow = memo(function PostRow({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={tr("Message")}
-            onPress={() => onMessage(post.id)}
+            onPress={() => onMessage(post.id, name)}
             style={({ pressed }) => ({
               flexDirection: row,
               alignItems: "center",

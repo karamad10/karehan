@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Alert, Linking, Pressable, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Badge, Button, Card, EmptyState, ErrorState, SkeletonList, Text, StatusPill } from "../../src/ui";
 import { TabScreen } from "../../src/ui/TabScreen";
@@ -8,14 +8,12 @@ import { useTheme } from "../../src/theme/useTheme";
 import { useMyApplications } from "../../src/applications/useMyApplications";
 import { useWithdrawApplication } from "../../src/applications/useWithdrawApplication";
 import { useI18n } from "../../src/i18n/useI18n";
-import { useStartMessageThread } from "../../src/messages/useMessages";
 
 export default function Applications() {
   const t = useTheme(); const router = useRouter();
   const i18n = useI18n();
   const { data, isLoading, isError, isRefetching, refetch } = useMyApplications();
   const { confirmWithdraw, pendingId } = useWithdrawApplication();
-  const { start } = useStartMessageThread();
   const [tab, setTab] = useState<"easy" | "external">("easy");
 
   const all = data ?? [];
@@ -23,13 +21,13 @@ export default function Applications() {
   const externalCount = all.filter((a: any) => a.isExternal).length;
   const shown = all.filter((a: any) => (tab === "external" ? a.isExternal : !a.isExternal));
 
-  const openMessages = async (applicationId: string) => {
-    try {
-      const threadId = await start(applicationId);
-      router.push({ pathname: "/(seeker)/message-thread", params: { threadId } });
-    } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't open messages"), e?.message ?? i18n.t("Please try again."));
-    }
+  // Navigates straight there; the thread itself is created on the first send so
+  // that opening a conversation and closing it again leaves nothing behind.
+  const openMessages = (applicationId: string, companyName?: string | null) => {
+    router.push({
+      pathname: "/(seeker)/message-thread",
+      params: { applicationId, title: companyName ?? undefined },
+    });
   };
 
   const tabButton = (value: "easy" | "external", label: string) => {
@@ -102,7 +100,7 @@ export default function Applications() {
               {a.isExternal ? (
                 <Button label="Open posting" icon="globe" variant="secondary" size="sm" onPress={() => a.applyUrl && Linking.openURL(a.applyUrl).catch(() => {})} />
               ) : (
-                <Button label="Message employer" icon="message" variant="secondary" size="sm" onPress={() => openMessages(a.id)} />
+                <Button label="Message employer" icon="message" variant="secondary" size="sm" onPress={() => openMessages(a.id, a.company)} />
               )}
               {a.status === "submitted" ? (
                 // Withdraw is destructive and was a <Text onPress> with no

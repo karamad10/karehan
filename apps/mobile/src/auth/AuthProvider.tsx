@@ -20,6 +20,8 @@ type AuthValue = {
   role: Role | null;
   onboardingCompleted: boolean | null;
   userId: string | null;
+  /** Retry the profile load after a "profileError" status. */
+  retryProfileLoad: () => void;
   signUpWithEmail: (email: string, password: string, role: SignupRole) => Promise<{ error?: string }>;
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ error?: string }>;
@@ -33,6 +35,14 @@ type AuthValue = {
 };
 
 export const AuthContext = createContext<AuthValue | null>(null);
+
+/** The `profiles` row that decides where a signed-in user is routed. */
+type LoadedProfile = {
+  userId: string;
+  role: Role;
+  onboardingCompleted: boolean;
+  accountStatus: string | null;
+};
 
 function errorCode(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error
@@ -54,11 +64,14 @@ function appleFullName(credential: AppleAuthentication.AppleAuthenticationCreden
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
-  const [role, setRole] = useState<Role | null>(null);
-  const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
-  const [accountStatus, setAccountStatus] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
-  const [profileLoaded, setProfileLoaded] = useState(false);
+  // The profile carries the id of the user it was loaded for, so "is this
+  // loaded?" is a comparison against the current session rather than a separate
+  // flag that has to be cleared in step with it. Signing out therefore needs no
+  // reset: a profile for someone else simply stops matching.
+  const [profile, setProfile] = useState<LoadedProfile | null>(null);
+  const [profileFailedFor, setProfileFailedFor] = useState<string | null>(null);
+  const [profileAttempt, setProfileAttempt] = useState(0);
   const handledUrlRef = useRef<string | null>(null);
   const touchedActivityFor = useRef<string | null>(null);
 
@@ -69,7 +82,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requested_role: pendingRole,
     });
     if (error) throw error;
-    setRole(data as Role);
+    setProfile((prev) => (prev ? { ...prev, role: data as Role } : prev));
   }, []);
 
   const createSessionFromUrl = useCallback(async (url: string | null): Promise<string | undefined> => {
@@ -139,45 +152,144 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [createSessionFromUrl]);
 
+  const sessionUserId = session?.user?.id ?? null;
+
+  /**
+   * Load the profile row that decides the user's role, onboarding state and
+   * account status.
+   *
+   * Keyed on the user *id*, not on the session object. `onAuthStateChange`
+   * hands us a brand-new `Session` on TOKEN_REFRESHED, USER_UPDATED, SIGNED_IN
+   * and on every return from the background — roughly hourly, plus every app
+   * resume. When this effect was keyed on `[session]` each of those cleared
+   * `profileLoaded`, which flipped `effectiveStatus` back to "loading", which
+   * made RootLayout swap the whole `<Slot />` for the boot screen and then
+   * remount the navigator from scratch. That is the blank screen that appeared
+   * "randomly here and there", and the reason the app sometimes jumped back to
+   * a different tab on its own. The token refreshing says nothing about who the
+   * user is, so it must not re-gate the UI.
+   */
   useEffect(() => {
-    if (!session) {
-      Promise.resolve().then(() => {
-        setRole(null);
-        setOnboardingCompleted(null);
-        setAccountStatus(null);
-        setProfileLoaded(false);
-      });
-      return;
-    }
-    Promise.resolve().then(() => setProfileLoaded(false));
-    const uid = session.user.id;
-    supabase.from("profiles").select("role, status, onboarding_completed").eq("id", uid).single()
-      .then(({ data }) => {
-        setRole((data?.role as Role) ?? null);
-        setOnboardingCompleted(data?.onboarding_completed ?? null);
-        setAccountStatus(data?.status ?? null);
-        setProfileLoaded(true);
-      });
+    if (!sessionUserId) return;
+
+    let cancelled = false;
+    const uid = sessionUserId;
+
+    // A freshly created account can reach this before the profiles row trigger
+    // has committed, and a phone that just woke up can miss the first request
+    // outright. Both used to strand the user on the boot spinner forever,
+    // because a null role kept `effectiveStatus` pinned to "loading" with
+    // nothing left to retry it. Retry a few times, then surface a real failure
+    // the UI can offer a retry button for.
+    const load = async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("role, status, onboarding_completed")
+          .eq("id", uid)
+          .maybeSingle();
+        if (cancelled) return;
+        if (!error && data?.role) {
+          setProfile({
+            userId: uid,
+            role: data.role as Role,
+            onboardingCompleted: data.onboarding_completed ?? false,
+            accountStatus: data.status ?? null,
+          });
+          setProfileFailedFor(null);
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+        if (cancelled) return;
+      }
+      setProfileFailedFor(uid);
+    };
+
+    void load();
+
     // Bump last_active_at once per app session ("actively using the app") so the
     // employer directory can rank active candidates higher. Best-effort.
     if (touchedActivityFor.current !== uid) {
       touchedActivityFor.current = uid;
       void supabase.from("profiles").update({ last_active_at: new Date().toISOString() }).eq("id", uid);
     }
-  }, [session]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionUserId, profileAttempt]);
+
+  /**
+   * Keep the loaded profile fresh without ever un-gating the UI.
+   *
+   * The gating load above deliberately runs only when the user changes, which
+   * is what stopped the boot screen from reappearing mid-session. But role,
+   * onboarding and — most importantly — account status can change on the server
+   * while the app is open, and the old per-session reload was what noticed. So
+   * re-read it whenever the token changes (a refresh, an app resume), and only
+   * ever *replace* the value. Never clear it, never fall back to "loading":
+   * until the new read lands, the last known profile stays in effect.
+   */
+  const accessToken = session?.access_token ?? null;
+  useEffect(() => {
+    if (!sessionUserId || !accessToken) return;
+    let cancelled = false;
+    void (async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("role, status, onboarding_completed")
+        .eq("id", sessionUserId)
+        .maybeSingle();
+      if (cancelled || error || !data?.role) return;
+      setProfile((prev) => {
+        const next: LoadedProfile = {
+          userId: sessionUserId,
+          role: data.role as Role,
+          onboardingCompleted: data.onboarding_completed ?? false,
+          accountStatus: data.status ?? null,
+        };
+        // Only the gating load may introduce a profile; this one refreshes the
+        // one already in hand, so a slow response cannot resurrect a signed-out
+        // user or a previous account.
+        if (!prev || prev.userId !== sessionUserId) return prev;
+        const unchanged =
+          prev.role === next.role
+          && prev.onboardingCompleted === next.onboardingCompleted
+          && prev.accountStatus === next.accountStatus;
+        return unchanged ? prev : next;
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionUserId, accessToken]);
+
+  const retryProfileLoad = useCallback(() => {
+    setProfileFailedFor(null);
+    setProfileAttempt((n) => n + 1);
+  }, []);
+
+  // Only counts when it belongs to *this* user, so a signed-out or swapped
+  // session is never served the previous account's role. Once it matches, a
+  // later token refresh leaves it alone and the navigator stays mounted.
+  const loaded = profile && profile.userId === sessionUserId ? profile : null;
+  const role = loaded?.role ?? null;
+  const onboardingCompleted = loaded?.onboardingCompleted ?? null;
 
   const emailConfirmed = !!session?.user?.email_confirmed_at;
   const status = deriveStatus({ initialized, session, emailConfirmed, recovering });
   const effectiveStatus =
-    status === "signedIn" && (!profileLoaded || !role || onboardingCompleted === null) ? "loading"
-    : status === "signedIn" && accountStatus === "suspended" ? "suspended"
+    status === "signedIn" && !loaded
+      ? (profileFailedFor === sessionUserId ? "profileError" : "loading")
+    : status === "signedIn" && loaded?.accountStatus === "suspended" ? "suspended"
     : status;
 
   const value: AuthValue = {
     status: effectiveStatus,
     role,
     onboardingCompleted,
-    userId: session?.user?.id ?? null,
+    userId: sessionUserId,
+    retryProfileLoad,
     signUpWithEmail: async (email, password, role) => {
       const cleanEmail = email.trim().toLowerCase();
       // emailRedirectTo deep-links the confirmation email back into the app so
@@ -232,7 +344,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .from("profiles")
         .update({ onboarding_completed: true })
         .eq("id", uid);
-      if (!error) setOnboardingCompleted(true);
+      if (!error) setProfile((prev) => (prev ? { ...prev, onboardingCompleted: true } : prev));
       return { error: error ? authErrorMessage(error.message) : undefined };
     },
     signInWithOAuth: async (b: SocialButton, role?: SignupRole) => {

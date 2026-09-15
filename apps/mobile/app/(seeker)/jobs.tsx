@@ -26,10 +26,17 @@ export default function JobsFeed() {
   // The Jobs tab stays mounted, so the useState initializer above only runs
   // once. When the home "Saved" shortcut re-navigates here with view=saved, sync
   // the mode on focus so Saved opens in a single tap (audit #11).
+  //
+  // The param is cleared once it has been applied. It lives on the tab route
+  // until something replaces it, so leaving it set meant every later visit to
+  // the Jobs tab — long after the shortcut was used — snapped back to Saved and
+  // undid the user's own choice of Browse.
   useFocusEffect(
     useCallback(() => {
-      if (view === "saved") setMode("saved");
-    }, [view]),
+      if (view !== "saved") return;
+      setMode("saved");
+      router.setParams({ view: undefined });
+    }, [view, router]),
   );
   const bookmarks = useBookmarks();
   const savedSearches = useSavedSearches();
@@ -207,7 +214,14 @@ export default function JobsFeed() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
-        removeClippedSubviews
+        // No `removeClippedSubviews`: on Android it detaches rows that scrolled
+        // out of view and regularly fails to re-attach them, leaving blank cards
+        // or an entirely white list. Combined with the reanimated
+        // `itemLayoutAnimation` above — which animates those same rows — it was
+        // the worst offender in the app.
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={9}
         onEndReachedThreshold={0.4}
         onEndReached={() => {
           if (!isDefaultFeed && filtered.hasNextPage && !filtered.isFetchingNextPage) {
@@ -228,7 +242,7 @@ export default function JobsFeed() {
             bookmarked={isBookmarked(j.id)}
             match={jobMatchScore({ jobSkillIds: j.skillNames, seekerSkillIds: seekerSkillNames, jobLocationText: j.location_text, seekerLocation })}
             onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: j.id } })}
-            onBookmark={() => toggle(j.id)}
+            onBookmark={() => { void toggle(j); }}
           />
         )}
       />

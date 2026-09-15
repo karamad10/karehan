@@ -6,7 +6,6 @@ import { useTheme } from "../../src/theme/useTheme";
 import { useApplicant } from "../../src/applications/useApplicant";
 import { useApplicantProfile } from "../../src/applications/useApplicantProfile";
 import { useApplicantNote } from "../../src/applications/useApplicantNote";
-import { useStartMessageThread } from "../../src/messages/useMessages";
 import { ASSIGNABLE_STATUSES, statusMeta, type ApplicationStatus } from "@talentsouq/shared";
 import { InterviewScheduler } from "../../src/employer/InterviewScheduler";
 import { AiAssistCard, Bullets, Paragraph } from "../../src/employer/AiAssistCard";
@@ -20,7 +19,6 @@ export default function ApplicantScreen() {
   const { data: appData, isLoading, setStatus } = useApplicant(applicationId);
   const seekerId = appData?.app?.seeker_id;
   const { data: prof } = useApplicantProfile(seekerId);
-  const { start } = useStartMessageThread();
   const { note, save: saveNote, isSaving } = useApplicantNote(applicationId);
   const ai = useRecruiterAi();
   // null = untouched (mirror the server value); a string = user is editing.
@@ -38,13 +36,9 @@ export default function ApplicantScreen() {
   const app = appData.app;
   const current = app.status as ApplicationStatus;
   const name = prof?.base?.full_name ?? "Applicant";
-  const openMessages = async () => {
-    try {
-      const threadId = await start(app.id);
-      router.push({ pathname: "/(employer)/message-thread", params: { threadId } });
-    } catch (e: any) {
-      Alert.alert("Couldn't open messages", e?.message ?? "Please try again.");
-    }
+  // The thread is created on the first send, not here — see `ThreadScreen`.
+  const openMessages = () => {
+    router.push({ pathname: "/(employer)/message-thread", params: { applicationId: app.id, title: name } });
   };
   return (
     <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}>

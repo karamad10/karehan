@@ -1,4 +1,5 @@
-import { Tabs } from "expo-router";
+import type { ReactNode } from "react";
+import { Tabs, type ErrorBoundaryProps } from "expo-router";
 import { CandidateFiltersProvider } from "../../src/invites/CandidateFiltersContext";
 import { HeaderActions } from "../../src/ui/HeaderActions";
 import { BackButton } from "../../src/ui/BackButton";
@@ -7,6 +8,25 @@ import { useTheme } from "../../src/theme/useTheme";
 import { useMessagesRealtime } from "../../src/messages/useMessages";
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
 import { TabBar } from "../../src/ui/TabBar";
+import { AppErrorBoundary, ErrorFallback } from "../../src/ui/AppErrorBoundary";
+
+
+/**
+ * Wraps every screen in this navigator in its own error boundary.
+ *
+ * A boundary on the layout would work too, but it would take the tab bar down
+ * with the crashed screen. Per-screen, a crash in (say) the conversation view
+ * leaves the tabs intact and offers a retry in place of the content — instead
+ * of the blank white page a release build shows when a render throws.
+ */
+const screenLayout = ({ children }: { children: ReactNode }) => (
+  <AppErrorBoundary scope="employer">{children}</AppErrorBoundary>
+);
+
+/** Catches a throw in the layout itself, above the per-screen boundaries. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return <ErrorFallback title="Something went wrong" error={error} onRetry={retry} />;
+}
 
 function EmployerTabs() {
   const { t } = useI18n();
@@ -16,6 +36,7 @@ function EmployerTabs() {
     <CandidateFiltersProvider>
     <Tabs
       backBehavior="history"
+      screenLayout={screenLayout}
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{
         animation: "shift",

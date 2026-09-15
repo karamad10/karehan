@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Alert } from "react-native";
-import { Slot, useRouter, useSegments } from "expo-router";
+import { Slot, useRouter, useSegments, type ErrorBoundaryProps } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -15,6 +15,7 @@ import { usePushRegistration } from "../src/notifications/usePushRegistration";
 import { routeForStatus } from "../src/lib/routeForStatus";
 import { fontMap } from "../src/theme/fonts";
 import { AppLoadingScreen } from "../src/ui/AppLoadingScreen";
+import { AppErrorBoundary, ErrorFallback } from "../src/ui/AppErrorBoundary";
 import { usePendingInvite } from "../src/employer/usePendingInvite";
 import { useI18n } from "../src/i18n/useI18n";
 
@@ -67,7 +68,7 @@ function useInviteRedemption() {
 }
 
 function Guard() {
-  const { status, role, onboardingCompleted, userId } = useAuth();
+  const { status, role, onboardingCompleted, userId, retryProfileLoad } = useAuth();
   usePushRegistration(userId);
   // Redeems an organization invitation opened from an email link. Mounted here
   // rather than on a route because the redirect below fires the moment auth
@@ -88,7 +89,29 @@ function Guard() {
   }, [status, role, onboardingCompleted, segments, router]);
 
   if (status === "loading") return <AppLoadingScreen />;
+  // Signed in, but the profile row that decides role and onboarding could not
+  // be read after three tries. There is no route to send them to without a
+  // role, and the boot spinner would sit there forever, so show the failure and
+  // a way to retry it.
+  if (status === "profileError") {
+    return (
+      <ErrorFallback
+        title="Couldn't load your account"
+        message="We couldn't reach TalentSouq to load your profile. Check your connection and try again."
+        onRetry={retryProfileLoad}
+      />
+    );
+  }
   return <Slot />;
+}
+
+/**
+ * Expo Router renders this instead of the route when anything in the tree below
+ * throws while rendering. Without it a release build shows a blank white screen
+ * and offers the user nothing but a force-quit.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return <ErrorFallback title="Something went wrong" error={error} onRetry={retry} />;
 }
 
 export default function RootLayout() {
@@ -96,24 +119,26 @@ export default function RootLayout() {
   if (!fontsLoaded) return <AppLoadingScreen />;
 
   return (
-    <KeyboardProvider>
-      <SafeAreaProvider>
-        <QueryClientProvider client={queryClient}>
-          {/* I18n wraps Theme: the resolved theme carries the font family set,
-              which must be the Arabic-capable one when the language is Arabic. */}
-          <I18nProvider>
-            <ThemeProvider>
-              <AuthProvider>
-                {/* Inside AuthProvider (needs the user) and inside
-                    QueryClientProvider (needs the cache). */}
-                <QueryCacheBoundary>
-                  <Guard />
-                </QueryCacheBoundary>
-              </AuthProvider>
-            </ThemeProvider>
-          </I18nProvider>
-        </QueryClientProvider>
-      </SafeAreaProvider>
-    </KeyboardProvider>
+    <AppErrorBoundary scope="root">
+      <KeyboardProvider>
+        <SafeAreaProvider>
+          <QueryClientProvider client={queryClient}>
+            {/* I18n wraps Theme: the resolved theme carries the font family set,
+                which must be the Arabic-capable one when the language is Arabic. */}
+            <I18nProvider>
+              <ThemeProvider>
+                <AuthProvider>
+                  {/* Inside AuthProvider (needs the user) and inside
+                      QueryClientProvider (needs the cache). */}
+                  <QueryCacheBoundary>
+                    <Guard />
+                  </QueryCacheBoundary>
+                </AuthProvider>
+              </ThemeProvider>
+            </I18nProvider>
+          </QueryClientProvider>
+        </SafeAreaProvider>
+      </KeyboardProvider>
+    </AppErrorBoundary>
   );
 }
