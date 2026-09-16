@@ -14,7 +14,7 @@ export function useBookmarks() {
   const query = useQuery({
     queryKey, enabled: !!uid,
     queryFn: async () => {
-      const { data, error } = await supabase.from("job_bookmarks").select("job_id, jobs(*, employer_profiles(company_name, logo_url))").eq("seeker_id", uid!);
+      const { data, error } = await supabase.from("job_bookmarks").select("job_id, jobs(*, employer_profiles(company_name, logo_url, is_featured_employer))").eq("seeker_id", uid!);
       // The error was swallowed, so a failed read looked identical to "you have
       // saved nothing" — an empty Saved tab with no way to tell the difference
       // and no retry. Throwing lets the screens show their error state.

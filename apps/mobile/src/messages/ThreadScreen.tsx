@@ -11,6 +11,7 @@ import {
   useMessageThread,
   useResolveThread,
 } from "./useMessages";
+import { useResponseManager } from "../employer/useResponseManager";
 
 export function ThreadScreen() {
   const t = useTheme();
@@ -37,6 +38,7 @@ export function ThreadScreen() {
   const markThreadRead = useMarkThreadRead();
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
+  const responseManager = useResponseManager();
 
   // Clear the unread badge for this thread, and re-clear whenever a new message
   // lands while the conversation is open.
@@ -151,6 +153,36 @@ export function ThreadScreen() {
             maxLength={2000}
             placeholder="Write a message"
           />
+          {/* Premium's AI Response Manager. It fills the composer and never
+              sends: the recruiter still reads, edits and presses Send. Hidden
+              entirely on lower tiers rather than shown locked, because the
+              composer is a working surface, not a place to sell. */}
+          {responseManager.available && responseManager.settings.enabled && threadId ? (
+            <Button
+              label="Suggest a reply"
+              icon="ai"
+              variant="secondary"
+              loading={responseManager.suggesting}
+              disabled={sending}
+              onPress={async () => {
+                try {
+                  const suggestion = await responseManager.suggestReply(threadId);
+                  setBody(suggestion.reply);
+                  if (suggestion.needsHuman) {
+                    Alert.alert(
+                      i18n.t("Check this one before sending"),
+                      i18n.t("The candidate asked something the draft couldn't answer from the conversation."),
+                    );
+                  }
+                } catch (e) {
+                  Alert.alert(
+                    i18n.t("Couldn't draft a reply"),
+                    e instanceof Error ? e.message : String(e),
+                  );
+                }
+              }}
+            />
+          ) : null}
           <Button label="Send" icon="send" loading={sending} disabled={!body.trim()} onPress={onSend} />
         </View>
       </SectionCard>

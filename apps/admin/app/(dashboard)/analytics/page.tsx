@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { bucketByDay, trendDelta, topCounts, summarizeByStatus, estimateMrr } from "@talentsouq/shared";
+import { bucketByDay, trendDelta, topCounts, summarizeByStatus, estimateMrr, countByTier } from "@talentsouq/shared";
 import { BreakdownBar, DeltaPill, EmptyState, KpiCard, PageHeader, Panel, StatRow } from "@/components/ui";
 import { AreaChart, Columns, Funnel, CHART } from "@/components/charts";
 import { RangeTabs } from "@/components/RangeTabs";
@@ -32,7 +32,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     db.from("applications").select("created_at, status").gte("created_at", windowStart),
     db.from("applications").select("status"),
     db.from("jobs").select("category, location_text, employer_id, employer_profiles(company_name)").eq("status", "active"),
-    db.from("subscriptions").select("status, billing_cycle"),
+    db.from("subscriptions").select("status, plan, billing_cycle"),
   ]);
 
   type U = { created_at: string; role: string };
@@ -69,10 +69,23 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   // Funnel + subscriptions.
   const appByStatus = summarizeByStatus((aMeta ?? []) as { status: string | null }[], "status");
   const funnelSteps = ["submitted", "under_review", "shortlisted", "hired"].map((s) => ({ label: s, value: appByStatus[s] ?? 0 }));
-  const subs = (subsRaw ?? []) as { status: string | null; billing_cycle: string | null }[];
-  const subByStatus = summarizeByStatus(subs, "status");
-  const proCount = (subByStatus.active ?? 0) + (subByStatus.trialing ?? 0);
-  const prices = { monthly: Number(process.env.ADMIN_PRO_MONTHLY_PRICE ?? 150), yearly: Number(process.env.ADMIN_PRO_YEARLY_PRICE ?? 1440) };
+  const subs = (subsRaw ?? []) as { status: string | null; plan: string | null; billing_cycle: string | null }[];
+  const tiers = countByTier(subs);
+  const paidCount = tiers.total;
+  // Per-tier, for the same reason as the overview: Basic and Premium are not
+  // the same price, so one figure applied to both is wrong for every account
+  // on the other tier.
+  const basicPrices = {
+    monthly: Number(process.env.ADMIN_BASIC_MONTHLY_PRICE ?? process.env.ADMIN_PRO_MONTHLY_PRICE ?? 150),
+    yearly: Number(process.env.ADMIN_BASIC_YEARLY_PRICE ?? process.env.ADMIN_PRO_YEARLY_PRICE ?? 1440),
+  };
+  const prices = {
+    basic: basicPrices,
+    premium: {
+      monthly: Number(process.env.ADMIN_PREMIUM_MONTHLY_PRICE ?? basicPrices.monthly),
+      yearly: Number(process.env.ADMIN_PREMIUM_YEARLY_PRICE ?? basicPrices.yearly),
+    },
+  };
   const mrr = estimateMrr(subs, prices);
 
   // Top lists (active jobs).
@@ -106,14 +119,14 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <KpiCard label={`New users · ${range}d`} value={uP.current.toLocaleString()} delta={trendDelta(uP.current, uP.previous)} spark={view(usersDaily).map((b) => b.count)} sparkColor={CHART.indigo} sub={`vs ${uP.previous} prior ${range}d`} />
         <KpiCard label={`Jobs posted · ${range}d`} value={jP.current.toLocaleString()} delta={trendDelta(jP.current, jP.previous)} spark={view(jobsDaily).map((b) => b.count)} sparkColor={CHART.emerald} sub={`vs ${jP.previous} prior ${range}d`} />
         <KpiCard label={`Applications · ${range}d`} value={aP.current.toLocaleString()} delta={trendDelta(aP.current, aP.previous)} spark={view(appsDaily).map((b) => b.count)} sparkColor={CHART.violet} sub={`vs ${aP.previous} prior ${range}d`} />
-        <KpiCard label="Est. MRR" value={fmtMoney(mrr)} sub={`${proCount} Pro subscriptions`} accent />
+        <KpiCard label="Est. MRR" value={fmtMoney(mrr)} sub={`${tiers.basic} Basic · ${tiers.premium} Premium`} accent />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard label="Apps / active job" value={appsPerJob} sub="engagement ratio" />
         <KpiCard label="Hire rate" value={`${pct(hiresRange, (aMeta ?? []).length)}%`} sub={`${hiresRange} hires all-time`} />
         <KpiCard label="Avg apps / day" value={(appsInRange / range).toFixed(1)} sub={`over ${range} days`} />
-        <KpiCard label="Pro conversion" value={`${pct(proCount, Math.max(1, [...empCounts.keys()].length || proCount))}%`} sub="of active employers" />
+        <KpiCard label="Paid conversion" value={`${pct(paidCount, Math.max(1, [...empCounts.keys()].length || paidCount))}%`} sub="of active employers" />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">

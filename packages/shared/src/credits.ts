@@ -1,18 +1,46 @@
 /**
- * Subscription & Credits (docs/specs/employer-mobile-app.md, Section 8).
+ * Metered balances (docs/specs/subscription-bundles.md).
  *
- * Four metered balances per employer, each rendered as a `used / total` dial
- * gauge. Balances live in `public.employer_credits` and are only ever mutated
- * by the `consume_credit()` RPC — see
- * supabase/migrations/20260829122000_employer_credits.sql.
+ * Balances live in `public.employer_credits` and are only ever mutated by the
+ * `consume_credit()` RPC — see
+ * supabase/migrations/20260916*_subscription_bundles.sql.
  *
- * The spec assigns each gauge a literal colour (gold / emerald / purple / blue).
- * Those are NOT used verbatim: this codebase renders from semantic theme tokens
- * so the palette stays correct in light, dark, and both role themes. Each type
- * instead names the semantic token whose role matches the spec's intent.
+ * Two things here are load-bearing and easy to get wrong:
+ *
+ *  1. RESET PERIOD IS PER TYPE, NOT GLOBAL. The bundle spec meters CV *search*
+ *     monthly ("2,000 per month, credits reset monthly") but meters CV views,
+ *     job postings and outreach emails across the whole 12-month term. A single
+ *     global period cannot express that, so each type declares its own.
+ *
+ *  2. `total: null` MEANS UNLIMITED, NOT ZERO. Premium has unlimited CV search
+ *     and CV summary views. Every helper below treats null as "never runs out";
+ *     a `0` total still means a hard zero allowance (how free is denied
+ *     assessments). Conflating the two would either give away Premium features
+ *     for free or lock Premium users out of what they paid for.
  */
-export const CREDIT_TYPES = ["job", "cv_search", "ai", "assessment"] as const;
+export const CREDIT_TYPES = [
+  "job",
+  "cv_search",
+  "cv_view",
+  "cv_summary",
+  "outreach_email",
+  "ai",
+  "assessment",
+] as const;
 export type CreditType = (typeof CREDIT_TYPES)[number];
+
+/** Window each balance resets on. Anchored to the subscription term, not the calendar. */
+export type CreditPeriod = "month" | "year";
+
+export const CREDIT_PERIODS: Record<CreditType, CreditPeriod> = {
+  job: "year",
+  cv_search: "month",
+  cv_view: "year",
+  cv_summary: "month",
+  outreach_email: "year",
+  ai: "month",
+  assessment: "month",
+};
 
 /**
  * Semantic theme-token key backing each gauge arc.
@@ -21,47 +49,93 @@ export type CreditType = (typeof CREDIT_TYPES)[number];
  * is reserved for that badge alone. A credit balance is not a paid upsell, and
  * painting one dial orange made it read as one.
  */
-export type CreditTone = "primaryDeep" | "success" | "primary" | "slate";
+export type CreditTone = "primaryDeep" | "success" | "successDeep" | "primary" | "slate";
 
 export type CreditBalance = {
   credit_type: CreditType;
   used: number;
-  total: number;
+  /** null = unlimited */
+  total: number | null;
+  period_start?: string | null;
   period_end?: string | null;
 };
 
 export function creditLabel(type: CreditType): string {
   switch (type) {
-    case "job": return "Job Credits";
+    case "job": return "Job Postings";
     case "cv_search": return "CV Search Credits";
+    case "cv_view": return "CV Views & Downloads";
+    case "cv_summary": return "CV Summary Views";
+    case "outreach_email": return "Candidate Outreach Emails";
     case "ai": return "AI Credits";
     case "assessment": return "Assessment Credits";
   }
 }
 
-/** Spec colour -> semantic token. gold->primaryDeep, emerald->success, purple->primary, blue->slate. */
+/** Short qualifier for the reset cadence, for use under a gauge. */
+export function creditPeriodLabel(type: CreditType): string {
+  return CREDIT_PERIODS[type] === "month" ? "per month" : "per year";
+}
+
 export function creditTone(type: CreditType): CreditTone {
   switch (type) {
     case "job": return "primaryDeep";
     case "cv_search": return "success";
+    case "cv_view": return "successDeep";
+    case "cv_summary": return "slate";
+    case "outreach_email": return "primary";
     case "ai": return "primary";
     case "assessment": return "slate";
   }
 }
 
-/** Fraction of the allowance consumed, clamped to 0..1. `total = 0` reads as full. */
+export function isUnlimited(balance: Pick<CreditBalance, "total"> | undefined): boolean {
+  return balance?.total === null;
+}
+
+/**
+ * Fraction of the allowance consumed, clamped to 0..1.
+ *
+ * Unlimited reads as 0 (an arc that never fills). `total = 0` reads as full,
+ * because a zero allowance is entirely spent the moment it is touched.
+ */
 export function creditFraction(balance: Pick<CreditBalance, "used" | "total">): number {
+  if (balance.total === null) return 0;
   if (!balance.total || balance.total <= 0) return balance.used > 0 ? 1 : 0;
   return Math.max(0, Math.min(1, balance.used / balance.total));
 }
 
+/** Infinity for unlimited, so comparisons against a required amount just work. */
 export function creditsRemaining(balance: Pick<CreditBalance, "used" | "total">): number {
+  if (balance.total === null) return Infinity;
   return Math.max(0, balance.total - balance.used);
 }
 
 export function hasCredits(balance: Pick<CreditBalance, "used" | "total"> | undefined, amount = 1): boolean {
   if (!balance) return false;
   return creditsRemaining(balance) >= amount;
+}
+
+/**
+ * Thresholds at which the account is warned (bundle spec, section 3:
+ * "notify users when approaching quota limits (e.g., 80% and 100%)").
+ * Unlimited balances never cross one.
+ */
+export const QUOTA_WARN_THRESHOLDS = [0.8, 1] as const;
+
+export function crossedThreshold(
+  before: Pick<CreditBalance, "used" | "total">,
+  after: Pick<CreditBalance, "used" | "total">,
+): number | null {
+  if (after.total === null) return null;
+  const from = creditFraction(before);
+  const to = creditFraction(after);
+  // Highest threshold newly crossed, so a single large spend that jumps
+  // straight past 80% to 100% warns once, at 100%, not twice.
+  for (const t of [...QUOTA_WARN_THRESHOLDS].reverse()) {
+    if (from < t && to >= t) return t;
+  }
+  return null;
 }
 
 /**

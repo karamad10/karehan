@@ -2,17 +2,60 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
+import { planLabel, type BillingMode, type Plan } from "@talentsouq/shared";
 import { Button, Display, Icon, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSubscription } from "../../src/billing/useSubscription";
 import { supabase } from "../../src/lib/supabase";
 
+/**
+ * Feature lines per tier, straight from the bundle spec. Deliberately literal
+ * copy rather than generated from PLAN_LIMITS: this is sales surface, and the
+ * numbers a buyer needs to see (CV views per year, outreach emails) live in
+ * `credit_plan_allowances` on the server, not in the client's tier table.
+ */
+const TIER_FEATURES: Record<Plan, string[]> = {
+  free: [
+    "2 active jobs",
+    "50 CV searches a month",
+    "Candidate messaging",
+    "1 user login",
+  ],
+  basic: [
+    "25 job postings a year",
+    "2,000 CV searches a month",
+    "3,000 CV views & downloads a year",
+    "7,500 outreach emails a year",
+    "2 user logins",
+    "Manual response management",
+  ],
+  premium: [
+    "50 pro job postings a year",
+    "Unlimited CV search & summaries",
+    "6,000 CV views & downloads a year",
+    "15,000 outreach emails a year",
+    "4 user logins",
+    "AI-powered response manager",
+    "Featured employer badge",
+    "Dedicated account manager",
+  ],
+};
+
+const ORDER: Plan[] = ["free", "basic", "premium"];
+
+function formatDate(iso: string | null): string | null {
+  return iso ? new Date(iso).toLocaleDateString() : null;
+}
+
 export default function Billing() {
   const t = useTheme();
   const params = useLocalSearchParams<{ status?: string }>();
-  const { isLoading, isPro, isTrialing, currentPeriodEnd, cancelAtPeriodEnd, invalidate } = useSubscription();
-  const [cycle, setCycle] = useState<"monthly" | "yearly">("yearly");
-  const [opening, setOpening] = useState(false);
+  const {
+    isLoading, plan, isPaid, isTrialing, isBasic,
+    termStart, termEnd, billingMode, cancelAtPeriodEnd, invalidate,
+  } = useSubscription();
+  const [mode, setMode] = useState<BillingMode>("upfront");
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (params.status) invalidate();
@@ -28,65 +71,168 @@ export default function Billing() {
     );
   }
 
-  const renew = currentPeriodEnd ? new Date(currentPeriodEnd).toLocaleDateString() : null;
-  const openBilling = async (kind: "checkout" | "portal") => {
-    setOpening(true);
+  const started = formatDate(termStart);
+  const ends = formatDate(termEnd);
+
+  const call = async (fn: string, body: Record<string, unknown> = {}) => {
+    const { data, error } = await supabase.functions.invoke(fn, { body });
+    if (error) throw error;
+    return data as Record<string, unknown> | null;
+  };
+
+  const startCheckout = async (tier: Plan) => {
+    if (tier === "free") return;
+    setBusy(true);
     try {
-      const { data, error } = await supabase.functions.invoke(
-        kind === "checkout" ? "create-checkout-session" : "create-portal-session",
-        { body: kind === "checkout" ? { cycle } : {} },
-      );
-      if (error) throw error;
+      const data = await call("create-checkout-session", { tier, mode });
+      const url = (data as { url?: string } | null)?.url;
+      if (!url) throw new Error("The checkout page could not be opened.");
+      await WebBrowser.openBrowserAsync(url);
+      invalidate();
+    } catch (error) {
+      Alert.alert("Couldn't start checkout", error instanceof Error ? error.message : "Please try again.");
+    } finally { setBusy(false); }
+  };
+
+  const openPortal = async () => {
+    setBusy(true);
+    try {
+      const data = await call("create-portal-session");
       const url = (data as { url?: string } | null)?.url;
       if (!url) throw new Error("The billing page could not be opened.");
       await WebBrowser.openBrowserAsync(url);
       invalidate();
     } catch (error) {
       Alert.alert("Couldn't open billing", error instanceof Error ? error.message : "Please try again.");
-    } finally { setOpening(false); }
+    } finally { setBusy(false); }
+  };
+
+  const upgradeToPremium = () => {
+    Alert.alert(
+      "Upgrade to Premium",
+      "Your current term keeps running and your usage so far carries over. Stripe will charge the difference for the rest of the term.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Upgrade",
+          onPress: async () => {
+            setBusy(true);
+            try {
+              await call("upgrade-subscription");
+              invalidate();
+              Alert.alert("You're on Premium", "Your allowances have been raised for the rest of the term.");
+            } catch (error) {
+              Alert.alert("Couldn't upgrade", error instanceof Error ? error.message : "Please try again.");
+            } finally { setBusy(false); }
+          },
+        },
+      ],
+    );
+  };
+
+  const cancel = () => {
+    Alert.alert(
+      "End subscription",
+      billingMode === "installments" && ends
+        ? `Both bundles run a fixed 12-month term. Billing continues monthly until ${ends}, and the plan ends then.`
+        : `Your plan stays active until ${ends ?? "the end of the term"} and will not renew.`,
+      [
+        { text: "Keep plan", style: "cancel" },
+        {
+          text: "End subscription",
+          style: "destructive",
+          onPress: async () => {
+            setBusy(true);
+            try {
+              await call("cancel-subscription");
+              invalidate();
+            } catch (error) {
+              Alert.alert("Couldn't cancel", error instanceof Error ? error.message : "Please try again.");
+            } finally { setBusy(false); }
+          },
+        },
+      ],
+    );
   };
 
   return (
     <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
       <Display style={{ fontSize: t.font.size.display }}>Plans &amp; billing</Display>
 
-      <View style={{ borderRadius: t.radius.lg, padding: t.spacing.md, backgroundColor: isPro ? t.color.primary : t.color.surface, borderWidth: isPro ? 0 : 1, borderColor: t.color.line }}>
-        <Text style={{ color: isPro ? "#fff" : t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>
-          {isPro ? (isTrialing ? "Pro · Trial" : "Pro") : "Free plan"}
+      {/* Current term. The spec requires the start and end date to be visible,
+          not just the next renewal — with monthly installments those differ. */}
+      <View style={{ borderRadius: t.radius.lg, padding: t.spacing.md, backgroundColor: isPaid ? t.color.primary : t.color.surface, borderWidth: isPaid ? 0 : 1, borderColor: t.color.line }}>
+        <Text raw style={{ color: isPaid ? "#fff" : t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>
+          {isPaid ? `${planLabel(plan)}${isTrialing ? " · Trial" : ""}` : "Free plan"}
         </Text>
-        <Text style={{ color: isPro ? "rgba(255,255,255,0.85)" : t.color.muted, fontSize: t.font.size.meta, marginTop: 3 }}>
-          {isPro
-            ? `${cancelAtPeriodEnd ? "Ends" : "Renews"}${renew ? ` ${renew}` : ""}`
+        <Text style={{ color: isPaid ? "rgba(255,255,255,0.85)" : t.color.muted, fontSize: t.font.size.meta, marginTop: 3 }}>
+          {isPaid
+            ? `${started ? `${started} – ` : ""}${ends ?? ""}${cancelAtPeriodEnd ? " · ends, will not renew" : ""}`
             : "Up to 2 active jobs · no featured listings"}
         </Text>
+        {isPaid && billingMode ? (
+          <Text style={{ color: isPaid ? "rgba(255,255,255,0.85)" : t.color.muted, fontSize: t.font.size.meta, marginTop: 2 }}>
+            {billingMode === "installments" ? "Billed monthly over a 12-month term" : "Paid upfront for 12 months"}
+          </Text>
+        ) : null}
       </View>
 
-      {!isPro ? (
+      {!isPaid ? (
         <View style={{ flexDirection: "row", backgroundColor: t.color.surface2, padding: 3, borderRadius: t.radius.pill }}>
-          {(["monthly", "yearly"] as const).map((value) => (
-            <Pressable key={value} onPress={() => setCycle(value)} style={{ flex: 1, alignItems: "center", padding: 10, borderRadius: t.radius.pill, backgroundColor: cycle === value ? t.color.surface : "transparent" }}>
-              <Text raw style={{ color: cycle === value ? t.color.ink : t.color.muted, fontFamily: t.font.family.uiBold }}>{value === "monthly" ? "Monthly" : "Yearly · save 20%"}</Text>
+          {(["upfront", "installments"] as const).map((value) => (
+            <Pressable
+              key={value}
+              onPress={() => setMode(value)}
+              style={{ flex: 1, alignItems: "center", padding: 10, borderRadius: t.radius.pill, backgroundColor: mode === value ? t.color.surface : "transparent" }}
+            >
+              <Text raw style={{ color: mode === value ? t.color.ink : t.color.muted, fontFamily: t.font.family.uiBold }}>
+                {value === "upfront" ? "Pay upfront" : "Monthly"}
+              </Text>
             </Pressable>
           ))}
         </View>
       ) : null}
 
-      {[
-        { name: "Free", active: !isPro, features: ["2 active jobs", "Candidate search", "Team workspace"] },
-        { name: "Pro", active: isPro, features: ["Unlimited active jobs", "Featured listings", "Priority placement", "AI recruiting credits"] },
-      ].map((plan) => (
-        <View key={plan.name} style={{ backgroundColor: t.color.surface, borderColor: plan.active ? t.color.primary : t.color.line, borderWidth: plan.active ? 2 : 1, borderRadius: t.radius.lg, padding: t.spacing.md, gap: 10 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.title, color: t.color.ink }}>{plan.name}</Text>
-            {plan.active ? <Text raw style={{ color: t.color.primary, fontFamily: t.font.family.uiBold }}>Current plan</Text> : null}
-          </View>
-          {plan.features.map((feature) => <View key={feature} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Icon name="check" size={15} color={t.color.success} /><Text raw style={{ color: t.color.ink }}>{feature}</Text></View>)}
-          {plan.name === "Pro" && !isPro ? <Button label={cycle === "yearly" ? "Start Pro yearly" : "Start Pro monthly"} loading={opening} onPress={() => openBilling("checkout")} /> : null}
-          {plan.name === "Free" && isPro ? <Button label="Downgrade to Free" variant="secondary" loading={opening} onPress={() => openBilling("portal")} /> : null}
-        </View>
-      ))}
+      {ORDER.map((tier) => {
+        const active = plan === tier;
+        return (
+          <View key={tier} style={{ backgroundColor: t.color.surface, borderColor: active ? t.color.primary : t.color.line, borderWidth: active ? 2 : 1, borderRadius: t.radius.lg, padding: t.spacing.md, gap: 10 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.title, color: t.color.ink }}>
+                {planLabel(tier)}
+              </Text>
+              {active ? <Text raw style={{ color: t.color.primary, fontFamily: t.font.family.uiBold }}>Current plan</Text> : null}
+            </View>
 
-      {isPro ? <Button label={cancelAtPeriodEnd ? "Review plan change" : "Manage subscription & invoices"} variant="secondary" loading={opening} onPress={() => openBilling("portal")} /> : null}
+            {TIER_FEATURES[tier].map((feature) => (
+              <View key={feature} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <Icon name="check" size={15} color={t.color.success} />
+                <Text raw style={{ color: t.color.ink, flex: 1 }}>{feature}</Text>
+              </View>
+            ))}
+
+            {tier !== "free" && !isPaid ? (
+              <Button
+                label={`Start ${planLabel(tier)}${mode === "installments" ? " · monthly" : ""}`}
+                loading={busy}
+                onPress={() => startCheckout(tier)}
+              />
+            ) : null}
+            {tier === "premium" && isBasic ? (
+              <Button label="Upgrade to Premium" loading={busy} onPress={upgradeToPremium} />
+            ) : null}
+          </View>
+        );
+      })}
+
+      {isPaid ? (
+        <>
+          <Button label="Payment method & invoices" variant="secondary" loading={busy} onPress={openPortal} />
+          {!cancelAtPeriodEnd ? (
+            <Button label="End subscription" variant="ghost" loading={busy} onPress={cancel} />
+          ) : null}
+        </>
+      ) : null}
     </ScrollView>
   );
 }

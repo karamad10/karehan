@@ -1,12 +1,13 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
+import { computeTerm, resolvePrice, tierLabel, type BillingMode, type Tier } from "../_shared/billing.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
 });
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
 
-const PRICE_YEARLY = Deno.env.get("STRIPE_PRICE_PRO_YEARLY");
+const LIVE_STATUSES = ["trialing", "active"];
 
 function admin() {
   return createClient(
@@ -15,43 +16,103 @@ function admin() {
   );
 }
 
-async function notify(db: ReturnType<typeof admin>, employerId: string, type: string, title: string, body: string) {
+async function notify(
+  db: ReturnType<typeof admin>,
+  employerId: string,
+  type: string,
+  title: string,
+  body: string,
+) {
   await db.from("notifications").insert({ user_id: employerId, type, title, body, data: {} });
 }
 
-async function syncSubscription(db: ReturnType<typeof admin>, sub: any, employerIdHint?: string) {
-  const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
-  const employerId = employerIdHint ?? sub.metadata?.employer_id ?? null;
+type SyncResult = {
+  employerId: string;
+  status: string;
+  plan: string;
+  tier: Tier | null;
+  mode: BillingMode | null;
+  cancelAtPeriodEnd: boolean;
+};
 
-  const priceId = sub.items?.data?.[0]?.price?.id ?? null;
-  const cycle = priceId && PRICE_YEARLY && priceId === PRICE_YEARLY ? "yearly" : "monthly";
+/**
+ * Mirror a Stripe subscription onto public.subscriptions.
+ *
+ * The tier comes from the PRICE, not the status. With one paid price the two
+ * were the same statement; with Basic and Premium the status only says the
+ * subscription is live. A price we do not recognise (a legacy Pro price, or one
+ * created by hand in the dashboard) leaves the stored plan alone rather than
+ * guessing, so a mis-click in Stripe cannot silently downgrade an account.
+ */
+async function syncSubscription(
+  db: ReturnType<typeof admin>,
+  sub: any,
+  employerIdHint?: string,
+): Promise<SyncResult | undefined> {
+  const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
+
+  let targetEmployer: string | null = employerIdHint ?? sub.metadata?.employer_id ?? null;
+  if (!targetEmployer && customerId) {
+    const { data } = await db
+      .from("subscriptions")
+      .select("employer_id")
+      .eq("stripe_customer_id", customerId)
+      .maybeSingle();
+    targetEmployer = data?.employer_id ?? null;
+  }
+  if (!targetEmployer) return;
+
   const status: string = sub.status;
-  const plan = status === "trialing" || status === "active" ? "pro" : "free";
+  const live = LIVE_STATUSES.includes(status);
+  const priceId = sub.items?.data?.[0]?.price?.id ?? null;
+  const resolved = resolvePrice(priceId);
+
+  const { data: current } = await db
+    .from("subscriptions")
+    .select("plan, billing_mode, term_start")
+    .eq("employer_id", targetEmployer)
+    .maybeSingle();
+
+  const mode: BillingMode | null = resolved?.mode ?? (current?.billing_mode as BillingMode) ?? null;
+  const term = computeTerm(sub, mode);
+
+  // Not live => free, whatever was bought. Live => the resolved tier, or the
+  // tier already on file when the price is unrecognised.
+  const plan = live ? (resolved?.tier ?? current?.plan ?? "free") : "free";
 
   const patch: Record<string, unknown> = {
+    employer_id: targetEmployer,
+    stripe_customer_id: customerId,
     stripe_subscription_id: sub.id,
     plan,
     status,
-    billing_cycle: cycle,
-    current_period_end: sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null,
+    billing_mode: mode,
+    // Kept for continuity with the pre-bundle column; the term fields below are
+    // what the dashboard and the annual quota windows actually read.
+    billing_cycle: mode === "upfront" ? "yearly" : mode === "installments" ? "monthly" : null,
+    current_period_end: term.currentPeriodEnd,
+    term_start: live ? term.termStart : null,
+    term_end: live ? term.termEnd : null,
     cancel_at_period_end: !!sub.cancel_at_period_end,
     trial_ends_at: sub.trial_end ? new Date(sub.trial_end * 1000).toISOString() : null,
     updated_at: new Date().toISOString(),
   };
 
-  let targetEmployer = employerId;
-  if (!targetEmployer && customerId) {
-    const { data } = await db.from("subscriptions").select("employer_id").eq("stripe_customer_id", customerId).maybeSingle();
-    targetEmployer = data?.employer_id ?? null;
-  }
-  if (!targetEmployer) return;
+  await db.from("subscriptions").upsert(patch);
 
-  await db.from("subscriptions").upsert({
-    employer_id: targetEmployer,
-    stripe_customer_id: customerId,
-    ...patch,
-  });
-  return { employerId: targetEmployer, status, plan, cancelAtPeriodEnd: patch.cancel_at_period_end };
+  // Re-point allowances at the new tier immediately. Without this an upgrade
+  // would not raise the ceilings until the employer next opened the app and
+  // triggered sync_employer_credits() themselves.
+  await db.rpc("sync_employer_credits_for", { p_employer: targetEmployer });
+
+  return {
+    employerId: targetEmployer,
+    status,
+    plan,
+    tier: resolved?.tier ?? null,
+    mode,
+    cancelAtPeriodEnd: !!sub.cancel_at_period_end,
+  };
 }
 
 Deno.serve(async (req) => {
@@ -75,7 +136,16 @@ Deno.serve(async (req) => {
           const sub = await stripe.subscriptions.retrieve(session.subscription as string);
           const res = await syncSubscription(db, sub, employerId);
           if (res?.employerId) {
-            await notify(db, res.employerId, "subscription_activated", "You're on Pro", "Your Pro subscription is active. Enjoy unlimited postings and featured listings.");
+            const label = res.tier ? tierLabel(res.tier) : "your plan";
+            await notify(
+              db,
+              res.employerId,
+              "subscription_activated",
+              `You're on ${label}`,
+              res.mode === "installments"
+                ? `Your ${label} subscription is active, billed monthly across a 12-month term.`
+                : `Your ${label} subscription is active for the next 12 months.`,
+            );
           }
         }
         break;
@@ -85,13 +155,36 @@ Deno.serve(async (req) => {
         const sub = event.data.object;
         const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
         let wasCanceling = false;
+        let previousPlan: string | null = null;
         if (customerId) {
-          const { data: existing } = await db.from("subscriptions").select("cancel_at_period_end").eq("stripe_customer_id", customerId).maybeSingle();
+          const { data: existing } = await db
+            .from("subscriptions")
+            .select("cancel_at_period_end, plan")
+            .eq("stripe_customer_id", customerId)
+            .maybeSingle();
           wasCanceling = existing?.cancel_at_period_end ?? false;
+          previousPlan = existing?.plan ?? null;
         }
         const res = await syncSubscription(db, sub);
-        if (res?.employerId && res.cancelAtPeriodEnd && !wasCanceling) {
-          await notify(db, res.employerId, "subscription_canceled", "Subscription ending", "Your Pro plan will not renew. You'll move to Free at the end of the period.");
+        if (!res?.employerId) break;
+
+        if (res.cancelAtPeriodEnd && !wasCanceling) {
+          await notify(
+            db,
+            res.employerId,
+            "subscription_canceled",
+            "Subscription ending",
+            "Your plan will not renew. You'll move to Free at the end of the term.",
+          );
+        } else if (previousPlan && previousPlan !== res.plan && res.plan !== "free") {
+          const label = res.tier ? tierLabel(res.tier) : res.plan;
+          await notify(
+            db,
+            res.employerId,
+            "subscription_activated",
+            `You're on ${label}`,
+            `Your plan changed to ${label}. Your allowances have been updated.`,
+          );
         }
         break;
       }
@@ -99,23 +192,42 @@ Deno.serve(async (req) => {
         const sub = event.data.object;
         const res = await syncSubscription(db, sub);
         if (res?.employerId) {
-          await notify(db, res.employerId, "subscription_canceled", "Subscription ended", "Your Pro plan has ended. You're now on the Free plan.");
+          await notify(
+            db,
+            res.employerId,
+            "subscription_canceled",
+            "Subscription ended",
+            "Your plan has ended. You're now on the Free plan.",
+          );
         }
         break;
       }
       case "invoice.payment_failed": {
         const invoice = event.data.object;
         const customerId = invoice.customer as string;
-        const { data } = await db.from("subscriptions").select("employer_id").eq("stripe_customer_id", customerId).maybeSingle();
+        const { data } = await db
+          .from("subscriptions")
+          .select("employer_id")
+          .eq("stripe_customer_id", customerId)
+          .maybeSingle();
         if (data?.employer_id) {
-          await notify(db, data.employer_id, "payment_failed", "Payment failed", "We couldn't process your payment. Update your card to keep Pro.");
+          await notify(
+            db,
+            data.employer_id,
+            "payment_failed",
+            "Payment failed",
+            "We couldn't process your payment. Update your card to keep your plan active.",
+          );
         }
         break;
       }
       case "invoice.paid":
         break;
     }
-    return new Response(JSON.stringify({ received: true }), { status: 200, headers: { "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ received: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
   } catch (e) {
     return new Response(String(e), { status: 500 });
   }

@@ -1,7 +1,29 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
-import { effectivePlan } from "@talentsouq/shared";
+import {
+  canFeature,
+  effectivePlan,
+  hasAiResponseManager,
+  hasDedicatedAccountManager,
+  hasFeaturedEmployerBadge,
+  seatLimit,
+  upgradeTargets,
+  type BillingMode,
+  type Plan,
+} from "@talentsouq/shared";
+
+const EMPTY = {
+  plan: "free" as const,
+  status: "free" as const,
+  cancel_at_period_end: false,
+  current_period_end: null,
+  trial_ends_at: null,
+  billing_cycle: null,
+  billing_mode: null,
+  term_start: null,
+  term_end: null,
+};
 
 export function useSubscription() {
   const { userId } = useAuth();
@@ -14,12 +36,15 @@ export function useSubscription() {
     enabled: !!uid,
     queryFn: async () => {
       const { data } = await supabase.from("subscriptions").select("*").eq("employer_id", uid!).maybeSingle();
-      return data ?? { employer_id: uid!, plan: "free", status: "free", cancel_at_period_end: false, current_period_end: null, trial_ends_at: null, billing_cycle: null };
+      return data ?? { employer_id: uid!, ...EMPTY };
     },
   });
 
-  const plan = effectivePlan(query.data as { status?: string } | null);
-  const status = (query.data as any)?.status ?? "free";
+  const row = query.data as Record<string, any> | undefined;
+  // Reads the stored tier, not just the status: "active" no longer implies
+  // which of the two paid bundles was bought.
+  const plan: Plan = effectivePlan(row ?? null);
+  const status = row?.status ?? "free";
 
   function invalidate() {
     qc.invalidateQueries({ queryKey: key });
@@ -29,11 +54,26 @@ export function useSubscription() {
     ...query,
     plan,
     status,
-    isPro: plan === "pro",
+    isPaid: plan !== "free",
+    isBasic: plan === "basic",
+    isPremium: plan === "premium",
     isTrialing: status === "trialing",
-    currentPeriodEnd: (query.data as any)?.current_period_end ?? null,
-    cancelAtPeriodEnd: !!(query.data as any)?.cancel_at_period_end,
-    billingCycle: (query.data as any)?.billing_cycle ?? null,
+
+    // Capabilities, resolved here so screens never re-derive them from the tier.
+    canFeatureListings: canFeature(plan),
+    hasEmployerBadge: hasFeaturedEmployerBadge(plan),
+    hasResponseManager: hasAiResponseManager(plan),
+    hasAccountManager: hasDedicatedAccountManager(plan),
+    seats: seatLimit(plan),
+    upgradesTo: upgradeTargets(plan),
+
+    /** The 12-month commitment, which is what the dashboard must show. */
+    termStart: (row?.term_start as string | null) ?? null,
+    termEnd: (row?.term_end as string | null) ?? null,
+    /** The Stripe billing period — equal to the term only when paid upfront. */
+    currentPeriodEnd: (row?.current_period_end as string | null) ?? null,
+    billingMode: (row?.billing_mode as BillingMode | null) ?? null,
+    cancelAtPeriodEnd: !!row?.cancel_at_period_end,
     invalidate,
   };
 }

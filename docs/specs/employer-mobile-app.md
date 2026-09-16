@@ -204,6 +204,13 @@ Features:
 | Stage | 07 · Intelligence |
 | CTA | **Upgrade Package** |
 
+> ⚠ **Superseded by the bundle spec.** The four credit types below were the
+> original design. Packaging has since been decided: free / Basic / Premium on a
+> fixed 12-month term, with **seven** metered balances and per-type reset
+> periods. See **`docs/specs/subscription-bundles.md`**, which is authoritative
+> for what is metered, at what allowance, and when it resets. The gauge treatment
+> described here is unchanged and still what ships.
+
 Rendered as instrument dial gauges, one per credit type:
 
 | Credit type | Sample usage | Gauge color |
@@ -213,7 +220,7 @@ Rendered as instrument dial gauges, one per credit type:
 | AI Credits | 85 / 100 | purple |
 | Assessment Credits | 120 / 200 | blue |
 
-**Implementation notes.** Dial gauges replace the flat progress bars in the current app so the module reads as instrumentation rather than a marketing meter. Each ring is driven by `used / total`; implement as animated SVG arcs in production.
+**Implementation notes.** Dial gauges replace the flat progress bars in the current app so the module reads as instrumentation rather than a marketing meter. Each ring is driven by `used / total`; implement as animated SVG arcs in production. An unlimited balance (Premium CV search) carries a null total and renders as `∞` with an arc that never fills — deliberately distinct from a zero allowance, which reads as full.
 
 ![Subscription and credits](assets/07-subscription-credits.png)
 

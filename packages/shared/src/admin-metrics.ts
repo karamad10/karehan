@@ -1,20 +1,65 @@
 export type Segment = "all" | "seekers" | "employers";
+
+/** Monthly and yearly list price for one tier. */
 export type PlanPrices = { monthly: number; yearly: number };
+
+/**
+ * Prices per paid tier.
+ *
+ * This used to be a single {monthly, yearly} pair, because there was a single
+ * paid tier. With Basic and Premium at different prices, pricing every paying
+ * subscription the same way does not under-report by a little — it reports a
+ * number that is wrong for every account on the other tier. A bare PlanPrices
+ * is still accepted and applied to both tiers, so existing callers keep working
+ * until real per-tier prices are configured.
+ */
+export type TierPrices = { basic: PlanPrices; premium: PlanPrices };
 
 const PAYING = new Set(["active", "trialing"]);
 
-/** Estimated MRR from active/trialing Pro subs; yearly normalized to a monthly figure. */
+function asTierPrices(prices: PlanPrices | TierPrices): TierPrices {
+  return "basic" in prices ? prices : { basic: prices, premium: prices };
+}
+
+/** Legacy tier name, still possible on rows written before the bundle split. */
+function tierOf(plan: string | null | undefined): keyof TierPrices {
+  return plan === "premium" || plan === "pro" ? "premium" : "basic";
+}
+
+/**
+ * Estimated MRR from active/trialing paid subs; yearly normalized to monthly.
+ *
+ * Note this reads `billing_cycle`, not `billing_mode`: the two agree (upfront is
+ * yearly, installments is monthly) and `billing_cycle` is the column that
+ * predates the split, so historical rows still compute.
+ */
 export function estimateMrr(
-  subs: Array<{ status?: string | null; billing_cycle?: string | null }>,
-  prices: PlanPrices,
+  subs: Array<{ status?: string | null; billing_cycle?: string | null; plan?: string | null }>,
+  prices: PlanPrices | TierPrices,
 ): number {
+  const tiers = asTierPrices(prices);
   let mrr = 0;
   for (const s of subs) {
     if (!s.status || !PAYING.has(s.status)) continue;
-    if (s.billing_cycle === "yearly") mrr += prices.yearly / 12;
-    else mrr += prices.monthly;
+    const p = tiers[tierOf(s.plan)];
+    if (s.billing_cycle === "yearly") mrr += p.yearly / 12;
+    else mrr += p.monthly;
   }
   return Math.round(mrr);
+}
+
+/** Paying subscriptions split by tier, for the dashboard's tier breakdown. */
+export function countByTier(
+  subs: Array<{ status?: string | null; plan?: string | null }>,
+): { basic: number; premium: number; total: number } {
+  let basic = 0;
+  let premium = 0;
+  for (const s of subs) {
+    if (!s.status || !PAYING.has(s.status)) continue;
+    if (tierOf(s.plan) === "premium") premium += 1;
+    else basic += 1;
+  }
+  return { basic, premium, total: basic + premium };
 }
 
 export function summarizeByStatus<K extends string>(

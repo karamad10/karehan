@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import {
   estimateMrr,
+  countByTier,
   summarizeByStatus,
   bucketByDay,
   trendDelta,
@@ -80,16 +81,34 @@ export default async function Overview() {
   const appsDelta = trendDelta(last7(appsDaily), prev7(appsDaily));
 
   // Subscriptions / revenue.
-  const { data: subsRaw } = await db.from("subscriptions").select("status, billing_cycle, cancel_at_period_end");
-  type SubRow = { status: string | null; billing_cycle: string | null; cancel_at_period_end: boolean | null };
+  const { data: subsRaw } = await db.from("subscriptions").select("status, plan, billing_cycle, cancel_at_period_end");
+  type SubRow = {
+    status: string | null; plan: string | null;
+    billing_cycle: string | null; cancel_at_period_end: boolean | null;
+  };
   const subs = (subsRaw ?? []) as SubRow[];
   const subByStatus = summarizeByStatus(subs, "status");
-  const proCount = (subByStatus.active ?? 0) + (subByStatus.trialing ?? 0);
+  const tiers = countByTier(subs);
+  const paidCount = tiers.total;
   const canceling = subs.filter((s) => s.cancel_at_period_end).length;
-  const prices = { monthly: Number(process.env.ADMIN_PRO_MONTHLY_PRICE ?? 150), yearly: Number(process.env.ADMIN_PRO_YEARLY_PRICE ?? 1440) };
+  // Per-tier prices: Basic and Premium are sold at different amounts, so one
+  // price applied to both would report a figure that is wrong for every account
+  // on the other tier. Falls back to the Basic figures for Premium only if the
+  // Premium vars are unset.
+  const basicPrices = {
+    monthly: Number(process.env.ADMIN_BASIC_MONTHLY_PRICE ?? process.env.ADMIN_PRO_MONTHLY_PRICE ?? 150),
+    yearly: Number(process.env.ADMIN_BASIC_YEARLY_PRICE ?? process.env.ADMIN_PRO_YEARLY_PRICE ?? 1440),
+  };
+  const prices = {
+    basic: basicPrices,
+    premium: {
+      monthly: Number(process.env.ADMIN_PREMIUM_MONTHLY_PRICE ?? basicPrices.monthly),
+      yearly: Number(process.env.ADMIN_PREMIUM_YEARLY_PRICE ?? basicPrices.yearly),
+    },
+  };
   const mrr = estimateMrr(subs, prices);
   const arr = mrr * 12;
-  const freeEmployers = Math.max(employers - proCount, 0);
+  const freeEmployers = Math.max(employers - paidCount, 0);
 
   // Applications funnel.
   const { data: appRowsRaw } = await db.from("applications").select("status");
@@ -152,12 +171,12 @@ export default async function Overview() {
         <KpiCard label="Total users" value={users.toLocaleString()} sub={`+${last7(usersDaily)} this week`} delta={usersDelta} spark={usersDaily.map((b) => b.count)} sparkColor={CHART.indigo} meta={`${seekers} seekers · ${employers} employers · ${admins} admins`} />
         <KpiCard label="Open jobs" value={jobsActive.toLocaleString()} sub={`+${last7(jobsDaily)} new this week`} delta={jobsDelta} spark={jobsDaily.map((b) => b.count)} sparkColor={CHART.emerald} meta={`${jobsFeatured} featured · ${jobsHidden} hidden · ${jobsTotal} total`} tone={jobsHidden > 0 ? "ochre" : "default"} />
         <KpiCard label="Applications" value={apps.toLocaleString()} sub={`+${last7(appsDaily)} this week`} delta={appsDelta} spark={appsDaily.map((b) => b.count)} sparkColor={CHART.violet} meta={`${appByStatus.submitted ?? 0} submitted · ${appByStatus.under_review ?? 0} under review`} />
-        <KpiCard label="Est. MRR" value={fmtMoney(mrr)} sub={`${fmtMoney(arr)} ARR · estimate`} meta={`${proCount} Pro · ${freeEmployers} free employers`} accent />
+        <KpiCard label="Est. MRR" value={fmtMoney(mrr)} sub={`${fmtMoney(arr)} ARR · estimate`} meta={`${tiers.basic} Basic · ${tiers.premium} Premium · ${freeEmployers} free`} accent />
       </div>
 
       {/* Secondary KPIs */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Pro conversion" value={`${pct(proCount, employers)}%`} sub={`${proCount} of ${employers} employers`} />
+        <KpiCard label="Paid conversion" value={`${pct(paidCount, employers)}%`} sub={`${paidCount} of ${employers} employers`} />
         <KpiCard label="Successful hires" value={hires.toLocaleString()} sub={`${pct(hires, apps)}% of applications`} />
         <KpiCard label="Moderation queue" value={jobsHidden.toLocaleString()} sub="jobs hidden by admin" tone={jobsHidden > 0 ? "ochre" : "default"} />
         <KpiCard label="Suspended" value={suspendedUsers.toLocaleString()} sub="accounts on hold" tone={suspendedUsers > 0 ? "danger" : "default"} />
@@ -209,8 +228,8 @@ export default async function Overview() {
         </Panel>
         <Panel title="Subscriptions" eyebrow="Revenue mix">
           <Donut
-            centerLabel={`${proCount}`}
-            centerSub="Pro"
+            centerLabel={`${paidCount}`}
+            centerSub="Paid"
             segments={[
               { label: "Active", value: subByStatus.active ?? 0, color: CHART.emerald },
               { label: "Trialing", value: subByStatus.trialing ?? 0, color: CHART.ochre },

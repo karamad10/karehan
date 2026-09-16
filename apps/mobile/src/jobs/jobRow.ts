@@ -1,13 +1,27 @@
 // Shared normalizers for job rows fetched with the standard nested selects
-// (`employer_profiles(company_name, logo_url)`, `job_skills(skills(name))`).
+// (`employer_profiles(company_name, logo_url, is_featured_employer)`,
+// `job_skills(skills(name))`).
 // Dedups the company/skill mapping that was copy-pasted across the jobs hooks.
 
-type CompanyRel = { company_name: string | null; logo_url: string | null } | null;
+type CompanyRel = {
+  company_name: string | null;
+  logo_url: string | null;
+  is_featured_employer?: boolean | null;
+} | null;
 type SkillRel = { skills: { name: string } | null };
 
-/** Flatten the employer_profiles join into a compact `{ name, logo_url }`. */
-export function mapCompany(ep: CompanyRel): { name: string | null; logo_url: string | null } | null {
-  return ep ? { name: ep.company_name, logo_url: ep.logo_url } : null;
+export type JobCompany = {
+  name: string | null;
+  logo_url: string | null;
+  /** Premium's org-level badge, distinct from a job's own `is_featured`. */
+  isFeaturedEmployer: boolean;
+};
+
+/** Flatten the employer_profiles join into a compact company object. */
+export function mapCompany(ep: CompanyRel): JobCompany | null {
+  return ep
+    ? { name: ep.company_name, logo_url: ep.logo_url, isFeaturedEmployer: !!ep.is_featured_employer }
+    : null;
 }
 
 /** Pull skill names out of the job_skills(skills(name)) join. */

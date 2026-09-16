@@ -255,6 +255,10 @@ Everything else:
 - Project command reference: [`SHORT-COMMANDS.md`](SHORT-COMMANDS.md)
 - Mobile app run/build/release guide: `apps/mobile/README.md`
 - Employer spec vs. what's actually built: `docs/specs/implementation-status.md`
+- **Subscription bundles (free / Basic / Premium), quotas and Stripe setup:
+  `docs/specs/subscription-bundles.md`** — read this before touching billing,
+  allowances, or anything that spends a credit. It also lists the four Stripe
+  prices that must exist before the app can charge anyone.
 - AI companion / matching runbook: `docs/ai-matching.md`
 - UX audit reconnaissance: `AUDIT_MAP.md`
 - Play Data safety answers: `docs/launch/play-data-safety.md`

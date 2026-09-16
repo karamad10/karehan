@@ -18,12 +18,13 @@ Legend: 🔴 blocks release · 🟡 blocks a feature working correctly in produc
 |---|---|
 | `pnpm --filter @talentsouq/mobile lint` | clean, 0 warnings |
 | `pnpm --filter @talentsouq/mobile typecheck` | clean |
-| `pnpm --filter @talentsouq/mobile test` | 31 suites, 122 tests passing |
-| `pnpm --filter @talentsouq/shared test` | 21 suites, 116 tests passing |
+| `pnpm --filter @talentsouq/mobile test` | 34 suites, 135 tests passing |
+| `pnpm --filter @talentsouq/shared test` | 25 suites, 164 tests passing |
 | `pnpm --filter @talentsouq/admin typecheck` | clean |
+| DB integration tests (`supabase/tests`, own CI job) | 8 suites, 35 tests passing |
 | Android build | versionCode **27**, submitted to Play **internal** track |
 | iOS build | buildNumber **19**, submitted to **TestFlight** |
-| Migrations | 83 in `supabase/migrations/`, applied and exercised locally |
+| Migrations | 95 in `supabase/migrations/`, replay cleanly from empty + seed |
 | Transactional email | Resend key + `SEND_EMAIL_SECRET` + vault secrets set; SPF & DMARC published 2026-08-30 |
 
 ---
@@ -137,9 +138,13 @@ before release — it renders full-bleed at the top of the About screen.
 
 ## 🟡 7. Confirm hosted Supabase matches local
 
-All 83 migrations are applied and exercised **locally**. The employer-spec work
+All migrations are applied and exercised **locally**. The employer-spec work
 (organizations, ATS stages, credits, interviews, assessments, branding) landed as
 migrations `20260829120000` … `20260829180000` and rewrote RLS across the schema.
+The subscription bundles landed as `20260916100000` … `20260916100500` and change
+the shape of `subscriptions`, `credit_plan_allowances` and `employer_credits` —
+including a data migration that rewrites every `plan = 'pro'` row to `'premium'`.
+Apply them in order; they are not independent.
 
 Before launch, apply them to hosted and exercise the RLS paths — particularly the
 **hiring-manager narrowing** (`job_assignments`), which is the one policy that
@@ -152,10 +157,37 @@ alter database postgres set "app.send_push_url" = 'https://mosozzwqubqrbarrpijn.
 alter database postgres set "app.send_push_key" = '<send-push-secret>';
 ```
 
-## 🟡 8. Stripe: test mode → live mode
+## 🔴 8. Stripe: create the four bundle prices (nothing can be sold until this is done)
 
-Checkout, portal, webhook, subscription rows, and employer gating all work in
-**test mode**. Before charging anyone:
+The subscription model is now **free / Basic / Premium** on a fixed 12-month
+term, in two payment modes. Full detail: `docs/specs/subscription-bundles.md`.
+
+The code reads price ids from secrets and **throws at checkout if one is
+missing**, so this is a hard blocker rather than a degraded experience:
+
+| Secret | Product | Interval |
+|---|---|---|
+| `STRIPE_PRICE_BASIC_UPFRONT` | Basic | **year** |
+| `STRIPE_PRICE_BASIC_INSTALLMENTS` | Basic | **month** |
+| `STRIPE_PRICE_PREMIUM_UPFRONT` | Premium | **year** |
+| `STRIPE_PRICE_PREMIUM_INSTALLMENTS` | Premium | **month** |
+
+```bash
+supabase secrets set STRIPE_PRICE_BASIC_UPFRONT=price_... \
+                     STRIPE_PRICE_BASIC_INSTALLMENTS=price_... \
+                     STRIPE_PRICE_PREMIUM_UPFRONT=price_... \
+                     STRIPE_PRICE_PREMIUM_INSTALLMENTS=price_...
+```
+
+⚠ **Also disable "Cancel subscriptions" in the Billing Portal configuration.**
+This is the one gap the code cannot close. Both bundles are a 12-month
+commitment and `cancel-subscription` honours it (for monthly installments it
+cancels at the *term* end, not the next invoice) — but the hosted portal knows
+nothing about the term and will happily cancel at the next monthly invoice. The
+app already routes its own cancel action away from the portal; the portal is
+used only for payment method and invoices.
+
+Then, before charging anyone:
 
 - Confirm final commercial pricing.
 - Create live-mode products/prices and swap the keys.
@@ -164,13 +196,24 @@ Checkout, portal, webhook, subscription rows, and employer gating all work in
 - Re-confirm the web-checkout approach against current App Review and Play
   billing policy for the final product shape.
 
-## 🟡 9. Credit allowances need pricing sign-off
+The old `STRIPE_PRICE_PRO_MONTHLY` / `_YEARLY` secrets are no longer read and
+can be removed once no live subscription sits on those prices.
 
-Per-plan credit allowances live in a **table**, not code, so changing them is a
-data change — but the current numbers are placeholders. The same is true of
-`AI_FEATURE_COST` in `packages/shared/src/credits.ts` (job description 2,
-candidate summary 1, interview questions 2, offer letter 3). Sign these off
-before anyone can buy a plan.
+## 🟡 9. Allowance numbers need pricing sign-off
+
+Allowances live in the `credit_plan_allowances` **table**, not code, so changing
+them is an `UPDATE`. The figures the bundle spec states (2,000 CV searches/month,
+3,000 and 6,000 CV views/year, 25 and 50 job posts/year, 7,500 and 15,000
+outreach/year) are set. Still placeholders awaiting sign-off:
+
+- every **free**-tier number,
+- Basic's **CV summary** allowance (the spec says only "limited"),
+- the **AI** allowances on all three tiers, and `AI_FEATURE_COST` in
+  `packages/shared/src/credits.ts` (job description 2, candidate summary 1,
+  interview questions 2, offer letter 3).
+
+`cv_summary` is also **not charged anywhere yet** — there is no distinct
+summary-view surface in the product, so that allowance currently meters nothing.
 
 ## 🟡 10. iOS push credentials
 
@@ -189,6 +232,23 @@ on iOS. Android (FCM) is already wired.
   it from the cost table with a comment pointing at `ai-run-match`, or build a
   real list-level ranking generator. Leaving it as-is invites the next engineer
   to copy the working `AiAssistCard` pattern and ship a 400.
+- **Opening the candidate directory spends a CV-search credit.** The default
+  unfiltered browse is a search, and it is charged on mount (React Query's 60s
+  `staleTime` stops it repeating within a minute). If that proves too eager in
+  real use, the fix is to hold the first search until the user actually applies a
+  filter or presses search — not to make the charge client-side, which would make
+  the limit advisory.
+- **`cv_summary` meters nothing.** The allowance exists on all three tiers but
+  there is no distinct "CV summary" surface to charge from yet.
+- **Auto-send acknowledgements are not wired to a trigger.** The AI Response
+  Manager's `auto_send` mode is stored and respected by the settings UI, but
+  nothing yet fires an acknowledgement automatically when an application lands —
+  `suggest_reply` (always a draft) is the path that is live. Wiring it needs a
+  decision about retries and duplicate sends.
+- **Proration is not previewed before a mid-term upgrade.** Stripe is told to
+  prorate, and the confirm dialog says so in words, but the user is not shown the
+  amount. `invoices.createPreview` would give it; it was left out rather than
+  guessed at against an untested API version.
 - **Cursor pagination** on the feeds once data grows (currently `FlatList` +
   windowing, which is fine at this size).
 - **Server-side unread state** for messages, so unread counts sync across
@@ -196,8 +256,10 @@ on iOS. Android (FCM) is already wired.
 - **Integrations** in Account Settings stays disabled until there is a provider
   to integrate.
 - **Premium modules** (Executive Search, Emiratization Hub, Salary Benchmarking)
-  are correctly built as locked + upsell, and stay locked until a tier above
-  `pro` exists.
+  are correctly built as locked + upsell. Premium now exists, and they stay
+  locked anyway: none of the three is implemented, and the bundle spec's Premium
+  package does not include them. Unlock them in `MODULE_TIERS` when one is
+  actually built.
 
 ---
 

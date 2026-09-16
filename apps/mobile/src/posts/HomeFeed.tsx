@@ -106,7 +106,10 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
   // open this screen to read, not to publish. It now starts as a one-line
   // prompt and expands on tap.
   const [composer, setComposer] = useState<ComposerState>(null);
-  const canHighlight = role === "employer" && subscription.isPro;
+  // Highlighting a post is the feed's version of a featured listing, so it
+  // follows the same tier rule: Premium only (bundle spec 1.2 puts Basic on
+  // "standard listing visibility (non-featured/non-boosted)").
+  const canHighlight = role === "employer" && subscription.canFeatureListings;
   const showPremium = role === "employer";
 
   const flatPosts = useMemo(() => posts.data?.pages.flat() ?? [], [posts.data]);

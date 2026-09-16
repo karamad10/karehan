@@ -1,7 +1,7 @@
 import { RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { AI_FEATURES, AI_FEATURE_COST, aiFeatureLabel } from "@talentsouq/shared";
+import { AI_FEATURES, AI_FEATURE_COST, aiFeatureLabel, planLabel } from "@talentsouq/shared";
 import {
   Button, CreditGauge, ErrorState, PageTitle, SectionCard, SkeletonList, Text,
 } from "../../src/ui";
@@ -19,7 +19,7 @@ export default function Credits() {
   const i18n = useI18n();
   const router = useRouter();
   const { balances, isLoading, isError, isRefetching, refetch } = useEmployerCredits();
-  const { isPro, isTrialing, currentPeriodEnd } = useSubscription();
+  const { plan, isPaid, isTrialing, termStart, termEnd } = useSubscription();
 
   if (isLoading) return <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}><View style={{ padding: t.screenPadding }}><SkeletonList count={2} /></View></SafeAreaView>;
   if (isError) return <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}><View style={{ padding: t.screenPadding }}><ErrorState onRetry={refetch} /></View></SafeAreaView>;
@@ -37,11 +37,13 @@ export default function Credits() {
 
         <SectionCard label="Your package" icon="premium" action="Upgrade" onAction={() => router.push("/(employer)/billing")}>
           <Text raw style={{ fontSize: t.font.size.title, lineHeight: t.font.line.title, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
-            {isPro ? (isTrialing ? i18n.t("Pro · Trial") : i18n.t("Pro")) : i18n.t("Free plan")}
+            {isPaid ? `${planLabel(plan)}${isTrialing ? ` · ${i18n.t("Trial")}` : ""}` : i18n.t("Free plan")}
           </Text>
+          {/* Term start AND end, not the next renewal: on monthly installments
+              the renewal is a month away while the term runs a year. */}
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, marginTop: 2 }}>
-            {currentPeriodEnd
-              ? `${i18n.t("Renews")} ${new Date(currentPeriodEnd).toLocaleDateString()}`
+            {termEnd
+              ? `${termStart ? `${new Date(termStart).toLocaleDateString()} – ` : ""}${new Date(termEnd).toLocaleDateString()}`
               : i18n.t("Plan changes are managed by your organization.")}
           </Text>
         </SectionCard>

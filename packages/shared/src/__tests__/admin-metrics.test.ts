@@ -1,4 +1,4 @@
-import { estimateMrr, summarizeByStatus, segmentRoles, bucketByDay, trendDelta, topCounts, sumBuckets } from "../admin-metrics";
+import { estimateMrr, countByTier, summarizeByStatus, segmentRoles, bucketByDay, trendDelta, topCounts, sumBuckets } from "../admin-metrics";
 
 const NOW = new Date("2026-06-25T12:00:00Z").getTime();
 const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
@@ -44,7 +44,7 @@ describe("topCounts", () => {
 
 describe("estimateMrr", () => {
   const prices = { monthly: 150, yearly: 1440 };
-  it("counts only active+trialing pro subs, by cycle", () => {
+  it("counts only active+trialing paid subs, by cycle", () => {
     const subs = [
       { status: "active", billing_cycle: "monthly" },
       { status: "trialing", billing_cycle: "monthly" },
@@ -58,6 +58,48 @@ describe("estimateMrr", () => {
   it("is 0 with no paying subs", () => {
     expect(estimateMrr([{ status: "free", billing_cycle: null }], prices)).toBe(0);
     expect(estimateMrr([], prices)).toBe(0);
+  });
+
+  it("prices each tier separately when per-tier prices are given", () => {
+    // The whole point: two tiers at one price is not an approximation, it is a
+    // wrong number for every account on the other tier.
+    const tiers = {
+      basic: { monthly: 100, yearly: 1200 },
+      premium: { monthly: 300, yearly: 3600 },
+    };
+    const subs = [
+      { status: "active", billing_cycle: "monthly", plan: "basic" },
+      { status: "active", billing_cycle: "monthly", plan: "premium" },
+      { status: "active", billing_cycle: "yearly", plan: "premium" },
+    ];
+    expect(estimateMrr(subs, tiers)).toBe(100 + 300 + 3600 / 12);
+  });
+
+  it("treats the legacy pro tier as premium", () => {
+    const tiers = {
+      basic: { monthly: 100, yearly: 1200 },
+      premium: { monthly: 300, yearly: 3600 },
+    };
+    expect(estimateMrr([{ status: "active", billing_cycle: "monthly", plan: "pro" }], tiers)).toBe(300);
+  });
+});
+
+describe("countByTier", () => {
+  it("splits paying subscriptions by tier and ignores the rest", () => {
+    const subs = [
+      { status: "active", plan: "basic" },
+      { status: "trialing", plan: "basic" },
+      { status: "active", plan: "premium" },
+      { status: "canceled", plan: "premium" },
+      { status: "free", plan: "free" },
+    ];
+    expect(countByTier(subs)).toEqual({ basic: 2, premium: 1, total: 3 });
+  });
+
+  it("counts a legacy pro row as premium", () => {
+    expect(countByTier([{ status: "active", plan: "pro" }])).toEqual({
+      basic: 0, premium: 1, total: 1,
+    });
   });
 });
 

@@ -26,17 +26,23 @@ export function useEmployerCredits() {
       const { data, error } = await supabase.rpc("sync_employer_credits");
       if (error) throw error;
       const rows = (data ?? []) as {
-        credit_type: string; used: number; total: number; period_end: string;
+        credit_type: string; used: number; total: number | null;
+        period_start: string | null; period_end: string | null;
       }[];
       const byType = new Map(rows.map((r) => [r.credit_type, r]));
-      // Always return all four in spec order, so the gauge grid never reflows
+      // Always return every type in spec order, so the gauge grid never reflows
       // because one row happens to be missing server-side.
       return CREDIT_TYPES.map((credit_type) => {
         const r = byType.get(credit_type);
         return {
           credit_type,
           used: r?.used ?? 0,
-          total: r?.total ?? 0,
+          // `r ? r.total : 0`, NOT `r?.total ?? 0`. A present row with a null
+          // total means unlimited; `??` would flatten that to 0, which reads as
+          // a hard zero allowance and would lock Premium out of the unlimited
+          // CV search it just paid for. Only a genuinely missing row is 0.
+          total: r ? r.total : 0,
+          period_start: r?.period_start ?? null,
           period_end: r?.period_end ?? null,
         };
       });

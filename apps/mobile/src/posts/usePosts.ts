@@ -104,7 +104,12 @@ export function useCreatePost() {
           body: body.trim(),
           image_layout: urls.length ? imageLayout : "cropped",
           is_highlighted: highlighted,
-        })
+          // author_role / author_name / author_avatar_url are NOT NULL with no
+          // default, so the generated types demand them — but the
+          // `posts_set_author_snapshot` BEFORE trigger fills all three from the
+          // profile. Sending them from the client would let a caller lie about
+          // who authored a post, which is the reason the trigger exists.
+        } as never)
         .select("id")
         .single();
       if (error) throw error;

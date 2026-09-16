@@ -9,5 +9,8 @@ export function notificationRoute(n: { type: string; data: Record<string, unknow
   if (n.type === "application_received") return d.applicationId ? `/(employer)/applicant?applicationId=${d.applicationId}` : null;
   if (n.type === "subscription_activated" || n.type === "payment_failed" || n.type === "subscription_canceled")
     return "/(employer)/billing";
+  // A quota warning is about a balance, so it opens the balances screen rather
+  // than billing — the useful next action is seeing which gauge is nearly full.
+  if (n.type === "quota_warning") return "/(employer)/credits";
   return null;
 }

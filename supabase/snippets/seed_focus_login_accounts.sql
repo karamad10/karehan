@@ -73,20 +73,28 @@ delete from public.work_experience
 -- ----------------------------------------------------------------------------
 insert into public.subscriptions (
   employer_id, stripe_customer_id, stripe_subscription_id, plan, status,
-  billing_cycle, current_period_end, cancel_at_period_end, trial_ends_at, updated_at
+  billing_cycle, billing_mode, term_start, term_end,
+  current_period_end, cancel_at_period_end, trial_ends_at, updated_at
 )
 select
   ('00000000-0000-0000-0001-' || lpad(e::text, 12, '0'))::uuid,
   'cus_test_focus' || lpad(e::text, 3, '0'),
   'sub_test_focus' || lpad(e::text, 3, '0'),
-  'pro', 'active',
+  -- One of each paid bundle, so a focus login exercises both the capped
+  -- balances (basic) and the unlimited ones (premium). 'pro' is retired.
+  case when e = 1 then 'premium' else 'basic' end, 'active',
   case when e = 1 then 'monthly' else 'yearly' end,
+  case when e = 1 then 'installments' else 'upfront' end,
+  now() - interval '1 month', now() + interval '11 months',
   now() + interval '31 days', false, null, now()
 from generate_series(1, 2) as h(e)
 on conflict (employer_id) do update set
   plan = excluded.plan,
   status = excluded.status,
   billing_cycle = excluded.billing_cycle,
+  billing_mode = excluded.billing_mode,
+  term_start = excluded.term_start,
+  term_end = excluded.term_end,
   current_period_end = excluded.current_period_end,
   cancel_at_period_end = excluded.cancel_at_period_end,
   updated_at = excluded.updated_at;

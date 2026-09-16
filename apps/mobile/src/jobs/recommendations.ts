@@ -12,6 +12,7 @@ export type RecommendationJob = {
   location_mode?: string | null;
   created_at?: string | null;
   is_featured?: boolean | null;
+  employer_profiles?: { is_featured_employer?: boolean | null } | null;
   job_skills?: { skills?: { name?: string | null } | null }[] | null;
 };
 
@@ -55,6 +56,11 @@ export function scoreRecommendedJob(job: RecommendationJob, signals: Recommendat
   let score = jitter * 4;
 
   if (job.is_featured) score += 6;
+  // Premium's "visibility boost across the platform" (bundle spec 2.5).
+  // Deliberately smaller than a featured listing: the badge lifts everything a
+  // Premium employer posts, so an equal weight would bury every other employer
+  // rather than giving the tier an edge.
+  if (job.employer_profiles?.is_featured_employer) score += 3;
 
   const age = daysOld(job.created_at);
   if (age <= 7) score += 4;

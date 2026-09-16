@@ -152,6 +152,7 @@ export default function EmployerProfile() {
               <SettingsRow icon="people" label="Users & Permissions" onPress={() => router.push("/(employer)/members")} />
               <SettingsRow icon="billing" label="Billing & Invoices" onPress={() => router.push("/(employer)/billing")} />
               <SettingsRow icon="premium" label="Subscription & Credits" onPress={() => router.push("/(employer)/credits")} />
+              <SettingsRow icon="ai" label="AI Response Manager" onPress={() => router.push("/(employer)/response-manager")} />
               <SettingsRow icon="shield" label="Security Settings" onPress={() => router.push("/(auth)/forgot-password")} />
               <SettingsRow icon="plug" label="Integrations" note="Not available yet" />
               <SettingsRow icon="bell" label="Notifications" onPress={() => router.push("/(employer)/notification-settings")} />

@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, View } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
+import * as WebBrowser from "expo-web-browser";
 import {
   ageFromDob,
   CANDIDATE_SORTS,
@@ -15,6 +16,7 @@ import { Avatar, Button, Chip, EmptyState, ErrorState, Icon, Input, PageTitle, S
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
+import { functionErrorMessage, isQuotaExhausted } from "../../src/lib/functionError";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 import { useSeekerDirectory, rankSeekers, scoreSeekers, type DirectorySeeker } from "../../src/invites/useSeekerDirectory";
 import { useCandidateFilters } from "../../src/invites/CandidateFiltersContext";
@@ -30,7 +32,7 @@ export default function FindCandidates() {
   const [term, setTerm] = useState("");
   const [jobId, setJobId] = useState<string | undefined>();
   const [folderCandidate, setFolderCandidate] = useState<DirectorySeeker | null>(null);
-  const [pendingAction, setPendingAction] = useState<{ type: "invite" | "folder"; seekerId: string } | null>(null);
+  const [pendingAction, setPendingAction] = useState<{ type: "invite" | "folder" | "cv"; seekerId: string } | null>(null);
   const directory = useSeekerDirectory({ ...filters, keyword: term });
   const { data: jobs } = useEmployerJobs();
   const { sent, sendInvite } = useInvites();
@@ -53,6 +55,10 @@ export default function FindCandidates() {
     },
   });
 
+  // The search RPC charges a CV-search credit, so "out of allowance" is a
+  // distinct outcome from a failure and gets its own empty state.
+  const searchQuotaSpent = directory.isError && isQuotaExhausted(directory.error);
+
   const rows = (directory.data?.pages.flat() ?? []) as DirectorySeeker[];
   // "Most relevant" re-sorts by job fit; every other sort keeps the server order.
   const results =
@@ -64,6 +70,44 @@ export default function FindCandidates() {
     () => new Set((sent.data ?? []).map((i: any) => `${i.job_id}:${i.seeker_id}`)),
     [sent.data],
   );
+
+  /**
+   * Open a candidate's CV, spending one CV-view credit.
+   *
+   * Goes through the `cv-access` function rather than signing the storage URL
+   * here: that function charges the credit and mints the URL in one step, so
+   * the quota the bundle sells cannot be sidestepped by signing directly. A 402
+   * means the yearly allowance is spent.
+   */
+  const openCv = async (seeker: DirectorySeeker) => {
+    setPendingAction({ type: "cv", seekerId: seeker.id });
+    try {
+      const { data, error } = await supabase.functions.invoke("cv-access", {
+        body: { seekerId: seeker.id },
+      });
+      if (error) {
+        // Distinguish "your allowance is spent" from a real failure, and read
+        // the function's own body — invoke() otherwise reports every non-2xx as
+        // "Edge Function returned a non-2xx status code".
+        if (isQuotaExhausted(error)) {
+          Alert.alert(
+            i18n.t("CV views used up"),
+            i18n.t("You've used every CV view in your plan for this period."),
+          );
+          return;
+        }
+        throw new Error(functionErrorMessage(error));
+      }
+      const url = (data as { url?: string } | null)?.url;
+      if (!url) throw new Error(i18n.t("This candidate hasn't uploaded a CV."));
+      await WebBrowser.openBrowserAsync(url);
+    } catch (e) {
+      Alert.alert(
+        i18n.t("Couldn't open the CV"),
+        e instanceof Error ? e.message : String(e),
+      );
+    } finally { setPendingAction(null); }
+  };
 
   const invite = async (seeker: DirectorySeeker) => {
     if (!selectedJob) {
@@ -164,6 +208,18 @@ export default function FindCandidates() {
         }
         ListEmptyComponent={
           directory.isLoading ? <SkeletonList count={4} />
+            // Running out of search credits is not a fault, and a "Try again"
+            // button cannot fix it — say what happened and point at the plan.
+            : searchQuotaSpent ? (
+              <View style={{ gap: t.spacing.md }}>
+                <EmptyState
+                  icon="premium"
+                  title="CV searches used up"
+                  body="You've used every CV search in your plan for this period."
+                />
+                <Button label="See plans" onPress={() => router.push("/(employer)/billing")} />
+              </View>
+            )
             : directory.isError ? <ErrorState onRetry={directory.refetch} />
             : <EmptyState icon="people" title="No candidates found" body="Try adjusting or clearing your filters." />
         }
@@ -204,7 +260,10 @@ export default function FindCandidates() {
                 </View>
               ) : null}
               <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 8 }}>
+                <View style={{ flex: 1 }}><Button label="View CV" icon="doc" size="sm" variant="secondary" loading={pendingAction?.type === "cv" && pendingAction.seekerId === s.id} disabled={!!pendingAction} onPress={() => openCv(s)} /></View>
                 <View style={{ flex: 1 }}><Button label="Add to folder" icon="folder" size="sm" variant="secondary" loading={pendingAction?.type === "folder" && pendingAction.seekerId === s.id} disabled={!!pendingAction} onPress={() => folders.folders.length ? setFolderCandidate(s) : Alert.alert(i18n.t("No folders yet"), i18n.t("Create a CV folder first."))} /></View>
+              </View>
+              <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 8 }}>
                 <View style={{ flex: 1 }}><Button label={invited ? "Invited" : "Invite to apply"} icon="send" size="sm" variant={invited ? "secondary" : "primary"} loading={pendingAction?.type === "invite" && pendingAction.seekerId === s.id} disabled={invited || !!pendingAction} onPress={() => !invited && invite(s)} /></View>
               </View>
             </View>

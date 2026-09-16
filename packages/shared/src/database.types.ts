@@ -34,6 +34,82 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_match_digests: {
+        Row: {
+          audience: string
+          created_at: string
+          id: string
+          matches: Json
+          summary: string | null
+          user_id: string
+        }
+        Insert: {
+          audience: string
+          created_at?: string
+          id?: string
+          matches?: Json
+          summary?: string | null
+          user_id: string
+        }
+        Update: {
+          audience?: string
+          created_at?: string
+          id?: string
+          matches?: Json
+          summary?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_match_digests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_response_settings: {
+        Row: {
+          acknowledge_applications: boolean
+          created_at: string
+          enabled: boolean
+          mode: string
+          organization_id: string
+          signature: string | null
+          tone: string
+          updated_at: string
+        }
+        Insert: {
+          acknowledge_applications?: boolean
+          created_at?: string
+          enabled?: boolean
+          mode?: string
+          organization_id: string
+          signature?: string | null
+          tone?: string
+          updated_at?: string
+        }
+        Update: {
+          acknowledge_applications?: boolean
+          created_at?: string
+          enabled?: boolean
+          mode?: string
+          organization_id?: string
+          signature?: string | null
+          tone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_response_settings_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_feedback: {
         Row: {
           created_at: string
@@ -84,6 +160,42 @@ export type Database = {
         }
         Relationships: []
       }
+      application_notes: {
+        Row: {
+          application_id: string
+          body: string
+          employer_id: string
+          updated_at: string
+        }
+        Insert: {
+          application_id: string
+          body: string
+          employer_id: string
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          body?: string
+          employer_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "application_notes_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: true
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "application_notes_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       applications: {
         Row: {
           cover_letter: string | null
@@ -132,91 +244,127 @@ export type Database = {
           },
         ]
       }
-      application_notes: {
+      assessment_templates: {
         Row: {
-          application_id: string
-          body: string
-          employer_id: string
-          updated_at: string
+          created_at: string
+          id: string
+          kind: string
+          launch_url: string
+          name: string
+          organization_id: string
+          provider: string
         }
         Insert: {
-          application_id: string
-          body: string
-          employer_id: string
-          updated_at?: string
+          created_at?: string
+          id?: string
+          kind: string
+          launch_url: string
+          name: string
+          organization_id: string
+          provider: string
         }
         Update: {
-          application_id?: string
-          body?: string
-          employer_id?: string
-          updated_at?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          launch_url?: string
+          name?: string
+          organization_id?: string
+          provider?: string
         }
         Relationships: [
           {
-            foreignKeyName: "application_notes_application_id_fkey"
-            columns: ["application_id"]
-            isOneToOne: true
-            referencedRelation: "applications"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "application_notes_employer_id_fkey"
-            columns: ["employer_id"]
+            foreignKeyName: "assessment_templates_organization_id_fkey"
+            columns: ["organization_id"]
             isOneToOne: false
-            referencedRelation: "profiles"
+            referencedRelation: "organizations"
             referencedColumns: ["id"]
           },
         ]
       }
-      saved_searches: {
+      assessments: {
         Row: {
-          category: string | null
-          categories: string[] | null
-          created_at: string
-          employment_type: string | null
-          employment_types: string[] | null
+          application_id: string | null
+          completed_at: string | null
           id: string
-          keyword: string | null
-          label: string
-          location_mode: string | null
-          location_modes: string[] | null
-          salary_min: number | null
-          user_id: string
+          max_score: number | null
+          organization_id: string
+          provider_ref: string | null
+          result_url: string | null
+          score: number | null
+          seeker_id: string
+          sent_at: string
+          sent_by: string | null
+          status: string
+          template_id: string | null
+          updated_at: string
         }
         Insert: {
-          category?: string | null
-          categories?: string[] | null
-          created_at?: string
-          employment_type?: string | null
-          employment_types?: string[] | null
+          application_id?: string | null
+          completed_at?: string | null
           id?: string
-          keyword?: string | null
-          label: string
-          location_mode?: string | null
-          location_modes?: string[] | null
-          salary_min?: number | null
-          user_id: string
+          max_score?: number | null
+          organization_id: string
+          provider_ref?: string | null
+          result_url?: string | null
+          score?: number | null
+          seeker_id: string
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+          template_id?: string | null
+          updated_at?: string
         }
         Update: {
-          category?: string | null
-          categories?: string[] | null
-          created_at?: string
-          employment_type?: string | null
-          employment_types?: string[] | null
+          application_id?: string | null
+          completed_at?: string | null
           id?: string
-          keyword?: string | null
-          label?: string
-          location_mode?: string | null
-          location_modes?: string[] | null
-          salary_min?: number | null
-          user_id?: string
+          max_score?: number | null
+          organization_id?: string
+          provider_ref?: string | null
+          result_url?: string | null
+          score?: number | null
+          seeker_id?: string
+          sent_at?: string
+          sent_by?: string | null
+          status?: string
+          template_id?: string | null
+          updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "saved_searches_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "assessments_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_seeker_id_fkey"
+            columns: ["seeker_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_sent_by_fkey"
+            columns: ["sent_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assessments_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "assessment_templates"
             referencedColumns: ["id"]
           },
         ]
@@ -250,6 +398,303 @@ export type Database = {
           title?: string
         }
         Relationships: []
+      }
+      candidate_searches: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          filters: Json
+          id: string
+          label: string
+          organization_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          filters?: Json
+          id?: string
+          label: string
+          organization_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          filters?: Json
+          id?: string
+          label?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "candidate_searches_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "candidate_searches_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      certifications: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_custom: boolean
+          name: string
+          name_normalized: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_custom?: boolean
+          name: string
+          name_normalized: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_custom?: boolean
+          name?: string
+          name_normalized?: string
+        }
+        Relationships: []
+      }
+      client_companies: {
+        Row: {
+          contact_email: string | null
+          contact_name: string | null
+          contact_phone: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          industry: string | null
+          logo_url: string | null
+          name: string
+          notes: string | null
+          organization_id: string
+          status: string
+          updated_at: string
+          website: string | null
+        }
+        Insert: {
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          industry?: string | null
+          logo_url?: string | null
+          name: string
+          notes?: string | null
+          organization_id: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Update: {
+          contact_email?: string | null
+          contact_name?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          industry?: string | null
+          logo_url?: string | null
+          name?: string
+          notes?: string | null
+          organization_id?: string
+          status?: string
+          updated_at?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_companies_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_companies_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      company_media: {
+        Row: {
+          author_name: string | null
+          author_role: string | null
+          body: string | null
+          created_at: string
+          id: string
+          image_url: string | null
+          is_published: boolean
+          kind: string
+          organization_id: string
+          position: number
+          title: string
+          updated_at: string
+          video_url: string | null
+        }
+        Insert: {
+          author_name?: string | null
+          author_role?: string | null
+          body?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_published?: boolean
+          kind: string
+          organization_id: string
+          position?: number
+          title: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Update: {
+          author_name?: string | null
+          author_role?: string | null
+          body?: string | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_published?: boolean
+          kind?: string
+          organization_id?: string
+          position?: number
+          title?: string
+          updated_at?: string
+          video_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_media_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_plan_allowances: {
+        Row: {
+          credit_type: string
+          period: string
+          plan: string
+          total: number | null
+        }
+        Insert: {
+          credit_type: string
+          period?: string
+          plan: string
+          total?: number | null
+        }
+        Update: {
+          credit_type?: string
+          period?: string
+          plan?: string
+          total?: number | null
+        }
+        Relationships: []
+      }
+      cv_folder_items: {
+        Row: {
+          added_by: string | null
+          created_at: string
+          folder_id: string
+          note: string | null
+          seeker_id: string
+        }
+        Insert: {
+          added_by?: string | null
+          created_at?: string
+          folder_id: string
+          note?: string | null
+          seeker_id: string
+        }
+        Update: {
+          added_by?: string | null
+          created_at?: string
+          folder_id?: string
+          note?: string | null
+          seeker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cv_folder_items_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cv_folder_items_folder_id_fkey"
+            columns: ["folder_id"]
+            isOneToOne: false
+            referencedRelation: "cv_folders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cv_folder_items_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cv_folders: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          organization_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          organization_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          organization_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cv_folders_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cv_folders_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       education: {
         Row: {
@@ -301,35 +746,38 @@ export type Database = {
           },
         ]
       }
-      ai_match_digests: {
+      employer_credits: {
         Row: {
-          audience: string
-          created_at: string
-          id: string
-          matches: Json
-          summary: string | null
-          user_id: string
+          credit_type: string
+          employer_id: string
+          period_end: string
+          period_start: string
+          total: number | null
+          updated_at: string
+          used: number
         }
         Insert: {
-          audience: string
-          created_at?: string
-          id?: string
-          matches?: Json
-          summary?: string | null
-          user_id: string
+          credit_type: string
+          employer_id: string
+          period_end?: string
+          period_start?: string
+          total?: number | null
+          updated_at?: string
+          used?: number
         }
         Update: {
-          audience?: string
-          created_at?: string
-          id?: string
-          matches?: Json
-          summary?: string | null
-          user_id?: string
+          credit_type?: string
+          employer_id?: string
+          period_end?: string
+          period_start?: string
+          total?: number | null
+          updated_at?: string
+          used?: number
         }
         Relationships: [
           {
-            foreignKeyName: "ai_match_digests_user_id_fkey"
-            columns: ["user_id"]
+            foreignKeyName: "employer_credits_employer_id_fkey"
+            columns: ["employer_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -338,26 +786,27 @@ export type Database = {
       }
       employer_profiles: {
         Row: {
-          cover_image_url: string | null
-          career_page_intro: string | null
-          career_page_headline: string | null
-          career_page_slug: string | null
-          career_page_enabled: boolean
           ai_match_enabled: boolean
-          intent_embedding: string | null
-          intent_parsed: Json | null
-          intent_parsed_at: string | null
-          intent_text: string | null
-          intent_answers: Json | null
-          last_manual_match_at: string | null
+          career_page_enabled: boolean
+          career_page_headline: string | null
+          career_page_intro: string | null
+          career_page_slug: string | null
           company_name: string | null
           contact_email: string | null
           contact_name: string | null
           contact_phone: string | null
+          cover_image_url: string | null
           description: string | null
           email_domain_verified: boolean
           hq_location: string | null
           industry: string | null
+          intent_answers: Json | null
+          intent_embedding: string | null
+          intent_parsed: Json | null
+          intent_parsed_at: string | null
+          intent_text: string | null
+          is_featured_employer: boolean
+          last_manual_match_at: string | null
           license_verified: boolean
           logo_url: string | null
           profile_id: string
@@ -365,26 +814,27 @@ export type Database = {
           website: string | null
         }
         Insert: {
-          cover_image_url?: string | null
-          career_page_intro?: string | null
-          career_page_headline?: string | null
-          career_page_slug?: string | null
-          career_page_enabled?: boolean
           ai_match_enabled?: boolean
-          intent_embedding?: string | null
-          intent_parsed?: Json | null
-          intent_parsed_at?: string | null
-          intent_text?: string | null
-          intent_answers?: Json | null
-          last_manual_match_at?: string | null
+          career_page_enabled?: boolean
+          career_page_headline?: string | null
+          career_page_intro?: string | null
+          career_page_slug?: string | null
           company_name?: string | null
           contact_email?: string | null
           contact_name?: string | null
           contact_phone?: string | null
+          cover_image_url?: string | null
           description?: string | null
           email_domain_verified?: boolean
           hq_location?: string | null
           industry?: string | null
+          intent_answers?: Json | null
+          intent_embedding?: string | null
+          intent_parsed?: Json | null
+          intent_parsed_at?: string | null
+          intent_text?: string | null
+          is_featured_employer?: boolean
+          last_manual_match_at?: string | null
           license_verified?: boolean
           logo_url?: string | null
           profile_id: string
@@ -392,26 +842,27 @@ export type Database = {
           website?: string | null
         }
         Update: {
-          cover_image_url?: string | null
-          career_page_intro?: string | null
-          career_page_headline?: string | null
-          career_page_slug?: string | null
-          career_page_enabled?: boolean
           ai_match_enabled?: boolean
-          intent_embedding?: string | null
-          intent_parsed?: Json | null
-          intent_parsed_at?: string | null
-          intent_text?: string | null
-          intent_answers?: Json | null
-          last_manual_match_at?: string | null
+          career_page_enabled?: boolean
+          career_page_headline?: string | null
+          career_page_intro?: string | null
+          career_page_slug?: string | null
           company_name?: string | null
           contact_email?: string | null
           contact_name?: string | null
           contact_phone?: string | null
+          cover_image_url?: string | null
           description?: string | null
           email_domain_verified?: boolean
           hq_location?: string | null
           industry?: string | null
+          intent_answers?: Json | null
+          intent_embedding?: string | null
+          intent_parsed?: Json | null
+          intent_parsed_at?: string | null
+          intent_text?: string | null
+          is_featured_employer?: boolean
+          last_manual_match_at?: string | null
           license_verified?: boolean
           logo_url?: string | null
           profile_id?: string
@@ -424,6 +875,708 @@ export type Database = {
             columns: ["profile_id"]
             isOneToOne: true
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      follows: {
+        Row: {
+          created_at: string
+          follower_id: string
+          following_id: string
+        }
+        Insert: {
+          created_at?: string
+          follower_id: string
+          following_id: string
+        }
+        Update: {
+          created_at?: string
+          follower_id?: string
+          following_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "follows_follower_id_fkey"
+            columns: ["follower_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follows_following_id_fkey"
+            columns: ["following_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interview_feedback: {
+        Row: {
+          body: string | null
+          concerns: string | null
+          employer_id: string
+          interview_id: string
+          rating: number | null
+          recommendation: string | null
+          strengths: string | null
+          updated_at: string
+        }
+        Insert: {
+          body?: string | null
+          concerns?: string | null
+          employer_id: string
+          interview_id: string
+          rating?: number | null
+          recommendation?: string | null
+          strengths?: string | null
+          updated_at?: string
+        }
+        Update: {
+          body?: string | null
+          concerns?: string | null
+          employer_id?: string
+          interview_id?: string
+          rating?: number | null
+          recommendation?: string | null
+          strengths?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interview_feedback_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interview_feedback_interview_id_fkey"
+            columns: ["interview_id"]
+            isOneToOne: true
+            referencedRelation: "interviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      interviews: {
+        Row: {
+          application_id: string
+          created_at: string
+          duration_minutes: number
+          employer_id: string
+          id: string
+          location: string | null
+          meeting_url: string | null
+          mode: string
+          notes: string | null
+          scheduled_at: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          application_id: string
+          created_at?: string
+          duration_minutes?: number
+          employer_id: string
+          id?: string
+          location?: string | null
+          meeting_url?: string | null
+          mode?: string
+          notes?: string | null
+          scheduled_at: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          application_id?: string
+          created_at?: string
+          duration_minutes?: number
+          employer_id?: string
+          id?: string
+          location?: string | null
+          meeting_url?: string | null
+          mode?: string
+          notes?: string | null
+          scheduled_at?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interviews_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "interviews_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_assignments: {
+        Row: {
+          created_at: string
+          job_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          job_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          job_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_assignments_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_assignments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_bookmarks: {
+        Row: {
+          created_at: string
+          job_id: string
+          seeker_id: string
+        }
+        Insert: {
+          created_at?: string
+          job_id: string
+          seeker_id: string
+        }
+        Update: {
+          created_at?: string
+          job_id?: string
+          seeker_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_bookmarks_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_bookmarks_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      job_categories: {
+        Row: {
+          id: string
+          name: string
+          name_normalized: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          name_normalized: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          name_normalized?: string
+        }
+        Relationships: []
+      }
+      job_invites: {
+        Row: {
+          created_at: string
+          employer_id: string
+          id: string
+          job_id: string
+          message: string | null
+          seeker_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          employer_id: string
+          id?: string
+          job_id: string
+          message?: string | null
+          seeker_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          employer_id?: string
+          id?: string
+          job_id?: string
+          message?: string | null
+          seeker_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_invites_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "employer_profiles"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "job_invites_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_invites_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      job_seeker_certifications: {
+        Row: {
+          certification_id: string
+          profile_id: string
+        }
+        Insert: {
+          certification_id: string
+          profile_id: string
+        }
+        Update: {
+          certification_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_seeker_certifications_certification_id_fkey"
+            columns: ["certification_id"]
+            isOneToOne: false
+            referencedRelation: "certifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_seeker_certifications_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      job_seeker_languages: {
+        Row: {
+          language_id: string
+          level: Database["public"]["Enums"]["language_level"]
+          profile_id: string
+        }
+        Insert: {
+          language_id: string
+          level?: Database["public"]["Enums"]["language_level"]
+          profile_id: string
+        }
+        Update: {
+          language_id?: string
+          level?: Database["public"]["Enums"]["language_level"]
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_seeker_languages_language_id_fkey"
+            columns: ["language_id"]
+            isOneToOne: false
+            referencedRelation: "languages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_seeker_languages_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      job_seeker_profiles: {
+        Row: {
+          ai_match_enabled: boolean
+          bio: string | null
+          completeness_pct: number
+          country_code: string | null
+          cv_url: string | null
+          date_of_birth: string | null
+          desired_salary: number | null
+          desired_salary_currency: string | null
+          driving_license_type: string | null
+          education_level: Database["public"]["Enums"]["education_level"] | null
+          field_of_study: string | null
+          gender: Database["public"]["Enums"]["gender"] | null
+          github_url: string | null
+          has_driving_license: boolean
+          headline: string | null
+          intent_answers: Json | null
+          intent_embedding: string | null
+          intent_parsed: Json | null
+          intent_parsed_at: string | null
+          intent_text: string | null
+          last_manual_match_at: string | null
+          linkedin_url: string | null
+          location: string | null
+          nationality: string | null
+          notice_period: Database["public"]["Enums"]["notice_period"] | null
+          phone: string | null
+          profile_id: string
+          total_experience_years: number | null
+          visa_status: Database["public"]["Enums"]["visa_status"] | null
+          website_url: string | null
+          willing_to_relocate: boolean
+        }
+        Insert: {
+          ai_match_enabled?: boolean
+          bio?: string | null
+          completeness_pct?: number
+          country_code?: string | null
+          cv_url?: string | null
+          date_of_birth?: string | null
+          desired_salary?: number | null
+          desired_salary_currency?: string | null
+          driving_license_type?: string | null
+          education_level?:
+            | Database["public"]["Enums"]["education_level"]
+            | null
+          field_of_study?: string | null
+          gender?: Database["public"]["Enums"]["gender"] | null
+          github_url?: string | null
+          has_driving_license?: boolean
+          headline?: string | null
+          intent_answers?: Json | null
+          intent_embedding?: string | null
+          intent_parsed?: Json | null
+          intent_parsed_at?: string | null
+          intent_text?: string | null
+          last_manual_match_at?: string | null
+          linkedin_url?: string | null
+          location?: string | null
+          nationality?: string | null
+          notice_period?: Database["public"]["Enums"]["notice_period"] | null
+          phone?: string | null
+          profile_id: string
+          total_experience_years?: number | null
+          visa_status?: Database["public"]["Enums"]["visa_status"] | null
+          website_url?: string | null
+          willing_to_relocate?: boolean
+        }
+        Update: {
+          ai_match_enabled?: boolean
+          bio?: string | null
+          completeness_pct?: number
+          country_code?: string | null
+          cv_url?: string | null
+          date_of_birth?: string | null
+          desired_salary?: number | null
+          desired_salary_currency?: string | null
+          driving_license_type?: string | null
+          education_level?:
+            | Database["public"]["Enums"]["education_level"]
+            | null
+          field_of_study?: string | null
+          gender?: Database["public"]["Enums"]["gender"] | null
+          github_url?: string | null
+          has_driving_license?: boolean
+          headline?: string | null
+          intent_answers?: Json | null
+          intent_embedding?: string | null
+          intent_parsed?: Json | null
+          intent_parsed_at?: string | null
+          intent_text?: string | null
+          last_manual_match_at?: string | null
+          linkedin_url?: string | null
+          location?: string | null
+          nationality?: string | null
+          notice_period?: Database["public"]["Enums"]["notice_period"] | null
+          phone?: string | null
+          profile_id?: string
+          total_experience_years?: number | null
+          visa_status?: Database["public"]["Enums"]["visa_status"] | null
+          website_url?: string | null
+          willing_to_relocate?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_seeker_profiles_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_seeker_skills: {
+        Row: {
+          profile_id: string
+          skill_id: string
+        }
+        Insert: {
+          profile_id: string
+          skill_id: string
+        }
+        Update: {
+          profile_id?: string
+          skill_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_seeker_skills_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "job_seeker_profiles"
+            referencedColumns: ["profile_id"]
+          },
+          {
+            foreignKeyName: "job_seeker_skills_skill_id_fkey"
+            columns: ["skill_id"]
+            isOneToOne: false
+            referencedRelation: "skills"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      job_skills: {
+        Row: {
+          job_id: string
+          skill_id: string
+        }
+        Insert: {
+          job_id: string
+          skill_id: string
+        }
+        Update: {
+          job_id?: string
+          skill_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "job_skills_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "job_skills_skill_id_fkey"
+            columns: ["skill_id"]
+            isOneToOne: false
+            referencedRelation: "skills"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      jobs: {
+        Row: {
+          application_deadline: string
+          apply_url: string | null
+          category: string | null
+          client_company_id: string | null
+          created_at: string
+          description: string
+          description_ar: string | null
+          designation: string | null
+          education_level_required:
+            | Database["public"]["Enums"]["education_level"]
+            | null
+          embedding: string | null
+          embedding_updated_at: string | null
+          employer_id: string
+          employment_type: Database["public"]["Enums"]["employment_type"]
+          experience_level:
+            | Database["public"]["Enums"]["experience_level"]
+            | null
+          experience_max: number | null
+          experience_min: number | null
+          gender_preference: Database["public"]["Enums"]["gender"] | null
+          hidden_by_admin: boolean
+          id: string
+          is_featured: boolean
+          is_test_data: boolean
+          location_mode: Database["public"]["Enums"]["location_mode"]
+          location_text: string | null
+          moderation_reason: string | null
+          nationality_requirement: string | null
+          salary_currency: string | null
+          salary_max: number | null
+          salary_min: number | null
+          salary_period: string | null
+          status: Database["public"]["Enums"]["job_status"]
+          test_data_expires_at: string | null
+          test_data_label: string | null
+          title: string
+          title_ar: string | null
+          updated_at: string
+        }
+        Insert: {
+          application_deadline: string
+          apply_url?: string | null
+          category?: string | null
+          client_company_id?: string | null
+          created_at?: string
+          description: string
+          description_ar?: string | null
+          designation?: string | null
+          education_level_required?:
+            | Database["public"]["Enums"]["education_level"]
+            | null
+          embedding?: string | null
+          embedding_updated_at?: string | null
+          employer_id: string
+          employment_type: Database["public"]["Enums"]["employment_type"]
+          experience_level?:
+            | Database["public"]["Enums"]["experience_level"]
+            | null
+          experience_max?: number | null
+          experience_min?: number | null
+          gender_preference?: Database["public"]["Enums"]["gender"] | null
+          hidden_by_admin?: boolean
+          id?: string
+          is_featured?: boolean
+          is_test_data?: boolean
+          location_mode: Database["public"]["Enums"]["location_mode"]
+          location_text?: string | null
+          moderation_reason?: string | null
+          nationality_requirement?: string | null
+          salary_currency?: string | null
+          salary_max?: number | null
+          salary_min?: number | null
+          salary_period?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          test_data_expires_at?: string | null
+          test_data_label?: string | null
+          title: string
+          title_ar?: string | null
+          updated_at?: string
+        }
+        Update: {
+          application_deadline?: string
+          apply_url?: string | null
+          category?: string | null
+          client_company_id?: string | null
+          created_at?: string
+          description?: string
+          description_ar?: string | null
+          designation?: string | null
+          education_level_required?:
+            | Database["public"]["Enums"]["education_level"]
+            | null
+          embedding?: string | null
+          embedding_updated_at?: string | null
+          employer_id?: string
+          employment_type?: Database["public"]["Enums"]["employment_type"]
+          experience_level?:
+            | Database["public"]["Enums"]["experience_level"]
+            | null
+          experience_max?: number | null
+          experience_min?: number | null
+          gender_preference?: Database["public"]["Enums"]["gender"] | null
+          hidden_by_admin?: boolean
+          id?: string
+          is_featured?: boolean
+          is_test_data?: boolean
+          location_mode?: Database["public"]["Enums"]["location_mode"]
+          location_text?: string | null
+          moderation_reason?: string | null
+          nationality_requirement?: string | null
+          salary_currency?: string | null
+          salary_max?: number | null
+          salary_min?: number | null
+          salary_period?: string | null
+          status?: Database["public"]["Enums"]["job_status"]
+          test_data_expires_at?: string | null
+          test_data_label?: string | null
+          title?: string
+          title_ar?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "jobs_client_company_id_fkey"
+            columns: ["client_company_id"]
+            isOneToOne: false
+            referencedRelation: "client_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "jobs_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "employer_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      languages: {
+        Row: {
+          id: string
+          name: string
+          name_normalized: string
+        }
+        Insert: {
+          id?: string
+          name: string
+          name_normalized: string
+        }
+        Update: {
+          id?: string
+          name?: string
+          name_normalized?: string
+        }
+        Relationships: []
+      }
+      message_thread_reads: {
+        Row: {
+          last_read_at: string
+          thread_id: string
+          user_id: string
+        }
+        Insert: {
+          last_read_at: string
+          thread_id: string
+          user_id: string
+        }
+        Update: {
+          last_read_at?: string
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_thread_reads_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "message_threads"
             referencedColumns: ["id"]
           },
         ]
@@ -549,512 +1702,6 @@ export type Database = {
           },
         ]
       }
-      job_bookmarks: {
-        Row: {
-          created_at: string
-          job_id: string
-          seeker_id: string
-        }
-        Insert: {
-          created_at?: string
-          job_id: string
-          seeker_id: string
-        }
-        Update: {
-          created_at?: string
-          job_id?: string
-          seeker_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "job_bookmarks_job_id_fkey"
-            columns: ["job_id"]
-            isOneToOne: false
-            referencedRelation: "jobs"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "job_bookmarks_seeker_id_fkey"
-            columns: ["seeker_id"]
-            isOneToOne: false
-            referencedRelation: "job_seeker_profiles"
-            referencedColumns: ["profile_id"]
-          },
-        ]
-      }
-      job_categories: {
-        Row: {
-          id: string
-          name: string
-          name_normalized: string
-        }
-        Insert: {
-          id?: string
-          name: string
-          name_normalized: string
-        }
-        Update: {
-          id?: string
-          name?: string
-          name_normalized?: string
-        }
-        Relationships: []
-      }
-      job_seeker_profiles: {
-        Row: {
-          ai_match_enabled: boolean
-          intent_embedding: string | null
-          intent_parsed: Json | null
-          intent_parsed_at: string | null
-          intent_text: string | null
-          intent_answers: Json | null
-          last_manual_match_at: string | null
-          bio: string | null
-          completeness_pct: number
-          country_code: string | null
-          cv_url: string | null
-          date_of_birth: string | null
-          desired_salary: number | null
-          desired_salary_currency: string | null
-          driving_license_type: string | null
-          education_level: Database["public"]["Enums"]["education_level"] | null
-          field_of_study: string | null
-          gender: Database["public"]["Enums"]["gender"] | null
-          github_url: string | null
-          has_driving_license: boolean
-          headline: string | null
-          linkedin_url: string | null
-          location: string | null
-          nationality: string | null
-          notice_period: Database["public"]["Enums"]["notice_period"] | null
-          phone: string | null
-          profile_id: string
-          total_experience_years: number | null
-          visa_status: Database["public"]["Enums"]["visa_status"] | null
-          website_url: string | null
-          willing_to_relocate: boolean
-        }
-        Insert: {
-          ai_match_enabled?: boolean
-          intent_embedding?: string | null
-          intent_parsed?: Json | null
-          intent_parsed_at?: string | null
-          intent_text?: string | null
-          intent_answers?: Json | null
-          last_manual_match_at?: string | null
-          bio?: string | null
-          completeness_pct?: number
-          country_code?: string | null
-          cv_url?: string | null
-          date_of_birth?: string | null
-          desired_salary?: number | null
-          desired_salary_currency?: string | null
-          driving_license_type?: string | null
-          education_level?: Database["public"]["Enums"]["education_level"] | null
-          field_of_study?: string | null
-          gender?: Database["public"]["Enums"]["gender"] | null
-          github_url?: string | null
-          has_driving_license?: boolean
-          headline?: string | null
-          linkedin_url?: string | null
-          location?: string | null
-          nationality?: string | null
-          notice_period?: Database["public"]["Enums"]["notice_period"] | null
-          phone?: string | null
-          profile_id: string
-          total_experience_years?: number | null
-          visa_status?: Database["public"]["Enums"]["visa_status"] | null
-          website_url?: string | null
-          willing_to_relocate?: boolean
-        }
-        Update: {
-          ai_match_enabled?: boolean
-          intent_embedding?: string | null
-          intent_parsed?: Json | null
-          intent_parsed_at?: string | null
-          intent_text?: string | null
-          intent_answers?: Json | null
-          last_manual_match_at?: string | null
-          bio?: string | null
-          completeness_pct?: number
-          country_code?: string | null
-          cv_url?: string | null
-          date_of_birth?: string | null
-          desired_salary?: number | null
-          desired_salary_currency?: string | null
-          driving_license_type?: string | null
-          education_level?: Database["public"]["Enums"]["education_level"] | null
-          field_of_study?: string | null
-          gender?: Database["public"]["Enums"]["gender"] | null
-          github_url?: string | null
-          has_driving_license?: boolean
-          headline?: string | null
-          linkedin_url?: string | null
-          location?: string | null
-          nationality?: string | null
-          notice_period?: Database["public"]["Enums"]["notice_period"] | null
-          phone?: string | null
-          profile_id?: string
-          total_experience_years?: number | null
-          visa_status?: Database["public"]["Enums"]["visa_status"] | null
-          website_url?: string | null
-          willing_to_relocate?: boolean
-        }
-        Relationships: [
-          {
-            foreignKeyName: "job_seeker_profiles_profile_id_fkey"
-            columns: ["profile_id"]
-            isOneToOne: true
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      job_seeker_skills: {
-        Row: {
-          profile_id: string
-          skill_id: string
-        }
-        Insert: {
-          profile_id: string
-          skill_id: string
-        }
-        Update: {
-          profile_id?: string
-          skill_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "job_seeker_skills_profile_id_fkey"
-            columns: ["profile_id"]
-            isOneToOne: false
-            referencedRelation: "job_seeker_profiles"
-            referencedColumns: ["profile_id"]
-          },
-          {
-            foreignKeyName: "job_seeker_skills_skill_id_fkey"
-            columns: ["skill_id"]
-            isOneToOne: false
-            referencedRelation: "skills"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      certifications: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          id: string
-          is_custom: boolean
-          name: string
-          name_normalized: string
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          is_custom?: boolean
-          name: string
-          name_normalized: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          is_custom?: boolean
-          name?: string
-          name_normalized?: string
-        }
-        Relationships: []
-      }
-      languages: {
-        Row: {
-          id: string
-          name: string
-          name_normalized: string
-        }
-        Insert: {
-          id?: string
-          name: string
-          name_normalized: string
-        }
-        Update: {
-          id?: string
-          name?: string
-          name_normalized?: string
-        }
-        Relationships: []
-      }
-      job_seeker_certifications: {
-        Row: {
-          certification_id: string
-          profile_id: string
-        }
-        Insert: {
-          certification_id: string
-          profile_id: string
-        }
-        Update: {
-          certification_id?: string
-          profile_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "job_seeker_certifications_certification_id_fkey"
-            columns: ["certification_id"]
-            isOneToOne: false
-            referencedRelation: "certifications"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "job_seeker_certifications_profile_id_fkey"
-            columns: ["profile_id"]
-            isOneToOne: false
-            referencedRelation: "job_seeker_profiles"
-            referencedColumns: ["profile_id"]
-          },
-        ]
-      }
-      job_seeker_languages: {
-        Row: {
-          language_id: string
-          level: Database["public"]["Enums"]["language_level"]
-          profile_id: string
-        }
-        Insert: {
-          language_id: string
-          level?: Database["public"]["Enums"]["language_level"]
-          profile_id: string
-        }
-        Update: {
-          language_id?: string
-          level?: Database["public"]["Enums"]["language_level"]
-          profile_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "job_seeker_languages_language_id_fkey"
-            columns: ["language_id"]
-            isOneToOne: false
-            referencedRelation: "languages"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "job_seeker_languages_profile_id_fkey"
-            columns: ["profile_id"]
-            isOneToOne: false
-            referencedRelation: "job_seeker_profiles"
-            referencedColumns: ["profile_id"]
-          },
-        ]
-      }
-      job_invites: {
-        Row: {
-          created_at: string
-          employer_id: string
-          id: string
-          job_id: string
-          message: string | null
-          seeker_id: string
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          employer_id: string
-          id?: string
-          job_id: string
-          message?: string | null
-          seeker_id: string
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          employer_id?: string
-          id?: string
-          job_id?: string
-          message?: string | null
-          seeker_id?: string
-          status?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "job_invites_employer_id_fkey"
-            columns: ["employer_id"]
-            isOneToOne: false
-            referencedRelation: "employer_profiles"
-            referencedColumns: ["profile_id"]
-          },
-          {
-            foreignKeyName: "job_invites_job_id_fkey"
-            columns: ["job_id"]
-            isOneToOne: false
-            referencedRelation: "jobs"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "job_invites_seeker_id_fkey"
-            columns: ["seeker_id"]
-            isOneToOne: false
-            referencedRelation: "job_seeker_profiles"
-            referencedColumns: ["profile_id"]
-          },
-        ]
-      }
-      job_skills: {
-        Row: {
-          job_id: string
-          skill_id: string
-        }
-        Insert: {
-          job_id: string
-          skill_id: string
-        }
-        Update: {
-          job_id?: string
-          skill_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "job_skills_job_id_fkey"
-            columns: ["job_id"]
-            isOneToOne: false
-            referencedRelation: "jobs"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "job_skills_skill_id_fkey"
-            columns: ["skill_id"]
-            isOneToOne: false
-            referencedRelation: "skills"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      jobs: {
-        Row: {
-          embedding: string | null
-          embedding_updated_at: string | null
-          application_deadline: string
-          apply_url: string | null
-          client_company_id: string | null
-          category: string | null
-          created_at: string
-          description: string
-          description_ar: string | null
-          designation: string | null
-          education_level_required: Database["public"]["Enums"]["education_level"] | null
-          employer_id: string
-          employment_type: Database["public"]["Enums"]["employment_type"]
-          experience_level: Database["public"]["Enums"]["experience_level"] | null
-          experience_max: number | null
-          experience_min: number | null
-          gender_preference: Database["public"]["Enums"]["gender"] | null
-          hidden_by_admin: boolean
-          id: string
-          is_featured: boolean
-          is_test_data: boolean
-          location_mode: Database["public"]["Enums"]["location_mode"]
-          location_text: string | null
-          moderation_reason: string | null
-          nationality_requirement: string | null
-          salary_currency: string | null
-          salary_max: number | null
-          salary_min: number | null
-          salary_period: string | null
-          status: Database["public"]["Enums"]["job_status"]
-          test_data_expires_at: string | null
-          test_data_label: string | null
-          title: string
-          title_ar: string | null
-          updated_at: string
-        }
-        Insert: {
-          embedding?: string | null
-          embedding_updated_at?: string | null
-          application_deadline: string
-          apply_url?: string | null
-          client_company_id?: string | null
-          category?: string | null
-          created_at?: string
-          description: string
-          description_ar?: string | null
-          designation?: string | null
-          education_level_required?: Database["public"]["Enums"]["education_level"] | null
-          employer_id: string
-          employment_type: Database["public"]["Enums"]["employment_type"]
-          experience_level?: Database["public"]["Enums"]["experience_level"] | null
-          experience_max?: number | null
-          experience_min?: number | null
-          gender_preference?: Database["public"]["Enums"]["gender"] | null
-          hidden_by_admin?: boolean
-          id?: string
-          is_featured?: boolean
-          is_test_data?: boolean
-          location_mode: Database["public"]["Enums"]["location_mode"]
-          location_text?: string | null
-          moderation_reason?: string | null
-          nationality_requirement?: string | null
-          salary_currency?: string | null
-          salary_max?: number | null
-          salary_min?: number | null
-          salary_period?: string | null
-          status?: Database["public"]["Enums"]["job_status"]
-          test_data_expires_at?: string | null
-          test_data_label?: string | null
-          title: string
-          title_ar?: string | null
-          updated_at?: string
-        }
-        Update: {
-          embedding?: string | null
-          embedding_updated_at?: string | null
-          application_deadline?: string
-          apply_url?: string | null
-          client_company_id?: string | null
-          category?: string | null
-          created_at?: string
-          description?: string
-          description_ar?: string | null
-          designation?: string | null
-          education_level_required?: Database["public"]["Enums"]["education_level"] | null
-          employer_id?: string
-          employment_type?: Database["public"]["Enums"]["employment_type"]
-          experience_level?: Database["public"]["Enums"]["experience_level"] | null
-          experience_max?: number | null
-          experience_min?: number | null
-          gender_preference?: Database["public"]["Enums"]["gender"] | null
-          hidden_by_admin?: boolean
-          id?: string
-          is_featured?: boolean
-          is_test_data?: boolean
-          location_mode?: Database["public"]["Enums"]["location_mode"]
-          location_text?: string | null
-          moderation_reason?: string | null
-          nationality_requirement?: string | null
-          salary_currency?: string | null
-          salary_max?: number | null
-          salary_min?: number | null
-          salary_period?: string | null
-          status?: Database["public"]["Enums"]["job_status"]
-          test_data_expires_at?: string | null
-          test_data_label?: string | null
-          title?: string
-          title_ar?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "jobs_employer_id_fkey"
-            columns: ["employer_id"]
-            isOneToOne: false
-            referencedRelation: "employer_profiles"
-            referencedColumns: ["profile_id"]
-          },
-        ]
-      }
       notification_preferences: {
         Row: {
           app_status_updates: boolean
@@ -1085,189 +1732,36 @@ export type Database = {
         }
         Relationships: []
       }
-      interviews: {
+      notifications: {
         Row: {
-          application_id: string
+          body: string
           created_at: string
-          duration_minutes: number
-          employer_id: string
+          data: Json
           id: string
-          location: string | null
-          meeting_url: string | null
-          mode: string
-          notes: string | null
-          scheduled_at: string
-          status: string
-          updated_at: string
-        }
-        Insert: {
-          application_id: string
-          created_at?: string
-          duration_minutes?: number
-          employer_id: string
-          id?: string
-          location?: string | null
-          meeting_url?: string | null
-          mode?: string
-          notes?: string | null
-          scheduled_at: string
-          status?: string
-          updated_at?: string
-        }
-        Update: {
-          application_id?: string
-          created_at?: string
-          duration_minutes?: number
-          employer_id?: string
-          id?: string
-          location?: string | null
-          meeting_url?: string | null
-          mode?: string
-          notes?: string | null
-          scheduled_at?: string
-          status?: string
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      interview_feedback: {
-        Row: {
-          body: string | null
-          concerns: string | null
-          employer_id: string
-          interview_id: string
-          rating: number | null
-          recommendation: string | null
-          strengths: string | null
-          updated_at: string
-        }
-        Insert: {
-          body?: string | null
-          concerns?: string | null
-          employer_id: string
-          interview_id: string
-          rating?: number | null
-          recommendation?: string | null
-          strengths?: string | null
-          updated_at?: string
-        }
-        Update: {
-          body?: string | null
-          concerns?: string | null
-          employer_id?: string
-          interview_id?: string
-          rating?: number | null
-          recommendation?: string | null
-          strengths?: string | null
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      employer_credits: {
-        Row: {
-          credit_type: string
-          employer_id: string
-          period_end: string
-          period_start: string
-          total: number
-          updated_at: string
-          used: number
-        }
-        Insert: {
-          credit_type: string
-          employer_id: string
-          period_end?: string
-          period_start?: string
-          total?: number
-          updated_at?: string
-          used?: number
-        }
-        Update: {
-          credit_type?: string
-          employer_id?: string
-          period_end?: string
-          period_start?: string
-          total?: number
-          updated_at?: string
-          used?: number
-        }
-        Relationships: []
-      }
-      credit_plan_allowances: {
-        Row: { credit_type: string; plan: string; total: number }
-        Insert: { credit_type: string; plan: string; total: number }
-        Update: { credit_type?: string; plan?: string; total?: number }
-        Relationships: []
-      }
-      organizations: {
-        Row: {
-          created_at: string
-          id: string
-        }
-        Insert: {
-          created_at?: string
-          id: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-        }
-        Relationships: []
-      }
-      organization_members: {
-        Row: {
-          created_at: string
-          organization_id: string
-          role: Database["public"]["Enums"]["org_role"]
-          updated_at: string
+          read: boolean
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
           user_id: string
         }
         Insert: {
+          body: string
           created_at?: string
-          organization_id: string
-          role?: Database["public"]["Enums"]["org_role"]
-          updated_at?: string
+          data?: Json
+          id?: string
+          read?: boolean
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
           user_id: string
         }
         Update: {
+          body?: string
           created_at?: string
-          organization_id?: string
-          role?: Database["public"]["Enums"]["org_role"]
-          updated_at?: string
+          data?: Json
+          id?: string
+          read?: boolean
+          title?: string
+          type?: Database["public"]["Enums"]["notification_type"]
           user_id?: string
-        }
-        Relationships: []
-      }
-      job_assignments: {
-        Row: {
-          created_at: string
-          job_id: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          job_id: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          job_id?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      role_permissions: {
-        Row: {
-          permission: string
-          role: Database["public"]["Enums"]["org_role"]
-        }
-        Insert: {
-          permission: string
-          role: Database["public"]["Enums"]["org_role"]
-        }
-        Update: {
-          permission?: string
-          role?: Database["public"]["Enums"]["org_role"]
         }
         Relationships: []
       }
@@ -1308,341 +1802,119 @@ export type Database = {
           role?: Database["public"]["Enums"]["org_role"]
           token?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "organization_invites_accepted_by_fkey"
+            columns: ["accepted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_invites_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_invites_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      candidate_searches: {
+      organization_members: {
         Row: {
           created_at: string
-          created_by: string | null
-          filters: Json
-          id: string
-          label: string
           organization_id: string
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          filters?: Json
-          id?: string
-          label: string
-          organization_id: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          filters?: Json
-          id?: string
-          label?: string
-          organization_id?: string
-        }
-        Relationships: []
-      }
-      cv_folders: {
-        Row: {
-          created_at: string
-          created_by: string | null
-          id: string
-          name: string
-          organization_id: string
-        }
-        Insert: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          name: string
-          organization_id: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          name?: string
-          organization_id?: string
-        }
-        Relationships: []
-      }
-      cv_folder_items: {
-        Row: {
-          added_by: string | null
-          created_at: string
-          folder_id: string
-          note: string | null
-          seeker_id: string
-        }
-        Insert: {
-          added_by?: string | null
-          created_at?: string
-          folder_id: string
-          note?: string | null
-          seeker_id: string
-        }
-        Update: {
-          added_by?: string | null
-          created_at?: string
-          folder_id?: string
-          note?: string | null
-          seeker_id?: string
-        }
-        Relationships: []
-      }
-      assessment_templates: {
-        Row: {
-          created_at: string
-          id: string
-          kind: string
-          launch_url: string
-          name: string
-          organization_id: string
-          provider: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          kind: string
-          launch_url: string
-          name: string
-          organization_id: string
-          provider: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          kind?: string
-          launch_url?: string
-          name?: string
-          organization_id?: string
-          provider?: string
-        }
-        Relationships: []
-      }
-      assessments: {
-        Row: {
-          application_id: string | null
-          completed_at: string | null
-          id: string
-          max_score: number | null
-          organization_id: string
-          provider_ref: string | null
-          result_url: string | null
-          score: number | null
-          seeker_id: string
-          sent_at: string
-          sent_by: string | null
-          status: string
-          template_id: string | null
+          role: Database["public"]["Enums"]["org_role"]
           updated_at: string
-        }
-        Insert: {
-          application_id?: string | null
-          completed_at?: string | null
-          id?: string
-          max_score?: number | null
-          organization_id: string
-          provider_ref?: string | null
-          result_url?: string | null
-          score?: number | null
-          seeker_id: string
-          sent_at?: string
-          sent_by?: string | null
-          status?: string
-          template_id?: string | null
-          updated_at?: string
-        }
-        Update: {
-          application_id?: string | null
-          completed_at?: string | null
-          id?: string
-          max_score?: number | null
-          organization_id?: string
-          provider_ref?: string | null
-          result_url?: string | null
-          score?: number | null
-          seeker_id?: string
-          sent_at?: string
-          sent_by?: string | null
-          status?: string
-          template_id?: string | null
-          updated_at?: string
-        }
-        Relationships: []
-      }
-      client_companies: {
-        Row: {
-          contact_email: string | null
-          contact_name: string | null
-          contact_phone: string | null
-          created_at: string
-          created_by: string | null
-          id: string
-          industry: string | null
-          logo_url: string | null
-          name: string
-          notes: string | null
-          organization_id: string
-          status: string
-          updated_at: string
-          website: string | null
-        }
-        Insert: {
-          contact_email?: string | null
-          contact_name?: string | null
-          contact_phone?: string | null
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          industry?: string | null
-          logo_url?: string | null
-          name: string
-          notes?: string | null
-          organization_id: string
-          status?: string
-          updated_at?: string
-          website?: string | null
-        }
-        Update: {
-          contact_email?: string | null
-          contact_name?: string | null
-          contact_phone?: string | null
-          created_at?: string
-          created_by?: string | null
-          id?: string
-          industry?: string | null
-          logo_url?: string | null
-          name?: string
-          notes?: string | null
-          organization_id?: string
-          status?: string
-          updated_at?: string
-          website?: string | null
-        }
-        Relationships: []
-      }
-      company_media: {
-        Row: {
-          author_name: string | null
-          author_role: string | null
-          body: string | null
-          created_at: string
-          id: string
-          image_url: string | null
-          is_published: boolean
-          kind: string
-          organization_id: string
-          position: number
-          title: string
-          updated_at: string
-          video_url: string | null
-        }
-        Insert: {
-          author_name?: string | null
-          author_role?: string | null
-          body?: string | null
-          created_at?: string
-          id?: string
-          image_url?: string | null
-          is_published?: boolean
-          kind: string
-          organization_id: string
-          position?: number
-          title: string
-          updated_at?: string
-          video_url?: string | null
-        }
-        Update: {
-          author_name?: string | null
-          author_role?: string | null
-          body?: string | null
-          created_at?: string
-          id?: string
-          image_url?: string | null
-          is_published?: boolean
-          kind?: string
-          organization_id?: string
-          position?: number
-          title?: string
-          updated_at?: string
-          video_url?: string | null
-        }
-        Relationships: []
-      }
-      notifications: {
-        Row: {
-          body: string
-          created_at: string
-          data: Json
-          id: string
-          read: boolean
-          title: string
-          type: Database["public"]["Enums"]["notification_type"]
           user_id: string
         }
         Insert: {
-          body: string
           created_at?: string
-          data?: Json
-          id?: string
-          read?: boolean
-          title: string
-          type: Database["public"]["Enums"]["notification_type"]
+          organization_id: string
+          role?: Database["public"]["Enums"]["org_role"]
+          updated_at?: string
           user_id: string
         }
         Update: {
-          body?: string
           created_at?: string
-          data?: Json
-          id?: string
-          read?: boolean
-          title?: string
-          type?: Database["public"]["Enums"]["notification_type"]
+          organization_id?: string
+          role?: Database["public"]["Enums"]["org_role"]
+          updated_at?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "organization_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "organization_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
-      profiles: {
+      organizations: {
         Row: {
-          avatar_url: string | null
           created_at: string
-          email: string
-          full_name: string | null
           id: string
-          is_test_data: boolean
-          last_active_at: string | null
-          onboarding_completed: boolean
-          role: Database["public"]["Enums"]["user_role"]
-          status: Database["public"]["Enums"]["account_status"]
-          test_data_expires_at: string | null
-          test_data_label: string | null
-          updated_at: string
         }
         Insert: {
-          avatar_url?: string | null
           created_at?: string
-          email: string
-          full_name?: string | null
           id: string
-          is_test_data?: boolean
-          last_active_at?: string | null
-          onboarding_completed?: boolean
-          role: Database["public"]["Enums"]["user_role"]
-          status?: Database["public"]["Enums"]["account_status"]
-          test_data_expires_at?: string | null
-          test_data_label?: string | null
-          updated_at?: string
         }
         Update: {
-          avatar_url?: string | null
           created_at?: string
-          email?: string
-          full_name?: string | null
           id?: string
-          is_test_data?: boolean
-          last_active_at?: string | null
-          onboarding_completed?: boolean
-          role?: Database["public"]["Enums"]["user_role"]
-          status?: Database["public"]["Enums"]["account_status"]
-          test_data_expires_at?: string | null
-          test_data_label?: string | null
-          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organizations_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "employer_profiles"
+            referencedColumns: ["profile_id"]
+          },
+        ]
+      }
+      plan_features: {
+        Row: {
+          ai_response_manager: boolean
+          dedicated_account_manager: boolean
+          featured_employer_badge: boolean
+          featured_listings: boolean
+          max_active_jobs: number | null
+          plan: string
+          seats: number
+        }
+        Insert: {
+          ai_response_manager?: boolean
+          dedicated_account_manager?: boolean
+          featured_employer_badge?: boolean
+          featured_listings?: boolean
+          max_active_jobs?: number | null
+          plan: string
+          seats: number
+        }
+        Update: {
+          ai_response_manager?: boolean
+          dedicated_account_manager?: boolean
+          featured_employer_badge?: boolean
+          featured_listings?: boolean
+          max_active_jobs?: number | null
+          plan?: string
+          seats?: number
         }
         Relationships: []
       }
@@ -1696,7 +1968,7 @@ export type Database = {
           author_avatar_url?: string | null
           author_id: string
           author_name?: string | null
-          author_role?: Database["public"]["Enums"]["user_role"]
+          author_role: Database["public"]["Enums"]["user_role"]
           body: string
           created_at?: string
           id?: string
@@ -1728,6 +2000,54 @@ export type Database = {
           },
         ]
       }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          email: string
+          full_name: string | null
+          id: string
+          is_test_data: boolean
+          last_active_at: string | null
+          onboarding_completed: boolean
+          role: Database["public"]["Enums"]["user_role"]
+          status: Database["public"]["Enums"]["account_status"]
+          test_data_expires_at: string | null
+          test_data_label: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          email: string
+          full_name?: string | null
+          id: string
+          is_test_data?: boolean
+          last_active_at?: string | null
+          onboarding_completed?: boolean
+          role: Database["public"]["Enums"]["user_role"]
+          status?: Database["public"]["Enums"]["account_status"]
+          test_data_expires_at?: string | null
+          test_data_label?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string | null
+          id?: string
+          is_test_data?: boolean
+          last_active_at?: string | null
+          onboarding_completed?: boolean
+          role?: Database["public"]["Enums"]["user_role"]
+          status?: Database["public"]["Enums"]["account_status"]
+          test_data_expires_at?: string | null
+          test_data_label?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       push_tokens: {
         Row: {
           created_at: string
@@ -1748,6 +2068,74 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      role_permissions: {
+        Row: {
+          permission: string
+          role: Database["public"]["Enums"]["org_role"]
+        }
+        Insert: {
+          permission: string
+          role: Database["public"]["Enums"]["org_role"]
+        }
+        Update: {
+          permission?: string
+          role?: Database["public"]["Enums"]["org_role"]
+        }
+        Relationships: []
+      }
+      saved_searches: {
+        Row: {
+          categories: string[] | null
+          category: string | null
+          created_at: string
+          employment_type: string | null
+          employment_types: string[] | null
+          id: string
+          keyword: string | null
+          label: string
+          location_mode: string | null
+          location_modes: string[] | null
+          salary_min: number | null
+          user_id: string
+        }
+        Insert: {
+          categories?: string[] | null
+          category?: string | null
+          created_at?: string
+          employment_type?: string | null
+          employment_types?: string[] | null
+          id?: string
+          keyword?: string | null
+          label: string
+          location_mode?: string | null
+          location_modes?: string[] | null
+          salary_min?: number | null
+          user_id: string
+        }
+        Update: {
+          categories?: string[] | null
+          category?: string | null
+          created_at?: string
+          employment_type?: string | null
+          employment_types?: string[] | null
+          id?: string
+          keyword?: string | null
+          label?: string
+          location_mode?: string | null
+          location_modes?: string[] | null
+          salary_min?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_searches_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       skills: {
         Row: {
@@ -1779,6 +2167,7 @@ export type Database = {
       subscriptions: {
         Row: {
           billing_cycle: string | null
+          billing_mode: string | null
           cancel_at_period_end: boolean
           current_period_end: string | null
           employer_id: string
@@ -1786,11 +2175,14 @@ export type Database = {
           status: string
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
+          term_end: string | null
+          term_start: string | null
           trial_ends_at: string | null
           updated_at: string
         }
         Insert: {
           billing_cycle?: string | null
+          billing_mode?: string | null
           cancel_at_period_end?: boolean
           current_period_end?: string | null
           employer_id: string
@@ -1798,11 +2190,14 @@ export type Database = {
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          term_end?: string | null
+          term_start?: string | null
           trial_ends_at?: string | null
           updated_at?: string
         }
         Update: {
           billing_cycle?: string | null
+          billing_mode?: string | null
           cancel_at_period_end?: boolean
           current_period_end?: string | null
           employer_id?: string
@@ -1810,6 +2205,8 @@ export type Database = {
           status?: string
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
+          term_end?: string | null
+          term_start?: string | null
           trial_ends_at?: string | null
           updated_at?: string
         }
@@ -1872,38 +2269,119 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_organization_invite: { Args: { p_token: string }; Returns: string }
       add_or_link_certification: { Args: { p_name: string }; Returns: string }
       add_or_link_skill: { Args: { p_name: string }; Returns: string }
-      check_current_user: { Args: never; Returns: string }
-      check_session_user: { Args: never; Returns: string }
+      ai_match_candidates_for_employer: {
+        Args: { p_employer: string; p_limit?: number }
+        Returns: {
+          full_name: string
+          headline: string
+          seeker_id: string
+          similarity: number
+        }[]
+      }
+      ai_match_jobs_for_seeker: {
+        Args: { p_limit?: number; p_seeker: string }
+        Returns: {
+          company_name: string
+          job_id: string
+          similarity: number
+          title: string
+        }[]
+      }
+      app_setting: { Args: { setting_name: string }; Returns: string }
       cleanup_expired_test_data: { Args: never; Returns: Json }
-      delete_own_account: { Args: never; Returns: undefined }
-      accept_organization_invite: { Args: { p_token: string }; Returns: string }
-      sync_employer_credits: {
-        Args: never
-        Returns: Database["public"]["Tables"]["employer_credits"]["Row"][]
-      }
       consume_credit: {
-        Args: { p_credit_type: string; p_amount?: number }
-        Returns: Database["public"]["Tables"]["employer_credits"]["Row"]
+        Args: { p_amount?: number; p_credit_type: string }
+        Returns: {
+          credit_type: string
+          employer_id: string
+          period_end: string
+          period_start: string
+          total: number | null
+          updated_at: string
+          used: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "employer_credits"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
-      set_initial_social_signup_role: {
-        Args: { requested_role: Database["public"]["Enums"]["user_role"] }
-        Returns: Database["public"]["Enums"]["user_role"]
-      }
-      get_or_create_message_thread: {
-        Args: { p_application_id: string }
-        Returns: string
+      delete_own_account: { Args: never; Returns: undefined }
+      effective_plan: { Args: { p_employer: string }; Returns: string }
+      employer_badge_for: { Args: { p_employer: string }; Returns: boolean }
+      follow_list: {
+        Args: { p_following: boolean; p_user: string }
+        Returns: Json
       }
       get_or_create_direct_message_thread: {
         Args: { p_user_id: string }
+        Returns: string
+      }
+      get_or_create_message_thread: {
+        Args: { p_application_id: string }
         Returns: string
       }
       get_or_create_post_message_thread: {
         Args: { p_post_id: string }
         Returns: string
       }
-      guard_profile_privileged_columns_test: { Args: never; Returns: string }
+      html_escape: { Args: { input: string }; Returns: string }
+      invoke_ai_weekly_match: { Args: never; Returns: undefined }
+      is_employer: { Args: never; Returns: boolean }
+      public_profile: { Args: { p_user: string }; Returns: Json }
+      quota_window: {
+        Args: { p_period: string; p_term_end: string; p_term_start: string }
+        Returns: Record<string, unknown>
+      }
+      search_candidates: {
+        Args: { p_filters?: Json; p_limit?: number; p_offset?: number }
+        Returns: Json[]
+      }
+      search_candidates_count: { Args: { p_filters?: Json }; Returns: number }
+      set_initial_social_signup_role: {
+        Args: { requested_role: Database["public"]["Enums"]["user_role"] }
+        Returns: Database["public"]["Enums"]["user_role"]
+      }
+      sync_employer_credits: {
+        Args: never
+        Returns: {
+          credit_type: string
+          employer_id: string
+          period_end: string
+          period_start: string
+          total: number | null
+          updated_at: string
+          used: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "employer_credits"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      sync_employer_credits_for: {
+        Args: { p_employer: string }
+        Returns: {
+          credit_type: string
+          employer_id: string
+          period_end: string
+          period_start: string
+          total: number | null
+          updated_at: string
+          used: number
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "employer_credits"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
     }
     Enums: {
       account_status: "active" | "suspended"
@@ -1915,12 +2393,16 @@ export type Database = {
         | "offer"
         | "rejected"
         | "hired"
-      education_level: "high_school" | "diploma" | "bachelors" | "masters" | "phd"
+      education_level:
+        | "high_school"
+        | "diploma"
+        | "bachelors"
+        | "masters"
+        | "phd"
       employment_type: "full_time" | "part_time" | "contract" | "freelance"
       experience_level: "entry" | "mid" | "senior" | "executive"
       gender: "male" | "female" | "other" | "prefer_not_to_say"
       job_status: "draft" | "active" | "paused" | "closed"
-      org_role: "owner" | "admin" | "recruiter" | "hiring_manager" | "viewer"
       language_level: "basic" | "conversational" | "fluent" | "native"
       location_mode: "on_site" | "remote" | "hybrid"
       notice_period:
@@ -1938,7 +2420,10 @@ export type Database = {
         | "broadcast"
         | "job_alert"
         | "invite_received"
+        | "ai_match"
         | "interview_scheduled"
+        | "quota_warning"
+      org_role: "owner" | "admin" | "recruiter" | "hiring_manager" | "viewer"
       user_role: "job_seeker" | "employer" | "admin"
       visa_status:
         | "own_visa"
@@ -2085,15 +2570,26 @@ export const Constants = {
         "rejected",
         "hired",
       ],
-      education_level: ["high_school", "diploma", "bachelors", "masters", "phd"],
+      education_level: [
+        "high_school",
+        "diploma",
+        "bachelors",
+        "masters",
+        "phd",
+      ],
       employment_type: ["full_time", "part_time", "contract", "freelance"],
       experience_level: ["entry", "mid", "senior", "executive"],
-      gender: ["male", "female", "other"],
+      gender: ["male", "female", "other", "prefer_not_to_say"],
       job_status: ["draft", "active", "paused", "closed"],
-      org_role: ["owner", "admin", "recruiter", "hiring_manager", "viewer"],
       language_level: ["basic", "conversational", "fluent", "native"],
       location_mode: ["on_site", "remote", "hybrid"],
-      notice_period: ["immediate", "15_days", "1_month", "2_months", "3_months"],
+      notice_period: [
+        "immediate",
+        "15_days",
+        "1_month",
+        "2_months",
+        "3_months",
+      ],
       notification_type: [
         "application_received",
         "status_update",
@@ -2103,7 +2599,11 @@ export const Constants = {
         "broadcast",
         "job_alert",
         "invite_received",
+        "ai_match",
+        "interview_scheduled",
+        "quota_warning",
       ],
+      org_role: ["owner", "admin", "recruiter", "hiring_manager", "viewer"],
       user_role: ["job_seeker", "employer", "admin"],
       visa_status: [
         "own_visa",
@@ -2114,3 +2614,4 @@ export const Constants = {
     },
   },
 } as const
+

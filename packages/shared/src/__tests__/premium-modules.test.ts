@@ -1,12 +1,14 @@
 import { PREMIUM_MODULES, isPremiumModuleUnlocked, premiumModuleLabel, premiumModuleDescription } from "../premium-modules";
 
 it("every module is locked for every current plan", () => {
-  // No tier above `pro` exists yet, so MODULE_TIERS is deliberately empty for
-  // all three modules — this is the test that would catch someone forgetting
-  // to update this list the day a higher tier ships.
+  // Premium now exists, and these stay locked anyway: none of the three modules
+  // is implemented, and the bundle spec's Premium package does not include
+  // them. Unlocking them would put padlock-free entries in front of paying
+  // customers that lead nowhere. Update MODULE_TIERS when one is actually built.
   for (const m of PREMIUM_MODULES) {
     expect(isPremiumModuleUnlocked(m, "free")).toBe(false);
-    expect(isPremiumModuleUnlocked(m, "pro")).toBe(false);
+    expect(isPremiumModuleUnlocked(m, "basic")).toBe(false);
+    expect(isPremiumModuleUnlocked(m, "premium")).toBe(false);
   }
 });
 

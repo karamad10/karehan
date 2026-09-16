@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { AI_FEATURE_COST, type AiFeature } from "@talentsouq/shared";
+import { AI_FEATURE_COST, creditsRemaining, type AiFeature } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
+import { functionErrorMessage } from "../lib/functionError";
 import { useEmployerCredits } from "./useEmployerCredits";
 
 export type JobDescriptionDraft = {
@@ -26,7 +27,9 @@ export function useRecruiterAi() {
   const { invalidate: refreshCredits, balanceOf } = useEmployerCredits();
 
   const aiBalance = balanceOf("ai");
-  const remaining = aiBalance ? Math.max(0, aiBalance.total - aiBalance.used) : 0;
+  // creditsRemaining, not a subtraction: an unlimited balance carries a null
+  // total and must read as Infinity rather than NaN.
+  const remaining = aiBalance ? creditsRemaining(aiBalance) : 0;
 
   function costOf(feature: AiFeature): number {
     return AI_FEATURE_COST[feature];
@@ -41,17 +44,9 @@ export function useRecruiterAi() {
       const { data, error } = await supabase.functions.invoke("ai-recruiter-assist", {
         body: { action, ...payload },
       });
-      if (error) {
-        // The function returns a structured body on 402/403; surface its
-        // message rather than the generic "Edge Function returned a non-2xx".
-        const detail = (error as any)?.context?.body;
-        let message = error.message;
-        try {
-          const parsed = typeof detail === "string" ? JSON.parse(detail) : detail;
-          if (parsed?.error) message = parsed.error;
-        } catch { /* keep the original message */ }
-        throw new Error(message);
-      }
+      // The function returns a structured body on 402/403; surface its message
+      // rather than the generic "Edge Function returned a non-2xx".
+      if (error) throw new Error(functionErrorMessage(error, error.message));
       return (data as { result: T }).result;
     } finally {
       setIsGenerating(null);

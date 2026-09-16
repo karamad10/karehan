@@ -11,6 +11,11 @@ Each item below is 1:1 with an issue called out in that pass.
 - [x] 2. **Plans & billing page is a dead end** — currently just shows the active "Pro" plan
       with "Plan changes are managed by your organization." Add real plan tiers (with the
       ability to downgrade/reduce plan), not just a read-only status card.
+      → Done as free / Basic / Premium with both payment modes, the term dates, and a
+      mid-term Basic→Premium upgrade (`docs/specs/subscription-bundles.md`).
+      **Mid-term *downgrade* is deliberately absent**: both bundles are a fixed 12-month
+      commitment, so Premium→Basic is a renewal decision, not a mid-term one. Ending a
+      subscription is offered instead, and it honours the term.
 
 - [x] 3. **Video visibility toggle uses an eye icon** — under "Corporate videos", replace the
       eye/eye-slash icon with an explicit green "Publish" button; once published it should
