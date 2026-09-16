@@ -263,10 +263,12 @@ Everything else:
 - Employer app functional spec: `docs/specs/employer-mobile-app.md`
 - Customer web replica architecture: `docs/web/README.md`
 - Customer web replica implementation plan: `docs/web/implementation-plan.md`
-- Legal text: `docs/legal/privacy-policy.md`, `docs/legal/terms-of-service.md`
-  ⚠ These now hold the Triovate-authored text (India governing law). The **published**
-  pages at `/privacy` and `/terms` are hardcoded separately in `apps/admin/app/*/page.tsx`
-  and still say UAE law. See the flag header in either legal file.
+- Legal text: the **published** pages at `/privacy` and `/terms` are hardcoded in
+  `apps/admin/app/privacy/page.tsx` and `apps/admin/app/terms/page.tsx` (UAE governing
+  law; entity is Triovate Management Consultancies L.L.C, Dubai, trade licence
+  1547905). `docs/legal/privacy-policy.md` and `docs/legal/terms-of-service.md` are a
+  superseded generic template — see the flag header in either file — kept for
+  reference only, not published.
 - Design specs: `docs/superpowers/specs/`
 - Implementation plans: `docs/superpowers/plans/`
 - Historical foundation/auth status: `docs/superpowers/foundation-auth-status.md`

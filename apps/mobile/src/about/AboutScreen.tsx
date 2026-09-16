@@ -170,7 +170,7 @@ export function AboutScreen() {
               textAlign: isRTL ? "right" : "left",
             }}
           >
-            {`Version ${version}`}
+            {`Version ${version} · By Triovate`}
           </Text>
         </View>
       </ScrollView>

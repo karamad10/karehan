@@ -1,31 +1,25 @@
 <!--
-  ⚠⚠ GOVERNING-LAW CONFLICT — READ BEFORE PUBLISHING OR CITING THIS FILE ⚠⚠
+  ⚠ SUPERSEDED — DO NOT PUBLISH OR CITE THIS FILE ⚠
 
-  LANDED 2026-08-29. This is the Triovate-authored privacy policy, verbatim from the
-  source-docs bundle. It REPLACED the previous UAE/Saudi-framed draft template.
-  No operative language was altered.
+  RESOLVED 2026-09-16. The entity/governing-law conflict this header used to
+  describe is settled: the operating entity is Triovate Management
+  Consultancies L.L.C, licensed in Dubai, UAE (trade licence no. 1547905,
+  DED/DET, office 08, Sheikh Shuaib R-190SH, Bur Dubai) — confirmed from the
+  company's actual Dubai trade licence, not the "Republic of India" /
+  "Amsterdam, Netherlands" guesses either version of this doc previously used.
 
-  There are currently THREE inconsistent legal identities in this repo:
+  The authoritative, PUBLISHED privacy policy is apps/admin/app/privacy/page.tsx
+  (it is product-specific — references Supabase, Stripe, Expo, Sentry, the
+  in-app delete-account flow — and was already correctly governed by UAE law).
+  It has been updated with the correct entity name and Dubai address.
 
-    1. THIS FILE            entity "Triovate"; governing law = Republic of India;
-                            arbitration seated in New Delhi; compliance framed
-                            around the Indian IT Act 2000 and Indian Copyright
-                            Act 1957; contact @triovate.ae / @talentsouq.com.
-
-    2. apps/admin/app/privacy/page.tsx   <- THIS IS WHAT IS ACTUALLY PUBLISHED
-                            entity "TalentSouq L.L.C, Amsterdam, Netherlands";
-                            governing law = United Arab Emirates; liability cap
-                            AED 500. Text is HARDCODED IN TSX and does NOT read
-                            this markdown file. Editing this file changes
-                            NOTHING on the live site.
-
-    3. docs/launch/launch-readiness.md and docs/launch/store-listing.md
-                            still describe the old UAE/PDPL framing and point at
-                            this path as the source of truth. Now stale.
-
-  These cannot all be correct. Which entity contracts with users, and under which
-  law, is a decision for the business and its counsel — deliberately NOT resolved
-  here. Until it is resolved, do not treat this file as the published policy.
+  THIS FILE remains the old Triovate-authored generic recruitment-portal
+  template (RESDEX, SMS job alerts, Facebook/Google login specifics, Indian
+  TDS tax certificates, arbitration in New Delhi, Indian IT Act 2000 and
+  Copyright Act 1957) — none of which matches this product or its actual
+  entity. It is kept here for reference only. Do not read from it, link to it,
+  or resurrect it without rewriting the substantive law/tax/feature references
+  for the UAE and having counsel review the result.
 -->
 
 # TalentSouq Privacy Policy

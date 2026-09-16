@@ -138,13 +138,15 @@ pnpm dlx eas-cli submit --platform ios --profile production --latest --wait
 
 ## 7. Legal And Store Listing
 
-- ⚠ **STALE as of 2026-08-29** — `docs/legal/*` was replaced with Triovate-authored text
-  under **Indian** governing law. The two lines below describe the superseded UAE draft.
-  Re-confirm entity + jurisdiction before launch. See the flag header in the legal files.
-- ✅ Privacy Policy drafted: `docs/legal/privacy-policy.md` — placeholders filled (entity: TalentSouq L.L.C, jurisdiction: UAE, contact: privacy@talentsouq.com). Sentry added to service providers.
-- ✅ Terms of Service drafted: `docs/legal/terms-of-service.md` — placeholders filled including refund policy and liability cap (AED 500 / fees paid).
-- ⏳ Lawyer review of both legal docs before hosting. Note: company incorporated in Netherlands; confirm the governing law is enforceable for EU users.
-- ⛔ Host both docs at public URLs (`https://talentsouq.it.com/privacy` and `https://talentsouq.it.com/terms`) and add full street address (currently "Amsterdam, Netherlands"). **The domain does not currently serve HTTPS** — see `NEXT_STEPS.md` item 1.
+- ✅ **Resolved 2026-09-16** — entity confirmed from the Dubai trade licence
+  (no. 1547905): Triovate Management Consultancies L.L.C, Dubai, UAE. The
+  published pages at `docs/legal` were never live; the actually-published
+  `apps/admin/app/privacy/page.tsx` and `terms/page.tsx` now carry this entity
+  and address, and were already correctly governed by UAE law.
+- ✅ Privacy Policy live: `apps/admin/app/privacy/page.tsx` — entity: Triovate Management Consultancies L.L.C (Dubai, UAE, licence 1547905), jurisdiction: UAE, contact: privacy@talentsouq.com. Sentry added to service providers.
+- ✅ Terms of Service live: `apps/admin/app/terms/page.tsx` — refund policy and liability cap (AED 500 / fees paid) in place.
+- ⏳ Lawyer review of both legal docs' substantive terms (liability cap, data-transfer language) before hosting is still worthwhile now that the entity is settled.
+- ⛔ Host both docs at public URLs (`https://talentsouq.it.com/privacy` and `https://talentsouq.it.com/terms`) — the full street address is now filled in (Office 08, Sheikh Shuaib R-190SH, Bur Dubai). **The domain does not currently serve HTTPS** — see `NEXT_STEPS.md` item 1.
 - ✅ Legal links added to seeker and employer Profile screens.
 - ✅ Store listing copy: `docs/launch/store-listing.md` — English + Arabic (ar-SA) localization complete.
 - ✅ Google Play Data safety answers: `docs/launch/play-data-safety.md`.
@@ -201,8 +203,8 @@ builds shipped 2026-08-30, EAS Submit wired for both stores). What is left:
    but does not answer on 443.
 2. Redeploy `apps/admin` (the live deployment 404s on `/privacy`, `/terms`, and
    both `.well-known` files).
-3. Replace the legal text — the current docs are Triovate-authored under Indian
-   law and are not ours.
+3. ✅ Done — legal entity resolved (Triovate Management Consultancies L.L.C,
+   Dubai, UAE); live `/privacy` and `/terms` pages updated.
 4. Fill the Play app-signing SHA-256 into `assetlinks.json`, then rebuild.
 5. Create production review/demo accounts (seeker, employer, admin).
 6. Complete Play Console + App Store Connect content and upload store assets.

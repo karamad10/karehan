@@ -241,7 +241,7 @@ export default async function CareerPage(
           </a>
         ) : null}
         <p className="mt-2">
-          Powered by <Link href="/" className="text-indigo underline">TalentSouq</Link>
+          Powered by <Link href="/" className="text-indigo underline">TalentSouq</Link> — By Triovate
         </p>
       </footer>
     </main>

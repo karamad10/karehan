@@ -72,18 +72,23 @@ live deployment predates them.
 Redeploy from the current branch, then re-run the curl check above against the
 Vercel URL before pointing the domain at it.
 
-## 🔴 3. Replace the legal text — it is not ours
+## ✅ 3. Legal entity resolved — Triovate, Dubai (still wants a lawyer pass)
 
-`docs/legal/privacy-policy.md` and `docs/legal/terms-of-service.md` are
-**Triovate-authored, under Indian governing law**, and reference
-`www.talentsouq.com/ni/nilinks/...` URLs that are not ours. Shipping them is both
-a legal problem and a store-review risk.
+Resolved 2026-09-16 from the company's actual Dubai trade licence (no. 1547905):
+the operating entity is **Triovate Management Consultancies L.L.C**, licensed in
+Dubai, UAE — not "TalentSouq L.L.C, Amsterdam, Netherlands", which was a guess.
+`apps/admin/app/privacy/page.tsx` and `apps/admin/app/terms/page.tsx` (the
+actually-published pages) now say so and were already correctly governed by UAE
+law, so no governing-law change was needed.
 
-The correct entity is TalentSouq L.L.C, Amsterdam, Netherlands. Decide the
-governing law (the company is Dutch; EU users make UAE law hard to enforce),
-have both documents drafted or reviewed by a lawyer, then replace the markdown
-**and** the rendered pages at `apps/admin/app/privacy/page.tsx` and
-`apps/admin/app/terms/page.tsx`, which currently carry their own inline copy.
+`docs/legal/privacy-policy.md` and `docs/legal/terms-of-service.md` remain a
+Triovate-authored generic recruitment-portal template under Indian governing law
+that doesn't describe this product (RESDEX, SMS job alerts, Indian TDS tax
+certificates, `www.talentsouq.com/ni/nilinks/...` URLs that aren't ours). It is
+**not published** and is kept for reference only — see the flag header in either
+file before touching it. Still worth a lawyer's pass over the live pages'
+substantive terms (liability cap, data-transfer language) now that the entity is
+settled.
 
 ## 🔴 4. Fill the Play app-signing SHA-256 in `assetlinks.json`
 

@@ -11,6 +11,9 @@ export function LegalPage({ title, updated, children }: { title: string; updated
         <div className="mt-8 space-y-7 text-[15px] leading-7 text-ink [&_a]:text-indigo [&_a]:underline [&_h2]:text-xl [&_h2]:font-bold [&_h2]:tracking-tight [&_li]:ml-5 [&_li]:list-disc [&_ul]:space-y-1">
           {children}
         </div>
+        <footer className="mt-10 border-t border-line pt-6 text-sm text-muted">
+          TalentSouq — By Triovate
+        </footer>
       </article>
     </main>
   );

@@ -39,7 +39,19 @@ function SeekerTabs() {
         screenLayout={screenLayout}
         tabBar={(props) => <TabBar {...props} />}
         screenOptions={{
-          animation: "shift",
+          // "shift" is @react-navigation/bottom-tabs' animated tab-content
+          // transition. It has a long-standing, still-open bug (react-navigation
+          // #12755, react-native-screens #3824, expo #39514): it drives the
+          // outgoing/incoming screen's visibility off an Animated/Reanimated
+          // value instead of plain state, and that value can get stuck at 0 —
+          // most often on iOS, most often when a tab is reached by
+          // `router.push`/`navigate` rather than a direct tab-bar press (e.g.
+          // Home's "In progress" stat tile pushing into Applications). The
+          // result is a fully blank tab with a perfectly normal, correctly
+          // highlighted tab bar, because nothing threw — the content view is
+          // just invisible. No animation config here removes the whole bug
+          // class rather than papering over one trigger of it.
+          animation: "none",
           // Every pushed screen renders its own <PageTitle>, so a native header
           // title just repeats it one line above at a smaller size. The header
           // keeps the back action and the header actions only.
