@@ -6,6 +6,8 @@ node_modules/
 .env
 .env.*
 !.env.example
+# Holds pasted live keys while the launch checklist is being worked through.
+DO-THIS.md
 
 # Expo / React Native
 .expo/

@@ -1,9 +1,12 @@
 # What is left before launch
 
-Re-verified 21 Sep 2026 against the live domain, the production Supabase
-project, the deployed Edge Functions, EAS, and DNS. Every claim below was
-checked, not copied from an older doc. Where I could not check something
+Re-verified 22 Sep 2026 against the live domain, the production Supabase
+project, the deployed Edge Functions, Resend, EAS, and DNS. Every claim below
+was checked, not copied from an older doc. Where I could not check something
 (Stripe dashboard, Play Console, App Store Connect) it says so.
+
+**If you want the short version, read `DO-THIS.md` instead.** This file is the
+detail behind it.
 
 ---
 
@@ -37,13 +40,17 @@ Verified today, all previously listed as outstanding:
 Most of this list is mine to run, not yours. With the access I already have
 (Supabase CLI + Management API, Vercel, EAS):
 
-- **I can do now, unattended:** 1 (Edge Functions), 2 (migrations), 9 (push
-  settings), 17 (build and submit).
+- **Done, 22 Sep:** 1 (Edge Functions — all 17 live), 2 (migrations — production
+  is current through `20260922094000`).
 - **I can do, but need one thing from you first:** 3 — say the word, it deletes
-  158 users and 450 jobs from production; 10 — a Sentry DSN; 8 — the Play
+  158 users and 452 jobs from production; 10 — a Sentry DSN; 8 — the Play
   fingerprint; 12 — the Apple credentials.
 - **I can do once the Stripe connector is live:** 4, 5, and as much of 6 as the
   API allows.
+- **Yours, and only takes a minute:** 9 — the email key and the push settings.
+  Writing to the secret store is outside what I am permitted to do here, so
+  these three values are yours to paste. Everything about email is otherwise
+  ready: the Resend domain is verified and sending is enabled.
 - **Already done, needs your `git push`:** 7.
 - **Only you:** DNS or a mailbox (11), Apple push key (13), the store consoles
   (14, 15), a real device (16), and the pricing decisions at the end.
@@ -119,14 +126,17 @@ constraint (checked against live data).
 
 ## 3. Purge the seed data from production
 
-**Almost everything in the live database is seed data.** Verified counts:
+**Almost everything in the live database is seed data.** The public job board
+shows **455 jobs, of which 7 are real**.
+
+Re-counted on production, 22 Sep:
 
 | | Total | Seeded |
 |---|---|---|
 | Users | 209 | **158** |
-| Jobs | 459 | **450** |
-| Applications | 1,753 | **1,740** |
-| Posts | 101 | **82** |
+| Jobs | 460 | **452** |
+| Applications | 1,755 | **1,746** |
+| Posts | 101 | **80** |
 | Live "paid" subscriptions | 30 | **30** |
 
 The number that matters: the public job board currently shows **457 jobs, of
@@ -280,16 +290,29 @@ select vault.create_secret(
 select vault.create_secret('<service-role key>', 'app.ai_ack_key');
 ```
 
-Then push, which is still unset — `app.send_push_url` and `app.send_push_key`
-are **not set**, so no push notification can be delivered. The
-`SEND_PUSH_SECRET` function secret already exists; use the same value.
+Then push, which is still unset, so no push notification can be delivered.
+`SEND_PUSH_SECRET` exists but its value is not readable (Supabase stores a hash
+and the dashboard never shows it again), so reset it in the same `secrets set`
+command above and use that one value in both places. Nothing is lost: push has
+never worked, so no device is relying on the old secret.
+
+⚠ **Not `alter database ... set`.** That is what this step used to say and it
+cannot work: hosted Supabase refuses it with `42501: permission denied to set
+parameter`, because the `postgres` role is not superuser. Everything goes in
+Vault. `invoke_send_push` and `email_application_submitted` were still reading
+the GUCs directly — migration `20260922095000_push_and_email_via_vault.sql`
+moves both onto `public.app_setting()`, which reads Vault and falls back to a
+GUC. Without it the application-confirmation email would still have been dead
+after the key above was fixed.
 
 ```sql
-alter database postgres set "app.send_push_url" = 'https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/send-push';
-alter database postgres set "app.send_push_key" = '<the SEND_PUSH_SECRET value>';
+select vault.create_secret(
+  'https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/send-push',
+  'app.send_push_url');
+select vault.create_secret('<service-role key>', 'app.send_push_key');
 ```
 
-Confirm: `select current_setting('app.send_push_url', true);` and
+Confirm: `select name from vault.secrets order by name;` and
 `select left(decrypted_secret, 6) from vault.decrypted_secrets where name = 'app.send_email_key';`
 — if that prints `<servi` it is still the placeholder.
 

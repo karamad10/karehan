@@ -63,12 +63,18 @@ Secret values stay in git-ignored env files, EAS, Supabase, Stripe, Vercel, or s
 - ✅ Hosted migrations and Edge Functions are deployed.
 - ✅ Deployed Edge Functions: `send-push`, `create-checkout-session`, `create-portal-session`, `stripe-webhook`.
 - ✅ EAS production env has the public Supabase values.
-- ⏳ Confirm DB GUCs for push delivery are set in hosted Supabase:
+- ⏳ Configure push delivery. **Not with `alter database ... set`** — hosted
+  Supabase refuses that with `42501: permission denied to set parameter`. The
+  settings live in Vault, which `public.app_setting()` reads:
 
   ```sql
-  alter database postgres set "app.send_push_url" = 'https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/send-push';
-  alter database postgres set "app.send_push_key" = '<send-push-secret>';
+  select vault.create_secret(
+    'https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/send-push',
+    'app.send_push_url');
+  select vault.create_secret('<the SEND_PUSH_SECRET value>', 'app.send_push_key');
   ```
+
+  See `DO-THIS.md` step 1, which does this and the email key together.
 
 - ⏳ Create production review/demo accounts: one seeker, one employer, and one admin.
 - ⏳ Verify password reset deep link on a real dev/preview build.
