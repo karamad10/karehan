@@ -1,4 +1,4 @@
-import { Children, type ReactNode } from "react";
+import { Children, cloneElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { ScrollView, View, useWindowDimensions } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
@@ -35,11 +35,26 @@ export function CardCarousel({ label, children }: { label?: string; children: Re
         decelerationRate="fast"
         snapToInterval={cardWidth + gap}
         snapToAlignment="start"
-        contentContainerStyle={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap }}
+        contentContainerStyle={{
+          flexDirection: i18n.isRTL ? "row-reverse" : "row",
+          gap,
+          // Every card the height of the tallest. Without this the rail was a
+          // ragged bottom edge — a card with one line of copy ended halfway up
+          // its neighbour, which read as a rendering fault rather than a
+          // shorter card.
+          alignItems: "stretch",
+        }}
       >
         {items.map((child, index) => (
           <View key={index} style={{ width: cardWidth }}>
-            {child}
+            {/* The stretch above sizes this wrapper; `flex: 1` is what makes
+                the card inside it actually fill that height. Components that
+                do not take a `style` simply ignore it. */}
+            {isValidElement(child)
+              ? cloneElement(child as ReactElement<{ style?: unknown }>, {
+                  style: [(child.props as { style?: unknown }).style, { flex: 1 }],
+                })
+              : child}
           </View>
         ))}
       </ScrollView>

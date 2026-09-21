@@ -1,4 +1,4 @@
-import { Linking, ScrollView, View, useColorScheme } from "react-native";
+import { Linking, ScrollView, View } from "react-native";
 import { Image } from "expo-image";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
@@ -7,16 +7,16 @@ import { useI18n } from "../i18n/useI18n";
 import { Display, Text } from "../ui/Text";
 import { Button } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
+import { SkylineArt } from "./SkylineArt";
 
 // The skyline artwork lives HERE and only here.
 //
 // It used to be rendered full-bleed behind body copy on 21 screens, where a
-// 1.2 MB photograph competed with every card, chip and label on top of it. On a
-// brand page it does the opposite job: it is the content, there is nothing to
-// compete with, and it carries the Gulf identity that the rest of the app now
-// expresses through type and colour instead.
-const SKYLINE_LIGHT = require("../../assets/images/bg-skyline-light.png");
-const SKYLINE_DARK = require("../../assets/images/bg-skyline-dark.png");
+// photograph competed with every card, chip and label on top of it. On a brand
+// page it does the opposite job: it is the content, there is nothing to compete
+// with, and it carries the Gulf identity that the rest of the app now expresses
+// through type and colour instead. It is drawn now rather than shipped as a
+// bitmap — see `SkylineArt`.
 const MARK_LIGHT = require("../../assets/images/ts-mark.png");
 const MARK_DARK = require("../../assets/images/ts-mark-ondark.png");
 
@@ -67,8 +67,10 @@ function Value({ icon, title, body }: { icon: IconName; title: string; body: str
 export function AboutScreen() {
   const t = useTheme();
   const { isRTL } = useI18n();
-  const scheme = useColorScheme();
-  const isDark = t.mode === "dark" || scheme === "dark";
+  // `t.mode` alone, never the OS scheme: the app has its own light/dark
+  // setting, and honouring the system here while every token came from the
+  // theme is what painted a dark hero behind dark text on a light page.
+  const isDark = t.mode === "dark";
   const version = Constants.expoConfig?.version ?? "1.0.0";
 
   const open = (url: string) => {
@@ -81,18 +83,14 @@ export function AboutScreen() {
           full-bleed hero, so horizontal padding is applied per-section instead. */}
       <ScrollView contentContainerStyle={{ paddingBottom: t.spacing.xxl }}>
         <View style={{ height: 260 }}>
-          <Image
-            source={isDark ? SKYLINE_DARK : SKYLINE_LIGHT}
-            contentFit="cover"
-            style={{ width: "100%", height: "100%" }}
-            accessibilityIgnoresInvertColors
-          />
-          {/* Scrim: the artwork's luminance swings top-to-bottom, so text over it
-              needs a guaranteed floor to stay legible in both themes. */}
+          <SkylineArt height={260} />
+          {/* Scrim: the silhouette is deliberately pale, but the wordmark sits
+              over its densest part, so text needs a guaranteed floor in both
+              themes. Lighter than it was — the art is drawn to be sat on. */}
           <View
             style={{
               ...FILL,
-              backgroundColor: isDark ? "rgba(13,19,21,0.62)" : "rgba(250,251,252,0.72)",
+              backgroundColor: isDark ? "rgba(9,14,16,0.42)" : "rgba(241,244,246,0.46)",
             }}
           />
           <View

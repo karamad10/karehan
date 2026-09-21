@@ -9,6 +9,28 @@ export const languageNames: Record<Language, string> = {
 export const translations: Record<Language, Record<string, string>> = {
   en: {},
   ar: {
+    // ── Command center, inbox unread state, plan pricing ──
+    "{count} unread": "{count} غير مقروءة",
+    "Unread": "غير مقروءة",
+    "Your workspace": "مساحة عملك",
+    "Command center": "مركز التحكم",
+    "Start here": "ابدأ من هنا",
+    "Every tool in one place.": "كل الأدوات في مكان واحد.",
+    "Interviews": "المقابلات",
+    "Response manager": "مدير الردود",
+    "Community": "المجتمع",
+    "Credits": "الرصيد",
+    "Branding": "الهوية",
+    "Team & seats": "الفريق والمقاعد",
+    "Free": "مجاني",
+    "No card needed": "لا حاجة لبطاقة",
+    "Billed monthly · cancel any month": "فوترة شهرية · يمكن الإلغاء في أي شهر",
+    "Billed monthly over a 12-month term": "فوترة شهرية على مدى ١٢ شهراً",
+    "One payment, covers 12 months": "دفعة واحدة تغطي ١٢ شهراً",
+    "Most popular": "الأكثر اختياراً",
+    "See everything included": "اعرض كل ما يشمله",
+    "Both are a 12-month term. Paying upfront costs less overall.": "كلاهما التزام لمدة ١٢ شهراً. الدفع المسبق أقل تكلفة إجمالاً.",
+    "Current plan": "الباقة الحالية",
     // ── Rebrand: About page + new UI primitives ──
     "About TalentSouq": "عن تالنت سوق",
     "Hiring across the Gulf, without the noise.": "التوظيف في الخليج، بلا ضجيج.",

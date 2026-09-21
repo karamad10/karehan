@@ -5,7 +5,7 @@ import { TabScreen } from "../ui/TabScreen";
 import { useTheme } from "../theme/useTheme";
 import { useAuth } from "../auth/useAuth";
 import { useI18n } from "../i18n/useI18n";
-import { useMessageThreads } from "./useMessages";
+import { useMessageThreads, useUnreadThreadIds } from "./useMessages";
 
 export function InboxScreen() {
   const t = useTheme();
@@ -13,8 +13,14 @@ export function InboxScreen() {
   const i18n = useI18n();
   const { role } = useAuth();
   const { data, isLoading, isError, isRefetching, refetch } = useMessageThreads();
+  // The header badge counted these and the list showed nothing, so a "5" had no
+  // way of being resolved: every row looked identical whether it held a new
+  // message or a year-old one. Same source as the badge, so the two can never
+  // disagree.
+  const unreadIds = useUnreadThreadIds();
   const threadPath = role === "employer" ? "/(employer)/message-thread" : "/(seeker)/message-thread";
   const bellPath = role === "employer" ? "/(employer)/notifications" : "/(seeker)/notifications";
+  const row = i18n.isRTL ? "row-reverse" : "row";
 
   return (
     <TabScreen title="Messages" notifTo={bellPath} gap="sm" refreshing={isRefetching} onRefresh={refetch}>
@@ -23,20 +29,55 @@ export function InboxScreen() {
         {!isLoading && !isError && (data ?? []).length === 0 ? (
           <EmptyState icon="message" title="No messages yet" body="Conversations with employers and applicants will appear here." />
         ) : null}
-        {(data ?? []).map((thread) => (
+        {!isLoading && unreadIds.size > 0 ? (
+          <Text
+            style={{ color: t.color.primaryDeep, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
+          >
+            {i18n.t("{count} unread", { count: unreadIds.size })}
+          </Text>
+        ) : null}
+        {(data ?? []).map((thread) => {
+          const unread = unreadIds.has(thread.id);
+          return (
           <Card
             key={thread.id}
             onPress={() => router.push({ pathname: threadPath, params: { threadId: thread.id } })}
             highlighted={thread.premiumPinned}
+            style={unread ? { backgroundColor: t.color.surface2, borderColor: t.color.primary } : undefined}
           >
-            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12 }}>
+            <View style={{ flexDirection: row, alignItems: "center", gap: 12 }}>
               <Avatar monogram={(thread.otherName?.[0] ?? "•").toUpperCase()} size={44} />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: "space-between", gap: t.spacing.sm }}>
-                  <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold, flex: 1 }} numberOfLines={1}>
-                    {thread.otherName}
-                  </Text>
-                  <Text style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
+                <View style={{ flexDirection: row, justifyContent: "space-between", gap: t.spacing.sm }}>
+                  <View style={{ flexDirection: row, alignItems: "center", gap: 7, flex: 1, minWidth: 0 }}>
+                    {/* A dot, not just weight: bold-vs-regular is invisible on a
+                        list where half the names are Arabic script. */}
+                    {unread ? (
+                      <View
+                        testID="unread-dot"
+                        style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.color.primary }}
+                      />
+                    ) : null}
+                    <Text
+                      raw
+                      style={{
+                        fontSize: t.font.size.title,
+                        fontFamily: unread ? t.font.family.display : t.font.family.uiBold,
+                        color: t.color.ink,
+                        flexShrink: 1,
+                      }}
+                      numberOfLines={1}
+                    >
+                      {thread.otherName}
+                    </Text>
+                  </View>
+                  <Text
+                    style={{
+                      color: unread ? t.color.primaryDeep : t.color.muted,
+                      fontSize: t.font.size.micro,
+                      fontFamily: unread ? t.font.family.uiBold : undefined,
+                    }}
+                  >
                     {new Date(thread.lastAt).toLocaleDateString()}
                   </Text>
                 </View>
@@ -50,12 +91,18 @@ export function InboxScreen() {
             <Text
               raw
               numberOfLines={2}
-              style={{ color: thread.lastBody ? t.color.ink : t.color.muted, fontSize: t.font.size.meta, marginTop: 10 }}
+              style={{
+                color: unread ? t.color.ink : thread.lastBody ? t.color.muted : t.color.subtle,
+                fontFamily: unread ? t.font.family.uiBold : undefined,
+                fontSize: t.font.size.meta,
+                marginTop: 10,
+              }}
             >
               {thread.lastBody ?? thread.postPreview ?? "Start the conversation."}
             </Text>
           </Card>
-        ))}
+          );
+        })}
     </TabScreen>
   );
 }

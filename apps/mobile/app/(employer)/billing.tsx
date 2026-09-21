@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Alert, ScrollView, View } from "react-native";
+import { Alert, Pressable, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import {
-  isSoloPlan, planLabel, plansFor, type AccountKind, type BillingMode, type Plan,
+  formatAed, isSoloPlan, planLabel, plansFor, priceFor, upfrontSaving,
+  type AccountKind, type BillingMode, type Plan,
 } from "@talentsouq/shared";
 import { Button, Display, FormNotice, Icon, SegmentedControl, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
@@ -78,6 +79,71 @@ function formatDate(iso: string | null): string | null {
   return iso ? new Date(iso).toLocaleDateString() : null;
 }
 
+
+/**
+ * What the tier costs, as a buyer reads it.
+ *
+ * The screen previously listed six tiers with no price anywhere on it, so the
+ * only way to find out what a plan cost was to start a checkout. Company
+ * bundles are a fixed 12-month commitment either way, so the monthly figure is
+ * labelled as an installment, never as "cancel anytime".
+ */
+function PriceLine({ tier, mode, solo }: { tier: Plan; mode: BillingMode; solo: boolean }) {
+  const t = useTheme();
+  const amount = priceFor(tier, mode);
+  if (tier === "free") {
+    return (
+      <View style={{ gap: 2 }}>
+        <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.display, color: t.color.ink }}>
+          Free
+        </Text>
+        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>No card needed</Text>
+      </View>
+    );
+  }
+  if (amount == null) return null;
+  const perMonth = solo || mode === "installments";
+  const saving = solo ? null : upfrontSaving(tier);
+  return (
+    <View style={{ gap: 2 }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+        <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.display, color: t.color.ink }}>
+          {formatAed(amount)}
+        </Text>
+        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+          {perMonth ? "per month" : "per year"}
+        </Text>
+      </View>
+      <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+        {solo
+          ? "Billed monthly · cancel any month"
+          : perMonth
+            ? "Billed monthly over a 12-month term"
+            : "One payment, covers 12 months"}
+      </Text>
+      {!solo && mode === "upfront" && saving ? (
+        <Text
+          raw
+          style={{
+            alignSelf: "flex-start",
+            marginTop: 4,
+            color: t.color.successDeep,
+            backgroundColor: t.color.successTint,
+            overflow: "hidden",
+            borderRadius: t.radius.pill,
+            paddingHorizontal: 10,
+            paddingVertical: 3,
+            fontSize: t.font.size.micro,
+            fontFamily: t.font.family.uiBold,
+          }}
+        >
+          {`Saves ${formatAed(saving)} a year`}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 export default function Billing() {
   const t = useTheme();
   const params = useLocalSearchParams<{ status?: string }>();
@@ -101,6 +167,10 @@ export default function Billing() {
   const tiers = plansFor(accountKind);
   const [mode, setMode] = useState<BillingMode>("upfront");
   const [busy, setBusy] = useState(false);
+  // Which tier's full feature list is open. The cards show the headline
+  // features and expand on tap: six tiers fully expanded is a screen no one
+  // reads, and collapsed-by-default is what makes them comparable at a glance.
+  const [openTier, setOpenTier] = useState<Plan | null>(null);
 
   useEffect(() => {
     if (params.status) invalidate();
@@ -253,15 +323,23 @@ export default function Billing() {
         />
       ) : null}
 
-      {!isPaid && canManageBilling && !solo ? (
-        <SegmentedControl
-          value={mode}
-          onChange={setMode}
-          options={[
-            { value: "upfront", label: "Pay upfront" },
-            { value: "installments", label: "Monthly" },
-          ]}
-        />
+      {/* Shown whenever there is still something to buy — including to an
+          account that is already on Basic, where the cost of moving up is the
+          decision being made. */}
+      {canManageBilling && !solo && (!isPaid || upgradesTo.length > 0) ? (
+        <View style={{ gap: 6 }}>
+          <SegmentedControl
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "upfront", label: "Pay upfront" },
+              { value: "installments", label: "Monthly" },
+            ]}
+          />
+          <Text style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
+            Both are a 12-month term. Paying upfront costs less overall.
+          </Text>
+        </View>
       ) : null}
 
       {solo ? (
@@ -270,23 +348,100 @@ export default function Billing() {
         </Text>
       ) : null}
 
-      {tiers.map((tier) => {
+      {tiers.map((tier, index) => {
         const active = plan === tier;
+        const features = TIER_FEATURES[tier];
+        const open = openTier === tier;
+        // Collapsed cards show enough to compare and no more. Four lines is
+        // where the six-line Basic card and the eight-line Premium card stop
+        // being readable side by side.
+        const shown = open ? features : features.slice(0, 4);
+        // What the next tier up adds, so a buyer can see what they are giving
+        // up by staying here rather than having to scroll back and forth.
+        const next = tiers[index + 1];
+        const missing = next ? TIER_FEATURES[next].filter((f) => !features.includes(f)) : [];
+        // Premium is the tier the bundle spec is built around — the only one
+        // with the response manager, the badge and an account manager.
+        const popular = tier === "premium" || tier === "solo_growth";
         return (
-          <View key={tier} style={{ backgroundColor: t.color.surface, borderColor: active ? t.color.primary : t.color.line, borderWidth: active ? 2 : 1, borderRadius: t.radius.lg, padding: t.spacing.md, gap: 10 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.title, color: t.color.ink }}>
-                {planLabel(tier)}
-              </Text>
-              {active ? <Text raw style={{ color: t.color.primary, fontFamily: t.font.family.uiBold }}>Current plan</Text> : null}
+          <Pressable
+            key={tier}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            onPress={() => setOpenTier(open ? null : tier)}
+            style={{
+              backgroundColor: t.color.surface,
+              borderColor: active ? t.color.primary : open ? t.color.focus : t.color.line,
+              borderWidth: active || open ? 2 : 1,
+              borderRadius: t.radius.lg,
+              padding: t.spacing.md,
+              gap: 10,
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.spacing.sm }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: t.spacing.sm, flex: 1, minWidth: 0 }}>
+                <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.lg, color: t.color.ink }}>
+                  {planLabel(tier)}
+                </Text>
+                {popular && !active ? (
+                  <Text
+                    style={{
+                      color: t.color.accentDeep,
+                      backgroundColor: t.color.accentTint,
+                      overflow: "hidden",
+                      borderRadius: t.radius.pill,
+                      paddingHorizontal: 9,
+                      paddingVertical: 3,
+                      fontSize: t.font.size.micro,
+                      fontFamily: t.font.family.uiBold,
+                    }}
+                  >
+                    Most popular
+                  </Text>
+                ) : null}
+              </View>
+              {active ? (
+                <Text style={{ color: t.color.primary, fontFamily: t.font.family.uiBold, fontSize: t.font.size.meta }}>
+                  Current plan
+                </Text>
+              ) : null}
             </View>
 
-            {TIER_FEATURES[tier].map((feature) => (
+            <PriceLine tier={tier} mode={mode} solo={solo} />
+
+            <View style={{ height: 1, backgroundColor: t.color.line }} />
+
+            {shown.map((feature) => (
               <View key={feature} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Icon name="check" size={15} color={t.color.success} />
                 <Text raw style={{ color: t.color.ink, flex: 1 }}>{feature}</Text>
               </View>
             ))}
+
+            {/* Only while expanded: what this tier does not include. Shown as
+                the next tier's wording verbatim so the two lists line up. */}
+            {open && missing.length > 0 ? (
+              <View style={{ gap: 8, marginTop: 2 }}>
+                <Text raw style={{ color: t.color.subtle, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>
+                  {`Not included — needs ${planLabel(next!)}`}
+                </Text>
+                {missing.map((feature) => (
+                  <View key={feature} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <Icon name="lock" size={14} color={t.color.subtle} />
+                    <Text raw style={{ color: t.color.subtle, flex: 1 }}>{feature}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            {features.length > 4 || missing.length > 0 ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Icon name={open ? "chevronDown" : "chevronRight"} size={14} color={t.color.primaryDeep} />
+                <Text style={{ color: t.color.primaryDeep, fontFamily: t.font.family.uiBold, fontSize: t.font.size.meta }}>
+                  {open ? "Show less" : "See everything included"}
+                </Text>
+              </View>
+            ) : null}
 
             {tier !== "free" && !isPaid && canManageBilling ? (
               <Button
@@ -312,7 +467,7 @@ export default function Billing() {
                 onPress={() => changeTier(tier)}
               />
             ) : null}
-          </View>
+          </Pressable>
         );
       })}
 

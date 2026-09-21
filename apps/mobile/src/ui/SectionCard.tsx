@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Card } from "./Card";
@@ -24,12 +24,15 @@ export function SectionCard({
   action,
   onAction,
   children,
+  style,
 }: {
   label: string;
   icon?: IconName;
   action?: string;
   onAction?: () => void;
   children: ReactNode;
+  /** Forwarded to the card shell. `CardCarousel` uses it to equalise heights. */
+  style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
   const i18n = useI18n();
@@ -45,7 +48,7 @@ export function SectionCard({
   const title = dashIndex === -1 ? label : label.slice(dashIndex + 3);
 
   return (
-    <Card>
+    <Card style={style}>
       <View style={{ flexDirection: row, justifyContent: "space-between", alignItems: "center", gap: t.spacing.sm }}>
         <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm, flex: 1, minWidth: 0 }}>
           {/* The icon carries the card's only colour. Grey-on-white gave every

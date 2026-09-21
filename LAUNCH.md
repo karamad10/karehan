@@ -409,16 +409,23 @@ pnpm dlx eas-cli@23.1.0 env:set production \
 
 # Decisions only you can make
 
-Most of these are live data — an `UPDATE`, no deploy. The two marked *(code)*
-are constants in the app and need a rebuild, and prices live in Stripe.
+Most of these are live data — an `UPDATE`, no deploy. The ones marked *(code)*
+are constants in the app and need a rebuild, and prices are charged from Stripe.
+
+⚠ **The plans screen now shows prices.** They are display copy in
+`packages/shared/src/pricing.ts` — nothing is charged from them — but a figure
+there that does not match the Stripe price you create is a number a buyer will
+have seen before checkout contradicts it. Set the Stripe prices, then make that
+file agree. Basic and Premium are placeholders (AED 1,499/mo, 14,990/yr and
+2,999/mo, 29,990/yr); the three solo figures come from the scope document.
 
 | Decision | Where | Current |
 |---|---|---|
-| Basic/Premium prices | Stripe | not set |
+| Basic/Premium prices | Stripe (+ `pricing.ts` *(code)*) | not set; app shows 1,499 / 2,999 per month |
 | Basic CV-summary allowance ("limited" in the spec) | `credit_plan_allowances` | 200/month |
 | Does Basic include AI? | `credit_plan_allowances` | yes, 25/month |
 | Assessment allowances | `credit_plan_allowances` | Basic 50, Premium 200 per month |
-| Freelance prices and allowances | Stripe / `credit_plan_allowances` | 299/699/1,299; 20/60/unlimited searches |
+| Freelance prices and allowances | Stripe / `credit_plan_allowances` / `pricing.ts` | 299/699/1,299; 20/60/unlimited searches |
 | Credit cost per action | `credit_plan_allowances` | 1 search = 1, 1 unlock = 1, 1 download = 1 |
 | Top-up pack size *(code)* | `packages/shared/src/credits.ts` | 25 per pack |
 | Account manager address *(code)* | `apps/mobile/src/lib/links.ts` | `accounts@talentsouq.it.com` (no inbox — see step 11) |
@@ -445,3 +452,16 @@ update public.credit_plan_allowances set total = 500
 - Candidate search charged one CV-search credit **per keystroke**.
 - Email verification: the resend button was unreachable after sign-up, and codes
   from "resend" were rejected as invalid.
+- Unread messages were uncountable: the header badge compared a Postgres
+  timestamp (`+00:00`) against a JS one (`Z`) as strings, so threads stayed
+  unread after being opened, and the inbox showed no unread marker at all to
+  check the number against. Both fixed.
+- The About hero shipped a 940-byte vertical gradient in place of the skyline,
+  and picked its light/dark art from the **OS** scheme while taking its text
+  colour from the **app** theme — a dark band behind dark text. The artwork is
+  now drawn (`src/about/SkylineArt.tsx`) and follows the app theme only.
+- The plans screen showed six tiers and no prices. It now shows the amount, the
+  upfront saving, and what each tier does *not* include — see the pricing
+  warning above.
+- Employer home: a Command center card leads the rail, with every action in the
+  app on one grid.

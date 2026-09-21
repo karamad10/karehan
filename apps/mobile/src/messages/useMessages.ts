@@ -272,16 +272,44 @@ function useThreadReads() {
   return { reads: query.data ?? {}, markRead };
 }
 
-/** Number of threads whose newest message is from someone else and unseen. */
-export function useUnreadMessageCount() {
+/**
+ * Is this thread's newest message from someone else, and not yet seen?
+ *
+ * Compares parsed instants, never the raw strings. Postgres returns
+ * `2026-09-21T18:15:04.12+00:00` and `Date#toISOString()` produces
+ * `2026-09-21T18:15:04.120Z` — the same moment, but lexicographically the
+ * stored read marker sorts *below* the message it acknowledged (fractional
+ * digits vary in length, and `Z` > `+`). A string compare therefore left
+ * threads counted as unread straight after they had been opened, which is why
+ * the badge kept a number the inbox could not account for.
+ */
+export function isThreadUnread(
+  thread: Pick<InboxThread, "id" | "lastAt" | "lastSenderId">,
+  viewerId: string | null,
+  reads: ReadMap,
+): boolean {
+  if (!thread.lastSenderId || thread.lastSenderId === viewerId) return false;
+  const seenAt = reads[thread.id];
+  if (!seenAt) return true;
+  const seen = Date.parse(seenAt);
+  const last = Date.parse(thread.lastAt);
+  if (Number.isNaN(seen) || Number.isNaN(last)) return true;
+  return last > seen;
+}
+
+/** The ids of the threads with something unread in them. */
+export function useUnreadThreadIds(): Set<string> {
   const { userId } = useAuth();
   const threads = useMessageThreads();
   const { reads } = useThreadReads();
-  return (threads.data ?? []).filter((thread) => {
-    if (!thread.lastSenderId || thread.lastSenderId === userId) return false;
-    const seenAt = reads[thread.id];
-    return !seenAt || thread.lastAt > seenAt;
-  }).length;
+  return new Set(
+    (threads.data ?? []).filter((thread) => isThreadUnread(thread, userId, reads)).map((t) => t.id),
+  );
+}
+
+/** Number of threads whose newest message is from someone else and unseen. */
+export function useUnreadMessageCount() {
+  return useUnreadThreadIds().size;
 }
 
 export function useMarkThreadRead() {

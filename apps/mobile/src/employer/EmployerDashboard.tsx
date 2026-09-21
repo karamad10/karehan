@@ -10,6 +10,7 @@ import { useDashboardSummary } from "./useDashboardSummary";
 import { useVacancySummary } from "./useVacancySummary";
 import { useAtsFunnel } from "./useAtsFunnel";
 import { PremiumModules } from "./PremiumModules";
+import { CommandCenter } from "./CommandCenter";
 import { useSubscription } from "../billing/useSubscription";
 
 /**
@@ -134,7 +135,12 @@ export function EmployerDashboard() {
       {/* Sections 6-8 — the supporting surfaces. Full-width and stacked, these
           three pushed everything below them off the bottom of a phone; on a
           rail they cost one screen between them. */}
-      <CardCarousel label="More for your team">
+      <CardCarousel label="Your workspace">
+        {/* First on the rail: the whole app's actions in one grid, so nothing
+            is more than two taps away even when the section card that owns it
+            is three screens down. */}
+        <CommandCenter />
+
         {/* Assessment center is provider-agnostic: the app records the
             assessment and hands the candidate to whatever URL the chosen
             provider gives, so no vendor is baked in. */}
