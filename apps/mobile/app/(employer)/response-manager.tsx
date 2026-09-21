@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Alert, ScrollView, Switch, View } from "react-native";
+import { Alert, Switch, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
-  Button, Chip, EmptyState, Input, PageTitle, SectionCard, SkeletonList, Text,
+  Button, Chip, EmptyState, Input, KeyboardFormScrollView, PageTitle, SectionCard, SkeletonList, Text,
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
@@ -52,15 +52,15 @@ export default function ResponseManagerScreen() {
 
   if (isLoading) {
     return (
-      <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md }}>
+      <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md }}>
         <SkeletonList count={2} />
-      </ScrollView>
+      </KeyboardFormScrollView>
     );
   }
 
   if (!available) {
     return (
-      <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+      <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
         <PageTitle title="AI Response Manager" eyebrow="Premium" />
         <EmptyState
           icon="premium"
@@ -68,7 +68,7 @@ export default function ResponseManagerScreen() {
           body="Draft replies to candidates and acknowledge new applications automatically."
         />
         <Button label="See plans" onPress={() => router.push("/(employer)/billing")} />
-      </ScrollView>
+      </KeyboardFormScrollView>
     );
   }
 
@@ -85,7 +85,13 @@ export default function ResponseManagerScreen() {
   const currentSignature = signature ?? settings.signature ?? "";
 
   return (
-    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+    <KeyboardFormScrollView
+      style={{ backgroundColor: t.color.paper }}
+      // The signature is the last field on the screen; without the tail padding
+      // there is nothing below it to scroll, so the keyboard covered it.
+      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xxl * 2 }}
+      bottomOffset={t.spacing.lg}
+    >
       <PageTitle title="AI Response Manager" eyebrow="Premium" />
 
       <SectionCard label="Status" icon="ai">
@@ -147,6 +153,6 @@ export default function ResponseManagerScreen() {
       <Text style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
         Drafts are written from the conversation and the role. They never promise a salary, a visa or an interview — check anything sensitive before sending.
       </Text>
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

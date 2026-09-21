@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, Pressable, RefreshControl, View } from "react-native";
 import { isSupportedVideoUrl, isValidSlug, slugify } from "@talentsouq/shared";
 import {
-  Button, Checkbox, EmptyState, ErrorState, FormNotice, Icon, Input, PageTitle, SectionCard,
-  SkeletonList, Text,
+  Button, Checkbox, EmptyState, ErrorState, FormNotice, Icon, Input, KeyboardFormScrollView, PageTitle, SectionCard, SkeletonList, Text,
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
@@ -177,7 +176,7 @@ export default function Branding() {
   );
 
   return (
-    <ScrollView
+    <KeyboardFormScrollView
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}
       refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={media.isRefetching} onRefresh={() => { career.refetch(); media.refetch(); }} />}
@@ -276,6 +275,6 @@ export default function Branding() {
           </View>
         ) : null}
       </SectionCard>
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

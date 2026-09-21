@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Alert, Linking, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, Linking, Pressable, RefreshControl, View } from "react-native";
 import {
   ASSESSMENT_KINDS, assessmentKindLabel, assessmentStatusLabel, type AssessmentKind,
 } from "@talentsouq/shared";
 import {
-  Button, EmptyState, ErrorState, Icon, Input, PageTitle, SectionCard, SkeletonList, Text,
+  Button, EmptyState, ErrorState, Icon, Input, KeyboardFormScrollView, PageTitle, SectionCard, SkeletonList, Text,
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
@@ -61,7 +61,7 @@ export default function Assessments() {
   };
 
   return (
-    <ScrollView
+    <KeyboardFormScrollView
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
       refreshControl={
@@ -185,6 +185,6 @@ export default function Assessments() {
           ))}
         </View>
       </SectionCard>
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

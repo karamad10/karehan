@@ -102,7 +102,22 @@ export function usePublicProfile(userId?: string) {
     onError: (_e, _next, ctx) => {
       if (ctx?.prev) qc.setQueryData(["public-profile", userId], ctx.prev);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["public-profile", userId] }),
+    /**
+     * Following someone changes TWO people's numbers, and only the other
+     * person's was ever refreshed — which is why your own "Following" sat at
+     * whatever it was when the app started no matter how many people you
+     * followed. Your own header count, your own profile card and both follow
+     * lists all come from queries that this mutation invalidates now.
+     */
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["public-profile", userId] });
+      qc.invalidateQueries({ queryKey: ["follow-counts", userId] });
+      if (me) {
+        qc.invalidateQueries({ queryKey: ["public-profile", me] });
+        qc.invalidateQueries({ queryKey: ["follow-counts", me] });
+      }
+      qc.invalidateQueries({ queryKey: ["follow-list"] });
+    },
   });
 
   return { ...query, toggleFollow };

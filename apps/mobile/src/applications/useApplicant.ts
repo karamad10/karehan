@@ -8,12 +8,28 @@ export function useApplicant(applicationId?: string) {
     queryKey: ["applicant", applicationId], enabled: !!applicationId,
     queryFn: async () => {
       const { data: app } = await supabase.from("applications").select("id, status, cover_letter, seeker_id, job_id").eq("id", applicationId!).single();
+      // The CV's path comes from the profile, never from a guessed filename:
+      // a CV may be a .doc or .docx, and plenty of applicants have none at all.
+      // Applicant CVs are deliberately free — only CVs opened out of candidate
+      // *search* are metered.
       let cvUrl: string | undefined;
+      let cvMissing = false;
       if (app?.seeker_id) {
-        const { data: signed } = await supabase.storage.from("cvs").createSignedUrl(`${app.seeker_id}/cv.pdf`, 120);
-        cvUrl = signed?.signedUrl;
+        const { data: seeker } = await supabase
+          .from("job_seeker_profiles")
+          .select("cv_url")
+          .eq("profile_id", app.seeker_id)
+          .maybeSingle();
+        const path = seeker?.cv_url ?? null;
+        if (path) {
+          const { data: signed } = await supabase.storage.from("cvs").createSignedUrl(path, 120);
+          cvUrl = signed?.signedUrl;
+          cvMissing = !cvUrl;
+        } else {
+          cvMissing = true;
+        }
       }
-      return { app, cvUrl };
+      return { app, cvUrl, cvMissing };
     },
   });
   async function setStatus(status: ApplicationStatus) {

@@ -14,6 +14,7 @@
 // balance still get the output.
 import { jsonResponse, preflight } from "../_shared/http.ts";
 import { adminClient, userClient, userIdFromRequest } from "../_shared/supabase.ts";
+import { currentOrg } from "../_shared/org.ts";
 import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
 
 // Must match packages/shared/src/credits.ts AI_FEATURE_COST. The client shows
@@ -46,9 +47,18 @@ const SUMMARY_SCHEMA = {
   type: "object",
   additionalProperties: false,
   properties: {
-    summary: { type: "string", description: "3-4 sentences on who this candidate is and their fit." },
-    strengths: { type: "array", items: { type: "string" }, description: "2-4 evidenced strengths." },
-    gaps: { type: "array", items: { type: "string" }, description: "1-3 gaps against the job's requirements." },
+    summary: {
+      type: "string",
+      description: "At most 2 sentences, 45 words total, on who this candidate is and their fit. No preamble.",
+    },
+    strengths: {
+      type: "array", maxItems: 3, items: { type: "string" },
+      description: "Up to 3 evidenced strengths. Each a noun phrase of at most 12 words, no trailing full stop.",
+    },
+    gaps: {
+      type: "array", maxItems: 2, items: { type: "string" },
+      description: "Up to 2 gaps against the job's requirements. Each at most 12 words, no trailing full stop.",
+    },
   },
   required: ["summary", "strengths", "gaps"],
 };
@@ -59,13 +69,17 @@ const QUESTIONS_SCHEMA = {
   properties: {
     groups: {
       type: "array",
-      description: "Questions grouped by theme.",
+      maxItems: 3,
+      description: "At most 3 themes. An interviewer reads this on a phone between meetings.",
       items: {
         type: "object",
         additionalProperties: false,
         properties: {
-          theme: { type: "string" },
-          questions: { type: "array", items: { type: "string" } },
+          theme: { type: "string", description: "Two or three words, e.g. 'Stakeholder management'." },
+          questions: {
+            type: "array", maxItems: 3, items: { type: "string" },
+            description: "Up to 3 questions, each one sentence of at most 25 words.",
+          },
         },
         required: ["theme", "questions"],
       },
@@ -78,8 +92,13 @@ const OFFER_SCHEMA = {
   type: "object",
   additionalProperties: false,
   properties: {
-    subject: { type: "string", description: "Email subject line." },
-    body: { type: "string", description: "The letter body. Plain text, paragraphs separated by blank lines." },
+    subject: { type: "string", description: "Email subject line, at most 8 words." },
+    body: {
+      type: "string",
+      description:
+        "The letter body: at most 180 words in 3 short paragraphs, separated by blank lines. " +
+        "Plain text only — no markdown, no headings, no bullet characters.",
+    },
   },
   required: ["subject", "body"],
 };
@@ -103,6 +122,22 @@ function candidateContext(p: any, exp: any[], edu: any[], skills: string[]): str
   }
   return lines.join("\n") || "No candidate details available.";
 }
+
+/**
+ * Appended to every system prompt.
+ *
+ * The drafts came back long and looking like raw model output — markdown
+ * asterisks, "Here is a summary of…" preambles, and paragraphs sized for a
+ * desktop document rather than a card on a phone. None of that is worth a
+ * round of prompt archaeology later, so the house style lives in one constant.
+ */
+const HOUSE_STYLE = `
+Style rules, which override any instinct to be thorough:
+- Plain text only. No markdown, no asterisks, no headings, no bullet characters.
+- No preamble and no sign-off commentary. Return the content itself.
+- Short sentences. Prefer the concrete detail over the adjective.
+- Never repeat the job title or the candidate's name more than once.
+- Respect every length limit in the output schema; they are the product, not a hint.`;
 
 function jobContext(j: any): string {
   if (!j) return "No job details available.";
@@ -161,7 +196,7 @@ Deno.serve(async (req) => {
     let schema: Record<string, unknown>;
     let system: string;
     let content: string;
-    let maxTokens = 1600;
+    let maxTokens = 1200;
 
     if (action === "job_description") {
       const { title, seniority, location, employment_type, notes } = body ?? {};
@@ -203,7 +238,7 @@ Deno.serve(async (req) => {
 
       if (action === "candidate_summary") {
         schema = SUMMARY_SCHEMA;
-        maxTokens = 900;
+        maxTokens = 500;
         system =
           "You brief a hiring manager on one candidate. Ground every claim in the supplied " +
           "profile — if something is not stated, say it is not stated rather than assuming. " +
@@ -260,14 +295,38 @@ Deno.serve(async (req) => {
     const text = await callClaude({
       apiKey: anthropicKey,
       model: TEXT_MODEL,
-      system,
+      system: `${system}\n${HOUSE_STYLE}`,
       content,
       maxTokens,
       effort: "medium",
       schema,
     });
 
-    return jsonResponse({ action, result: JSON.parse(text) });
+    const result = JSON.parse(text);
+
+    // Keep it. A draft that vanishes when the employer opens the CV and comes
+    // back is one they have to buy twice, and one their colleagues never see.
+    // Written with the service role because the employer must not be able to
+    // author a draft without the credit having been charged above.
+    const subjectId = String(body?.application_id ?? body?.job_id ?? "");
+    if (subjectId) {
+      const org = await currentOrg(db, userId);
+      if (org) {
+        await db.from("ai_assist_outputs").upsert(
+          {
+            organization_id: org.orgId,
+            subject_id: subjectId,
+            feature: action,
+            result,
+            created_by: userId,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "organization_id,subject_id,feature" },
+        );
+      }
+    }
+
+    return jsonResponse({ action, result });
   } catch (e) {
     // The credit is already spent at this point. Surface that honestly rather
     // than pretending nothing happened.

@@ -8,14 +8,26 @@ import { ProfileHero } from "./ProfileHero";
 
 type Base = "/(seeker)" | "/(employer)";
 
+/**
+ * One fact about a profile, as a line of text rather than a tile.
+ *
+ * This used to be three bordered boxes in their own "At a glance" card — a
+ * quarter of a phone screen spent on "2 Roles, 5 Skills, Manama" while the
+ * experience that actually says who the person is sat below the fold. Three
+ * short facts are a caption, not a dashboard.
+ */
 function ProfileFact({ icon, value, label }: { icon: IconName; value: string; label: string }) {
   const t = useTheme();
   const i18n = useI18n();
   return (
-    <View style={{ flex: 1, minWidth: 92, padding: 12, gap: 7, borderRadius: t.radius.md, backgroundColor: t.color.surface2, borderWidth: 1, borderColor: t.color.line }}>
-      <Icon name={icon} size={18} color={t.color.primary} />
-      <Text raw numberOfLines={1} style={{ color: t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.meta }}>{value}</Text>
-      <Text raw numberOfLines={1} style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{i18n.t(label)}</Text>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+      <Icon name={icon} size={13} color={t.color.muted} />
+      <Text raw numberOfLines={1} style={{ color: t.color.ink, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
+        {value}
+      </Text>
+      <Text raw numberOfLines={1} style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+        {i18n.t(label).toLowerCase()}
+      </Text>
     </View>
   );
 }
@@ -82,25 +94,37 @@ export function PublicProfile({ userId, base }: { userId?: string; base: Base })
         </View>
       )}
 
-      <SectionCard label="At a glance">
-        <View style={{ flexDirection: isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: t.spacing.sm }}>
-          <ProfileFact
-            icon={isEmployer ? "company" : "briefcase"}
-            value={isEmployer ? (data.industry || tr("Company")) : String(experienceCount)}
-            label={isEmployer ? "Industry" : experienceCount === 1 ? "Role" : "Roles"}
-          />
-          <ProfileFact
-            icon={isEmployer ? "people" : "skills"}
-            value={isEmployer ? roleLabel : String(skillCount)}
-            label={isEmployer ? "Profile type" : "Skills"}
-          />
-          <ProfileFact
-            icon="location"
-            value={data.location || tr("Not added")}
-            label="Location"
-          />
-        </View>
-      </SectionCard>
+      {/* One quiet line, not a card: the facts are worth a glance and nothing
+          more, and everything below them says more about the person. The
+          employer's "Profile type" tile is gone entirely — it repeated the
+          badge already showing in the hero. */}
+      <View
+        style={{
+          flexDirection: isRTL ? "row-reverse" : "row",
+          flexWrap: "wrap",
+          alignItems: "center",
+          columnGap: t.spacing.ms,
+          rowGap: 6,
+        }}
+      >
+        {isEmployer ? (
+          data.industry ? <ProfileFact icon="company" value={data.industry} label="Industry" /> : null
+        ) : (
+          <>
+            {experienceCount > 0 ? (
+              <ProfileFact
+                icon="briefcase"
+                value={String(experienceCount)}
+                label={experienceCount === 1 ? "Role" : "Roles"}
+              />
+            ) : null}
+            {skillCount > 0 ? (
+              <ProfileFact icon="skills" value={String(skillCount)} label={skillCount === 1 ? "Skill" : "Skills"} />
+            ) : null}
+          </>
+        )}
+        {data.location ? <ProfileFact icon="location" value={data.location} label="" /> : null}
+      </View>
 
       {data.bio ? (
         <SectionCard label="About" icon="person">

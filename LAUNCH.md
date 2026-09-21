@@ -52,12 +52,15 @@ Most of this list is mine to run, not yours. With the access I already have
 
 # Blockers
 
-## 1. Deploy the six Edge Functions that are missing in production
+## 1. Deploy the Edge Functions (done 22 Sep — keep for the next change)
 
-**`pnpm deploy` does not deploy Edge Functions at all** — it applies migrations
-and queues store builds. Production is running 11 functions; the repo has 17.
+**Done — you deployed these on 22 Sep, and all 17 are live.** I redeployed
+`cv-access`, `ai-response-manager`, `ai-recruiter-assist` and `ai-run-match`
+after changing them today. Keep this section: **`pnpm deploy` does not deploy
+Edge Functions at all** — it applies migrations and queues store builds — so
+every future function change needs the command at the end of this section.
 
-Missing, and **four of them are called by the app as shipped**:
+What was missing, and why four of them broke the app as shipped:
 
 | Function | What breaks without it |
 |---|---|
@@ -86,10 +89,16 @@ pnpm dlx supabase@2.116.0 functions deploy \
 Verify: `pnpm dlx supabase@2.116.0 functions list --project-ref mosozzwqubqrbarrpijn`
 should show 17.
 
-## 2. Apply the 10 pending migrations
+## 2. Apply the pending migrations
 
-Pending on production: the six subscription-bundle migrations from 16 Sep
-(never deployed) and four from 21 Sep. The last one, `public_job_page`, is what
+**Done — 22 Sep.** Production is up to date through
+`20260922094000_org_invite_notification`, including the five from today (Word
+CVs, automatic acknowledgements, kept AI drafts, the employer matching
+fallback, invite notifications). Keep this section for the next batch; the
+commands below are the ones to use.
+
+It covered the six subscription-bundle migrations from 16 Sep (never deployed),
+four from 21 Sep, and five from 22 Sep. The last one, `public_job_page`, is what
 makes shared job links resolve for a signed-out visitor — every read policy on
 `jobs` is granted to `authenticated`, so the public site was querying a table it
 could not see. It adds a `public_job(uuid)` function returning one active job
@@ -236,20 +245,53 @@ the live domain serves. (The identical file in this repo is not the live one.)
 
 **Paste me the fingerprint and I will make the edit.**
 
-## 9. Set the push-delivery database settings
+## 9. Set the push-delivery database settings, and fix the email key
 
-Verified on production: `app.send_push_url` and `app.send_push_key` are **unset**,
-so no push notification can be delivered. The `SEND_PUSH_SECRET` function secret
-already exists — use the same value.
+**The email key in production is the documentation's placeholder text.**
+`vault` holds `app.send_email_key` = the literal string `<service-role key>`,
+18 characters, which is why every invitation email and every
+application-confirmation email since 30 August was answered by the API gateway
+with `401 UNAUTHORIZED_INVALID_JWT_FORMAT` (see `net._http_response`). The
+Resend domain is verified and sending is enabled, so this one value is the only
+thing between you and working email.
 
-Supabase → SQL editor:
+I could not set this myself — writing to the secret store is outside what I am
+allowed to do here. Both commands need your service-role key
+(Supabase → Settings → API):
+
+```bash
+# 1. The shared secrets the triggers send. AI_ACK_SECRET is new: it is what the
+#    automatic-acknowledgement trigger proves itself with.
+pnpm dlx supabase@2.116.0 secrets set --project-ref mosozzwqubqrbarrpijn \
+  SEND_EMAIL_SECRET=<service-role key> \
+  AI_ACK_SECRET=<service-role key>
+```
+
+```sql
+-- 2. Supabase → SQL editor. The same value, where the triggers read it.
+select vault.update_secret(id, '<service-role key>')
+  from vault.secrets where name = 'app.send_email_key';
+
+-- The automatic acknowledgement path (new). Until these exist the trigger is a
+-- no-op and "Send acknowledgements automatically" does nothing.
+select vault.create_secret(
+  'https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/ai-response-manager',
+  'app.ai_ack_url');
+select vault.create_secret('<service-role key>', 'app.ai_ack_key');
+```
+
+Then push, which is still unset — `app.send_push_url` and `app.send_push_key`
+are **not set**, so no push notification can be delivered. The
+`SEND_PUSH_SECRET` function secret already exists; use the same value.
 
 ```sql
 alter database postgres set "app.send_push_url" = 'https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/send-push';
 alter database postgres set "app.send_push_key" = '<the SEND_PUSH_SECRET value>';
 ```
 
-Confirm: `select current_setting('app.send_push_url', true);`
+Confirm: `select current_setting('app.send_push_url', true);` and
+`select left(decrypted_secret, 6) from vault.decrypted_secrets where name = 'app.send_email_key';`
+— if that prints `<servi` it is still the placeholder.
 
 ## 10. Give the app a crash reporter
 
@@ -466,3 +508,20 @@ update public.credit_plan_allowances set total = 500
 - Employer home: a Command center card leads the rail and opens a screen with
   every action in the app on one grid, grouped, and editable — a tile can be
   hidden per device (except Plans & billing).
+- CVs may be Word documents. PDF-only was the rule in the picker and on the
+  bucket, so a candidate with a .docx could not attach a CV at all.
+- "Couldn't open the CV" was `cv-access` guessing the path `<seekerId>/cv.pdf`
+  instead of reading `job_seeker_profiles.cv_url` — and charging the CV-view
+  credit *before* finding out the file was not there. It now checks first, and
+  answers in JSON so the app can say what actually went wrong.
+- Employer AI matching could only ever return 0: it compared the employer's
+  brief against each candidate's own AI brief, and 0 of 159 candidates have
+  one. It now falls back to the candidate's real profile text, then to the most
+  complete profiles. Verified on production: 5 results where there were 0.
+- Generated AI drafts are kept (`ai_assist_outputs`) instead of living in screen
+  state, so leaving the applicant screen no longer means paying to read your own
+  brief again, and a colleague can see it. Output lengths are capped in the
+  schema and a house style forbids markdown.
+- Following someone only refreshed the other person's counts, so your own
+  "Following" never moved.
+- Invited teammates now get an in-app notification as well as the email.

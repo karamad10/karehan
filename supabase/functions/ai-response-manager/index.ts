@@ -46,28 +46,98 @@ Rules that override anything else:
 - Write only the message body. No subject line, no "Dear X" if a signature is
   supplied, no markdown.`;
 
+
+/** The organization that owns the job an application was made to. */
+async function orgForApplication(admin: any, applicationId: unknown) {
+  if (typeof applicationId !== "string") return null;
+  const { data } = await admin
+    .from("applications")
+    .select("id, jobs!inner(employer_id)")
+    .eq("id", applicationId)
+    .maybeSingle();
+  const orgId = (data as { jobs?: { employer_id?: string } } | null)?.jobs?.employer_id;
+  return orgId ? { orgId } : null;
+}
+
+/**
+ * Send the acknowledgement, exactly once.
+ *
+ * `ai_acknowledged_at` is the guard: `net.http_post` is fire-and-forget and a
+ * retry must not put a second "we got your application" in the candidate's
+ * inbox. The stamp is claimed BEFORE the insert, and only by a row that has
+ * not been stamped yet, so two concurrent deliveries cannot both proceed.
+ */
+async function deliverAcknowledgement(
+  admin: any,
+  applicationId: string,
+  employerId: string,
+  reply: string,
+): Promise<Response> {
+  const { data: claimed } = await admin
+    .from("applications")
+    .update({ ai_acknowledged_at: new Date().toISOString() })
+    .eq("id", applicationId)
+    .is("ai_acknowledged_at", null)
+    .select("id")
+    .maybeSingle();
+  if (!claimed) return jsonResponse({ acknowledged: false, reason: "already acknowledged" });
+
+  const { data: threadId, error: threadError } = await admin.rpc("admin_application_thread", {
+    p_application_id: applicationId,
+  });
+  if (threadError || !threadId) {
+    // Give the stamp back: nothing was delivered, so a later attempt should be
+    // allowed to try again.
+    await admin.from("applications").update({ ai_acknowledged_at: null }).eq("id", applicationId);
+    return jsonResponse({ error: threadError?.message ?? "could not open the conversation" }, 500);
+  }
+
+  const { error: sendError } = await admin.from("messages").insert({
+    thread_id: threadId,
+    sender_id: employerId,
+    body: reply,
+  });
+  if (sendError) {
+    await admin.from("applications").update({ ai_acknowledged_at: null }).eq("id", applicationId);
+    return jsonResponse({ error: sendError.message }, 500);
+  }
+
+  return jsonResponse({ acknowledged: true, threadId });
+}
+
 Deno.serve(async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
   try {
-    const userId = await userIdFromRequest(req);
-    if (!userId) return jsonResponse({ error: "unauthorized" }, 401);
-
     const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
     if (!apiKey) return jsonResponse({ error: "AI is not configured" }, 503);
 
     const body = await req.json().catch(() => ({}));
     const action = body?.action;
 
-    const asUser = userClient(req);
     const admin = adminClient();
 
-    // Both the tier and the settings row belong to the ORGANIZATION. Reading
-    // them against the caller's own user id worked only for the founder — for
-    // an invited admin of a Premium company it resolved to 'free' and refused
-    // the feature their company pays for.
-    const org = await currentOrg(admin, userId);
+    // ── Who is asking ──────────────────────────────────────────────────────
+    // Two callers: an employer in the app, and the `applications` insert
+    // trigger sending an automatic acknowledgement. The trigger has no session,
+    // so it proves itself with a shared secret instead, and everything it may
+    // do is decided here rather than by an RLS policy that has no `auth.uid()`
+    // to work with.
+    const ackSecret = Deno.env.get("AI_ACK_SECRET");
+    const automated =
+      !!ackSecret && req.headers.get("x-ai-ack-secret") === ackSecret && action === "acknowledge";
+
+    const userId = automated ? null : await userIdFromRequest(req);
+    if (!automated && !userId) return jsonResponse({ error: "unauthorized" }, 401);
+
+    // In automated mode every read is the service role's; there is no caller
+    // whose RLS could scope it, and the organization comes from the job.
+    const asUser = automated ? admin : userClient(req);
+
+    const org = automated
+      ? await orgForApplication(admin, body?.applicationId)
+      : await currentOrg(admin, userId!);
     if (!org) return jsonResponse({ error: "not a member of any organization" }, 403);
 
     // Tier is read live rather than trusted from the settings row: a downgrade
@@ -80,11 +150,23 @@ Deno.serve(async (req) => {
 
     const { data: settings } = await asUser
       .from("ai_response_settings")
-      .select("enabled, mode, tone, signature")
+      .select("enabled, mode, tone, signature, acknowledge_applications")
       .eq("organization_id", org.orgId)
       .maybeSingle();
     if (!settings?.enabled) {
       return jsonResponse({ error: "The AI Response Manager is switched off" }, 409);
+    }
+
+    // The two switches the employer actually set. Both are checked here rather
+    // than in the trigger: the trigger fires for every application on the
+    // platform and knows nothing about who owns the job.
+    if (automated) {
+      if (!settings.acknowledge_applications) {
+        return jsonResponse({ acknowledged: false, reason: "acknowledgements are off" });
+      }
+      if (settings.mode !== "auto_send") {
+        return jsonResponse({ acknowledged: false, reason: "acknowledgements wait for review" });
+      }
     }
 
     const tone = TONE_GUIDE[settings.tone as string] ?? TONE_GUIDE.professional;
@@ -183,6 +265,15 @@ Deno.serve(async (req) => {
     });
 
     const parsed = JSON.parse(raw);
+
+    // An automatic acknowledgement is only useful if it is actually delivered.
+    // The employer is the sender — the candidate replies to a person, not to a
+    // system address — and the message goes in the thread the application
+    // already implies, so the conversation has one place.
+    if (automated) {
+      return await deliverAcknowledgement(admin, body.applicationId, org.orgId, parsed.reply);
+    }
+
     return jsonResponse({
       reply: parsed.reply,
       intent: parsed.intent,

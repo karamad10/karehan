@@ -34,6 +34,44 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_assist_outputs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          feature: string
+          organization_id: string
+          result: Json
+          subject_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          feature: string
+          organization_id: string
+          result: Json
+          subject_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          feature?: string
+          organization_id?: string
+          result?: Json
+          subject_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_assist_outputs_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ai_match_digests: {
         Row: {
           audience: string
@@ -198,6 +236,7 @@ export type Database = {
       }
       applications: {
         Row: {
+          ai_acknowledged_at: string | null
           cover_letter: string | null
           created_at: string
           id: string
@@ -208,6 +247,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          ai_acknowledged_at?: string | null
           cover_letter?: string | null
           created_at?: string
           id?: string
@@ -218,6 +258,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          ai_acknowledged_at?: string | null
           cover_letter?: string | null
           created_at?: string
           id?: string
@@ -2407,6 +2448,10 @@ export type Database = {
       accept_organization_invite: { Args: { p_token: string }; Returns: string }
       add_or_link_certification: { Args: { p_name: string }; Returns: string }
       add_or_link_skill: { Args: { p_name: string }; Returns: string }
+      admin_application_thread: {
+        Args: { p_application_id: string }
+        Returns: string
+      }
       ai_match_candidates_for_employer: {
         Args: { p_employer: string; p_limit?: number }
         Returns: {
@@ -2487,6 +2532,7 @@ export type Database = {
       html_escape: { Args: { input: string }; Returns: string }
       invoke_ai_weekly_match: { Args: never; Returns: undefined }
       is_employer: { Args: never; Returns: boolean }
+      public_job: { Args: { p_id: string }; Returns: Json }
       public_profile: { Args: { p_user: string }; Returns: Json }
       quota_window: {
         Args: { p_period: string; p_term_end: string; p_term_start: string }
@@ -2587,6 +2633,7 @@ export type Database = {
         | "ai_match"
         | "interview_scheduled"
         | "quota_warning"
+        | "org_invite"
       org_role: "owner" | "admin" | "recruiter" | "hiring_manager" | "viewer"
       user_role: "job_seeker" | "employer" | "admin"
       visa_status:
@@ -2766,6 +2813,7 @@ export const Constants = {
         "ai_match",
         "interview_scheduled",
         "quota_warning",
+        "org_invite",
       ],
       org_role: ["owner", "admin", "recruiter", "hiring_manager", "viewer"],
       user_role: ["job_seeker", "employer", "admin"],

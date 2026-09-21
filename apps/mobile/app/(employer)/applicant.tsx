@@ -9,6 +9,10 @@ import { useApplicantNote } from "../../src/applications/useApplicantNote";
 import { ASSIGNABLE_STATUSES, statusMeta, type ApplicationStatus } from "@talentsouq/shared";
 import { InterviewScheduler } from "../../src/employer/InterviewScheduler";
 import { AiAssistCard, Bullets, Paragraph } from "../../src/employer/AiAssistCard";
+import { useAiDrafts } from "../../src/employer/useAiDrafts";
+import type {
+  CandidateSummaryDraft, InterviewQuestionsDraft, OfferLetterDraft,
+} from "../../src/employer/useRecruiterAi";
 import { useRecruiterAi } from "../../src/employer/useRecruiterAi";
 import { SendAssessmentCard } from "../../src/employer/SendAssessmentCard";
 
@@ -21,6 +25,9 @@ export default function ApplicantScreen() {
   const { data: prof } = useApplicantProfile(seekerId);
   const { note, save: saveNote, isSaving } = useApplicantNote(applicationId);
   const ai = useRecruiterAi();
+  // Drafts the organization already paid for. They outlive this screen now, so
+  // coming back to a candidate does not mean buying the same brief twice.
+  const drafts = useAiDrafts(applicationId);
   // null = untouched (mirror the server value); a string = user is editing.
   const [draft, setDraft] = useState<string | null>(null);
   const noteValue = draft ?? note;
@@ -67,19 +74,25 @@ export default function ApplicantScreen() {
       <AiAssistCard
         feature="candidate_summary"
         hint="A short brief on this candidate's fit for the role."
+        saved={drafts.drafts.candidate_summary?.result as CandidateSummaryDraft | undefined}
+        savedAt={drafts.drafts.candidate_summary?.createdAt}
+        onGenerated={drafts.invalidate}
         run={() => ai.generateCandidateSummary(app.id)}
         copyText={(r) => [r.summary, "", "Strengths", ...r.strengths.map((x) => `• ${x}`), "", "Gaps", ...r.gaps.map((x) => `• ${x}`)].join("\n")}
         render={(r) => (
           <>
             <Paragraph>{r.summary}</Paragraph>
-            <Bullets title="Strengths" items={r.strengths} />
-            <Bullets title="Gaps" items={r.gaps} />
+            <Bullets title="Strengths" items={r.strengths} tone="success" />
+            <Bullets title="Gaps" items={r.gaps} tone="accent" />
           </>
         )}
       />
       <AiAssistCard
         feature="interview_questions"
         hint="Questions tailored to this candidate and this job."
+        saved={drafts.drafts.interview_questions?.result as InterviewQuestionsDraft | undefined}
+        savedAt={drafts.drafts.interview_questions?.createdAt}
+        onGenerated={drafts.invalidate}
         run={() => ai.generateInterviewQuestions(app.id)}
         copyText={(r) => r.groups.flatMap((g) => [g.theme, ...g.questions.map((x) => `• ${x}`), ""]).join("\n").trim()}
         render={(r) => (
@@ -93,10 +106,18 @@ export default function ApplicantScreen() {
       <AiAssistCard
         feature="offer_letter"
         hint="An offer letter draft. Terms you don't supply are left as placeholders."
+        saved={drafts.drafts.offer_letter?.result as OfferLetterDraft | undefined}
+        savedAt={drafts.drafts.offer_letter?.createdAt}
+        onGenerated={drafts.invalidate}
         run={() => ai.generateOfferLetter({ applicationId: app.id })}
+        copyText={(r) => `${r.subject}\n\n${r.body}`}
         render={(r) => (
           <>
-            <Paragraph>{r.subject}</Paragraph>
+            {/* The subject is a label, not the letter — it read as a stray
+                first paragraph when both were rendered the same way. */}
+            <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>
+              {r.subject}
+            </Text>
             <Paragraph>{r.body}</Paragraph>
           </>
         )}

@@ -21,18 +21,39 @@ export function AiAssistCard<T>({
   render,
   hint,
   copyText,
+  saved,
+  savedAt,
+  onGenerated,
 }: {
   feature: AiFeature;
   run: () => Promise<T>;
   render: (result: T) => ReactNode;
   hint?: string;
   copyText?: (result: T) => string;
+  /** The draft the organization already holds, from `useAiDrafts`. */
+  saved?: T | null;
+  savedAt?: string;
+  onGenerated?: () => void;
 }) {
   const t = useTheme();
   const i18n = useI18n();
   const { costOf, canAfford, remaining } = useRecruiterAi();
-  const [result, setResult] = useState<T | null>(null);
+  const [result, setResult] = useState<T | null>(saved ?? null);
   const [busy, setBusy] = useState(false);
+
+  // The stored draft arrives a moment after the screen does, so it has to be
+  // adopted after the first render — but not through an effect, which would
+  // paint the empty card first and then replace it. Adopted during render, the
+  // card never shows "Generate" for a draft that already exists. Anything this
+  // session generated is newer and wins.
+  // Normalised, because `undefined` and `null` both mean "no stored draft" and
+  // comparing the raw prop would differ from the stored value on every render.
+  const storedDraft = saved ?? null;
+  const [adopted, setAdopted] = useState(storedDraft);
+  if (storedDraft !== adopted) {
+    setAdopted(storedDraft);
+    if (storedDraft && !result) setResult(storedDraft);
+  }
 
   const cost = costOf(feature);
 
@@ -47,6 +68,7 @@ export function AiAssistCard<T>({
     setBusy(true);
     try {
       setResult(await run());
+      onGenerated?.();
     } catch (e: any) {
       Alert.alert(i18n.t("Couldn't generate this"), e?.message ?? i18n.t("Please try again."));
     } finally {
@@ -73,10 +95,31 @@ export function AiAssistCard<T>({
         />
         {result ? (
           <View style={{ gap: t.spacing.sm, marginTop: t.spacing.xs }}>
-            {copyText ? <Button label="Copy all" icon="copy" variant="secondary" size="sm" onPress={() => Clipboard.setStringAsync(copyText(result))} /> : null}
-            {render(result)}
-            <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, marginTop: 4 }}>
-              {i18n.t("A draft — review and edit before you use it.")}
+            {/* The output, set apart from the card's own copy — this is the
+                thing that was paid for, not another paragraph of UI text. */}
+            <View
+              style={{
+                backgroundColor: t.color.surface2,
+                borderRadius: t.radius.md,
+                padding: t.spacing.ms,
+                gap: t.spacing.sm,
+              }}
+            >
+              {render(result)}
+            </View>
+            {copyText ? (
+              <Button
+                label="Copy"
+                icon="copy"
+                variant="secondary"
+                size="sm"
+                onPress={() => Clipboard.setStringAsync(copyText(result))}
+              />
+            ) : null}
+            <Text raw style={{ color: t.color.subtle, fontSize: t.font.size.micro }}>
+              {savedAt && !busy
+                ? `${i18n.t("Saved draft")} · ${new Date(savedAt).toLocaleDateString()} · ${i18n.t("review before you use it")}`
+                : i18n.t("A draft — review and edit before you use it.")}
             </Text>
           </View>
         ) : null}
@@ -91,10 +134,20 @@ export function Paragraph({ children }: { children: string }) {
   return <Text raw style={{ color: t.color.ink, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>{children}</Text>;
 }
 
-export function Bullets({ title, items }: { title?: string; items: string[] }) {
+export function Bullets({
+  title,
+  items,
+  tone = "primary",
+}: {
+  title?: string;
+  items: string[];
+  /** Strengths and gaps are different news; they should not look identical. */
+  tone?: "primary" | "success" | "accent";
+}) {
   const t = useTheme();
   const i18n = useI18n();
   if (!items?.length) return null;
+  const dot = tone === "success" ? t.color.success : tone === "accent" ? t.color.accent : t.color.primary;
   return (
     <View style={{ gap: t.spacing.xs, marginTop: t.spacing.xs }}>
       {title ? (
@@ -104,7 +157,7 @@ export function Bullets({ title, items }: { title?: string; items: string[] }) {
       ) : null}
       {items.map((item, i) => (
         <View key={`${i}-${item.slice(0, 12)}`} style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 8, alignItems: "flex-start" }}>
-          <Text raw style={{ color: t.color.primary, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>•</Text>
+          <Text raw style={{ color: dot, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>•</Text>
           <Text raw style={{ flex: 1, color: t.color.ink, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>{item}</Text>
         </View>
       ))}

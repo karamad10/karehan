@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, Pressable, RefreshControl, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   ORG_ROLES, assignableRoles, roleLabel, roleDescription, isJobScoped, planLabel, type OrgRole,
 } from "@talentsouq/shared";
 import {
-  Avatar, Button, EmptyState, ErrorState, Icon, Input, PageTitle, SectionCard,
-  SkeletonList, Text,
+  Avatar, Button, EmptyState, ErrorState, Icon, Input, KeyboardFormScrollView, PageTitle, SectionCard, SkeletonList, Text,
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
@@ -112,7 +111,7 @@ export default function Members() {
   };
 
   return (
-    <ScrollView
+    <KeyboardFormScrollView
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
       refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
@@ -263,6 +262,6 @@ export default function Members() {
           ))}
         </View>
       </SectionCard>
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

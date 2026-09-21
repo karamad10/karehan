@@ -72,7 +72,7 @@ export function CvUploadField({ cv }: { cv: ReturnType<typeof useCvUpload> }) {
                   ? fileName
                     ? `${fileName}${fileSize ? ` · ${formatSize(fileSize)}` : ""}`
                     : tr("Included with this application.")
-                  : tr("PDF, up to 10 MB. Optional but recommended.")}
+                  : tr("PDF, DOC or DOCX, up to 10 MB. Optional but recommended.")}
           </Text>
         </View>
       </View>

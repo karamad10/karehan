@@ -12,5 +12,9 @@ export function notificationRoute(n: { type: string; data: Record<string, unknow
   // A quota warning is about a balance, so it opens the balances screen rather
   // than billing — the useful next action is seeing which gauge is nearly full.
   if (n.type === "quota_warning") return "/(employer)/credits";
+  // An organization invitation carries a single-use token and is redeemed from
+  // the deep link rather than by opening a screen — the notification centre
+  // handles it directly, so there is no route for it here.
+  if (n.type === "org_invite") return null;
   return null;
 }

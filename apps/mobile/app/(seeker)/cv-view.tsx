@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
+import * as WebBrowser from "expo-web-browser";
 import Pdf from "react-native-pdf";
 import { Screen, Text, Button } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
@@ -23,7 +24,9 @@ export default function CvView() {
   useEffect(() => {
     if (!uid || !cvPath) return;
     let active = true;
-    signedCvUrl(uid)
+    // By path, not by uid: a CV can be a .doc or .docx now, so the extension
+    // is only known from what was stored.
+    signedCvUrl(cvPath)
       .then((signed) => { if (active) { setUrl(signed); setError(false); } })
       .catch(() => { if (active) setError(true); });
     return () => { active = false; };
@@ -34,6 +37,10 @@ export default function CvView() {
     setError(false);
     setAttempt((n) => n + 1);
   };
+
+  // react-native-pdf renders PDFs and nothing else. A Word CV opens in the
+  // system browser instead of failing with "Couldn't load the CV".
+  const isPdf = (cvPath ?? "").toLowerCase().endsWith(".pdf");
 
   if (!cvPath) {
     return <Screen><Text>No CV uploaded yet.</Text></Screen>;
@@ -56,6 +63,19 @@ export default function CvView() {
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: t.spacing.sm }}>
           <ActivityIndicator color={t.color.primary} />
           <Text style={{ color: t.color.muted }}>Loading CV…</Text>
+        </View>
+      </Screen>
+    );
+  }
+
+  if (!isPdf) {
+    return (
+      <Screen>
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: t.spacing.md }}>
+          <Text style={{ color: t.color.muted }}>
+            This CV is a Word document, so it opens outside the app.
+          </Text>
+          <Button label="Open CV" icon="doc" onPress={() => WebBrowser.openBrowserAsync(url)} />
         </View>
       </Screen>
     );
