@@ -1,3 +1,4 @@
+import { Linking } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 
 // Single source of truth for app-owned external URLs (audit #8). The brand
@@ -9,6 +10,23 @@ export const LINKS = {
   privacy: `${WEB_ORIGIN}/privacy`,
   terms: `${WEB_ORIGIN}/terms`,
 } as const;
+
+/** Where a Premium account reaches its dedicated account manager. */
+export const ACCOUNT_MANAGER_EMAIL = "accounts@talentsouq.it.com";
+
+/**
+ * A pre-addressed mail to the account manager.
+ *
+ * The organization id goes in the body because the first thing support asks for
+ * is which company is writing, and the person writing has no way to know it.
+ */
+export function accountManagerMailto(organizationId: string | null): string {
+  const subject = encodeURIComponent("TalentSouq Premium — account manager");
+  const body = encodeURIComponent(
+    `\n\n---\nAccount reference: ${organizationId ?? "unknown"}`,
+  );
+  return `mailto:${ACCOUNT_MANAGER_EMAIL}?subject=${subject}&body=${body}`;
+}
 
 // Public, tappable HTTPS link for sharing a job (audit #17). Universal/App Links
 // open it directly in the app when installed (see app.json associatedDomains /
@@ -24,5 +42,21 @@ export async function openInApp(url: string): Promise<void> {
     await WebBrowser.openBrowserAsync(url);
   } catch {
     /* dismissed / unavailable — nothing actionable */
+  }
+}
+
+/**
+ * Open a `mailto:` link.
+ *
+ * Not `openInApp`: an in-app browser cannot handle a non-http scheme, so
+ * routing mail through it did nothing at all. Returns false when the device has
+ * no mail client, which is the only case the caller can do anything about.
+ */
+export async function openMail(url: string): Promise<boolean> {
+  try {
+    await Linking.openURL(url);
+    return true;
+  } catch {
+    return false;
   }
 }

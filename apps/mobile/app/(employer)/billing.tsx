@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, View } from "react-native";
+import { Alert, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { planLabel, type BillingMode, type Plan } from "@talentsouq/shared";
-import { Button, Display, Icon, SkeletonList, Text } from "../../src/ui";
+import {
+  isSoloPlan, planLabel, plansFor, type AccountKind, type BillingMode, type Plan,
+} from "@talentsouq/shared";
+import { Button, Display, FormNotice, Icon, SegmentedControl, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSubscription } from "../../src/billing/useSubscription";
+import { useOrganization } from "../../src/employer/useOrganization";
+import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { supabase } from "../../src/lib/supabase";
 
 /**
@@ -39,9 +43,36 @@ const TIER_FEATURES: Record<Plan, string[]> = {
     "Featured employer badge",
     "Dedicated account manager",
   ],
+  // Independent recruiter tiers: monthly, one seat, search and unlock only.
+  // (docs/specs/freelance-recruiter-subscription.md)
+  solo_starter: [
+    "20 candidate searches a month",
+    "15 candidate unlocks a month",
+    "15 CV downloads a month",
+    "Save searches & message candidates",
+    "Cancel any month",
+  ],
+  solo_growth: [
+    "60 candidate searches a month",
+    "50 candidate unlocks a month",
+    "50 CV downloads a month",
+    "Unused allowance carries over one month",
+    "Cancel any month",
+  ],
+  solo_pro: [
+    "Unlimited candidate searches",
+    "150 candidate unlocks a month",
+    "150 CV downloads a month",
+    "Unused allowance carries over one month",
+    "Cancel any month",
+  ],
 };
 
-const ORDER: Plan[] = ["free", "basic", "premium"];
+/** Job posting, seats and branding are company-account capabilities. */
+const SOLO_EXCLUDES = "Posting jobs and team seats need a company account.";
+
+/** Where Stripe's https return page sends the customer back to. */
+const RETURN_SCHEME = "talentsouq://billing";
 
 function formatDate(iso: string | null): string | null {
   return iso ? new Date(iso).toLocaleDateString() : null;
@@ -51,9 +82,23 @@ export default function Billing() {
   const t = useTheme();
   const params = useLocalSearchParams<{ status?: string }>();
   const {
-    isLoading, plan, isPaid, isTrialing, isBasic,
-    termStart, termEnd, billingMode, cancelAtPeriodEnd, invalidate,
+    isLoading, plan, isPaid, isTrialing,
+    termStart, termEnd, currentPeriodEnd, billingMode, cancelAtPeriodEnd, invalidate,
+    upgradesTo, downgradesTo,
   } = useSubscription();
+  // Only an owner or admin holds `org.manage_billing`. The edge functions
+  // refuse anyone else, so offering the buttons would only produce a 403 the
+  // user could do nothing about.
+  const { allows } = useOrganization();
+  const canManageBilling = allows("org.manage_billing");
+  // Which product family this account buys from. An individual recruiter is
+  // never shown the 12-month company bundles and vice versa: they are different
+  // products, not tiers of one.
+  const employer = useEmployerProfile();
+  const accountKind: AccountKind =
+    ((employer.data as { account_kind?: AccountKind } | null)?.account_kind) ?? "company";
+  const solo = accountKind === "individual";
+  const tiers = plansFor(accountKind);
   const [mode, setMode] = useState<BillingMode>("upfront");
   const [busy, setBusy] = useState(false);
 
@@ -87,7 +132,10 @@ export default function Billing() {
       const data = await call("create-checkout-session", { tier, mode });
       const url = (data as { url?: string } | null)?.url;
       if (!url) throw new Error("The checkout page could not be opened.");
-      await WebBrowser.openBrowserAsync(url);
+      // openAuthSessionAsync, not openBrowserAsync: Stripe returns to an https
+      // page that bounces back to `talentsouq://billing`, and only the auth
+      // session dismisses the browser itself when that redirect fires.
+      await WebBrowser.openAuthSessionAsync(url, RETURN_SCHEME);
       invalidate();
     } catch (error) {
       Alert.alert("Couldn't start checkout", error instanceof Error ? error.message : "Please try again.");
@@ -100,29 +148,41 @@ export default function Billing() {
       const data = await call("create-portal-session");
       const url = (data as { url?: string } | null)?.url;
       if (!url) throw new Error("The billing page could not be opened.");
-      await WebBrowser.openBrowserAsync(url);
+      await WebBrowser.openAuthSessionAsync(url, RETURN_SCHEME);
       invalidate();
     } catch (error) {
       Alert.alert("Couldn't open billing", error instanceof Error ? error.message : "Please try again.");
     } finally { setBusy(false); }
   };
 
-  const upgradeToPremium = () => {
+  /**
+   * Move to another tier in the same family, prorated by Stripe.
+   *
+   * One handler for both directions: the company bundles only ever offer an
+   * upward move (the term is a commitment), the solo tiers offer both, and
+   * which is which is decided by `upgradesTo` / `downgradesTo`, not here.
+   */
+  const changeTier = (tier: Plan) => {
+    const down = downgradesTo.includes(tier);
     Alert.alert(
-      "Upgrade to Premium",
-      "Your current term keeps running and your usage so far carries over. Stripe will charge the difference for the rest of the term.",
+      `Move to ${planLabel(tier)}`,
+      down
+        ? "Your allowances drop to the smaller package and Stripe credits the difference for the rest of this month. Anything you have already used stays used."
+        : solo
+          ? "Your new allowances apply immediately. Stripe charges the difference for the rest of this month."
+          : "Your current term keeps running and your usage so far carries over. Stripe will charge the difference for the rest of the term.",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Upgrade",
+          text: "Confirm",
           onPress: async () => {
             setBusy(true);
             try {
-              await call("upgrade-subscription");
+              await call("upgrade-subscription", { tier });
               invalidate();
-              Alert.alert("You're on Premium", "Your allowances have been raised for the rest of the term.");
+              Alert.alert(`You're on ${planLabel(tier)}`, "Your allowances have been updated.");
             } catch (error) {
-              Alert.alert("Couldn't upgrade", error instanceof Error ? error.message : "Please try again.");
+              Alert.alert("Couldn't change your plan", error instanceof Error ? error.message : "Please try again.");
             } finally { setBusy(false); }
           },
         },
@@ -133,9 +193,11 @@ export default function Billing() {
   const cancel = () => {
     Alert.alert(
       "End subscription",
-      billingMode === "installments" && ends
-        ? `Both bundles run a fixed 12-month term. Billing continues monthly until ${ends}, and the plan ends then.`
-        : `Your plan stays active until ${ends ?? "the end of the term"} and will not renew.`,
+      solo
+        ? `Your plan stays active until ${formatDate(currentPeriodEnd) ?? "the end of the month"} and will not renew.`
+        : billingMode === "installments" && ends
+          ? `Both bundles run a fixed 12-month term. Billing continues monthly until ${ends}, and the plan ends then.`
+          : `Your plan stays active until ${ends ?? "the end of the term"} and will not renew.`,
       [
         { text: "Keep plan", style: "cancel" },
         {
@@ -162,38 +224,53 @@ export default function Billing() {
       {/* Current term. The spec requires the start and end date to be visible,
           not just the next renewal — with monthly installments those differ. */}
       <View style={{ borderRadius: t.radius.lg, padding: t.spacing.md, backgroundColor: isPaid ? t.color.primary : t.color.surface, borderWidth: isPaid ? 0 : 1, borderColor: t.color.line }}>
-        <Text raw style={{ color: isPaid ? "#fff" : t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>
+        <Text raw style={{ color: isPaid ? t.color.onPrimary : t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>
           {isPaid ? `${planLabel(plan)}${isTrialing ? " · Trial" : ""}` : "Free plan"}
         </Text>
-        <Text style={{ color: isPaid ? "rgba(255,255,255,0.85)" : t.color.muted, fontSize: t.font.size.meta, marginTop: 3 }}>
+        <Text style={{ color: isPaid ? t.color.onPrimary : t.color.muted, opacity: isPaid ? 0.88 : 1, fontSize: t.font.size.meta, marginTop: 3 }}>
           {isPaid
-            ? `${started ? `${started} – ` : ""}${ends ?? ""}${cancelAtPeriodEnd ? " · ends, will not renew" : ""}`
-            : "Up to 2 active jobs · no featured listings"}
+            ? solo
+              // Monthly, so there is no 12-month term to show — what matters is
+              // when it renews, or when it stops.
+              ? `${cancelAtPeriodEnd ? "Ends" : "Renews"} ${formatDate(currentPeriodEnd) ?? ""}`
+              : `${started ? `${started} – ` : ""}${ends ?? ""}${cancelAtPeriodEnd ? " · ends, will not renew" : ""}`
+            : solo
+              ? "Pick a package to start searching"
+              : "Up to 2 active jobs · no featured listings"}
         </Text>
-        {isPaid && billingMode ? (
-          <Text style={{ color: isPaid ? "rgba(255,255,255,0.85)" : t.color.muted, fontSize: t.font.size.meta, marginTop: 2 }}>
+        {isPaid && billingMode && !solo ? (
+          <Text style={{ color: isPaid ? t.color.onPrimary : t.color.muted, opacity: isPaid ? 0.88 : 1, fontSize: t.font.size.meta, marginTop: 2 }}>
             {billingMode === "installments" ? "Billed monthly over a 12-month term" : "Paid upfront for 12 months"}
           </Text>
         ) : null}
       </View>
 
-      {!isPaid ? (
-        <View style={{ flexDirection: "row", backgroundColor: t.color.surface2, padding: 3, borderRadius: t.radius.pill }}>
-          {(["upfront", "installments"] as const).map((value) => (
-            <Pressable
-              key={value}
-              onPress={() => setMode(value)}
-              style={{ flex: 1, alignItems: "center", padding: 10, borderRadius: t.radius.pill, backgroundColor: mode === value ? t.color.surface : "transparent" }}
-            >
-              <Text raw style={{ color: mode === value ? t.color.ink : t.color.muted, fontFamily: t.font.family.uiBold }}>
-                {value === "upfront" ? "Pay upfront" : "Monthly"}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+      {!canManageBilling ? (
+        <FormNotice
+          tone="info"
+          title="Billing is managed by an owner or admin"
+          message="You can see the company's plan and what it includes, but only an owner or admin can change it."
+        />
       ) : null}
 
-      {ORDER.map((tier) => {
+      {!isPaid && canManageBilling && !solo ? (
+        <SegmentedControl
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: "upfront", label: "Pay upfront" },
+            { value: "installments", label: "Monthly" },
+          ]}
+        />
+      ) : null}
+
+      {solo ? (
+        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+          {SOLO_EXCLUDES}
+        </Text>
+      ) : null}
+
+      {tiers.map((tier) => {
         const active = plan === tier;
         return (
           <View key={tier} style={{ backgroundColor: t.color.surface, borderColor: active ? t.color.primary : t.color.line, borderWidth: active ? 2 : 1, borderRadius: t.radius.lg, padding: t.spacing.md, gap: 10 }}>
@@ -211,21 +288,35 @@ export default function Billing() {
               </View>
             ))}
 
-            {tier !== "free" && !isPaid ? (
+            {tier !== "free" && !isPaid && canManageBilling ? (
               <Button
-                label={`Start ${planLabel(tier)}${mode === "installments" ? " · monthly" : ""}`}
+                label={
+                  isSoloPlan(tier)
+                    ? `Start ${planLabel(tier)} · monthly`
+                    : `Start ${planLabel(tier)}${mode === "installments" ? " · monthly" : ""}`
+                }
                 loading={busy}
                 onPress={() => startCheckout(tier)}
               />
             ) : null}
-            {tier === "premium" && isBasic ? (
-              <Button label="Upgrade to Premium" loading={busy} onPress={upgradeToPremium} />
+            {/* Company bundles only move up — the term is a 12-month
+                commitment. Solo tiers bill monthly and move both ways. */}
+            {isPaid && canManageBilling && upgradesTo.includes(tier) ? (
+              <Button label={`Move to ${planLabel(tier)}`} loading={busy} onPress={() => changeTier(tier)} />
+            ) : null}
+            {isPaid && canManageBilling && downgradesTo.includes(tier) ? (
+              <Button
+                label={`Move to ${planLabel(tier)}`}
+                variant="secondary"
+                loading={busy}
+                onPress={() => changeTier(tier)}
+              />
             ) : null}
           </View>
         );
       })}
 
-      {isPaid ? (
+      {isPaid && canManageBilling ? (
         <>
           <Button label="Payment method & invoices" variant="secondary" loading={busy} onPress={openPortal} />
           {!cancelAtPeriodEnd ? (

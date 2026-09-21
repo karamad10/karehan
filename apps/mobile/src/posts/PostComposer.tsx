@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, Pressable, Switch, TextInput, View } from "react-native";
+import { Alert, Image, Pressable, Switch, TextInput, View } from "react-native";
 import { SymbolView } from "expo-symbols";
 import * as ImagePicker from "expo-image-picker";
-import { Card, Chip, Icon, IconButton, Text } from "../ui";
+import { Button, Card, Chip, Icon, IconButton, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useCreatePost } from "./usePosts";
@@ -275,36 +275,17 @@ export function PostComposer({
             </Text>
           </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !body.trim() || createPost.isPending }}
-          disabled={!body.trim() || createPost.isPending}
-          onPress={publish}
-          style={{
-            minWidth: 96,
-            minHeight: 40,
-            borderRadius: t.radius.pill,
-            backgroundColor: !body.trim() ? t.color.line : t.color.primary,
-            alignItems: "center",
-            justifyContent: "center",
-            paddingHorizontal: t.spacing.md,
-          }}
-        >
-          {createPost.isPending ? (
-            <ActivityIndicator color={t.color.onPrimary} />
-          ) : (
-            <Text
-              raw
-              style={{
-                color: !body.trim() ? t.color.muted : t.color.onPrimary,
-                fontFamily: t.font.family.uiBold,
-                fontSize: t.font.size.meta,
-              }}
-            >
-              {i18n.t("Post")}
-            </Text>
-          )}
-        </Pressable>
+        {/* The app's primary action, drawn by hand: its own radius, its own
+            disabled colours and its own loading spinner. */}
+        <View style={{ minWidth: 96 }}>
+          <Button
+            label="Post"
+            size="sm"
+            disabled={!body.trim()}
+            loading={createPost.isPending}
+            onPress={publish}
+          />
+        </View>
       </View>
     </Card>
   );

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { functionErrorMessage } from "../lib/functionError";
-import { useAuth } from "../auth/useAuth";
+import { useOrganization } from "./useOrganization";
 import { useSubscription } from "../billing/useSubscription";
 
 export type ResponseTone = "professional" | "friendly" | "concise";
@@ -39,19 +39,22 @@ export type ReplySuggestion = {
  * generating, so a stale client cannot switch the feature on for a Basic org.
  */
 export function useResponseManager() {
-  const { userId } = useAuth();
+  // `ai_response_settings` is keyed on the organization id, not on the person
+  // who opened the screen. An invited admin read nobody's row and was told the
+  // feature was switched off while it was running for the rest of the company.
+  const { organizationId } = useOrganization();
   const { hasResponseManager } = useSubscription();
   const qc = useQueryClient();
-  const key = ["ai-response-settings", userId];
+  const key = ["ai-response-settings", organizationId];
 
   const query = useQuery({
     queryKey: key,
-    enabled: !!userId,
+    enabled: !!organizationId,
     queryFn: async (): Promise<ResponseSettings> => {
       const { data, error } = await supabase
         .from("ai_response_settings")
         .select("enabled, mode, tone, acknowledge_applications, signature")
-        .eq("organization_id", userId!)
+        .eq("organization_id", organizationId!)
         .maybeSingle();
       if (error) throw error;
       if (!data) return DEFAULTS;
@@ -67,10 +70,10 @@ export function useResponseManager() {
 
   const save = useMutation({
     mutationFn: async (patch: Partial<ResponseSettings>) => {
-      if (!userId) throw new Error("No organization.");
+      if (!organizationId) throw new Error("You must belong to a company to use this.");
       const next = { ...(query.data ?? DEFAULTS), ...patch };
       const { error } = await supabase.from("ai_response_settings").upsert({
-        organization_id: userId,
+        organization_id: organizationId,
         enabled: next.enabled,
         mode: next.mode,
         tone: next.tone,

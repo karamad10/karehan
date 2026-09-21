@@ -10,6 +10,7 @@ import {
 } from "@talentsouq/shared";
 import { Display, Text, Input, Button, Chip, DateField, PillPicker, KeyboardFormScrollView, CityCountryField, SearchSelectField } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
+import { quotaErrorMessage } from "../../src/lib/functionError";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 import { useSubscription } from "../../src/billing/useSubscription";
 import { fetchCategories } from "../../src/jobs/categories";
@@ -86,7 +87,15 @@ export default function PostJob() {
       else await createJob(v, skillIds, isFeatured && featuredAllowed);
       router.back();
     } catch (e: any) {
-      setSubmitError(e?.message ? `${i18n.t("Couldn't save the job.")} ${e.message}` : i18n.t("Couldn't save the job. Please try again."));
+      // A job posting spends a job credit (charged by a trigger), so "you have
+      // no postings left this year" arrives as a raw constraint message.
+      const quota = quotaErrorMessage(e);
+      setSubmitError(
+        quota
+          ?? (e?.message
+            ? `${i18n.t("Couldn't save the job.")} ${e.message}`
+            : i18n.t("Couldn't save the job. Please try again.")),
+      );
     }
   });
 

@@ -13,8 +13,52 @@
  * the stored tier and uses the status only to decide whether it still counts.
  */
 
-export const PLANS = ["free", "basic", "premium"] as const;
+export const PLANS = [
+  "free",
+  "basic",
+  "premium",
+  "solo_starter",
+  "solo_growth",
+  "solo_pro",
+] as const;
 export type Plan = (typeof PLANS)[number];
+
+/**
+ * The two product families.
+ *
+ * "company" is the 12-month recruitment bundle sold to an employer with a team
+ * (docs/specs/subscription-bundles.md). "solo" is the monthly subscription sold
+ * to an independent recruiter (docs/specs/freelance-recruiter-subscription.md):
+ * one seat, search-and-unlock only, no job posting, and — unlike the bundles —
+ * cancellable at the end of any month.
+ *
+ * Both families run on the same entitlement machinery: an individual recruiter
+ * gets a one-member organization like every other employer, so credits, quota
+ * windows, warnings and RLS are the code that already exists rather than a
+ * second copy of it. `free` belongs to the company family because that is what
+ * an unpaid account can grow into.
+ */
+export const SOLO_PLANS = ["solo_starter", "solo_growth", "solo_pro"] as const;
+export type SoloPlan = (typeof SOLO_PLANS)[number];
+
+export type PlanFamily = "company" | "solo";
+
+export function isSoloPlan(plan: Plan): plan is SoloPlan {
+  return (SOLO_PLANS as readonly string[]).includes(plan);
+}
+
+export function planFamily(plan: Plan): PlanFamily {
+  return isSoloPlan(plan) ? "solo" : "company";
+}
+
+/** How an account identifies itself. Mirrors `employer_profiles.account_kind`. */
+export const ACCOUNT_KINDS = ["company", "individual"] as const;
+export type AccountKind = (typeof ACCOUNT_KINDS)[number];
+
+/** The tiers offered to each kind of account. */
+export function plansFor(kind: AccountKind): Plan[] {
+  return kind === "individual" ? [...SOLO_PLANS] : ["free", "basic", "premium"];
+}
 
 /** How the 12-month term is paid. Both are a fixed 12-month commitment. */
 export const BILLING_MODES = ["upfront", "installments"] as const;
@@ -33,19 +77,49 @@ export type PlanLimits = {
   aiResponseManager: boolean;
   /** Assigned human point of contact. */
   dedicatedAccountManager: boolean;
+  /**
+   * May publish job listings at all.
+   *
+   * False for every solo tier: the freelance spec is explicit that the tier is
+   * "search-and-unlock only" and that posting requires upgrading to a company
+   * account. Expressed as its own flag rather than as `maxActiveJobs: 0`,
+   * because 0 reads as "your plan is full" when the truth is "your plan does
+   * not include this at all".
+   */
+  canPostJobs: boolean;
+  /**
+   * Months of unused allowance an unspent balance carries into the next window.
+   * 0 = use it or lose it (every company bundle; the spec says so outright).
+   */
+  rolloverMonths: number;
+};
+
+const SOLO_LIMITS: Omit<PlanLimits, "rolloverMonths"> = {
+  // Search-and-unlock only.
+  maxActiveJobs: 0,
+  canPostJobs: false,
+  featuredAllowed: false,
+  featuredEmployerBadge: false,
+  // "Single seat only — no team invites, no multi-user roles."
+  seats: 1,
+  aiResponseManager: false,
+  dedicatedAccountManager: false,
 };
 
 export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
   free: {
     maxActiveJobs: 2,
+    canPostJobs: true,
     featuredAllowed: false,
     featuredEmployerBadge: false,
     seats: 1,
     aiResponseManager: false,
     dedicatedAccountManager: false,
+    rolloverMonths: 0,
   },
   basic: {
     maxActiveJobs: null,
+    canPostJobs: true,
     // Bundle spec 1.2: Basic is "standard listing visibility
     // (non-featured/non-boosted)". Featuring a listing is a Premium capability.
     featuredAllowed: false,
@@ -53,18 +127,27 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
     seats: 2,
     aiResponseManager: false,
     dedicatedAccountManager: false,
+    // "Credits reset monthly; unused credits do not roll over" (spec 1.1).
+    rolloverMonths: 0,
   },
   premium: {
     maxActiveJobs: null,
+    canPostJobs: true,
     featuredAllowed: true,
     featuredEmployerBadge: true,
     seats: 4,
     aiResponseManager: true,
     dedicatedAccountManager: true,
+    rolloverMonths: 0,
   },
+  // Freelance spec §"Subscription structure": Starter has no rollover, Growth
+  // and Pro carry one month.
+  solo_starter: { ...SOLO_LIMITS, rolloverMonths: 0 },
+  solo_growth: { ...SOLO_LIMITS, rolloverMonths: 1 },
+  solo_pro: { ...SOLO_LIMITS, rolloverMonths: 1 },
 };
 
-export const PAID_PLANS = ["basic", "premium"] as const satisfies readonly Plan[];
+export const PAID_PLANS = ["basic", "premium", ...SOLO_PLANS] as const satisfies readonly Plan[];
 
 /** Statuses under which a purchased tier still entitles the account. */
 const LIVE_STATUSES = ["trialing", "active"];
@@ -96,7 +179,18 @@ export function planLabel(plan: Plan): string {
     case "free": return "Free";
     case "basic": return "Basic";
     case "premium": return "Premium";
+    case "solo_starter": return "Starter";
+    case "solo_growth": return "Growth";
+    case "solo_pro": return "Pro";
   }
+}
+
+export function canPostJobs(plan: Plan): boolean {
+  return PLAN_LIMITS[plan].canPostJobs;
+}
+
+export function rolloverMonths(plan: Plan): number {
+  return PLAN_LIMITS[plan].rolloverMonths;
 }
 
 export function canFeature(plan: Plan): boolean {
@@ -124,11 +218,34 @@ export function hasDedicatedAccountManager(plan: Plan): boolean {
   return PLAN_LIMITS[plan].dedicatedAccountManager;
 }
 
-/** Tiers a given plan can move up to. Downgrades happen at renewal, not mid-term. */
+/**
+ * Tiers a given plan can move to.
+ *
+ * Company bundles only go up: the term is a fixed 12-month commitment, so
+ * Premium -> Basic is a renewal decision, not a mid-term one. Solo tiers bill
+ * monthly with proration, so they move in both directions freely — the
+ * freelance spec asks for "upgrade/downgrade with proration" in so many words.
+ *
+ * The two families never appear in each other's lists. Moving between them is
+ * a different act (a solo recruiter *converting* to a company account), not a
+ * tier change, and it goes through `convert_to_company_account`.
+ */
 export function upgradeTargets(plan: Plan): Plan[] {
   switch (plan) {
     case "free": return ["basic", "premium"];
     case "basic": return ["premium"];
     case "premium": return [];
+    case "solo_starter": return ["solo_growth", "solo_pro"];
+    case "solo_growth": return ["solo_pro"];
+    case "solo_pro": return [];
+  }
+}
+
+/** Tiers a solo subscriber may drop to mid-cycle, prorated. */
+export function downgradeTargets(plan: Plan): Plan[] {
+  switch (plan) {
+    case "solo_growth": return ["solo_starter"];
+    case "solo_pro": return ["solo_starter", "solo_growth"];
+    default: return [];
   }
 }

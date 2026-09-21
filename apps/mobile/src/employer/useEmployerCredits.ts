@@ -27,6 +27,7 @@ export function useEmployerCredits() {
       if (error) throw error;
       const rows = (data ?? []) as {
         credit_type: string; used: number; total: number | null;
+        carried?: number | null; purchased?: number | null;
         period_start: string | null; period_end: string | null;
       }[];
       const byType = new Map(rows.map((r) => [r.credit_type, r]));
@@ -42,6 +43,10 @@ export function useEmployerCredits() {
           // a hard zero allowance and would lock Premium out of the unlimited
           // CV search it just paid for. Only a genuinely missing row is 0.
           total: r ? r.total : 0,
+          // Rolled-over and purchased credits are spendable, so every gauge and
+          // every "can I afford this?" check has to see them.
+          carried: r?.carried ?? 0,
+          purchased: r?.purchased ?? 0,
           period_start: r?.period_start ?? null,
           period_end: r?.period_end ?? null,
         };

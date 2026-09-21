@@ -3,6 +3,7 @@ import { FlatList, Modal, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
+import { Button } from "./Button";
 import { Text } from "./Text";
 import { Icon } from "./Icon";
 
@@ -127,15 +128,9 @@ export function SearchSelectModal({
           />
           {onToggle ? (
             <View style={{ padding: t.spacing.md, borderTopWidth: 1, borderTopColor: t.color.line }}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={close}
-                style={{ minHeight: 48, borderRadius: t.radius.pill, backgroundColor: t.color.primary, alignItems: "center", justifyContent: "center" }}
-              >
-                <Text raw style={{ color: t.color.onPrimary, fontFamily: t.font.family.uiBold, fontSize: t.font.size.meta }}>
-                  {tr("Done")}
-                </Text>
-              </Pressable>
+              {/* Was a hand-rolled pill: a different radius and a different
+                  label size from every other primary action in the app. */}
+              <Button label="Done" onPress={close} />
             </View>
           ) : null}
         </Pressable>

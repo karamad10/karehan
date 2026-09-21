@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, View } from "react
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { Chip, EmptyState, ErrorState, Icon, PageTitle, SkeletonList, Text, Input, JobCard } from "../../src/ui";
+import { Chip, EmptyState, ErrorState, Icon, PageTitle, SegmentedControl, SkeletonList, Text, Input, JobCard } from "../../src/ui";
 import { HeaderActions } from "../../src/ui/HeaderActions";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
@@ -92,44 +92,17 @@ export default function JobsFeed() {
     setFilters(next.filters);
     setMode("browse");
   };
-  const modeButton = (value: "browse" | "saved", label: string) => {
-    const active = mode === value;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setMode(value)}
-        style={{
-          flex: 1,
-          alignItems: "center",
-          paddingVertical: 10,
-          borderRadius: t.radius.md,
-          backgroundColor: active ? t.color.primary : "transparent",
-        }}
-      >
-        <Text style={{ color: active ? t.color.onPrimary : t.color.muted, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
-          {label}
-        </Text>
-      </Pressable>
-    );
-  };
-
   const header = (
     <View style={{ gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
       <PageTitle title="Find your next role" eyebrow="Discover" right={<HeaderActions messagesTo="/(seeker)/messages" notifTo="/(seeker)/notifications" />} />
-      <View
-        style={{
-          flexDirection: "row",
-          backgroundColor: t.color.surface,
-          borderColor: t.color.line,
-          borderWidth: 1,
-          borderRadius: t.radius.lg,
-          padding: 4,
-          gap: 4,
-        }}
-      >
-        {modeButton("browse", "Browse")}
-        {modeButton("saved", `Saved${(bookmarks.data ?? []).length ? ` (${(bookmarks.data ?? []).length})` : ""}`)}
-      </View>
+      <SegmentedControl
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "browse", label: "Browse" },
+          { value: "saved", label: `Saved${(bookmarks.data ?? []).length ? ` (${(bookmarks.data ?? []).length})` : ""}` },
+        ]}
+      />
       {mode === "browse" ? (
         <>
           <Input

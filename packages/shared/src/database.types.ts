@@ -441,6 +441,49 @@ export type Database = {
           },
         ]
       }
+      candidate_unlocks: {
+        Row: {
+          employer_id: string
+          seeker_id: string
+          unlocked_at: string
+          unlocked_by: string | null
+        }
+        Insert: {
+          employer_id: string
+          seeker_id: string
+          unlocked_at?: string
+          unlocked_by?: string | null
+        }
+        Update: {
+          employer_id?: string
+          seeker_id?: string
+          unlocked_at?: string
+          unlocked_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "candidate_unlocks_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "candidate_unlocks_seeker_id_fkey"
+            columns: ["seeker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "candidate_unlocks_unlocked_by_fkey"
+            columns: ["unlocked_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       certifications: {
         Row: {
           created_at: string
@@ -611,6 +654,51 @@ export type Database = {
         }
         Relationships: []
       }
+      credit_topups: {
+        Row: {
+          amount: number
+          created_at: string
+          credit_type: string
+          employer_id: string
+          granted_by: string | null
+          id: string
+          reference: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          credit_type: string
+          employer_id: string
+          granted_by?: string | null
+          id?: string
+          reference?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          credit_type?: string
+          employer_id?: string
+          granted_by?: string | null
+          id?: string
+          reference?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_topups_employer_id_fkey"
+            columns: ["employer_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "credit_topups_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cv_folder_items: {
         Row: {
           added_by: string | null
@@ -746,30 +834,65 @@ export type Database = {
           },
         ]
       }
+      employer_branding_grants: {
+        Row: {
+          created_at: string
+          free_until: string
+          organization_id: string
+          paid_until: string | null
+        }
+        Insert: {
+          created_at?: string
+          free_until: string
+          organization_id: string
+          paid_until?: string | null
+        }
+        Update: {
+          created_at?: string
+          free_until?: string
+          organization_id?: string
+          paid_until?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "employer_branding_grants_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employer_credits: {
         Row: {
+          carried: number
           credit_type: string
           employer_id: string
           period_end: string
           period_start: string
+          purchased: number
           total: number | null
           updated_at: string
           used: number
         }
         Insert: {
+          carried?: number
           credit_type: string
           employer_id: string
           period_end?: string
           period_start?: string
+          purchased?: number
           total?: number | null
           updated_at?: string
           used?: number
         }
         Update: {
+          carried?: number
           credit_type?: string
           employer_id?: string
           period_end?: string
           period_start?: string
+          purchased?: number
           total?: number | null
           updated_at?: string
           used?: number
@@ -786,6 +909,7 @@ export type Database = {
       }
       employer_profiles: {
         Row: {
+          account_kind: string
           ai_match_enabled: boolean
           career_page_enabled: boolean
           career_page_headline: string | null
@@ -811,9 +935,11 @@ export type Database = {
           logo_url: string | null
           profile_id: string
           size: string | null
+          trade_license_no: string | null
           website: string | null
         }
         Insert: {
+          account_kind?: string
           ai_match_enabled?: boolean
           career_page_enabled?: boolean
           career_page_headline?: string | null
@@ -839,9 +965,11 @@ export type Database = {
           logo_url?: string | null
           profile_id: string
           size?: string | null
+          trade_license_no?: string | null
           website?: string | null
         }
         Update: {
+          account_kind?: string
           ai_match_enabled?: boolean
           career_page_enabled?: boolean
           career_page_headline?: string | null
@@ -867,6 +995,7 @@ export type Database = {
           logo_url?: string | null
           profile_id?: string
           size?: string | null
+          trade_license_no?: string | null
           website?: string | null
         }
         Relationships: [
@@ -1891,29 +2020,35 @@ export type Database = {
       plan_features: {
         Row: {
           ai_response_manager: boolean
+          can_post_jobs: boolean
           dedicated_account_manager: boolean
           featured_employer_badge: boolean
           featured_listings: boolean
           max_active_jobs: number | null
           plan: string
+          rollover_months: number
           seats: number
         }
         Insert: {
           ai_response_manager?: boolean
+          can_post_jobs?: boolean
           dedicated_account_manager?: boolean
           featured_employer_badge?: boolean
           featured_listings?: boolean
           max_active_jobs?: number | null
           plan: string
+          rollover_months?: number
           seats: number
         }
         Update: {
           ai_response_manager?: boolean
+          can_post_jobs?: boolean
           dedicated_account_manager?: boolean
           featured_employer_badge?: boolean
           featured_listings?: boolean
           max_active_jobs?: number | null
           plan?: string
+          rollover_months?: number
           seats?: number
         }
         Relationships: []
@@ -2291,14 +2426,17 @@ export type Database = {
         }[]
       }
       app_setting: { Args: { setting_name: string }; Returns: string }
+      branding_included: { Args: { p_org: string }; Returns: boolean }
       cleanup_expired_test_data: { Args: never; Returns: Json }
       consume_credit: {
         Args: { p_amount?: number; p_credit_type: string }
         Returns: {
+          carried: number
           credit_type: string
           employer_id: string
           period_end: string
           period_start: string
+          purchased: number
           total: number | null
           updated_at: string
           used: number
@@ -2309,6 +2447,14 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      convert_to_company_account: {
+        Args: { p_company_name: string }
+        Returns: undefined
+      }
+      credit_ceiling: {
+        Args: { p_carried: number; p_purchased: number; p_total: number }
+        Returns: number
       }
       delete_own_account: { Args: never; Returns: undefined }
       effective_plan: { Args: { p_employer: string }; Returns: string }
@@ -2329,6 +2475,15 @@ export type Database = {
         Args: { p_post_id: string }
         Returns: string
       }
+      grant_credits: {
+        Args: {
+          p_amount: number
+          p_credit_type: string
+          p_employer: string
+          p_reference?: string
+        }
+        Returns: boolean
+      }
       html_escape: { Args: { input: string }; Returns: string }
       invoke_ai_weekly_match: { Args: never; Returns: undefined }
       is_employer: { Args: never; Returns: boolean }
@@ -2342,6 +2497,10 @@ export type Database = {
         Returns: Json[]
       }
       search_candidates_count: { Args: { p_filters?: Json }; Returns: number }
+      set_account_kind: {
+        Args: { p_kind: string; p_trade_license?: string }
+        Returns: undefined
+      }
       set_initial_social_signup_role: {
         Args: { requested_role: Database["public"]["Enums"]["user_role"] }
         Returns: Database["public"]["Enums"]["user_role"]
@@ -2349,10 +2508,12 @@ export type Database = {
       sync_employer_credits: {
         Args: never
         Returns: {
+          carried: number
           credit_type: string
           employer_id: string
           period_end: string
           period_start: string
+          purchased: number
           total: number | null
           updated_at: string
           used: number
@@ -2367,10 +2528,12 @@ export type Database = {
       sync_employer_credits_for: {
         Args: { p_employer: string }
         Returns: {
+          carried: number
           credit_type: string
           employer_id: string
           period_end: string
           period_start: string
+          purchased: number
           total: number | null
           updated_at: string
           used: number
@@ -2382,6 +2545,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      unlock_candidate: { Args: { p_seeker: string }; Returns: boolean }
     }
     Enums: {
       account_status: "active" | "suspended"

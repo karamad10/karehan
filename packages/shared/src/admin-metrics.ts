@@ -13,7 +13,29 @@ export type PlanPrices = { monthly: number; yearly: number };
  * is still accepted and applied to both tiers, so existing callers keep working
  * until real per-tier prices are configured.
  */
-export type TierPrices = { basic: PlanPrices; premium: PlanPrices };
+export type TierPrices = {
+  basic: PlanPrices;
+  premium: PlanPrices;
+  /** The three independent-recruiter tiers. Monthly only; `yearly` is 12x by default. */
+  solo_starter?: PlanPrices;
+  solo_growth?: PlanPrices;
+  solo_pro?: PlanPrices;
+};
+
+/**
+ * The two product families are reported separately.
+ *
+ * The freelance scope document asks for exactly this — "Triovate admin needs
+ * visibility into individual-recruiter accounts, their bundle, usage, and
+ * revenue — reported separately from employer-side revenue" — and the numbers
+ * are not comparable anyway: one is a 12-month commitment, the other is a
+ * monthly plan a recruiter can leave at the end of any month.
+ */
+const SOLO_TIERS = new Set(["solo_starter", "solo_growth", "solo_pro"]);
+
+export function familyOf(plan: string | null | undefined): "company" | "solo" {
+  return SOLO_TIERS.has(plan ?? "") ? "solo" : "company";
+}
 
 const PAYING = new Set(["active", "trialing"]);
 
@@ -23,6 +45,7 @@ function asTierPrices(prices: PlanPrices | TierPrices): TierPrices {
 
 /** Legacy tier name, still possible on rows written before the bundle split. */
 function tierOf(plan: string | null | undefined): keyof TierPrices {
+  if (SOLO_TIERS.has(plan ?? "")) return plan as keyof TierPrices;
   return plan === "premium" || plan === "pro" ? "premium" : "basic";
 }
 
@@ -36,30 +59,47 @@ function tierOf(plan: string | null | undefined): keyof TierPrices {
 export function estimateMrr(
   subs: Array<{ status?: string | null; billing_cycle?: string | null; plan?: string | null }>,
   prices: PlanPrices | TierPrices,
+  family?: "company" | "solo",
 ): number {
   const tiers = asTierPrices(prices);
   let mrr = 0;
   for (const s of subs) {
     if (!s.status || !PAYING.has(s.status)) continue;
+    if (family && familyOf(s.plan) !== family) continue;
+    // A solo tier with no configured price contributes nothing rather than
+    // being priced as Basic, which is what the fallback would otherwise do.
     const p = tiers[tierOf(s.plan)];
+    if (!p) continue;
     if (s.billing_cycle === "yearly") mrr += p.yearly / 12;
     else mrr += p.monthly;
   }
   return Math.round(mrr);
 }
 
+/** MRR split by product family, for the dashboard's revenue breakdown. */
+export function mrrByFamily(
+  subs: Array<{ status?: string | null; billing_cycle?: string | null; plan?: string | null }>,
+  prices: PlanPrices | TierPrices,
+): { company: number; solo: number; total: number } {
+  const company = estimateMrr(subs, prices, "company");
+  const solo = estimateMrr(subs, prices, "solo");
+  return { company, solo, total: company + solo };
+}
+
 /** Paying subscriptions split by tier, for the dashboard's tier breakdown. */
 export function countByTier(
   subs: Array<{ status?: string | null; plan?: string | null }>,
-): { basic: number; premium: number; total: number } {
+): { basic: number; premium: number; solo: number; total: number } {
   let basic = 0;
   let premium = 0;
+  let solo = 0;
   for (const s of subs) {
     if (!s.status || !PAYING.has(s.status)) continue;
-    if (tierOf(s.plan) === "premium") premium += 1;
+    if (familyOf(s.plan) === "solo") solo += 1;
+    else if (tierOf(s.plan) === "premium") premium += 1;
     else basic += 1;
   }
-  return { basic, premium, total: basic + premium };
+  return { basic, premium, solo, total: basic + premium + solo };
 }
 
 export function summarizeByStatus<K extends string>(

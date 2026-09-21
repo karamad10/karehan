@@ -1,11 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
-import { useAuth } from "../auth/useAuth";
+import { useOrganization } from "../employer/useOrganization";
 import { qk } from "../lib/queryKeys";
 
 export function useEmployerProfile() {
-  const { userId } = useAuth();
-  const uid = userId ?? undefined;
+  // The company profile belongs to the organization. Keyed on auth.uid() it
+  // threw for every invited colleague — they have no employer_profiles row of
+  // their own, and `.single()` on no rows is an error, so the whole company tab
+  // failed rather than showing the company they work for.
+  const { organizationId } = useOrganization();
+  const uid = organizationId ?? undefined;
   const qc = useQueryClient();
   const query = useQuery({
     queryKey: qk.employerProfile(uid),
@@ -15,7 +19,7 @@ export function useEmployerProfile() {
         .from("employer_profiles")
         .select("*")
         .eq("profile_id", uid!)
-        .single();
+        .maybeSingle();
       return data;
     },
   });

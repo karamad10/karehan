@@ -102,11 +102,14 @@ or lapsed) fall back to the calendar.
 | `outreach_email` | `message_threads_charge_outreach` trigger | no |
 | `ai` | inside `ai-recruiter-assist` | no |
 | `assessment` | existing trigger | no |
-| `cv_summary` | **nothing yet** | — |
+| `cv_summary` | `unlock_candidate()` RPC, once per candidate, forever | no |
 
 Deliberate choices:
 - **Paging is free.** `search_candidates` charges only at `offset = 0`, so
   scrolling three screens of results costs one credit, not three.
+- **An unlock is permanent.** Re-opening a candidate the organization has
+  already unlocked costs nothing, and a colleague opening the same profile costs
+  nothing — the row is the organization's, not the recruiter's.
 - **The count preview is free.** `search_candidates_count` powers the "Show N
   candidates" button while the user is still assembling filters.
 - **Applicant CVs are free.** Only CVs opened from candidate *search* are
@@ -145,7 +148,24 @@ A missing secret throws at checkout rather than silently selling the wrong
 thing. The old `STRIPE_PRICE_PRO_MONTHLY` / `_YEARLY` secrets are no longer
 read and can be removed once no live subscription sits on those prices.
 
-### 4.2 ⚠ Configure the Billing Portal to disable cancellation
+### 4.2 ⚠ Stripe returns to the web app, not to the app scheme
+
+`success_url`, `cancel_url` and the portal's `return_url` are validated by
+Stripe as http(s) URLs — an app scheme is rejected when the session is created,
+so `talentsouq://billing` meant checkout never opened at all. They now point at
+`https://talentsouq.it.com/billing/return`, a page in `apps/admin` that bounces
+to `talentsouq://billing?status=…` (and explains itself to anyone who bought on
+a desktop). Set `PUBLIC_WEB_URL` as a Supabase secret to override the host on a
+preview deployment:
+
+```bash
+supabase secrets set PUBLIC_WEB_URL=https://talentsouq-preview.vercel.app
+```
+
+This means **the web app must be deployed and serving HTTPS before checkout
+works** — see the domain item in `docs/launch/launch-readiness.md`.
+
+### 4.3 ⚠ Configure the Billing Portal to disable cancellation
 
 **This is the one hole the code cannot close.** Both bundles are a 12-month
 commitment. `cancel-subscription` honours that — for monthly installments it
@@ -233,10 +253,24 @@ gauge is full.
 
 ---
 
-## 9. Still open
+## 9. Who may buy
 
-- **`cv_summary` is not charged anywhere.** There is no distinct "summary view"
-  surface in the product yet; the allowance exists but meters nothing.
+Billing actions resolve the caller's ORGANIZATION (`_shared/org.ts`, mirroring
+`private.current_org()`), not their user id, and require `org.manage_billing` —
+owner and admin only. This is not cosmetic: an organization id IS the founder's
+profile id, so keying a purchase on `user.id` silently bought a subscription
+under an invited colleague's own profile, which no one in the company could
+read. The app hides the buy/upgrade/cancel actions for everyone else and says
+who to ask.
+
+---
+
+## 10. Still open
+
+- ~~`cv_summary` is not charged anywhere.~~ **Resolved 2026-09-21.** Opening a
+  candidate's full profile out of search now spends one `cv_summary` credit,
+  once per candidate per organization and free thereafter — see
+  `candidate_unlocks` in `freelance-recruiter-subscription.md` §3.
 - **Placeholder allowances** (see §2) need pricing sign-off.
 - **Prices themselves** are excluded from the spec by design — the amounts are
   set in Stripe, not here.

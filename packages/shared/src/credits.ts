@@ -54,11 +54,35 @@ export type CreditTone = "primaryDeep" | "success" | "successDeep" | "primary" |
 export type CreditBalance = {
   credit_type: CreditType;
   used: number;
-  /** null = unlimited */
+  /** This window's plan allowance. null = unlimited. */
   total: number | null;
+  /**
+   * Unused allowance carried in from the previous window, on a plan that allows
+   * it (the solo Growth and Pro tiers carry one month; no company bundle does).
+   */
+  carried?: number;
+  /**
+   * Pay-as-you-go top-ups. Never reset by a window roll — they were bought
+   * outright, and expiring them at a month boundary would be taking back
+   * something paid for.
+   */
+  purchased?: number;
   period_start?: string | null;
   period_end?: string | null;
 };
+
+/**
+ * What a spend is actually measured against.
+ *
+ * Mirrors `public.credit_ceiling()`. Unlimited stays unlimited: adding a
+ * top-up to a balance that never runs out is meaningless, not an error.
+ */
+export function creditCeiling(
+  balance: Pick<CreditBalance, "total" | "carried" | "purchased">,
+): number | null {
+  if (balance.total === null) return null;
+  return balance.total + (balance.carried ?? 0) + (balance.purchased ?? 0);
+}
 
 export function creditLabel(type: CreditType): string {
   switch (type) {
@@ -75,6 +99,35 @@ export function creditLabel(type: CreditType): string {
 /** Short qualifier for the reset cadence, for use under a gauge. */
 export function creditPeriodLabel(type: CreditType): string {
   return CREDIT_PERIODS[type] === "month" ? "per month" : "per year";
+}
+
+/** A window longer than this is a yearly one. Comfortably clear of a 31-day month. */
+const MONTH_WINDOW_MAX_DAYS = 45;
+
+/**
+ * The cadence THIS balance actually resets on.
+ *
+ * `CREDIT_PERIODS` is the company-bundle default, but the period is stored per
+ * (plan, credit_type): the solo tiers meter CV downloads monthly where the
+ * bundles meter them across the 12-month term. Reading it off the row's own
+ * window keeps the label honest for both, and falls back to the static map when
+ * the row has no window yet.
+ */
+export function creditPeriodOf(
+  balance: Pick<CreditBalance, "credit_type" | "period_start" | "period_end">,
+): CreditPeriod {
+  const start = balance.period_start ? Date.parse(balance.period_start) : NaN;
+  const end = balance.period_end ? Date.parse(balance.period_end) : NaN;
+  if (Number.isNaN(start) || Number.isNaN(end) || end <= start) {
+    return CREDIT_PERIODS[balance.credit_type];
+  }
+  return end - start <= MONTH_WINDOW_MAX_DAYS * 86_400_000 ? "month" : "year";
+}
+
+export function creditPeriodLabelOf(
+  balance: Pick<CreditBalance, "credit_type" | "period_start" | "period_end">,
+): string {
+  return creditPeriodOf(balance) === "month" ? "per month" : "per year";
 }
 
 export function creditTone(type: CreditType): CreditTone {
@@ -99,19 +152,28 @@ export function isUnlimited(balance: Pick<CreditBalance, "total"> | undefined): 
  * Unlimited reads as 0 (an arc that never fills). `total = 0` reads as full,
  * because a zero allowance is entirely spent the moment it is touched.
  */
-export function creditFraction(balance: Pick<CreditBalance, "used" | "total">): number {
-  if (balance.total === null) return 0;
-  if (!balance.total || balance.total <= 0) return balance.used > 0 ? 1 : 0;
-  return Math.max(0, Math.min(1, balance.used / balance.total));
+export function creditFraction(
+  balance: Pick<CreditBalance, "used" | "total" | "carried" | "purchased">,
+): number {
+  const ceiling = creditCeiling(balance);
+  if (ceiling === null) return 0;
+  if (ceiling <= 0) return balance.used > 0 ? 1 : 0;
+  return Math.max(0, Math.min(1, balance.used / ceiling));
 }
 
 /** Infinity for unlimited, so comparisons against a required amount just work. */
-export function creditsRemaining(balance: Pick<CreditBalance, "used" | "total">): number {
-  if (balance.total === null) return Infinity;
-  return Math.max(0, balance.total - balance.used);
+export function creditsRemaining(
+  balance: Pick<CreditBalance, "used" | "total" | "carried" | "purchased">,
+): number {
+  const ceiling = creditCeiling(balance);
+  if (ceiling === null) return Infinity;
+  return Math.max(0, ceiling - balance.used);
 }
 
-export function hasCredits(balance: Pick<CreditBalance, "used" | "total"> | undefined, amount = 1): boolean {
+export function hasCredits(
+  balance: Pick<CreditBalance, "used" | "total" | "carried" | "purchased"> | undefined,
+  amount = 1,
+): boolean {
   if (!balance) return false;
   return creditsRemaining(balance) >= amount;
 }
@@ -124,10 +186,10 @@ export function hasCredits(balance: Pick<CreditBalance, "used" | "total"> | unde
 export const QUOTA_WARN_THRESHOLDS = [0.8, 1] as const;
 
 export function crossedThreshold(
-  before: Pick<CreditBalance, "used" | "total">,
-  after: Pick<CreditBalance, "used" | "total">,
+  before: Pick<CreditBalance, "used" | "total" | "carried" | "purchased">,
+  after: Pick<CreditBalance, "used" | "total" | "carried" | "purchased">,
 ): number | null {
-  if (after.total === null) return null;
+  if (creditCeiling(after) === null) return null;
   const from = creditFraction(before);
   const to = creditFraction(after);
   // Highest threshold newly crossed, so a single large spend that jumps
@@ -161,6 +223,32 @@ export const AI_FEATURES = [
   "offer_letter",
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
+
+/**
+ * Pay-as-you-go top-up packs (freelance spec: "buy extra searches/unlocks
+ * without upgrading tiers").
+ *
+ * Pack SIZES are product decisions and live here; the PRICES live in Stripe,
+ * one price id per pack, resolved by `supabase/functions/_shared/billing.ts`.
+ * Keeping them apart is deliberate: changing what a pack contains must not mean
+ * editing a price, and changing a price must not mean a deploy.
+ */
+export const TOPUP_PACKS = [
+  { id: "search_25", creditType: "cv_search", amount: 25 },
+  { id: "unlock_25", creditType: "cv_summary", amount: 25 },
+  { id: "download_25", creditType: "cv_view", amount: 25 },
+] as const satisfies readonly { id: string; creditType: CreditType; amount: number }[];
+
+export type TopupPack = (typeof TOPUP_PACKS)[number];
+export type TopupPackId = TopupPack["id"];
+
+export function topupPack(id: string): TopupPack | undefined {
+  return TOPUP_PACKS.find((pack) => pack.id === id);
+}
+
+export function topupPackLabel(pack: TopupPack): string {
+  return `${pack.amount} ${creditLabel(pack.creditType)}`;
+}
 
 export const AI_FEATURE_COST: Record<AiFeature, number> = {
   job_description: 2,

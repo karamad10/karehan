@@ -46,6 +46,8 @@ export * from "./Avatar";
 export * from "./JobCard";
 export * from "./StatusPill";
 export * from "./StatTile";
+export * from "./StatStrip";
+export * from "./CardCarousel";
 export * from "./CreditGauge";
 export * from "./AtsFunnel";
 export * from "./TabIcon";

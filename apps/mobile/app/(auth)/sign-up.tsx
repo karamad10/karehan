@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   EMAIL_ALREADY_REGISTERED,
   signUpSchema,
+  type AccountKind,
   type SignUpInput,
   type SignupRole,
 } from "@talentsouq/shared";
@@ -13,7 +14,8 @@ import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
 export default function SignUpScreen() {
-  const { role } = useLocalSearchParams<{ role: SignupRole }>();
+  const { role, kind } = useLocalSearchParams<{ role: SignupRole; kind?: AccountKind }>();
+  const accountKind: AccountKind | undefined = kind === "individual" ? "individual" : undefined;
   const router = useRouter();
   const { signUpWithEmail, signInWithOAuth } = useAuth();
   const [serverError, setServerError] = useState<string>();
@@ -28,8 +30,11 @@ export default function SignUpScreen() {
     setServerError(undefined);
     setNotice(undefined);
     const email = values.email.trim().toLowerCase();
-    const { error } = await signUpWithEmail(values.email, values.password, values.role);
-    if (error === EMAIL_ALREADY_REGISTERED) {
+    const { error } = await signUpWithEmail(values.email, values.password, values.role, accountKind);
+    // The sentinel is what GoTrue's anti-enumeration response is decoded into,
+    // but a project with enumeration protection off returns the real message —
+    // both mean the same thing to the user and neither may be swallowed.
+    if (error && (error === EMAIL_ALREADY_REGISTERED || /already registered|already exists/i.test(error))) {
       setNotice({ kind: "exists", email });
       return;
     }
@@ -47,7 +52,15 @@ export default function SignUpScreen() {
 
   return (
     <Screen scroll>
-      <AuthHeader eyebrow="Get started" title="Create your account" subtitle="Hire faster. Post once, reach everyone." />
+      <AuthHeader
+        eyebrow="Get started"
+        title="Create your account"
+        subtitle={
+          accountKind === "individual"
+            ? "Search verified talent across MENA. No company account needed."
+            : "Hire faster. Post once, reach everyone."
+        }
+      />
       <LanguageSwitcher />
       <Controller control={control} name="email" render={({ field, fieldState }) => (
         <Input label="Email" value={field.value} onChangeText={(value) => {
@@ -76,11 +89,18 @@ export default function SignUpScreen() {
         />
       ) : null}
       {notice?.kind === "exists" ? (
-        <FormNotice
-          tone="info"
-          title="Email already registered"
-          message={`${notice.email} already has an account. Sign in instead, or use Forgot password if needed.`}
-        />
+        <>
+          <FormNotice
+            tone="info"
+            title="Email already registered"
+            message={`${notice.email} already has an account. Sign in instead, or use Forgot password if needed.`}
+          />
+          <Button
+            label="Log in instead"
+            variant="secondary"
+            onPress={() => router.push("/(auth)/login")}
+          />
+        </>
       ) : null}
       {serverError ? <ServerError message={serverError} /> : null}
       <Button label="Create account" loading={formState.isSubmitting} onPress={onSubmit} />

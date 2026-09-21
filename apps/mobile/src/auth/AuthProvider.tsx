@@ -1,7 +1,7 @@
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 import type { Session } from "@supabase/supabase-js";
-import type { Role, SignupRole } from "@talentsouq/shared";
+import type { AccountKind, Role, SignupRole } from "@talentsouq/shared";
 import { authErrorMessage, EMAIL_ALREADY_REGISTERED } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
 import { deriveStatus } from "./deriveStatus";
@@ -14,6 +14,7 @@ import { makeRedirectUri } from "expo-auth-session";
 import { oauthProviderFor, type SocialButton } from "./socialSignIn";
 import { authExchangeFor, authParamsFromUrl, isRecoveryLink } from "./authLinking";
 import { savePendingOAuthRole, takePendingOAuthRole } from "./pendingOAuthRole";
+import { clearPendingVerification, loadPendingVerification, savePendingVerification } from "./pendingVerification";
 
 type AuthValue = {
   status: AuthStatus;
@@ -22,9 +23,16 @@ type AuthValue = {
   userId: string | null;
   /** Retry the profile load after a "profileError" status. */
   retryProfileLoad: () => void;
-  signUpWithEmail: (email: string, password: string, role: SignupRole) => Promise<{ error?: string }>;
+  signUpWithEmail: (
+    email: string,
+    password: string,
+    role: SignupRole,
+    accountKind?: AccountKind,
+  ) => Promise<{ error?: string }>;
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ error?: string }>;
+  /** The address a sign-up is waiting on, so the verify screen can offer a resend without a route param. */
+  pendingVerificationEmail: string | null;
   resendVerification: (email: string) => Promise<{ error?: string }>;
   verifyEmailOtp: (email: string, token: string) => Promise<{ error?: string }>;
   setNewPassword: (password: string) => Promise<{ error?: string }>;
@@ -65,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [recovering, setRecovering] = useState(false);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
   // The profile carries the id of the user it was loaded for, so "is this
   // loaded?" is a comparison against the current session rather than a separate
   // flag that has to be cleared in step with it. Signing out therefore needs no
@@ -119,6 +128,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return result.error.message;
     }
     if (result.data.session) {
+      void clearPendingVerification();
+      setPendingVerificationEmail(null);
       try {
         await applyPendingOAuthRole();
       } catch (error) {
@@ -133,12 +144,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applyPendingOAuthRole]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    // Both reads gate the first paint. The pending-verification address decides
+    // whether "no session" means "signed out" or "waiting on a code", and
+    // resolving it after `initialized` would flash the role picker in between.
+    void Promise.all([supabase.auth.getSession(), loadPendingVerification()]).then(([{ data }, pending]) => {
       setSession(data.session);
+      setPendingVerificationEmail(data.session?.user?.email_confirmed_at ? null : pending);
       setInitialized(true);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((e, s) => {
       setSession(s);
+      // A confirmed session settles the question for good, whatever route got
+      // the user there (the emailed link, the OTP, a later sign-in). Otherwise
+      // a stale pending address could outlive the account it belonged to and
+      // pin the user to the verify screen.
+      if (s?.user?.email_confirmed_at) {
+        void clearPendingVerification();
+        setPendingVerificationEmail(null);
+      }
       if (e === "PASSWORD_RECOVERY") setRecovering(true);
     });
     return () => sub.subscription.unsubscribe();
@@ -277,7 +300,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const onboardingCompleted = loaded?.onboardingCompleted ?? null;
 
   const emailConfirmed = !!session?.user?.email_confirmed_at;
-  const status = deriveStatus({ initialized, session, emailConfirmed, recovering });
+  const status = deriveStatus({ initialized, session, emailConfirmed, recovering, pendingVerificationEmail });
   const effectiveStatus =
     status === "signedIn" && !loaded
       ? (profileFailedFor === sessionUserId ? "profileError" : "loading")
@@ -290,7 +313,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     onboardingCompleted,
     userId: sessionUserId,
     retryProfileLoad,
-    signUpWithEmail: async (email, password, role) => {
+    pendingVerificationEmail,
+    signUpWithEmail: async (email, password, role, accountKind) => {
       const cleanEmail = email.trim().toLowerCase();
       // emailRedirectTo deep-links the confirmation email back into the app so
       // tapping the link confirms and signs the user in on-device.
@@ -298,7 +322,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data, error } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
-        options: { data: { role }, emailRedirectTo },
+        // `account_kind` is read by handle_new_user() to stamp the employer
+        // profile, so an individual recruiter is one from their first row
+        // rather than after an extra step they might never take.
+        options: {
+          data: { role, ...(accountKind ? { account_kind: accountKind } : {}) },
+          emailRedirectTo,
+        },
       });
       if (error) return { error: authErrorMessage(error.message) };
       // GoTrue hides "already registered" to prevent enumeration: it returns a
@@ -306,10 +336,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.user && (data.user.identities?.length ?? 0) === 0) {
         return { error: EMAIL_ALREADY_REGISTERED };
       }
+      // No session means the project requires confirmation. Remember who we are
+      // waiting on so the guard can route to the verify screen — which owns the
+      // code field and the resend button — instead of the role picker.
+      if (!data.session) {
+        await savePendingVerification(cleanEmail);
+        setPendingVerificationEmail(cleanEmail);
+      }
       return {};
     },
     signInWithEmail: async (email, password) => {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      const cleanEmail = email.trim().toLowerCase();
+      const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+      // An unconfirmed account is not a dead end: park it as pending so the user
+      // lands on the verify screen with a resend button instead of reading the
+      // same rejection over and over on the login form.
+      if (error && /email not confirmed/i.test(error.message)) {
+        await savePendingVerification(cleanEmail);
+        setPendingVerificationEmail(cleanEmail);
+      }
       return { error: error ? authErrorMessage(error.message) : undefined };
     },
     requestPasswordReset: async (email) => {
@@ -323,15 +368,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: error ? authErrorMessage(error.message) : undefined };
     },
     verifyEmailOtp: async (email, token) => {
-      const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: token.trim(), type: "signup" });
-      return { error: error ? authErrorMessage(error.message) : undefined };
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanToken = token.trim();
+      // A signup confirmation is a "signup" OTP, but a code that arrived from
+      // `resend` — or from a project that mails the magic-link template — is an
+      // "email" OTP, and GoTrue rejects the wrong type as if the digits were
+      // wrong. Trying the second type is the difference between "verification
+      // works" and "verification works sometimes".
+      let result = await supabase.auth.verifyOtp({ email: cleanEmail, token: cleanToken, type: "signup" });
+      if (result.error) {
+        const fallback = await supabase.auth.verifyOtp({ email: cleanEmail, token: cleanToken, type: "email" });
+        if (!fallback.error) result = fallback;
+      }
+      if (result.error) return { error: authErrorMessage(result.error.message) };
+      await clearPendingVerification();
+      setPendingVerificationEmail(null);
+      if (result.data.session) setSession(result.data.session);
+      return {};
     },
     setNewPassword: async (password) => {
       const { error } = await supabase.auth.updateUser({ password });
       if (!error) setRecovering(false);
       return { error: error ? authErrorMessage(error.message) : undefined };
     },
-    signOut: async () => { await supabase.auth.signOut(); },
+    signOut: async () => {
+      await clearPendingVerification();
+      setPendingVerificationEmail(null);
+      await supabase.auth.signOut();
+    },
     deleteAccount: async () => {
       const { error } = await supabase.rpc("delete_own_account");
       if (!error) await supabase.auth.signOut();

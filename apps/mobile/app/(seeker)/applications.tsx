@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Linking, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Badge, Button, Card, EmptyState, ErrorState, SkeletonList, Text, StatusPill } from "../../src/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, SegmentedControl, SkeletonList, Text, StatusPill } from "../../src/ui";
 import { TabScreen } from "../../src/ui/TabScreen";
 import { ApplyStatusFeedback } from "../../src/applications/ApplyStatusFeedback";
 import { useTheme } from "../../src/theme/useTheme";
@@ -30,25 +30,18 @@ export default function Applications() {
     });
   };
 
-  const tabButton = (value: "easy" | "external", label: string) => {
-    const active = tab === value;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setTab(value)}
-        style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: t.radius.md, backgroundColor: active ? t.color.primary : "transparent" }}
-      >
-        <Text style={{ color: active ? t.color.onPrimary : t.color.muted, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>{label}</Text>
-      </Pressable>
-    );
-  };
-
   return (
     <TabScreen title="Applications" eyebrow="Tracking" notifTo="/(seeker)/notifications" messagesTo="/(seeker)/messages" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
-        <View style={{ flexDirection: "row", backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, padding: 4, gap: 4 }}>
-          {tabButton("easy", `${i18n.t("Easy Applies")}${easyCount ? ` (${easyCount})` : ""}`)}
-          {tabButton("external", `${i18n.t("External Applies")}${externalCount ? ` (${externalCount})` : ""}`)}
-        </View>
+        {/* The app had three hand-rolled versions of this control, each with
+            its own geometry and colours. One component, one look. */}
+        <SegmentedControl
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "easy", label: `${i18n.t("Easy Applies")}${easyCount ? ` (${easyCount})` : ""}` },
+            { value: "external", label: `${i18n.t("External Applies")}${externalCount ? ` (${externalCount})` : ""}` },
+          ]}
+        />
         {isLoading ? <SkeletonList count={3} /> : null}
         {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
         {!isLoading && !isError && shown.length === 0 ? (

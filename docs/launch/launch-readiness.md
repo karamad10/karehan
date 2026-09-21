@@ -78,6 +78,31 @@ Secret values stay in git-ignored env files, EAS, Supabase, Stripe, Vercel, or s
 - ⏳ Verify checkout -> webhook -> DB subscription -> billing UI on a real dev/preview build using a Stripe test card.
 - ⏳ Confirm final commercial prices before live mode.
 - ⏳ Reconfirm the web-checkout decision against App Review / Play policy for the final product shape.
+- ⛔ **Checkout cannot work until the web app serves HTTPS.** Stripe validates
+  `success_url` / `cancel_url` / the portal's `return_url` as http(s) and rejects
+  an app scheme, so they now point at `https://talentsouq.it.com/billing/return`
+  (a page in `apps/admin` that bounces back to `talentsouq://billing`). Same
+  domain blocker as the legal pages below. Set `PUBLIC_WEB_URL` as a Supabase
+  secret to use a preview host in the meantime.
+- ⏳ Set the four bundle price secrets (`STRIPE_PRICE_{BASIC,PREMIUM}_{UPFRONT,INSTALLMENTS}`)
+  — checkout throws "missing Stripe price secret" without them.
+- ⏳ In Stripe → Settings → Billing → Customer portal, **disable cancellation**:
+  the portal would otherwise let a customer end a 12-month commitment at the next
+  monthly invoice. See `docs/specs/subscription-bundles.md` §4.3.
+- ⏳ Test the bundles with a **second seat**, not just the founder: invite an
+  admin and a recruiter and confirm each sees the company's plan, jobs, pipeline
+  and interviews, and that only owner/admin see the billing actions.
+- ⏳ The **independent-recruiter tier** (`docs/specs/freelance-recruiter-subscription.md`)
+  is built but hidden. To launch it: create the three monthly solo prices and the
+  three one-time top-up prices in Stripe, set their secrets, and build with
+  `EXPO_PUBLIC_SOLO_TIER=1`. Doing nothing leaves it invisible.
+- ⏳ **Nine migrations are pending on production** (six from 2026-09-16, three
+  from 2026-09-21). Verified 2026-09-21 against a local stack: all 98 replay
+  cleanly from empty, 45/45 DB integration tests pass, `db advisors` reports no
+  errors, and there is **no drift** between local and remote history. `pnpm deploy`
+  re-runs those checks and previews the SQL before applying it.
+
+> The short, human-only version of this whole file is [`LAUNCH.md`](../../LAUNCH.md).
 
 ## 4. Push Notifications
 

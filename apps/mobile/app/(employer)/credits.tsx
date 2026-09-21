@@ -1,7 +1,11 @@
-import { RefreshControl, ScrollView, View } from "react-native";
+import { useState } from "react";
+import { Alert, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { AI_FEATURES, AI_FEATURE_COST, aiFeatureLabel, planLabel } from "@talentsouq/shared";
+import {
+  AI_FEATURES, AI_FEATURE_COST, aiFeatureLabel, creditPeriodOf, planLabel,
+  TOPUP_PACKS, topupPackLabel,
+} from "@talentsouq/shared";
 import {
   Button, CreditGauge, ErrorState, PageTitle, SectionCard, SkeletonList, Text,
 } from "../../src/ui";
@@ -9,6 +13,10 @@ import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useEmployerCredits } from "../../src/employer/useEmployerCredits";
 import { useSubscription } from "../../src/billing/useSubscription";
+import { useOrganization } from "../../src/employer/useOrganization";
+import { supabase } from "../../src/lib/supabase";
+import { functionErrorMessage } from "../../src/lib/functionError";
+import * as WebBrowser from "expo-web-browser";
 
 /**
  * Subscription & Credits — the spec's signature module (Section 8).
@@ -18,13 +26,44 @@ export default function Credits() {
   const t = useTheme();
   const i18n = useI18n();
   const router = useRouter();
-  const { balances, isLoading, isError, isRefetching, refetch } = useEmployerCredits();
+  const { balances, isLoading, isError, isRefetching, refetch, invalidate } = useEmployerCredits();
   const { plan, isPaid, isTrialing, termStart, termEnd } = useSubscription();
+  const { allows } = useOrganization();
+  const [buying, setBuying] = useState<string | null>(null);
+
+  /**
+   * Buy a pay-as-you-go pack.
+   *
+   * The credits are granted by the Stripe webhook, not here — a checkout that
+   * is opened and abandoned must not add anything — so the balance updates a
+   * moment after the browser closes rather than instantly.
+   */
+  const buyTopup = async (packId: string) => {
+    setBuying(packId);
+    try {
+      const { data, error } = await supabase.functions.invoke("create-topup-session", {
+        body: { pack: packId },
+      });
+      if (error) throw new Error(functionErrorMessage(error));
+      const url = (data as { url?: string } | null)?.url;
+      if (!url) throw new Error("The checkout page could not be opened.");
+      await WebBrowser.openAuthSessionAsync(url, "talentsouq://billing");
+      invalidate();
+    } catch (e) {
+      Alert.alert(i18n.t("Couldn't start checkout"), e instanceof Error ? e.message : i18n.t("Please try again."));
+    } finally {
+      setBuying(null);
+    }
+  };
 
   if (isLoading) return <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}><View style={{ padding: t.screenPadding }}><SkeletonList count={2} /></View></SafeAreaView>;
   if (isError) return <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}><View style={{ padding: t.screenPadding }}><ErrorState onRetry={refetch} /></View></SafeAreaView>;
 
-  const resets = balances.find((b) => b.period_end)?.period_end;
+  // Two cadences, two dates. The old single "Resets" line took whichever
+  // balance happened to come first — the yearly job allowance — and printed its
+  // term end under the monthly CV-search dial as if that were when it refilled.
+  const monthlyReset = balances.find((b) => b.period_end && creditPeriodOf(b) === "month")?.period_end;
+  const yearlyReset = balances.find((b) => b.period_end && creditPeriodOf(b) === "year")?.period_end;
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
@@ -61,12 +100,37 @@ export default function Credits() {
               <CreditGauge key={b.credit_type} balance={b} />
             ))}
           </View>
-          {resets ? (
+          {monthlyReset || yearlyReset ? (
             <Text style={{ color: t.color.subtle, fontSize: t.font.size.micro, lineHeight: t.font.line.micro, marginTop: t.spacing.md, textAlign: "center" }}>
-              {`${i18n.t("Resets")} ${new Date(resets).toLocaleDateString()}`}
+              {[
+                monthlyReset ? `${i18n.t("Monthly balances reset")} ${new Date(monthlyReset).toLocaleDateString()}` : null,
+                yearlyReset ? `${i18n.t("Yearly balances reset")} ${new Date(yearlyReset).toLocaleDateString()}` : null,
+              ].filter(Boolean).join("\n")}
             </Text>
           ) : null}
         </SectionCard>
+
+        {/* Pay-as-you-go: "buy extra searches/unlocks without upgrading
+            tiers — useful for a one-off busy month." Top-ups never expire at a
+            window roll, which is the whole point of buying them. */}
+        {isPaid && allows("org.manage_billing") ? (
+          <SectionCard label="Need more this month?" icon="premium">
+            <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, marginBottom: t.spacing.sm }}>
+              Top-ups are added straight to your balance and stay there — they do not reset at the end of the period.
+            </Text>
+            <View style={{ gap: t.spacing.sm }}>
+              {TOPUP_PACKS.map((pack) => (
+                <Button
+                  key={pack.id}
+                  label={`Buy ${topupPackLabel(pack)}`}
+                  variant="secondary"
+                  loading={buying === pack.id}
+                  onPress={() => buyTopup(pack.id)}
+                />
+              ))}
+            </View>
+          </SectionCard>
+        ) : null}
 
         <SectionCard label="AI credit costs" icon="ai">
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, marginBottom: t.spacing.sm }}>

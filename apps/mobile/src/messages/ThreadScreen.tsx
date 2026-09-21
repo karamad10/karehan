@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Alert, RefreshControl, View } from "react-native";
+import { quotaErrorMessage } from "../lib/functionError";
 import { useLocalSearchParams } from "expo-router";
 import { Button, Display, Input, KeyboardFormScrollView, SectionCard, SkeletonList, Text } from "../ui";
 import { useAuth } from "../auth/useAuth";
@@ -76,7 +77,13 @@ export function ThreadScreen() {
       await send(body, id);
       setBody("");
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't send"), e?.message ?? i18n.t("Please try again."));
+      // Reaching a candidate spends an outreach credit, charged by a trigger on
+      // thread creation — so running out surfaces here as a raw Postgres
+      // message unless it is translated.
+      Alert.alert(
+        i18n.t("Couldn't send"),
+        quotaErrorMessage(e) ?? e?.message ?? i18n.t("Please try again."),
+      );
     } finally {
       setSending(false);
     }

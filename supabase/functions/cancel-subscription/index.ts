@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
+import { billingOrgFor } from "../_shared/org.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
@@ -34,10 +35,13 @@ Deno.serve(async (req) => {
     const user = userData.user;
     if (!user) return new Response("unauthorized", { status: 401 });
 
+    const billing = await billingOrgFor(admin, user.id);
+    if (!billing.ok) return billing.response;
+
     const { data: sub } = await admin
       .from("subscriptions")
       .select("stripe_subscription_id, status, billing_mode, term_end")
-      .eq("employer_id", user.id)
+      .eq("employer_id", billing.orgId)
       .maybeSingle();
 
     if (!sub?.stripe_subscription_id) return new Response("no subscription", { status: 400 });

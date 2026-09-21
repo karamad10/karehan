@@ -6,6 +6,13 @@ import {
   hasFeaturedEmployerBadge,
   hasAiResponseManager,
   upgradeTargets,
+  downgradeTargets,
+  canPostJobs,
+  rolloverMonths,
+  isSoloPlan,
+  planFamily,
+  plansFor,
+  SOLO_PLANS,
   PLAN_LIMITS,
 } from "../plans";
 
@@ -83,5 +90,69 @@ describe("upgradeTargets", () => {
 
   it("offers nothing above premium", () => {
     expect(upgradeTargets("premium")).toEqual([]);
+  });
+});
+
+describe("individual recruiter tiers", () => {
+  it("are search-and-unlock only, with a single seat", () => {
+    for (const plan of SOLO_PLANS) {
+      expect(canPostJobs(plan)).toBe(false);
+      expect(seatLimit(plan)).toBe(1);
+      expect(canFeature(plan)).toBe(false);
+      expect(hasFeaturedEmployerBadge(plan)).toBe(false);
+      expect(hasAiResponseManager(plan)).toBe(false);
+    }
+    // Everything the company bundles sell stays postable.
+    for (const plan of ["free", "basic", "premium"] as const) {
+      expect(canPostJobs(plan)).toBe(true);
+    }
+  });
+
+  // "Starter: no rollover. Growth and Pro: one month." No company bundle rolls
+  // over at all — the bundle spec says unused credits do not carry.
+  it("carry unused allowance only on Growth and Pro", () => {
+    expect(rolloverMonths("solo_starter")).toBe(0);
+    expect(rolloverMonths("solo_growth")).toBe(1);
+    expect(rolloverMonths("solo_pro")).toBe(1);
+    for (const plan of ["free", "basic", "premium"] as const) {
+      expect(rolloverMonths(plan)).toBe(0);
+    }
+  });
+
+  /**
+   * The two families are different products. Offering a solo recruiter a
+   * company bundle as an "upgrade" would silently sell them four seats and a
+   * 12-month commitment they never asked for.
+   */
+  it("never appear in a company plan's move list, or vice versa", () => {
+    for (const plan of ["free", "basic", "premium"] as const) {
+      for (const target of upgradeTargets(plan)) expect(isSoloPlan(target)).toBe(false);
+      expect(downgradeTargets(plan)).toEqual([]);
+    }
+    for (const plan of SOLO_PLANS) {
+      for (const target of [...upgradeTargets(plan), ...downgradeTargets(plan)]) {
+        expect(isSoloPlan(target)).toBe(true);
+      }
+    }
+  });
+
+  // Monthly billing with proration, so both directions are open mid-cycle —
+  // unlike the bundles, where the 12-month term is a commitment.
+  it("can be downgraded mid-cycle", () => {
+    expect(downgradeTargets("solo_pro")).toEqual(["solo_starter", "solo_growth"]);
+    expect(downgradeTargets("solo_growth")).toEqual(["solo_starter"]);
+    expect(downgradeTargets("solo_starter")).toEqual([]);
+  });
+
+  it("are the only tiers an individual account is offered", () => {
+    expect(plansFor("individual")).toEqual([...SOLO_PLANS]);
+    expect(plansFor("company")).toEqual(["free", "basic", "premium"]);
+  });
+
+  it("survive a round trip through effectivePlan", () => {
+    expect(effectivePlan({ status: "active", plan: "solo_growth" })).toBe("solo_growth");
+    expect(effectivePlan({ status: "canceled", plan: "solo_growth" })).toBe("free");
+    expect(planFamily("solo_growth")).toBe("solo");
+    expect(planFamily("premium")).toBe("company");
   });
 });

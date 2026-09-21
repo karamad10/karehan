@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   CREDIT_TYPES, CREDIT_PERIODS, creditFraction, creditsRemaining, hasCredits, creditLabel,
-  creditTone, crossedThreshold, isUnlimited,
+  creditTone, crossedThreshold, isUnlimited, creditCeiling, creditPeriodOf,
+  TOPUP_PACKS, topupPack, topupPackLabel,
   AI_FEATURE_COST, AI_FEATURES,
 } from "../credits";
 
@@ -154,4 +155,75 @@ it("prices exactly the features the edge function is able to charge for", () => 
 it("keeps candidate ranking out of the paid generators — it is the free matching pipeline", () => {
   expect(AI_FEATURES).not.toContain("candidate_ranking");
   expect(AI_FEATURE_COST).not.toHaveProperty("candidate_ranking");
+});
+
+describe("rollover and top-ups", () => {
+  const base = { credit_type: "cv_search" as const, used: 0, total: 20 };
+
+  /**
+   * Carried allowance and purchased top-ups are spendable, so they are part of
+   * the ceiling. Measuring against `total` alone would refuse a search the
+   * recruiter had just paid for.
+   */
+  it("count toward what can be spent", () => {
+    expect(creditCeiling(base)).toBe(20);
+    expect(creditCeiling({ ...base, carried: 12 })).toBe(32);
+    expect(creditCeiling({ ...base, carried: 12, purchased: 25 })).toBe(57);
+    expect(creditsRemaining({ ...base, used: 18, carried: 12, purchased: 25 })).toBe(39);
+    expect(hasCredits({ ...base, used: 20, purchased: 25 })).toBe(true);
+    expect(hasCredits({ ...base, used: 20 })).toBe(false);
+  });
+
+  it("leave unlimited unlimited", () => {
+    expect(creditCeiling({ ...base, total: null, purchased: 25 })).toBeNull();
+    expect(creditsRemaining({ ...base, total: null, purchased: 25 })).toBe(Infinity);
+  });
+
+  // The gauge and the 80/100% warnings measure the same ceiling a spend does,
+  // or a recruiter with a top-up would be told they were out while they were not.
+  it("are reflected in the gauge and the warnings", () => {
+    expect(creditFraction({ ...base, used: 20, purchased: 20 })).toBe(0.5);
+    expect(crossedThreshold(
+      { ...base, used: 15, purchased: 20 },
+      { ...base, used: 33, purchased: 20 },
+    )).toBe(0.8);
+    expect(crossedThreshold(
+      { ...base, used: 15 },
+      { ...base, used: 20 },
+    )).toBe(1);
+  });
+});
+
+describe("credit period", () => {
+  // The period is stored per (plan, credit_type): the solo tiers meter CV
+  // downloads monthly where the company bundles meter them across the term.
+  it("is read off the balance's own window, not the static map", () => {
+    expect(creditPeriodOf({
+      credit_type: "cv_view",
+      period_start: "2026-09-01T00:00:00Z",
+      period_end: "2026-10-01T00:00:00Z",
+    })).toBe("month");
+    expect(creditPeriodOf({
+      credit_type: "cv_view",
+      period_start: "2026-09-01T00:00:00Z",
+      period_end: "2027-09-01T00:00:00Z",
+    })).toBe("year");
+  });
+
+  it("falls back to the type's default when there is no window yet", () => {
+    expect(creditPeriodOf({ credit_type: "cv_view", period_start: null, period_end: null })).toBe("year");
+    expect(creditPeriodOf({ credit_type: "cv_search", period_start: null, period_end: null })).toBe("month");
+  });
+});
+
+describe("top-up packs", () => {
+  it("name a real credit type and a positive amount", () => {
+    for (const pack of TOPUP_PACKS) {
+      expect(CREDIT_TYPES).toContain(pack.creditType);
+      expect(pack.amount).toBeGreaterThan(0);
+      expect(topupPackLabel(pack)).toContain(String(pack.amount));
+    }
+    expect(topupPack("search_25")?.creditType).toBe("cv_search");
+    expect(topupPack("nope")).toBeUndefined();
+  });
 });

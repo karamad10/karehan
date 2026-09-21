@@ -1,6 +1,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
-import { isBillingMode, isTier, priceIdFor, TERM_MONTHS } from "../_shared/billing.ts";
+import {
+  billingReturnUrl, isAnyTier, isBillingMode, isSoloTier, priceIdForAny, TERM_MONTHS,
+} from "../_shared/billing.ts";
+import { billingOrgFor } from "../_shared/org.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
@@ -19,10 +22,18 @@ Deno.serve(async (req) => {
     const user = userData.user;
     if (!user) return new Response("unauthorized", { status: 401 });
 
+    // The subscription belongs to the ORGANIZATION, not to whoever opened the
+    // screen. For a founder these are the same id; for an invited admin they
+    // are not, and keying the purchase on their own profile id would have
+    // bought a plan nobody in the company could read.
+    const billing = await billingOrgFor(admin, user.id);
+    if (!billing.ok) return billing.response;
+    const employerId = billing.orgId;
+
     const { data: existing } = await admin
       .from("subscriptions")
       .select("status, stripe_customer_id")
-      .eq("employer_id", user.id)
+      .eq("employer_id", employerId)
       .maybeSingle();
 
     // An account that already holds a live subscription upgrades through
@@ -35,41 +46,63 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const tier = body?.tier;
     const mode = body?.mode ?? "upfront";
-    if (!isTier(tier)) return new Response("unknown tier", { status: 400 });
+    if (!isAnyTier(tier)) return new Response("unknown tier", { status: 400 });
     if (!isBillingMode(mode)) return new Response("unknown billing mode", { status: 400 });
 
-    const price = priceIdFor(tier, mode);
+    const solo = isSoloTier(tier);
+
+    // The tier has to match what kind of account this is. Otherwise an
+    // individual recruiter could buy a 4-seat company bundle they cannot use,
+    // or a company could buy a one-seat solo plan and lose job posting.
+    const { data: employer } = await admin
+      .from("employer_profiles")
+      .select("account_kind")
+      .eq("profile_id", employerId)
+      .maybeSingle();
+    const individual = employer?.account_kind === "individual";
+    if (solo !== individual) {
+      return new Response(
+        solo
+          ? "solo plans are for individual recruiter accounts"
+          : "company bundles are for company accounts",
+        { status: 409 },
+      );
+    }
+
+    const price = priceIdForAny(tier, mode);
 
     let customerId = existing?.stripe_customer_id ?? null;
     if (!customerId) {
       const customer = await stripe.customers.create({
         email: user.email ?? undefined,
-        metadata: { employer_id: user.id },
+        metadata: { employer_id: employerId },
       });
       customerId = customer.id;
-      await admin.from("subscriptions").upsert({ employer_id: user.id, stripe_customer_id: customerId });
+      await admin.from("subscriptions").upsert({ employer_id: employerId, stripe_customer_id: customerId });
     }
 
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       customer: customerId,
-      client_reference_id: user.id,
+      client_reference_id: employerId,
       line_items: [{ price, quantity: 1 }],
       subscription_data: {
+        // The freelance spec asks for an introductory offer; a 14-day trial is
+        // the same one the bundles already run.
         trial_period_days: 14,
         // The webhook reads the tier from the price, not from here. This
         // metadata exists so a subscription is legible in the Stripe dashboard
         // and so support can see what was sold without a price lookup.
         metadata: {
-          employer_id: user.id,
+          employer_id: employerId,
           tier,
-          billing_mode: mode,
-          term_months: String(TERM_MONTHS),
+          billing_mode: solo ? "monthly" : mode,
+          term_months: solo ? "" : String(TERM_MONTHS),
         },
       },
       allow_promotion_codes: true,
-      success_url: "talentsouq://billing?status=success",
-      cancel_url: "talentsouq://billing?status=cancel",
+      success_url: billingReturnUrl("success"),
+      cancel_url: billingReturnUrl("cancel"),
     });
 
     return new Response(JSON.stringify({ url: session.url }), {

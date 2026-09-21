@@ -1,4 +1,4 @@
-import { estimateMrr, countByTier, summarizeByStatus, segmentRoles, bucketByDay, trendDelta, topCounts, sumBuckets } from "../admin-metrics";
+import { estimateMrr, countByTier, familyOf, mrrByFamily, summarizeByStatus, segmentRoles, bucketByDay, trendDelta, topCounts, sumBuckets } from "../admin-metrics";
 
 const NOW = new Date("2026-06-25T12:00:00Z").getTime();
 const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
@@ -93,13 +93,53 @@ describe("countByTier", () => {
       { status: "canceled", plan: "premium" },
       { status: "free", plan: "free" },
     ];
-    expect(countByTier(subs)).toEqual({ basic: 2, premium: 1, total: 3 });
+    expect(countByTier(subs)).toEqual({ basic: 2, premium: 1, solo: 0, total: 3 });
   });
 
   it("counts a legacy pro row as premium", () => {
     expect(countByTier([{ status: "active", plan: "pro" }])).toEqual({
-      basic: 0, premium: 1, total: 1,
+      basic: 0, premium: 1, solo: 0, total: 1,
     });
+  });
+
+  // The freelance tier is a different product on a different commitment, so it
+  // is counted apart from the company bundles rather than folded into Basic.
+  it("counts individual-recruiter plans as their own family", () => {
+    const subs = [
+      { status: "active", plan: "solo_starter" },
+      { status: "active", plan: "solo_pro" },
+      { status: "active", plan: "basic" },
+    ];
+    expect(countByTier(subs)).toEqual({ basic: 1, premium: 0, solo: 2, total: 3 });
+    expect(familyOf("solo_growth")).toBe("solo");
+    expect(familyOf("premium")).toBe("company");
+    expect(familyOf(null)).toBe("company");
+  });
+});
+
+describe("mrrByFamily", () => {
+  const prices = {
+    basic: { monthly: 500, yearly: 5000 },
+    premium: { monthly: 900, yearly: 9000 },
+    solo_starter: { monthly: 299, yearly: 3050 },
+    solo_pro: { monthly: 1299, yearly: 13250 },
+  };
+
+  it("reports employer and individual-recruiter revenue separately", () => {
+    const subs = [
+      { status: "active", plan: "basic", billing_cycle: "monthly" },
+      { status: "active", plan: "solo_starter", billing_cycle: "monthly" },
+      { status: "active", plan: "solo_pro", billing_cycle: "monthly" },
+      { status: "canceled", plan: "solo_pro", billing_cycle: "monthly" },
+    ];
+    expect(mrrByFamily(subs, prices)).toEqual({ company: 500, solo: 1598, total: 2098 });
+  });
+
+  // Better to under-report than to price a Growth subscription as if it were
+  // Basic, which is what the old fallback did for any unknown plan.
+  it("contributes nothing for a tier with no configured price", () => {
+    const subs = [{ status: "active", plan: "solo_growth", billing_cycle: "monthly" }];
+    expect(estimateMrr(subs, prices)).toBe(0);
   });
 });
 

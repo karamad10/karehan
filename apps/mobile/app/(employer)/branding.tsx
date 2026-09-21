@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { isSupportedVideoUrl, isValidSlug, slugify } from "@talentsouq/shared";
 import {
-  Button, Checkbox, EmptyState, ErrorState, Icon, Input, PageTitle, SectionCard,
+  Button, Checkbox, EmptyState, ErrorState, FormNotice, Icon, Input, PageTitle, SectionCard,
   SkeletonList, Text,
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
@@ -10,6 +10,7 @@ import { useI18n } from "../../src/i18n/useI18n";
 import { useOrganization } from "../../src/employer/useOrganization";
 import { useCareerPage, useCompanyMedia } from "../../src/employer/useCompanyMedia";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
+import { useBrandingGrant } from "../../src/employer/useBrandingGrant";
 
 /** The public career-page host. Kept beside the slug field so the employer can
  *  see the address they are actually publishing. */
@@ -29,6 +30,7 @@ export default function Branding() {
   const { data: company } = useEmployerProfile();
   const career = useCareerPage();
   const media = useCompanyMedia();
+  const grant = useBrandingGrant();
 
   const canManage = allows("branding.manage");
 
@@ -181,6 +183,24 @@ export default function Branding() {
       refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={media.isRefetching} onRefresh={() => { career.refetch(); media.refetch(); }} />}
     >
       <PageTitle title="Employer branding" eyebrow="Find" />
+
+      {/* Branding is free for the first 12 months after the account is created,
+          then becomes a paid add-on. Saying so two months out is the difference
+          between an upsell and a surprise. */}
+      {grant.data?.endingSoon ? (
+        <FormNotice
+          tone="info"
+          title="Branding is free for a little longer"
+          message={`Your career page and logo are included until ${new Date(grant.data.freeUntil!).toLocaleDateString()}. After that, employer branding becomes a paid add-on — or it stays included on Premium.`}
+        />
+      ) : null}
+      {grant.data && !grant.data.included ? (
+        <FormNotice
+          tone="info"
+          title="Employer branding is a paid add-on"
+          message="Your free branding period has ended. Talk to us about adding it, or move to Premium, which includes it."
+        />
+      ) : null}
 
       <SectionCard label="Career page" icon="globe">
         <View style={{ gap: t.spacing.sm }}>

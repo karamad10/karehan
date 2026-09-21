@@ -16,6 +16,7 @@ import { Avatar, Button, Chip, EmptyState, ErrorState, Icon, Input, PageTitle, S
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
+import { useDebouncedValue } from "../../src/lib/useDebouncedValue";
 import { functionErrorMessage, isQuotaExhausted } from "../../src/lib/functionError";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 import { useSeekerDirectory, rankSeekers, scoreSeekers, type DirectorySeeker } from "../../src/invites/useSeekerDirectory";
@@ -23,6 +24,7 @@ import { useCandidateFilters } from "../../src/invites/CandidateFiltersContext";
 import { useInvites } from "../../src/invites/useInvites";
 import { useRouter } from "expo-router";
 import { useCvFolders } from "../../src/employer/useTalentSearch";
+import { useCandidateUnlocks } from "../../src/employer/useCandidateUnlocks";
 
 export default function FindCandidates() {
   const t = useTheme();
@@ -30,13 +32,21 @@ export default function FindCandidates() {
   const router = useRouter();
   const { filters, setFilters } = useCandidateFilters();
   const [term, setTerm] = useState("");
+  // Every distinct keyword is a distinct search, and a search costs a CV-search
+  // credit. Passing the raw input through billed one credit PER KEYSTROKE —
+  // typing "accountant" cost ten of the two thousand a Basic bundle includes.
+  const searchTerm = useDebouncedValue(term, 600);
   const [jobId, setJobId] = useState<string | undefined>();
   const [folderCandidate, setFolderCandidate] = useState<DirectorySeeker | null>(null);
   const [pendingAction, setPendingAction] = useState<{ type: "invite" | "folder" | "cv"; seekerId: string } | null>(null);
-  const directory = useSeekerDirectory({ ...filters, keyword: term });
+  const directory = useSeekerDirectory({ ...filters, keyword: searchTerm });
   const { data: jobs } = useEmployerJobs();
   const { sent, sendInvite } = useInvites();
   const folders = useCvFolders();
+  // A candidate's full profile costs one CV-summary credit, once, for the whole
+  // organization. Until this shipped, `cv_summary` was an allowance both specs
+  // sell that metered nothing at all.
+  const unlocks = useCandidateUnlocks();
 
   const activeJobs = (jobs ?? []).filter((j: any) => j.status === "active");
   const selectedJob = jobId ?? activeJobs[0]?.id;
@@ -121,6 +131,28 @@ export default function FindCandidates() {
       else if (error) Alert.alert(i18n.t("Couldn't send invite"), error);
       else Alert.alert(i18n.t("Invite sent"), i18n.t("We've notified the candidate."));
     } finally { setPendingAction(null); }
+  };
+
+  /**
+   * Open a candidate's full profile, unlocking it the first time.
+   *
+   * The charge is server-side and idempotent, so a double tap cannot pay twice
+   * and a colleague opening the same profile pays nothing.
+   */
+  const openProfile = async (seeker: DirectorySeeker) => {
+    try {
+      if (!unlocks.isUnlocked(seeker.id)) await unlocks.unlock(seeker.id);
+      router.push({ pathname: "/(employer)/user", params: { id: seeker.id } });
+    } catch (e) {
+      if (isQuotaExhausted(e)) {
+        Alert.alert(
+          i18n.t("Candidate unlocks used up"),
+          i18n.t("You've unlocked every candidate your plan includes for this period."),
+        );
+        return;
+      }
+      Alert.alert(i18n.t("Couldn't open the profile"), functionErrorMessage(e));
+    }
   };
 
   const addToFolder = async (folderId: string) => {
@@ -260,6 +292,16 @@ export default function FindCandidates() {
                 </View>
               ) : null}
               <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Button
+                    label={unlocks.isUnlocked(s.id) ? "View profile" : "Unlock profile"}
+                    icon={unlocks.isUnlocked(s.id) ? "person" : "lock"}
+                    size="sm"
+                    loading={unlocks.unlockingId === s.id}
+                    disabled={!!pendingAction}
+                    onPress={() => openProfile(s)}
+                  />
+                </View>
                 <View style={{ flex: 1 }}><Button label="View CV" icon="doc" size="sm" variant="secondary" loading={pendingAction?.type === "cv" && pendingAction.seekerId === s.id} disabled={!!pendingAction} onPress={() => openCv(s)} /></View>
                 <View style={{ flex: 1 }}><Button label="Add to folder" icon="folder" size="sm" variant="secondary" loading={pendingAction?.type === "folder" && pendingAction.seekerId === s.id} disabled={!!pendingAction} onPress={() => folders.folders.length ? setFolderCandidate(s) : Alert.alert(i18n.t("No folders yet"), i18n.t("Create a CV folder first."))} /></View>
               </View>

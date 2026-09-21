@@ -1,3 +1,5 @@
+import { CREDIT_TYPES, creditLabel, type CreditType } from "@talentsouq/shared";
+
 /**
  * Pull the real message out of a Supabase Edge Function error.
  *
@@ -34,4 +36,25 @@ export function isQuotaExhausted(error: unknown): boolean {
   if (/insufficient/i.test(message)) return true;
   const status = (error as { context?: { status?: unknown } })?.context?.status;
   return status === 402;
+}
+
+/**
+ * Friendly copy for "you are out of allowance", or null when the failure is
+ * something else.
+ *
+ * `consume_credit()` raises `insufficient cv_view credits (3000 of 3000 used)`.
+ * That message reaches the user verbatim wherever a credit is charged by a
+ * trigger rather than by an edge function — posting a job, or messaging a
+ * candidate, where the charge is a side effect of the insert and there is no
+ * function in between to translate it.
+ */
+export function quotaErrorMessage(error: unknown): string | null {
+  const raw = functionErrorMessage(error, "");
+  const match = /insufficient ([a-z_]+) credits/i.exec(raw);
+  if (!match) return null;
+  const type = match[1] as CreditType;
+  if (!(CREDIT_TYPES as readonly string[]).includes(type)) {
+    return "You have used your whole allowance for this period. Upgrade your package or wait for it to reset.";
+  }
+  return `Your ${creditLabel(type)} allowance is used up for this period. Upgrade your package or wait for it to reset.`;
 }

@@ -6,6 +6,7 @@ import { useTheme } from "../../src/theme/useTheme";
 import { ThemeToggle } from "../../src/theme/ThemeToggle";
 import type { SignupRole } from "@talentsouq/shared";
 import { useI18n } from "../../src/i18n/useI18n";
+import { SOLO_TIER_ENABLED } from "../../src/billing/soloTier";
 
 const TS_MARK = require("../../assets/images/ts-mark-ondark.png");
 
@@ -55,7 +56,8 @@ export default function RoleScreen() {
   const router = useRouter();
   const t = useTheme();
   const { isRTL } = useI18n();
-  const choose = (role: SignupRole) => router.push({ pathname: "/(auth)/sign-up", params: { role } });
+  const choose = (role: SignupRole, kind?: "individual") =>
+    router.push({ pathname: "/(auth)/sign-up", params: { role, ...(kind ? { kind } : {}) } });
   const rowDir = isRTL ? "row-reverse" : "row";
 
   return (
@@ -107,6 +109,16 @@ export default function RoleScreen() {
           body="Find, hire and manage the right talent."
           onPress={() => choose("employer")}
         />
+        {/* Hidden until the solo prices exist in Stripe — see soloTier.ts. */}
+        {SOLO_TIER_ENABLED ? (
+          <RoleCard
+            icon="search"
+            circleColor={t.color.primaryDeep}
+            title="For Independent Recruiters"
+            body="Search and unlock candidates on a monthly plan. No company needed."
+            onPress={() => choose("employer", "individual")}
+          />
+        ) : null}
       </View>
 
     </Screen>

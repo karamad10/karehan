@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, View, AccessibilityInfo } from "react-native";
 import Svg, { Circle, G } from "react-native-svg";
 import {
-  creditFraction, creditLabel, creditTone, creditsRemaining, isUnlimited,
+  creditFraction, creditLabel, creditPeriodLabelOf, creditTone, creditsRemaining, isUnlimited,
   type CreditBalance, type CreditTone,
 } from "@talentsouq/shared";
 import { useTheme } from "../theme/useTheme";
@@ -125,8 +125,12 @@ export function CreditGauge({ balance, size = 108 }: { balance: CreditBalance; s
       >
         {label}
       </Text>
+      {/* The cadence belongs on the dial. CV search resets monthly while CV
+          views run for the whole 12-month term — without this the two read as
+          the same kind of number and one screen-level "Resets on…" line was
+          wrong for half of them. */}
       <Text raw style={{ textAlign: "center", fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.subtle }}>
-        {unlimited ? i18n.t("Unlimited") : `${remaining} ${i18n.t("left")}`}
+        {`${unlimited ? i18n.t("Unlimited") : `${remaining} ${i18n.t("left")}`} · ${i18n.t(creditPeriodLabelOf(balance))}`}
       </Text>
     </View>
   );

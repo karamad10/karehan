@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocalSearchParams } from "expo-router";
-import { Screen, Display, Text, Input, Button, ServerError } from "../../src/ui";
+import { Screen, Display, Text, Input, Button, ServerError, FormNotice } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
@@ -18,14 +18,19 @@ const OTP_MIN_LENGTH = 6;
 const OTP_MAX_LENGTH = 10;
 
 export default function VerifyEmailScreen() {
-  const { signOut, resendVerification, verifyEmailOtp } = useAuth();
-  const { email } = useLocalSearchParams<{ email?: string }>();
+  const { signOut, resendVerification, verifyEmailOtp, pendingVerificationEmail } = useAuth();
+  const params = useLocalSearchParams<{ email?: string }>();
+  // The route param only exists when this screen was opened from a link that
+  // carried it. Sign-up parks the address on the auth context instead, so the
+  // code field and the resend button are here every time — not only sometimes.
+  const email = params.email ?? pendingVerificationEmail ?? undefined;
   const { t } = useI18n();
   const theme = useTheme();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string>();
   const [note, setNote] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -36,19 +41,27 @@ export default function VerifyEmailScreen() {
   }, [cooldown]);
 
   const onVerify = async () => {
-    if (!email || code.trim().length < OTP_MIN_LENGTH) return;
-    setBusy(true); setError(undefined); setNote(undefined);
+    setNote(undefined);
+    if (!email) return setError(t("We don't know which address to verify. Sign in again to continue."));
+    if (code.trim().length < OTP_MIN_LENGTH) {
+      return setError(`${t("Enter the full code")} (${OTP_MIN_LENGTH}–${OTP_MAX_LENGTH} ${t("digits")}).`);
+    }
+    setBusy(true); setError(undefined);
     const { error } = await verifyEmailOtp(email, code);
     setBusy(false);
     if (error) setError(error); // success → the root guard routes the user in
   };
 
   const onResend = async () => {
-    if (!email || cooldown > 0) return;
+    if (cooldown > 0 || resending) return;
+    setNote(undefined);
+    if (!email) return setError(t("We don't know which address to verify. Sign in again to continue."));
     setError(undefined);
+    setResending(true);
     const { error } = await resendVerification(email);
+    setResending(false);
     if (error) setError(error);
-    else { setNote(t("Confirmation email sent again.")); setCooldown(RESEND_COOLDOWN); }
+    else { setNote(t("Confirmation email sent again. Check your inbox and spam folder.")); setCooldown(RESEND_COOLDOWN); }
   };
 
   return (
@@ -61,30 +74,32 @@ export default function VerifyEmailScreen() {
       </Text>
 
       {email ? (
-        <>
-          <Input
-            label="Verification code"
-            value={code}
-            onChangeText={(x) => setCode(x.replace(/\D/g, "").slice(0, OTP_MAX_LENGTH))}
-            keyboardType="number-pad"
-            maxLength={OTP_MAX_LENGTH}
-            textContentType="oneTimeCode"
-            autoComplete="one-time-code"
-            placeholder="123456"
-          />
-          {error ? <ServerError message={error} /> : null}
-          <Button label="Verify" loading={busy} onPress={onVerify} />
-          <Button
-            label={cooldown > 0 ? `${t("Resend code")} (${cooldown}s)` : t("Resend code")}
-            variant="secondary"
-            onPress={onResend}
-          />
-        </>
-      ) : (
-        error ? <ServerError message={error} /> : null
-      )}
+        <Input
+          label="Verification code"
+          value={code}
+          onChangeText={(x) => { setError(undefined); setCode(x.replace(/\D/g, "").slice(0, OTP_MAX_LENGTH)); }}
+          keyboardType="number-pad"
+          maxLength={OTP_MAX_LENGTH}
+          textContentType="oneTimeCode"
+          autoComplete="one-time-code"
+          placeholder="123456"
+        />
+      ) : null}
 
-      {note ? <Text style={{ color: theme.color.muted, fontSize: theme.font.size.meta }}>{note}</Text> : null}
+      {error ? <ServerError message={error} /> : null}
+      {note ? <FormNotice title="Code sent" message={note} /> : null}
+
+      {email ? <Button label="Verify" loading={busy} onPress={onVerify} /> : null}
+      {/* Always rendered: a code that never arrived is the single most common
+          reason to be on this screen, and it used to be reachable only when the
+          screen happened to know the address. */}
+      <Button
+        label={cooldown > 0 ? `${t("Resend code")} (${cooldown}s)` : t("Resend code")}
+        variant="secondary"
+        disabled={cooldown > 0}
+        loading={resending}
+        onPress={onResend}
+      />
       <Button label="Use a different account" variant="ghost" onPress={signOut} />
     </Screen>
   );

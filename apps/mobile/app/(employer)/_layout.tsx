@@ -9,6 +9,7 @@ import { useMessagesRealtime } from "../../src/messages/useMessages";
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
 import { TabBar } from "../../src/ui/TabBar";
 import { AppErrorBoundary, ErrorFallback } from "../../src/ui/AppErrorBoundary";
+import { useSubscription } from "../../src/billing/useSubscription";
 
 
 /**
@@ -31,6 +32,7 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 function EmployerTabs() {
   const { t } = useI18n();
   const theme = useTheme();
+  const { canPostJobs } = useSubscription();
   useMessagesRealtime();
   return (
     <CandidateFiltersProvider>
@@ -83,9 +85,12 @@ function EmployerTabs() {
       {/* Feed is reached from Home's header icon, next to Messages — not a
           seventh tab. */}
       <Tabs.Screen name="feed" options={{ href: null, title: t("Feed") }} />
+      {/* An individual-recruiter plan is search-and-unlock only, so the whole
+          jobs surface is hidden rather than left to fail at the database. */}
       <Tabs.Screen
         name="jobs"
         options={{
+          href: canPostJobs ? undefined : null,
           title: t("My Jobs"),
           headerShown: false,
           tabBarIcon: ({ color, focused, size }) => (

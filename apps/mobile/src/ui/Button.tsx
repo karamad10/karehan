@@ -37,10 +37,11 @@ export function Button({
   const i18n = useI18n();
   const v: Variant = variant ?? (accent === "danger" ? "destructive" : "primary");
   // primary   = solid brand
-  // secondary = neutral outline. It used to be painted with `accent` (the
-  //   premium amber) at 2.15:1 on white across 35 call sites — including
-  //   "Sign in with Apple" and "Sign out" — so the app's most common button
-  //   wore the colour reserved for "Featured". accent is now Featured-only.
+  // secondary = the brand's quiet half: a filled inset ground, a brand border
+  //   and brand-deep text. It used to be `surface` (pure white) with a grey
+  //   hairline, which on a white card was a rectangle of nothing — the single
+  //   biggest reason the app read as "everything is white". It is NOT painted
+  //   with `accent` (the premium amber): accent is Featured-only.
   // ghost     = brand text link
   // destructive = solid danger
   // onPrimary = the inverse: for a button sitting ON the brand panel, where a
@@ -49,7 +50,7 @@ export function Button({
   //   correct in dark mode where `onPrimary` is a near-black.
   const colors = {
     primary: { bg: t.color.primary, fg: t.color.onPrimary, border: "transparent" },
-    secondary: { bg: t.color.surface, fg: t.color.ink, border: t.color.fieldBorder },
+    secondary: { bg: t.color.surface2, fg: t.color.primaryDeep, border: t.color.primary },
     ghost: { bg: "transparent", fg: t.color.primary, border: "transparent" },
     destructive: { bg: t.color.danger, fg: t.color.onDanger, border: "transparent" },
     onPrimary: { bg: t.color.onPrimary, fg: t.color.primary, border: "transparent" },

@@ -1,6 +1,9 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
-import { computeTerm, resolvePrice, tierLabel, type BillingMode, type Tier } from "../_shared/billing.ts";
+import {
+  computeTerm, isSoloTier, resolvePrice, resolveTopupPrice, tierLabel,
+  type AnyTier, type BillingMode,
+} from "../_shared/billing.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
@@ -30,7 +33,7 @@ type SyncResult = {
   employerId: string;
   status: string;
   plan: string;
-  tier: Tier | null;
+  tier: AnyTier | null;
   mode: BillingMode | null;
   cancelAtPeriodEnd: boolean;
 };
@@ -74,7 +77,11 @@ async function syncSubscription(
     .maybeSingle();
 
   const mode: BillingMode | null = resolved?.mode ?? (current?.billing_mode as BillingMode) ?? null;
-  const term = computeTerm(sub, mode);
+  // A solo subscription is monthly and has no 12-month term. Deciding that from
+  // the tier rather than from the absence of a mode keeps a legacy row with a
+  // stale billing_mode from inventing a term for it.
+  const solo = resolved ? isSoloTier(resolved.tier) : isSoloTier(current?.plan);
+  const term = computeTerm(sub, mode, solo ? "solo" : "company");
 
   // Not live => free, whatever was bought. Live => the resolved tier, or the
   // tier already on file when the price is unrecognised.
@@ -86,10 +93,10 @@ async function syncSubscription(
     stripe_subscription_id: sub.id,
     plan,
     status,
-    billing_mode: mode,
+    billing_mode: solo ? null : mode,
     // Kept for continuity with the pre-bundle column; the term fields below are
     // what the dashboard and the annual quota windows actually read.
-    billing_cycle: mode === "upfront" ? "yearly" : mode === "installments" ? "monthly" : null,
+    billing_cycle: solo ? "monthly" : mode === "upfront" ? "yearly" : mode === "installments" ? "monthly" : null,
     current_period_end: term.currentPeriodEnd,
     term_start: live ? term.termStart : null,
     term_end: live ? term.termEnd : null,
@@ -132,19 +139,52 @@ Deno.serve(async (req) => {
       case "checkout.session.completed": {
         const session = event.data.object;
         const employerId = session.client_reference_id ?? session.metadata?.employer_id ?? null;
+
+        // A pay-as-you-go top-up: one-off payment, no subscription. The grant is
+        // keyed on the session id, so a redelivered webhook — Stripe guarantees
+        // at-least-once, not exactly-once — adds the credits only the once.
+        if (session.mode === "payment" && employerId) {
+          const lineItems = await stripe.checkout.sessions.listLineItems(session.id, { limit: 1 });
+          const pack = resolveTopupPrice(lineItems.data?.[0]?.price?.id ?? null);
+          const quantity = lineItems.data?.[0]?.quantity ?? 1;
+          if (pack) {
+            const { data: granted } = await db.rpc("grant_credits", {
+              p_employer: employerId,
+              p_credit_type: pack.creditType,
+              p_amount: pack.amount * quantity,
+              p_reference: session.id,
+            });
+            if (granted) {
+              await notify(
+                db,
+                employerId,
+                "subscription_activated",
+                "Top-up added",
+                `${pack.amount * quantity} extra credits are on your account. They do not expire at the end of the month.`,
+              );
+            }
+          } else {
+            console.warn("top-up session with an unrecognised price", session.id);
+          }
+          break;
+        }
+
         if (session.subscription) {
           const sub = await stripe.subscriptions.retrieve(session.subscription as string);
           const res = await syncSubscription(db, sub, employerId);
           if (res?.employerId) {
             const label = res.tier ? tierLabel(res.tier) : "your plan";
+            const soloPlan = isSoloTier(res.plan);
             await notify(
               db,
               res.employerId,
               "subscription_activated",
               `You're on ${label}`,
-              res.mode === "installments"
-                ? `Your ${label} subscription is active, billed monthly across a 12-month term.`
-                : `Your ${label} subscription is active for the next 12 months.`,
+              soloPlan
+                ? `Your ${label} plan is active, billed monthly. Cancel any time before the next renewal.`
+                : res.mode === "installments"
+                  ? `Your ${label} subscription is active, billed monthly across a 12-month term.`
+                  : `Your ${label} subscription is active for the next 12 months.`,
             );
           }
         }

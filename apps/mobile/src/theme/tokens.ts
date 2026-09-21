@@ -102,6 +102,12 @@ type SemanticColors = {
   fieldBorder: string;
   /** Every action, both roles. */
   primary: string;
+  /** Focus. The one colour that says "this control has the keyboard/caret".
+   *  Deliberately hotter than `primary` so a focused field reads as focused
+   *  rather than merely branded, and ≥3:1 on every ground (WCAG 1.4.11). */
+  focus: string;
+  /** The soft halo drawn outside `focus`. Decorative width, never a boundary. */
+  focusRing: string;
   /** Text/icons on `primaryTint`. */
   primaryDeep: string;
   /** Soft brand wash: selected chips, avatar ground. */
@@ -129,42 +135,50 @@ type SemanticColors = {
 export type ThemeMode = "light" | "dark";
 export type ThemeRole = "seeker" | "employer";
 
+// Light was a near-white paper (#FAFBFC) under white cards: the two grounds
+// were 1.03:1 apart, so every card, sheet and field boundary dissolved and the
+// app read as one flat white page. Paper and the inset fill are now pulled
+// down far enough to give the white surfaces an edge without tinting them.
 const light: SemanticColors = {
-  paper: "#FAFBFC",
+  paper: "#F1F4F6",
   surface: "#FFFFFF",
-  surface2: "#F1F4F5",
+  surface2: "#E8EEF0",
   ink: "#0B1B23",
-  muted: "#5C6B73",
-  subtle: "#626D74",
+  muted: "#4F5E66",
+  subtle: "#5A666D",
   line: "#E7EBED",
-  fieldBorder: "#7E8A90",
+  fieldBorder: "#75838A",
   primary: "#0E6E63",
+  focus: "#0B7F72",
+  focusRing: "#BFE3DD",
   primaryDeep: "#0B5A51",
-  primaryTint: "#E6F2F0",
+  primaryTint: "#DCEDE9",
   onPrimary: "#FFFFFF",
   accent: "#EA7C20",
   accentDeep: "#8A4B0A",
-  accentTint: "#FDF1E6",
+  accentTint: "#FBEBDC",
   success: "#177344",
   successDeep: "#14663D",
-  successTint: "#E6F2EB",
-  slate: "#5C6B73",
-  slateTint: "#EDF0F1",
+  successTint: "#DFEEE6",
+  slate: "#4F5E66",
+  slateTint: "#E5EAEC",
   danger: "#B42318",
   onDanger: "#FFFFFF",
-  dangerTint: "#FDECEA",
+  dangerTint: "#FBE6E3",
 };
 
 const dark: SemanticColors = {
-  paper: "#0D1315",
+  paper: "#090E10",
   surface: "#151D20",
-  surface2: "#1B2427",
+  surface2: "#1D262A",
   ink: "#E8EDEE",
   muted: "#93A1A6",
   subtle: "#828F94",
   line: "#232D31",
   fieldBorder: "#6E7C81",
   primary: "#2FA192",
+  focus: "#4FC4B2",
+  focusRing: "#1F4A45",
   primaryDeep: "#45B3A3",
   primaryTint: "#162B29",
   onPrimary: "#04211E",
@@ -175,7 +189,7 @@ const dark: SemanticColors = {
   successDeep: "#4FBE85",
   successTint: "#12281A",
   slate: "#93A1A6",
-  slateTint: "#1B2427",
+  slateTint: "#1D262A",
   danger: "#EA6058",
   onDanger: "#2A0F0D",
   dangerTint: "#2B1210",

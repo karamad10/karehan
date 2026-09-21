@@ -55,6 +55,13 @@ export function useSeekerDirectory(input: CandidateFilterInput) {
     // Retrying a request that actually succeeded server-side would bill twice
     // for one search, so this query does not retry.
     retry: false,
+    // For the same reason, results are never refetched on their own. Under the
+    // app's 60s default a user who re-opened the screen, or whose phone simply
+    // reconnected, silently paid for the same search again. Results only change
+    // when the employer changes the query, which changes the key.
+    staleTime: Infinity,
+    refetchOnReconnect: false,
+    refetchOnWindowFocus: false,
     queryFn: async ({ pageParam }): Promise<DirectorySeeker[]> => {
       const { data, error } = await supabase.rpc("search_candidates", {
         p_filters: f as never,

@@ -48,7 +48,23 @@ export function SectionCard({
     <Card>
       <View style={{ flexDirection: row, justifyContent: "space-between", alignItems: "center", gap: t.spacing.sm }}>
         <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm, flex: 1, minWidth: 0 }}>
-          {icon ? <Icon name={icon} size={20} color={t.color.muted} /> : null}
+          {/* The icon carries the card's only colour. Grey-on-white gave every
+              card the same weightless header; a tinted chip gives the eye an
+              anchor per section without a second accent colour. */}
+          {icon ? (
+            <View
+              style={{
+                width: 34,
+                height: 34,
+                borderRadius: t.radius.md,
+                backgroundColor: t.color.primaryTint,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Icon name={icon} size={18} color={t.color.primaryDeep} />
+            </View>
+          ) : null}
           <View style={{ flexShrink: 1, minWidth: 0 }}>
             {eyebrow ? (
               <Text
@@ -86,7 +102,12 @@ export function SectionCard({
             <Text
               numberOfLines={1}
               style={{
-                color: t.color.primary,
+                color: t.color.primaryDeep,
+                backgroundColor: t.color.primaryTint,
+                overflow: "hidden",
+                borderRadius: t.radius.pill,
+                paddingHorizontal: t.spacing.ms,
+                paddingVertical: 6,
                 fontSize: t.font.size.meta,
                 lineHeight: t.font.line.meta,
                 fontFamily: t.font.family.uiBold,

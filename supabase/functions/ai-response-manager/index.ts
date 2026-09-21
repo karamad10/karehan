@@ -15,6 +15,7 @@
 // out would be worse than not having it.
 import { jsonResponse, preflight } from "../_shared/http.ts";
 import { adminClient, userClient, userIdFromRequest } from "../_shared/supabase.ts";
+import { currentOrg } from "../_shared/org.ts";
 import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
 
 const REPLY_SCHEMA = {
@@ -62,10 +63,17 @@ Deno.serve(async (req) => {
     const asUser = userClient(req);
     const admin = adminClient();
 
+    // Both the tier and the settings row belong to the ORGANIZATION. Reading
+    // them against the caller's own user id worked only for the founder — for
+    // an invited admin of a Premium company it resolved to 'free' and refused
+    // the feature their company pays for.
+    const org = await currentOrg(admin, userId);
+    if (!org) return jsonResponse({ error: "not a member of any organization" }, 403);
+
     // Tier is read live rather than trusted from the settings row: a downgrade
     // must stop generation immediately, without depending on anything having
     // raced to flip `enabled` off.
-    const { data: plan } = await asUser.rpc("effective_plan", { p_employer: userId });
+    const { data: plan } = await asUser.rpc("effective_plan", { p_employer: org.orgId });
     if (plan !== "premium") {
       return jsonResponse({ error: "The AI Response Manager is a Premium feature" }, 403);
     }
@@ -73,7 +81,7 @@ Deno.serve(async (req) => {
     const { data: settings } = await asUser
       .from("ai_response_settings")
       .select("enabled, mode, tone, signature")
-      .eq("organization_id", userId)
+      .eq("organization_id", org.orgId)
       .maybeSingle();
     if (!settings?.enabled) {
       return jsonResponse({ error: "The AI Response Manager is switched off" }, 409);
