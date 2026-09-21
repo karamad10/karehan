@@ -1,61 +1,152 @@
-# What is left for you
+# What is left before launch
 
-Everything in this file needs a human with an account login. Nothing here can be
-done from the codebase. Ordered: do 1 before 2, and so on.
-
-Status: 2026-09-21. Green: lint, typecheck, 366 app tests, 45 DB tests, and
-every migration replayed from empty against a local Postgres.
+Re-verified 21 Sep 2026 against the live domain, the production Supabase
+project, the deployed Edge Functions, EAS, and DNS. Every claim below was
+checked, not copied from an older doc. Where I could not check something
+(Stripe dashboard, Play Console, App Store Connect) it says so.
 
 ---
 
-## 1. Make `talentsouq.it.com` serve HTTPS
+## Already true — do not redo these
 
-DNS resolves, HTTP 302s, **HTTPS does not answer**. Blocks: checkout, privacy
-policy URL (required by both stores), in-app legal links, job deep links, public
-career pages.
+Verified today, all previously listed as outstanding:
 
-1. Vercel → project running `apps/admin` → Settings → Domains → add
-   `talentsouq.it.com` and `www.talentsouq.it.com`.
-2. At the registrar, set the DNS records Vercel shows you (A `76.76.21.21`, or
-   the CNAME for `www`). Remove the old A record `162.255.119.34`.
-3. Wait for Vercel to issue the certificate (usually <10 min).
+- **`talentsouq.it.com` serves HTTPS.** `/`, `/privacy`, `/terms`,
+  `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association`
+  all return `200`. The old docs saying HTTPS times out are out of date.
+- **The `cvs` storage bucket exists and is private.** (5 buckets total.)
+- **Outbound email is configured.** SPF, DMARC and the Resend/SES records are
+  published on `talentsouq.it.com`.
+- **App icons are real and correctly sized** — 1024×1024, and the generated iOS
+  icon has no alpha channel, so it will not be rejected.
+- **Dev-only surfaces are properly gated.** The quick-login chips and prefilled
+  test credentials are behind `__DEV__` and cannot ship.
+- **Migrations are safe to apply.** All 98 replay from empty, 45/45 DB
+  integration tests pass, `db advisors` finds no errors, and local and remote
+  migration history have no drift.
+- **The auth redirect URLs are already set.** `talentsouq://verify-email`,
+  `talentsouq://set-new-password` and `talentsouq://billing` are all in the
+  allow-list, along with a `talentsouq://**` wildcard. Email confirmation is
+  required (`mailer_autoconfirm` off) and the OTP is 6 digits, which is what the
+  app expects.
 
-Verify — all four must be `200`:
+---
+
+## Who does what
+
+Most of this list is mine to run, not yours. With the access I already have
+(Supabase CLI + Management API, Vercel, EAS) I can do steps 1, 2, 3, 9, 10 and
+17 unattended, and 4, 5 and 6 once the Stripe connector is live. What genuinely
+needs you: the `talent-souq-ui` repo (7, 8), Apple credentials (12, 13), DNS or
+a mailbox (11), the store consoles (14, 15), a device (16), and the pricing
+decisions at the end.
+
+---
+
+# Blockers
+
+## 1. Deploy the six Edge Functions that are missing in production
+
+**`pnpm deploy` does not deploy Edge Functions at all** — it applies migrations
+and queues store builds. Production is running 11 functions; the repo has 17.
+
+Missing, and **four of them are called by the app as shipped**:
+
+| Function | What breaks without it |
+|---|---|
+| `cv-access` | "View CV" in candidate search — fails |
+| `upgrade-subscription` | Upgrading a plan — fails |
+| `cancel-subscription` | Ending a subscription — fails |
+| `job-news` | The news strip on the home feed — fails |
+| `ai-response-manager` | Premium AI replies (new) |
+| `create-topup-session` | Credit top-ups (new) |
 
 ```bash
-for p in /privacy /terms /billing/return \
-         /.well-known/assetlinks.json; do
-  printf "%-40s" "$p"; curl -sI "https://talentsouq.it.com$p" -o /dev/null -w "%{http_code}\n"
-done
+pnpm dlx supabase@2.116.0 functions deploy \
+  cv-access upgrade-subscription cancel-subscription job-news \
+  ai-response-manager create-topup-session \
+  --project-ref mosozzwqubqrbarrpijn
 ```
 
-## 2. Redeploy `apps/admin`
-
-The live deployment is stale — `/privacy`, `/terms` and both `.well-known` files
-404 even though they exist in the repo.
+Also redeploy the three that changed in this branch:
 
 ```bash
-git push                      # push this branch / merge to main
-# Vercel auto-deploys. Or force it:
-pnpm dlx vercel --prod
+pnpm dlx supabase@2.116.0 functions deploy \
+  create-checkout-session create-portal-session stripe-webhook \
+  --project-ref mosozzwqubqrbarrpijn
 ```
 
-Verify with the same curl loop as step 1.
+Verify: `pnpm dlx supabase@2.116.0 functions list --project-ref mosozzwqubqrbarrpijn`
+should show 17.
 
-## 3. Stripe — 4 prices, 4 secrets
+## 2. Apply the 9 pending migrations
 
-Checkout throws `missing Stripe price secret` until this is done.
+Pending on production: the six subscription-bundle migrations from 16 Sep
+(never deployed) and the three from 21 Sep.
 
-In Stripe → Products, create one product with **four recurring prices**:
+**Do not run `pnpm deploy` for this** — that script also queues production store
+builds with auto-submit. Database only:
 
-| Price | Interval | Amount |
+```bash
+DEPLOY_DRY_RUN=1 pnpm deploy          # runs every check, applies nothing
+pnpm dlx supabase@2.116.0 db push --linked --include-all --yes --skip-vault
+```
+
+Nothing breaks for existing accounts: quota counters start at zero on the day
+you deploy, they are not backfilled, and no current row violates a new
+constraint (checked against live data).
+
+## 3. Purge the seed data from production
+
+**95% of what is in the live database is fake.** Verified counts:
+
+| | Total | Seeded test data |
 |---|---|---|
-| Basic upfront | **year** | your annual Basic price |
-| Basic installments | **month** | annual Basic ÷ 12 |
-| Premium upfront | **year** | your annual Premium price |
-| Premium installments | **month** | annual Premium ÷ 12 |
+| Users | 209 | **158** |
+| Jobs | 459 | **450** |
+| Live "paid" subscriptions | 30 | **30** |
+| Applications | 1,753 | nearly all |
 
-Then:
+A launch day where the app shows 458 active jobs, 451 of them invented, is a
+worse problem than any bug on this list. App reviewers will see them too.
+
+The data is flagged and self-destructs: it expires **30 Sep 2026** and a
+`pg_cron` job (`cleanup-expired-test-data`, 03:17 UTC daily) deletes it. So:
+
+- **Launching after 1 Oct:** it clears itself. Confirm with the query below.
+- **Launching before then:** force it early —
+  ```sql
+  update public.profiles set test_data_expires_at = now() where is_test_data;
+  update public.jobs     set test_data_expires_at = now() where is_test_data;
+  select public.cleanup_expired_test_data();
+  ```
+
+Two things the sweep will **not** catch, because they are not flagged:
+
+- the account `employer-001@talentsouq.test`
+- 9 jobs with no test flag (check whether they are yours before deleting)
+
+Confirm afterwards:
+
+```sql
+select count(*) filter (where is_test_data) as test_users, count(*) as users from public.profiles;
+select count(*) from public.jobs where is_test_data;
+```
+
+## 4. Stripe — create the four bundle prices and set the secrets
+
+Verified: the only Stripe price secrets on the project are the legacy
+`STRIPE_PRICE_PRO_MONTHLY` / `_YEARLY`. Checkout throws
+`missing Stripe price secret` until the four below exist.
+
+In Stripe → Products, one product, **four recurring prices**:
+
+| Price | Interval |
+|---|---|
+| Basic upfront | **year** |
+| Basic installments | **month** (annual ÷ 12) |
+| Premium upfront | **year** |
+| Premium installments | **month** (annual ÷ 12) |
 
 ```bash
 pnpm dlx supabase@2.116.0 secrets set \
@@ -66,138 +157,200 @@ pnpm dlx supabase@2.116.0 secrets set \
   --project-ref mosozzwqubqrbarrpijn
 ```
 
-## 4. Stripe — disable cancellation in the Customer Portal
+## 5. Stripe — turn off cancellation in the Customer Portal
 
 Both bundles are a fixed 12-month commitment. The portal would let a customer
 cancel at the next monthly invoice and walk away in month two.
 
 Stripe → Settings → Billing → Customer portal → **turn OFF "Cancel
-subscriptions"**. Leave payment method and invoice history ON.
+subscriptions"**. Leave payment method and invoice history on. The app's own
+"End subscription" honours the term correctly.
 
-(The app's own "End subscription" button handles the term correctly.)
+## 6. Stripe — switch to live mode
 
-## 5. Freelance recruiter tier (only if you want it live at launch)
+I cannot see your Stripe dashboard. The repo's own notes say the integration is
+test-mode, and the 30 subscriptions in the database are seeded, so treat this as
+outstanding until you have confirmed otherwise.
 
-The tier is built and hidden. To turn it on you need **three monthly prices**
-and **three one-time prices** in Stripe:
+Going live means, in this order:
 
-| Secret | Type | Suggested |
-|---|---|---|
-| `STRIPE_PRICE_SOLO_STARTER` | recurring, month | AED 299 |
-| `STRIPE_PRICE_SOLO_GROWTH` | recurring, month | AED 699 |
-| `STRIPE_PRICE_SOLO_PRO` | recurring, month | AED 1,299 |
-| `STRIPE_PRICE_TOPUP_SEARCH_25` | one-time | 25 extra searches |
-| `STRIPE_PRICE_TOPUP_UNLOCK_25` | one-time | 25 extra unlocks |
-| `STRIPE_PRICE_TOPUP_DOWNLOAD_25` | one-time | 25 extra CV downloads |
+1. Recreate the products and prices in **live** mode (test prices do not carry over).
+2. Create a **live** webhook endpoint pointing at
+   `https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/stripe-webhook`,
+   subscribing to `checkout.session.completed`,
+   `customer.subscription.created|updated|deleted` and `invoice.payment_failed`.
+3. Reset the secrets: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and the four
+   price ids from step 4.
 
-```bash
-pnpm dlx supabase@2.116.0 secrets set \
-  STRIPE_PRICE_SOLO_STARTER=price_xxx \
-  STRIPE_PRICE_SOLO_GROWTH=price_xxx \
-  STRIPE_PRICE_SOLO_PRO=price_xxx \
-  STRIPE_PRICE_TOPUP_SEARCH_25=price_xxx \
-  STRIPE_PRICE_TOPUP_UNLOCK_25=price_xxx \
-  STRIPE_PRICE_TOPUP_DOWNLOAD_25=price_xxx \
-  --project-ref mosozzwqubqrbarrpijn
-```
+## 7. ⚠ `talentsouq.it.com` is not served by this repo
 
-Then show it in the app — it is hidden until this env var is set on the build:
+This is the finding that changes the most, and nothing in the repo says it.
 
-```bash
-pnpm dlx eas-cli env:create --name EXPO_PUBLIC_SOLO_TIER --value 1 --environment production
-```
+The public site is the Vercel project **`talent-souq-ui`** — a separate Next.js
+codebase I do not have. `apps/admin` in this repo deploys to
+**`karehan-admin.vercel.app`** and owns no custom domain. Proof: on the live
+domain `/privacy`, `/terms` and `/jobs/<id>` return 200, but `/careers/<slug>`,
+`/login` and `/invite` — all routes that exist in `apps/admin` — return **404**.
 
-**If you do not want it at launch:** do nothing. No sign-up card, no tiers, no
-change for anyone.
+Three consequences:
 
-## 6. Deploy the database
+1. **`/billing/return` will never appear on talentsouq.it.com by pushing this
+   repo**, so Stripe checkout stays broken. Either add that page to the
+   `talent-souq-ui` codebase (it only has to redirect to
+   `talentsouq://billing?status=…`), or point Stripe at the admin deployment
+   instead:
 
-**Nine migrations are pending on production** — the six subscription-bundle ones
-from 16 Sep and the three from 21 Sep (solo tier, candidate unlocks + top-ups,
-branding grant).
+   ```bash
+   pnpm dlx supabase@2.116.0 secrets set \
+     PUBLIC_WEB_URL=https://karehan-admin.vercel.app \
+     --project-ref mosozzwqubqrbarrpijn
+   ```
 
-Verified on 21 Sep against a local stack:
+   The second option works today and needs nothing from the other repo.
 
-- all 98 migrations replay cleanly from empty, plus the seed
-- 45/45 DB integration tests pass against the result
-- `db advisors` on the new schema: **no errors**, no new warnings
-- migration history vs production: **no drift** — every remote version exists
-  locally, nothing remote-only
-- `db push --dry-run` lists exactly those nine and nothing else
+2. **The deep-link files live in `talent-souq-ui`.** Editing
+   `apps/admin/public/.well-known/*` in this repo does nothing to the live
+   domain — see step 8.
 
-So this is one command:
+3. **Employer career pages are dead.** The app tells employers their page is at
+   `https://talentsouq.it.com/careers/<slug>`, and that route 404s. Either add
+   `/careers/[slug]` to `talent-souq-ui` (the version in `apps/admin` can be
+   copied) or change `CAREERS_BASE` in `apps/mobile/app/(employer)/branding.tsx`.
 
-```bash
-pnpm deploy
-```
+**Give me access to the `talent-souq-ui` repo and I can do all three.**
 
-It re-runs all of those checks itself and prints the SQL before applying it.
+## 8. Fill in the Play app-signing SHA-256 — in `talent-souq-ui`
 
-## 7. Supabase — three settings
-
-```sql
--- Push delivery (run in Supabase SQL editor)
-alter database postgres set "app.send_push_url" = 'https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/send-push';
-alter database postgres set "app.send_push_key" = '<the send-push secret>';
-```
-
-- Auth → URL Configuration → Redirect URLs: add `talentsouq://set-new-password`
-  and `talentsouq://verify-email`.
-- Storage: confirm the `cvs` bucket exists and is private.
-
-## 8. Apple push credentials
-
-EAS → your project → Credentials → iOS → push key. Upload or let EAS generate an
-APNs key. Push will not deliver on TestFlight without it.
-
-## 9. Play Console `assetlinks.json`
+Verified: the live `assetlinks.json` still contains the literal string
+`REPLACE_WITH_PLAY_APP_SIGNING_SHA256`, so Android App Links verification fails
+and `https://talentsouq.it.com/jobs/...` opens the browser, not the app.
 
 Play Console → your app → Setup → App signing → copy the **SHA-256** of the app
-signing certificate. Paste it into
-`apps/admin/public/.well-known/assetlinks.json` replacing
-`REPLACE_WITH_PLAY_APP_SIGNING_SHA256`, then redeploy `apps/admin`.
+signing certificate. It has to be pasted into the copy of
+`.well-known/assetlinks.json` that **`talent-souq-ui`** serves — the file in
+this repo is not the live one.
 
-Android job links do not open in the app until this is correct.
+## 9. Set the push-delivery database settings
 
-## 10. Store content
+Verified on production: `app.send_push_url` and `app.send_push_key` are **unset**,
+so no push notification can be delivered. The `SEND_PUSH_SECRET` function secret
+already exists — use the same value.
 
-**Play Console:** Data safety (answers: `docs/launch/play-data-safety.md`),
-content rating, target audience, ads declaration, privacy policy URL, app access
-credentials, screenshots, 1024×500 feature graphic.
+Supabase → SQL editor:
+
+```sql
+alter database postgres set "app.send_push_url" = 'https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/send-push';
+alter database postgres set "app.send_push_key" = '<the SEND_PUSH_SECRET value>';
+```
+
+Confirm: `select current_setting('app.send_push_url', true);`
+
+## 10. Give the app a crash reporter
+
+Verified: the EAS **production** environment contains only
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`. Sentry is wired
+into the app but disabled without a DSN, so you would ship with no crash
+reporting on day one.
+
+```bash
+cd apps/mobile
+pnpm dlx eas-cli env:create --name EXPO_PUBLIC_SENTRY_DSN --value "https://...@....ingest.sentry.io/..." --environment production
+```
+
+## 11. Get an inbox that actually receives mail
+
+Verified: **neither `talentsouq.it.com` nor `talentsouq.com` has an MX record**,
+so no address at either domain can receive email. The live privacy policy and
+terms publish `privacy@talentsouq.com` — a different domain from the one you
+use, and one that cannot receive either.
+
+Both stores require a working privacy/support contact, and it is the address a
+regulator or a user writes to.
+
+Pick one:
+
+- Add MX records for `talentsouq.it.com` (Google Workspace, Zoho, or a
+  forwarder) and create `privacy@`, `hello@` and `accounts@`; **or**
+- Change the published address to one you already read, in
+  `apps/admin/app/privacy/page.tsx`, `apps/admin/app/terms/page.tsx`,
+  `docs/legal/*.md`, `apps/mobile/src/about/AboutScreen.tsx` and
+  `apps/mobile/src/lib/links.ts` (`ACCOUNT_MANAGER_EMAIL`).
+
+## 12. Sign in with Apple — likely App Store rejection without it
+
+Verified two ways: no Apple button is rendered anywhere in the app (it was
+removed on 30 Aug as dead UI), and the Supabase project has
+`external_apple_enabled: false`.
+
+The app offers **Google** sign-in. App Store Review Guideline 4.8 requires an
+equivalent privacy-preserving option — Sign in with Apple — whenever a
+third-party login is offered. As it stands this is a rejection risk on
+submission.
+
+Most of the work is already done: `expo-apple-authentication` is installed,
+`usesAppleSignIn` is set, and `AuthProvider` has the full native Apple flow
+(nonce, name capture, role assignment). What is missing is the provider
+configuration and the button.
+
+Two steps, in this order:
+
+1. Apple Developer → create a Services ID and a Sign in with Apple key.
+2. Enable the Apple provider in Supabase with those values, then add the button.
+
+**Give me the Services ID, Team ID, Key ID and the `.p8` key and I can do both**
+— the Supabase side through the Management API, the button in code.
+
+## 13. Apple push credentials
+
+EAS → Credentials → iOS → push key: upload or let EAS generate an APNs key.
+Push will not deliver on TestFlight or the App Store without it. (Not checkable
+from here.)
+
+## 14. Store content and assets
+
+**Play Console:** Data safety (`docs/launch/play-data-safety.md`), content
+rating, target audience, ads declaration, privacy policy URL, app access
+credentials, screenshots, 1024×500 feature graphic. Then **promote from the
+`internal` track** — `eas.json` submits there by default.
 
 **App Store Connect:** metadata (`docs/launch/store-listing.md`), privacy
 nutrition label (`docs/launch/apple-app-privacy.md`), age rating, 6.7" and 6.5"
 screenshots, support URL, demo credentials.
 
-**Assets to export from Canva into `apps/mobile/assets/images/`:** app icon
-1024×1024 (no alpha), Android adaptive icon foreground, Play feature graphic,
-screenshots.
+The app icon and adaptive icon in the repo are final. The **feature graphic and
+screenshots** are the ones still to export.
 
-## 11. Create three production accounts
+## 15. Create the reviewer accounts
 
-One seeker, one employer, one admin. Stores require reviewer credentials, and
-you need them for step 12.
+One seeker, one employer, one admin, on real addresses — not the seeded
+`@talentsouq.test` ones, which are about to be deleted. Both stores need
+credentials a reviewer can sign in with.
 
-## 12. Real-device test before submitting
+## 16. Test on a real device
 
-On a preview build, not Expo Go:
+A preview build, not Expo Go:
 
-- Sign up → verification code arrives → enter it → land in the app.
+- Sign up → code arrives → enter it → land in the app. Then resend a code.
 - Forgot password → email link → set new password.
 - Seeker: profile, CV upload, search, apply.
-- Employer: post a job, review an applicant, message them.
-- **Employer with 2 seats:** invite an admin and a recruiter, then sign in as
-  each. Both must see the company's jobs, pipeline, interviews and plan. Only
-  owner/admin see the billing buttons.
-- Checkout with Stripe test card `4242 4242 4242 4242` → returns to the app →
-  plan and allowances update.
-- Notifications arrive.
+- Employer: post a job, review an applicant, message them, open a CV.
+- **Two seats:** invite an admin and a recruiter, sign in as each. Both must see
+  the company's jobs, pipeline, interviews and plan. Only owner/admin see the
+  billing buttons.
+- Checkout with `4242 4242 4242 4242` → returns to the app → plan updates.
+- Tap a `https://talentsouq.it.com/jobs/...` link on **both** platforms — it
+  should open the app, not the browser (needs steps 7, 8 and a rebuild).
+- Sign in with Apple on iOS (step 12).
+- A push notification arrives (needs steps 9 and 13).
 - Delete account.
-- **If the freelance tier is on:** sign up from the third card, confirm no
-  My Jobs tab, unlock a candidate (costs one credit, second open is free), buy a
-  top-up, and move between Starter/Growth/Pro in both directions.
 
-## 13. Ship
+## 17. Ship
+
+```bash
+pnpm deploy     # applies migrations, then queues BOTH builds with auto-submit
+```
+
+Or by hand:
 
 ```bash
 cd apps/mobile
@@ -209,7 +362,7 @@ pnpm dlx eas-cli submit --platform ios --profile production --latest --wait
 
 🚨 **Never regenerate the Android keystore.** Play requires upload key
 `SHA1: 5D:2E:49:7D:BF:57:C2:11:E5:A6:1B:97:F5:C1:1D:86:D3:EF:8E:C6`. Do not
-touch `owner`/`slug` in `app.json`. Verify before upload:
+change `owner`/`slug` in `app.json`. Verify before upload:
 
 ```bash
 keytool -printcert -jarfile <file>.aab | grep SHA1
@@ -217,41 +370,63 @@ keytool -printcert -jarfile <file>.aab | grep SHA1
 
 ---
 
+# Optional: the independent-recruiter tier
+
+Built and hidden. Nothing happens if you skip it. To launch it you need three
+monthly prices and three one-time prices in Stripe:
+
+| Secret | Type | Suggested |
+|---|---|---|
+| `STRIPE_PRICE_SOLO_STARTER` | recurring, month | AED 299 |
+| `STRIPE_PRICE_SOLO_GROWTH` | recurring, month | AED 699 |
+| `STRIPE_PRICE_SOLO_PRO` | recurring, month | AED 1,299 |
+| `STRIPE_PRICE_TOPUP_SEARCH_25` | one-time | 25 extra searches |
+| `STRIPE_PRICE_TOPUP_UNLOCK_25` | one-time | 25 extra unlocks |
+| `STRIPE_PRICE_TOPUP_DOWNLOAD_25` | one-time | 25 extra CV downloads |
+
+Then reveal it in the app:
+
+```bash
+cd apps/mobile
+pnpm dlx eas-cli env:create --name EXPO_PUBLIC_SOLO_TIER --value 1 --environment production
+```
+
+---
+
 # Decisions only you can make
 
-These are placeholders in the code right now. They are live numbers — change
-them with an `UPDATE`, no deploy needed.
+All are live data — change them with an `UPDATE`, no deploy.
 
-| Decision | Where it lives now | Current placeholder |
+| Decision | Where | Current |
 |---|---|---|
-| Basic/Premium prices | Stripe | none set |
-| Basic CV-summary allowance (spec says "limited") | `credit_plan_allowances` | 200/month |
+| Basic/Premium prices | Stripe | not set |
+| Basic CV-summary allowance ("limited" in the spec) | `credit_plan_allowances` | 200/month |
 | Does Basic include AI? | `credit_plan_allowances` | yes, 25/month |
 | Assessment allowances | `credit_plan_allowances` | Basic 50, Premium 200 per month |
-| Freelance tier prices | Stripe | 299 / 699 / 1,299 AED |
-| Freelance allowances | `credit_plan_allowances` | 20/60/unlimited searches, 15/50/150 unlocks |
-| Freelance credit cost per action | `credit_plan_allowances` | 1 search = 1, 1 unlock = 1, 1 download = 1 |
-| Top-up pack size | `packages/shared/src/credits.ts` | 25 credits per pack |
-| Account manager email | `apps/mobile/src/lib/links.ts` | `accounts@talentsouq.it.com` |
-| Employer branding free period | `employer_branding_grants` | 12 months from account creation |
-| Trade-licence verification at freelance sign-up | nothing checks it | optional free-text field only |
-
-To change an allowance:
+| Freelance prices and allowances | Stripe / `credit_plan_allowances` | 299/699/1,299; 20/60/unlimited searches |
+| Credit cost per action | `credit_plan_allowances` | 1 search = 1, 1 unlock = 1, 1 download = 1 |
+| Top-up pack size | `packages/shared/src/credits.ts` | 25 per pack |
+| Account manager address | `apps/mobile/src/lib/links.ts` | `accounts@talentsouq.it.com` (no inbox — see step 12) |
+| Branding free period | `employer_branding_grants` | 12 months from account creation |
 
 ```sql
+-- example
 update public.credit_plan_allowances set total = 500
  where plan = 'basic' and credit_type = 'cv_summary';
 ```
 
 ---
 
-# What I fixed that you should know about
+# Code changes on this branch that need a rebuild
 
-- Checkout used `talentsouq://` return URLs, which Stripe rejects — it could
-  never have opened. Now returns via `https://talentsouq.it.com/billing/return`.
-- Invited team members (the 2nd–4th seats the bundles sell) saw an empty app and
-  a "Free" plan, and a colleague's purchase would have been filed under their own
-  profile. All billing and employer data is now organization-scoped.
+- **iOS universal links were never enabled.** `ios.associatedDomains` was absent
+  from `app.json`, so the live AASA file did nothing and job links opened Safari.
+  Fixed — it needs a new build to take effect.
+- Stripe return URLs now go through `https://talentsouq.it.com/billing/return`
+  instead of an app scheme, which Stripe rejects outright. Checkout could not
+  have opened before this.
+- Invited teammates (seats 2–4) saw an empty app and a "Free" plan; all employer
+  data and billing is now organization-scoped.
 - Candidate search charged one CV-search credit **per keystroke**.
 - Email verification: the resend button was unreachable after sign-up, and codes
   from "resend" were rejected as invalid.

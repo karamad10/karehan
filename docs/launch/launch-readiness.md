@@ -18,7 +18,13 @@
 
 ---
 
-Consolidated view of everything between "code complete" and "live in the stores." Status as of **2026-08-30**.
+Consolidated view of everything between "code complete" and "live in the stores." Status as of **2026-08-30**, with a full re-verification against live systems on **2026-09-21** recorded in [`LAUNCH.md`](../../LAUNCH.md) — where the two disagree, LAUNCH.md was checked more recently and wins.
+
+**Corrected 2026-09-21:** the domain now serves HTTPS and `/privacy`, `/terms` and
+both `.well-known` files return 200; the `cvs` bucket exists and is private. Still
+open and *not* previously listed: six Edge Functions are missing in production,
+`pnpm deploy` never deploys functions, 95% of the production database is seed
+data, no MX record exists for either domain, and no Sentry DSN is set on EAS.
 
 Legend: ✅ done · ⏳ needs verification/input · ⛔ blocked on external account, credential, or asset.
 
