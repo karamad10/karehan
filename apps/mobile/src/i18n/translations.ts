@@ -9,6 +9,24 @@ export const languageNames: Record<Language, string> = {
 export const translations: Record<Language, Record<string, string>> = {
   en: {},
   ar: {
+    // ── Command center screen ──
+    "Hiring": "التوظيف",
+    "Sourcing": "البحث عن المرشحين",
+    "Communication": "التواصل",
+    "Account & billing": "الحساب والفوترة",
+    "Interview stage": "مرحلة المقابلة",
+    "Offers": "العروض",
+    "Search filters": "عوامل تصفية البحث",
+    "My posts": "منشوراتي",
+    "Followers": "المتابعون",
+    "Credits & usage": "الرصيد والاستهلاك",
+    "Hidden": "مخفي",
+    "Shown": "ظاهر",
+    "Tap a tile to hide or show it": "اضغط على أي أيقونة لإخفائها أو إظهارها",
+    "Hidden tiles stay on this device and change nothing for your teammates. Plans & billing cannot be hidden.": "الأيقونات المخفية تبقى على هذا الجهاز ولا تؤثر على زملائك. لا يمكن إخفاء الباقات والفوترة.",
+    "Show all tiles again": "أظهر كل الأيقونات مجدداً",
+    "Every tool in one place": "كل الأدوات في مكان واحد",
+    "Every tool in one place — and you choose which ones show.": "كل الأدوات في مكان واحد — وأنت تختار ما يظهر منها.",
     // ── Command center, inbox unread state, plan pricing ──
     "{count} unread": "{count} غير مقروءة",
     "Unread": "غير مقروءة",

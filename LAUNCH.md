@@ -463,5 +463,6 @@ update public.credit_plan_allowances set total = 500
 - The plans screen showed six tiers and no prices. It now shows the amount, the
   upfront saving, and what each tier does *not* include — see the pricing
   warning above.
-- Employer home: a Command center card leads the rail, with every action in the
-  app on one grid.
+- Employer home: a Command center card leads the rail and opens a screen with
+  every action in the app on one grid, grouped, and editable — a tile can be
+  hidden per device (except Plans & billing).

@@ -72,31 +72,13 @@ it("keeps the vacancy card for a company plan", () => {
   expect(screen.getByText("Vacancy management")).toBeOnTheScreen();
 });
 
-// The rail leads with every action in the app, because the section card that
-// owns a given screen can be three screens down.
-it("leads the rail with the command center", () => {
+// The grid lives on its own screen: on a rail every card takes the height of
+// the tallest, so putting two dozen tiles in one card stretched its one-line
+// neighbours with it.
+it("leads the rail with a normal-sized command center card", () => {
   render(<EmployerDashboard />);
   expect(screen.getByText("Command center")).toBeOnTheScreen();
-  for (const action of ["Find candidates", "Interviews", "Subscription", "Credits", "CV folders"]) {
-    expect(screen.getByText(action)).toBeOnTheScreen();
-  }
-  // Also the AI, which has its own section card further up — hence two of it.
-  expect(screen.getAllByText("TalentSouq AI").length).toBe(2);
-});
-
-it("hides command-center actions the account cannot reach", () => {
-  mockCanPostJobs = false;
-  mockAllows = false;
-  render(<EmployerDashboard />);
-  expect(screen.queryByText("Post a job")).not.toBeOnTheScreen();
-  expect(screen.queryByText("Team & seats")).not.toBeOnTheScreen();
-  // Not a Premium account, so the response manager is not advertised.
-  expect(screen.queryByText("Response manager")).not.toBeOnTheScreen();
-  expect(screen.getByText("Find candidates")).toBeOnTheScreen();
-});
-
-it("offers the response manager on Premium", () => {
-  mockPlan = "premium";
-  render(<EmployerDashboard />);
-  expect(screen.getByText("Response manager")).toBeOnTheScreen();
+  // The tiles themselves are not here — only the way in.
+  expect(screen.queryByText("Find candidates")).not.toBeOnTheScreen();
+  expect(screen.queryByText("CV folders")).not.toBeOnTheScreen();
 });

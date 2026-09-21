@@ -159,6 +159,7 @@ function EmployerTabs() {
       <Tabs.Screen name="company-setup" options={{ href: null, title: t("Complete your company") }} />
       <Tabs.Screen name="companion-setup" options={{ href: null, title: t("AI job companion") }} />
       <Tabs.Screen name="my-posts" options={{ href: null, title: t("My Posts") }} />
+      <Tabs.Screen name="command-center" options={{ href: null, title: t("Command center") }} />
       <Tabs.Screen name="about" options={{ href: null, title: t("About TalentSouq") }} />
     </Tabs>
     </CandidateFiltersProvider>
