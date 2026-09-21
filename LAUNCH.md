@@ -21,7 +21,7 @@ Verified today, all previously listed as outstanding:
   icon has no alpha channel, so it will not be rejected.
 - **Dev-only surfaces are properly gated.** The quick-login chips and prefilled
   test credentials are behind `__DEV__` and cannot ship.
-- **Migrations are safe to apply.** All 98 replay from empty, 45/45 DB
+- **Migrations are safe to apply.** All 99 replay from empty, 48/48 DB
   integration tests pass, `db advisors` finds no errors, and local and remote
   migration history have no drift.
 - **The auth redirect URLs are already set.** `talentsouq://verify-email`,
@@ -35,11 +35,18 @@ Verified today, all previously listed as outstanding:
 ## Who does what
 
 Most of this list is mine to run, not yours. With the access I already have
-(Supabase CLI + Management API, Vercel, EAS) I can do steps 1, 2, 3, 9, 10 and
-17 unattended, and 4, 5 and 6 once the Stripe connector is live. What genuinely
-needs you: the `talent-souq-ui` repo (7, 8), Apple credentials (12, 13), DNS or
-a mailbox (11), the store consoles (14, 15), a device (16), and the pricing
-decisions at the end.
+(Supabase CLI + Management API, Vercel, EAS):
+
+- **I can do now, unattended:** 1 (Edge Functions), 2 (migrations), 9 (push
+  settings), 17 (build and submit).
+- **I can do, but need one thing from you first:** 3 — say the word, it deletes
+  158 users and 450 jobs from production; 10 — a Sentry DSN; 8 — the Play
+  fingerprint; 12 — the Apple credentials.
+- **I can do once the Stripe connector is live:** 4, 5, and as much of 6 as the
+  API allows.
+- **Already done, needs your `git push`:** 7.
+- **Only you:** DNS or a mailbox (11), Apple push key (13), the store consoles
+  (14, 15), a real device (16), and the pricing decisions at the end.
 
 ---
 
@@ -79,10 +86,15 @@ pnpm dlx supabase@2.116.0 functions deploy \
 Verify: `pnpm dlx supabase@2.116.0 functions list --project-ref mosozzwqubqrbarrpijn`
 should show 17.
 
-## 2. Apply the 9 pending migrations
+## 2. Apply the 10 pending migrations
 
 Pending on production: the six subscription-bundle migrations from 16 Sep
-(never deployed) and the three from 21 Sep.
+(never deployed) and four from 21 Sep. The last one, `public_job_page`, is what
+makes shared job links resolve for a signed-out visitor — every read policy on
+`jobs` is granted to `authenticated`, so the public site was querying a table it
+could not see. It adds a `public_job(uuid)` function returning one active job
+and a whitelist of columns, rather than opening the table to anonymous
+scraping.
 
 **Do not run `pnpm deploy` for this** — that script also queues production store
 builds with auto-submit. Database only:
@@ -98,17 +110,19 @@ constraint (checked against live data).
 
 ## 3. Purge the seed data from production
 
-**95% of what is in the live database is fake.** Verified counts:
+**Almost everything in the live database is seed data.** Verified counts:
 
-| | Total | Seeded test data |
+| | Total | Seeded |
 |---|---|---|
 | Users | 209 | **158** |
 | Jobs | 459 | **450** |
+| Applications | 1,753 | **1,740** |
+| Posts | 101 | **82** |
 | Live "paid" subscriptions | 30 | **30** |
-| Applications | 1,753 | nearly all |
 
-A launch day where the app shows 458 active jobs, 451 of them invented, is a
-worse problem than any bug on this list. App reviewers will see them too.
+The number that matters: the public job board currently shows **457 jobs, of
+which 7 are real**. Launching on top of that is a worse problem than any bug on
+this list, and App reviewers will see it too.
 
 The data is flagged and self-destructs: it expires **30 Sep 2026** and a
 `pg_cron` job (`cleanup-expired-test-data`, 03:17 UTC daily) deletes it. So:
@@ -182,53 +196,45 @@ Going live means, in this order:
 3. Reset the secrets: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, and the four
    price ids from step 4.
 
-## 7. ⚠ `talentsouq.it.com` is not served by this repo
+## 7. Push `~/Desktop/TalentSouq-ui` — the site that serves talentsouq.it.com
 
-This is the finding that changes the most, and nothing in the repo says it.
+`talentsouq.it.com` is **not** this repo. It is the Vercel project
+`talent-souq-ui`, built from `~/Desktop/TalentSouq-ui`
+(github.com/karamad10/talentSouq). `apps/admin` here deploys to
+`karehan-admin.vercel.app` and owns no domain.
 
-The public site is the Vercel project **`talent-souq-ui`** — a separate Next.js
-codebase I do not have. `apps/admin` in this repo deploys to
-**`karehan-admin.vercel.app`** and owns no custom domain. Proof: on the live
-domain `/privacy`, `/terms` and `/jobs/<id>` return 200, but `/careers/<slug>`,
-`/login` and `/invite` — all routes that exist in `apps/admin` — return **404**.
+**I have made the changes there. It typechecks, lints, builds, and its 43 tests
+pass.** Two things went in:
 
-Three consequences:
+- **`/billing/return`** — the https page Stripe returns to, which hands the
+  customer back to `talentsouq://billing`. Without it checkout could not open at
+  all, because Stripe rejects an app scheme as a return URL.
+- **Real job pages.** `/jobs/<uuid>` served a 404 body for every link the mobile
+  app shares, because the site only knew its own curated demo listings. It now
+  falls back to the live database through the new `public_job` function (step 2
+  — the two ship together).
 
-1. **`/billing/return` will never appear on talentsouq.it.com by pushing this
-   repo**, so Stripe checkout stays broken. Either add that page to the
-   `talent-souq-ui` codebase (it only has to redirect to
-   `talentsouq://billing?status=…`), or point Stripe at the admin deployment
-   instead:
+Push that repo and Vercel deploys it.
 
-   ```bash
-   pnpm dlx supabase@2.116.0 secrets set \
-     PUBLIC_WEB_URL=https://karehan-admin.vercel.app \
-     --project-ref mosozzwqubqrbarrpijn
-   ```
+Still open there, and a decision rather than a fix: **employer career pages**.
+The mobile app tells employers their page lives at
+`talentsouq.it.com/careers/<slug>`, and no such route exists — the site's
+`/companies/<slug>` is curated demo content, not employer data. Either that repo
+grows a real `/careers/[slug]` (same pattern as the job page), or the app stops
+advertising the URL. Tell me which and I will do it.
 
-   The second option works today and needs nothing from the other repo.
-
-2. **The deep-link files live in `talent-souq-ui`.** Editing
-   `apps/admin/public/.well-known/*` in this repo does nothing to the live
-   domain — see step 8.
-
-3. **Employer career pages are dead.** The app tells employers their page is at
-   `https://talentsouq.it.com/careers/<slug>`, and that route 404s. Either add
-   `/careers/[slug]` to `talent-souq-ui` (the version in `apps/admin` can be
-   copied) or change `CAREERS_BASE` in `apps/mobile/app/(employer)/branding.tsx`.
-
-**Give me access to the `talent-souq-ui` repo and I can do all three.**
-
-## 8. Fill in the Play app-signing SHA-256 — in `talent-souq-ui`
+## 8. Fill in the Play app-signing SHA-256
 
 Verified: the live `assetlinks.json` still contains the literal string
 `REPLACE_WITH_PLAY_APP_SIGNING_SHA256`, so Android App Links verification fails
 and `https://talentsouq.it.com/jobs/...` opens the browser, not the app.
 
 Play Console → your app → Setup → App signing → copy the **SHA-256** of the app
-signing certificate. It has to be pasted into the copy of
-`.well-known/assetlinks.json` that **`talent-souq-ui`** serves — the file in
-this repo is not the live one.
+signing certificate. It goes in
+`~/Desktop/TalentSouq-ui/apps/web/public/.well-known/assetlinks.json` — the copy
+the live domain serves. (The identical file in this repo is not the live one.)
+
+**Paste me the fingerprint and I will make the edit.**
 
 ## 9. Set the push-delivery database settings
 
@@ -254,8 +260,14 @@ reporting on day one.
 
 ```bash
 cd apps/mobile
-pnpm dlx eas-cli env:create --name EXPO_PUBLIC_SENTRY_DSN --value "https://...@....ingest.sentry.io/..." --environment production
+pnpm dlx eas-cli@23.1.0 env:set production \
+  --name EXPO_PUBLIC_SENTRY_DSN \
+  --value "https://...@....ingest.sentry.io/..." \
+  --visibility plaintext --non-interactive
 ```
+
+(`env:create` still works but prints a deprecation notice.) **Create the Sentry
+project and paste me the DSN and I will set it.**
 
 ## 11. Get an inbox that actually receives mail
 
@@ -388,14 +400,17 @@ Then reveal it in the app:
 
 ```bash
 cd apps/mobile
-pnpm dlx eas-cli env:create --name EXPO_PUBLIC_SOLO_TIER --value 1 --environment production
+pnpm dlx eas-cli@23.1.0 env:set production \
+  --name EXPO_PUBLIC_SOLO_TIER --value 1 \
+  --visibility plaintext --non-interactive
 ```
 
 ---
 
 # Decisions only you can make
 
-All are live data — change them with an `UPDATE`, no deploy.
+Most of these are live data — an `UPDATE`, no deploy. The two marked *(code)*
+are constants in the app and need a rebuild, and prices live in Stripe.
 
 | Decision | Where | Current |
 |---|---|---|
@@ -405,8 +420,8 @@ All are live data — change them with an `UPDATE`, no deploy.
 | Assessment allowances | `credit_plan_allowances` | Basic 50, Premium 200 per month |
 | Freelance prices and allowances | Stripe / `credit_plan_allowances` | 299/699/1,299; 20/60/unlimited searches |
 | Credit cost per action | `credit_plan_allowances` | 1 search = 1, 1 unlock = 1, 1 download = 1 |
-| Top-up pack size | `packages/shared/src/credits.ts` | 25 per pack |
-| Account manager address | `apps/mobile/src/lib/links.ts` | `accounts@talentsouq.it.com` (no inbox — see step 12) |
+| Top-up pack size *(code)* | `packages/shared/src/credits.ts` | 25 per pack |
+| Account manager address *(code)* | `apps/mobile/src/lib/links.ts` | `accounts@talentsouq.it.com` (no inbox — see step 11) |
 | Branding free period | `employer_branding_grants` | 12 months from account creation |
 
 ```sql
