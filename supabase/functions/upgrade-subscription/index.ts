@@ -1,3 +1,4 @@
+import { jsonResponse } from "../_shared/http.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import {
@@ -34,7 +35,7 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
 Deno.serve(async (req) => {
   try {
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
-    if (!token) return new Response("unauthorized", { status: 401 });
+    if (!token) return jsonResponse({ error: "You need to sign in again." }, 401);
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -42,7 +43,7 @@ Deno.serve(async (req) => {
     );
     const { data: userData } = await admin.auth.getUser(token);
     const user = userData.user;
-    if (!user) return new Response("unauthorized", { status: 401 });
+    if (!user) return jsonResponse({ error: "You need to sign in again." }, 401);
 
     const billing = await billingOrgFor(admin, user.id);
     if (!billing.ok) return billing.response;
@@ -53,9 +54,9 @@ Deno.serve(async (req) => {
       .eq("employer_id", billing.orgId)
       .maybeSingle();
 
-    if (!sub?.stripe_subscription_id) return new Response("no subscription", { status: 400 });
+    if (!sub?.stripe_subscription_id) return jsonResponse({ error: "There is no subscription on this account." }, 400);
     if (sub.status !== "active" && sub.status !== "trialing") {
-      return new Response("subscription is not active", { status: 409 });
+      return jsonResponse({ error: "This subscription is not active." }, 409);
     }
 
     const body = await req.json().catch(() => ({}));
@@ -64,14 +65,14 @@ Deno.serve(async (req) => {
     const target: AnyTier = isAnyTier(body?.tier) ? body.tier : "premium";
     const current = sub.plan as string;
 
-    if (current === target) return new Response(`already on ${target}`, { status: 409 });
+    if (current === target) return jsonResponse({ error: `You are already on ${target}.` }, 409);
     if (isSoloTier(current) !== isSoloTier(target)) {
-      return new Response("cannot move between company and individual plans", { status: 409 });
+      return jsonResponse({ error: "You cannot move between company and individual plans. Cancel and start the other one." }, 409);
     }
     if (!isSoloTier(target)) {
       // Company bundles: up only, and only from basic.
       if (target !== "premium" || current !== "basic") {
-        return new Response("only basic can upgrade, and only to premium", { status: 409 });
+        return jsonResponse({ error: "Only Basic can upgrade, and only to Premium." }, 409);
       }
     }
 
@@ -80,7 +81,7 @@ Deno.serve(async (req) => {
 
     const stripeSub = await stripe.subscriptions.retrieve(sub.stripe_subscription_id);
     const itemId = stripeSub.items?.data?.[0]?.id;
-    if (!itemId) return new Response("subscription has no item to upgrade", { status: 500 });
+    if (!itemId) return jsonResponse({ error: "This subscription has nothing to upgrade." }, 500);
 
     const updated = await stripe.subscriptions.update(sub.stripe_subscription_id, {
       items: [{ id: itemId, price: newPrice }],
@@ -93,11 +94,8 @@ Deno.serve(async (req) => {
       },
     });
 
-    return new Response(
-      JSON.stringify({ ok: true, subscription_id: updated.id, status: updated.status }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
-    );
+    return jsonResponse({ ok: true, subscription_id: updated.id, status: updated.status }, 200);
   } catch (e) {
-    return new Response(String(e), { status: 500 });
+    return jsonResponse({ error: String(e) }, 500);
   }
 });

@@ -44,7 +44,7 @@ export default function Credits() {
       const { data, error } = await supabase.functions.invoke("create-topup-session", {
         body: { pack: packId },
       });
-      if (error) throw new Error(functionErrorMessage(error));
+      if (error) throw new Error(await functionErrorMessage(error));
       const url = (data as { url?: string } | null)?.url;
       if (!url) throw new Error("The checkout page could not be opened.");
       await WebBrowser.openAuthSessionAsync(url, "talentsouq://billing");

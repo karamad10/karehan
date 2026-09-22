@@ -6,14 +6,25 @@ import { Text } from "./Text";
 type Props = {
   title: string;
   message: string;
-  tone?: "success" | "info";
+  /**
+   * `warning` is for a thing that did not work but is not the user's mistake —
+   * a candidate with no CV file, an allowance that has run out. It replaces the
+   * modal alert those used to raise, which covered the very row it was about.
+   */
+  tone?: "success" | "info" | "warning";
 };
 
 /** Accessible inline feedback that keeps form context and entered values visible. */
 export function FormNotice({ title, message, tone = "success" }: Props) {
   const t = useTheme();
-  const color = tone === "success" ? t.color.successDeep : t.color.primaryDeep;
-  const backgroundColor = tone === "success" ? t.color.successTint : t.color.primaryTint;
+  const color =
+    tone === "success" ? t.color.successDeep
+      : tone === "warning" ? t.color.danger
+      : t.color.primaryDeep;
+  const backgroundColor =
+    tone === "success" ? t.color.successTint
+      : tone === "warning" ? t.color.dangerTint
+      : t.color.primaryTint;
 
   return (
     <View

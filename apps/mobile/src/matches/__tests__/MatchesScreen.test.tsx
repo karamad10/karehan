@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { MatchesScreen } from "../MatchesScreen";
 import type { MatchItem } from "../useMatchDigest";
 
@@ -69,6 +69,10 @@ jest.mock("../../employer/useAtsFunnel", () => ({
   useAtsFunnel: () => ({ funnel: { applied: 0, screening: 0, interview: 0, offer: 0, hired: 0 }, total: 0 }),
 }));
 jest.mock("../../ui/HeaderActions", () => ({ HeaderActions: () => null }));
+// Shortlisting a match writes to cv_folders, so this reaches supabase (and so
+// AsyncStorage) at import time too.
+let mockFolders: any = { folders: [], addCandidate: jest.fn(), createFolder: jest.fn() };
+jest.mock("../../employer/useTalentSearch", () => ({ useCvFolders: () => mockFolders }));
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
 beforeEach(() => {
@@ -130,4 +134,59 @@ it("says it is standing by rather than claiming matches it does not have", () =>
   render(<MatchesScreen audience="seeker" />);
   expect(screen.getByText("Standing by for new matches")).toBeTruthy();
   expect(screen.getByText("No matches yet")).toBeTruthy();
+});
+
+/**
+ * Shortlisting a match.
+ *
+ * The ranked list used to be read-only — the one screen that tells an employer
+ * who to talk to first, with nothing to do about it. These cover the three
+ * paths the save takes, because the interesting one (no folders yet) is the one
+ * that used to be a dead end reading "create a CV folder first".
+ */
+describe("shortlisting a matched candidate", () => {
+  beforeEach(() => {
+    mockFolders = { folders: [], addCandidate: jest.fn(), createFolder: jest.fn() };
+  });
+
+  it("is offered to employers and not to job seekers", () => {
+    render(<MatchesScreen audience="seeker" />);
+    expect(screen.queryByLabelText("Save")).toBeNull();
+
+    screen.unmount();
+    render(<MatchesScreen audience="employer" />);
+    expect(screen.getAllByLabelText("Save").length).toBe(items.length);
+  });
+
+  it("creates the first folder instead of refusing to save", async () => {
+    mockFolders.createFolder = jest.fn().mockResolvedValue("folder-1");
+    render(<MatchesScreen audience="employer" />);
+
+    fireEvent.press(screen.getAllByLabelText("Save")[0]);
+
+    await waitFor(() => expect(mockFolders.createFolder).toHaveBeenCalledWith("Shortlist"));
+    expect(mockFolders.addCandidate).toHaveBeenCalledWith("folder-1", items[0].id);
+  });
+
+  it("saves straight into the only folder there is, with no picker", async () => {
+    mockFolders.folders = [{ id: "f1", name: "Designers", count: 2 }];
+    render(<MatchesScreen audience="employer" />);
+
+    fireEvent.press(screen.getAllByLabelText("Save")[0]);
+
+    await waitFor(() => expect(mockFolders.addCandidate).toHaveBeenCalledWith("f1", items[0].id));
+    expect(mockFolders.createFolder).not.toHaveBeenCalled();
+    expect(screen.getByText(`${items[0].title} → Designers`)).toBeTruthy();
+  });
+
+  // A failure here used to be an alert over the list. It belongs on the card.
+  it("reports a failure inline rather than over the list", async () => {
+    mockFolders.folders = [{ id: "f1", name: "Designers", count: 2 }];
+    mockFolders.addCandidate = jest.fn().mockRejectedValue(new Error("row violates row-level security policy"));
+    render(<MatchesScreen audience="employer" />);
+
+    fireEvent.press(screen.getAllByLabelText("Save")[0]);
+
+    await waitFor(() => expect(screen.getByText("row violates row-level security policy")).toBeTruthy());
+  });
 });

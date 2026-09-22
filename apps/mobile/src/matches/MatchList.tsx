@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { Avatar, Card, EmptyState, ErrorState, SectionCard, SkeletonList, Text } from "../ui";
+import { Avatar, Button, Card, EmptyState, ErrorState, FormNotice, SectionCard, SkeletonList, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { ScoreMeter } from "./Meters";
@@ -38,7 +38,38 @@ function Reason({ text }: { text: string }) {
   );
 }
 
-function TopMatch({ item, onPress }: { item: MatchItem; onPress: () => void }) {
+/**
+ * "Save for later" on a match.
+ *
+ * The ranked list was read-only: an employer could see their five best
+ * candidates and then had nothing to do with them except open one and lose the
+ * list. Saving to a CV folder is the shortlist the rest of the app already
+ * understands — the folders screen, the ATS and search all read the same rows.
+ */
+function SaveAction({ item, onSave, saved }: { item: MatchItem; onSave: (item: MatchItem) => void; saved: boolean }) {
+  return (
+    <Button
+      label={saved ? "Saved" : "Save"}
+      icon={saved ? "check" : "folder"}
+      size="sm"
+      variant="secondary"
+      disabled={saved}
+      onPress={() => onSave(item)}
+    />
+  );
+}
+
+function TopMatch({
+  item,
+  onPress,
+  onSave,
+  saved,
+}: {
+  item: MatchItem;
+  onPress: () => void;
+  onSave?: (item: MatchItem) => void;
+  saved?: boolean;
+}) {
   const t = useTheme();
   const { t: tr, isRTL } = useI18n();
   const row = isRTL ? ("row-reverse" as const) : ("row" as const);
@@ -79,11 +110,30 @@ function TopMatch({ item, onPress }: { item: MatchItem; onPress: () => void }) {
         <ScoreMeter score={item.score} />
       </View>
       {item.reason ? <Reason text={item.reason} /> : null}
+      {onSave ? (
+        <View style={{ flexDirection: row, gap: t.spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <SaveAction item={item} onSave={onSave} saved={!!saved} />
+          </View>
+        </View>
+      ) : null}
     </Card>
   );
 }
 
-function MatchRow({ item, rank, onPress }: { item: MatchItem; rank: number; onPress: () => void }) {
+function MatchRow({
+  item,
+  rank,
+  onPress,
+  onSave,
+  saved,
+}: {
+  item: MatchItem;
+  rank: number;
+  onPress: () => void;
+  onSave?: (item: MatchItem) => void;
+  saved?: boolean;
+}) {
   const t = useTheme();
   const { isRTL } = useI18n();
   const row = isRTL ? ("row-reverse" as const) : ("row" as const);
@@ -118,6 +168,7 @@ function MatchRow({ item, rank, onPress }: { item: MatchItem; rank: number; onPr
           ) : null}
         </View>
         <ScoreMeter score={item.score} />
+        {onSave ? <SaveAction item={item} onSave={onSave} saved={!!saved} /> : null}
       </View>
     </Card>
   );
@@ -131,6 +182,9 @@ export function MatchList({
   isError,
   onRetry,
   onOpen,
+  onSave,
+  savedIds,
+  notice,
 }: {
   audience: MatchAudience;
   items: MatchItem[];
@@ -139,6 +193,11 @@ export function MatchList({
   isError: boolean;
   onRetry: () => void;
   onOpen: (item: MatchItem) => void;
+  /** Employer only: shortlist this candidate into a CV folder. */
+  onSave?: (item: MatchItem) => void;
+  savedIds?: Set<string>;
+  /** Inline result of the last save, instead of a modal over the list. */
+  notice?: { tone: "success" | "warning"; title: string; message: string } | null;
 }) {
   const t = useTheme();
   const [top, ...rest] = items;
@@ -170,12 +229,23 @@ export function MatchList({
         </Text>
       ) : null}
 
-      {top ? <TopMatch item={top} onPress={() => onOpen(top)} /> : null}
+      {notice ? <FormNotice tone={notice.tone} title={notice.title} message={notice.message} /> : null}
+
+      {top ? (
+        <TopMatch item={top} onPress={() => onOpen(top)} onSave={onSave} saved={savedIds?.has(top.id)} />
+      ) : null}
 
       {rest.length ? (
         <View style={{ gap: t.spacing.sm }}>
           {rest.map((item, i) => (
-            <MatchRow key={item.id} item={item} rank={i + 2} onPress={() => onOpen(item)} />
+            <MatchRow
+              key={item.id}
+              item={item}
+              rank={i + 2}
+              onPress={() => onOpen(item)}
+              onSave={onSave}
+              saved={savedIds?.has(item.id)}
+            />
           ))}
         </View>
       ) : null}

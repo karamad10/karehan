@@ -1,3 +1,4 @@
+import { jsonResponse } from "../_shared/http.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import { billingReturnUrl, TOPUP_PACKS, topupPriceIdFor } from "../_shared/billing.ts";
@@ -22,7 +23,7 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
 Deno.serve(async (req) => {
   try {
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
-    if (!token) return new Response("unauthorized", { status: 401 });
+    if (!token) return jsonResponse({ error: "You need to sign in again." }, 401);
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -30,7 +31,7 @@ Deno.serve(async (req) => {
     );
     const { data: userData } = await admin.auth.getUser(token);
     const user = userData.user;
-    if (!user) return new Response("unauthorized", { status: 401 });
+    if (!user) return jsonResponse({ error: "You need to sign in again." }, 401);
 
     const billing = await billingOrgFor(admin, user.id);
     if (!billing.ok) return billing.response;
@@ -38,7 +39,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const packId = body?.pack;
     if (typeof packId !== "string" || !TOPUP_PACKS[packId]) {
-      return new Response("unknown top-up pack", { status: 400 });
+      return jsonResponse({ error: "That top-up pack is not available." }, 400);
     }
     const quantity = Number.isInteger(body?.quantity) ? Math.min(Math.max(body.quantity, 1), 20) : 1;
     const price = topupPriceIdFor(packId);
@@ -53,9 +54,9 @@ Deno.serve(async (req) => {
     // subscription the credits would sit on a balance the account cannot spend
     // from, which is a refund request waiting to happen.
     if (sub?.status !== "active" && sub?.status !== "trialing") {
-      return new Response("a live subscription is required to buy a top-up", { status: 409 });
+      return jsonResponse({ error: "You need an active subscription before buying a top-up." }, 409);
     }
-    if (!sub?.stripe_customer_id) return new Response("no customer", { status: 400 });
+    if (!sub?.stripe_customer_id) return jsonResponse({ error: "This account has no billing profile yet." }, 400);
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
@@ -67,11 +68,8 @@ Deno.serve(async (req) => {
       cancel_url: billingReturnUrl("cancel"),
     });
 
-    return new Response(JSON.stringify({ url: session.url }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse({ url: session.url }, 200);
   } catch (e) {
-    return new Response(String(e), { status: 500 });
+    return jsonResponse({ error: String(e) }, 500);
   }
 });

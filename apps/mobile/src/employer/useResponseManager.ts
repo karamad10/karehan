@@ -99,7 +99,7 @@ export function useResponseManager() {
       });
       // The function answers 403/409 with a reason ("switched off", "Premium
       // feature"); invoke() would otherwise report only "non-2xx status code".
-      if (error) throw new Error(functionErrorMessage(error));
+      if (error) throw new Error(await functionErrorMessage(error));
       const payload = data as { error?: string } & ReplySuggestion;
       if (payload?.error) throw new Error(payload.error);
       return { reply: payload.reply, intent: payload.intent, needsHuman: !!payload.needsHuman };

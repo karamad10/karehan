@@ -290,11 +290,18 @@ select vault.create_secret(
 select vault.create_secret('<service-role key>', 'app.ai_ack_key');
 ```
 
-Then push, which is still unset, so no push notification can be delivered.
-`SEND_PUSH_SECRET` exists but its value is not readable (Supabase stores a hash
-and the dashboard never shows it again), so reset it in the same `secrets set`
-command above and use that one value in both places. Nothing is lost: push has
-never worked, so no device is relying on the old secret.
+Then push. **`SEND_PUSH_SECRET` no longer matters** — it is the reason push had
+never once worked. It was set in June, `app.send_push_key` in September, the two
+never matched, and every delivery was a silent 401 that nothing read. A secret
+that two places must set identically by hand will drift, so it is gone:
+`send-push` now authorises the caller by its service-role token, which the
+platform supplies and nobody has to maintain.
+
+The same `if (secret && ...)` guard was in `send-email`, `ai-weekly-match` and
+`ai-embed-job`, and it **fails open** — with the variable unset the check is not
+merely weak, it is absent. `AI_MATCH_SECRET` was never set, so any signed-in
+account could run the whole-platform weekly matcher on demand. All four now use
+`isServiceRoleRequest()` and fail closed.
 
 ⚠ **Not `alter database ... set`.** That is what this step used to say and it
 cannot work: hosted Supabase refuses it with `42501: permission denied to set

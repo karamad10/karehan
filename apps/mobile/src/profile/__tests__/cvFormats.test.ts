@@ -6,8 +6,22 @@ jest.mock("react-native-blob-util", () => ({ default: {}, config: () => ({}) }))
 jest.mock("../../lib/supabase", () => ({ supabase: {} }));
 
 describe("CV formats", () => {
-  it("accepts the three formats a Gulf candidate actually has", () => {
-    expect(CV_FORMATS.map((f) => f.ext)).toEqual(["pdf", "doc", "docx"]);
+  it("accepts the formats a Gulf candidate actually has", () => {
+    expect(CV_FORMATS.map((f) => f.ext)).toEqual(["pdf", "doc", "docx", "odt", "rtf", "txt"]);
+  });
+
+  // iOS and Android disagree about which RTF spelling they report, and a CV
+  // turned away over a MIME alias is an application lost.
+  it("accepts either spelling of RTF", () => {
+    expect(cvExtensionFor("resume.rtf", undefined)).toBe("rtf");
+    expect(cvExtensionFor("download", "application/rtf")).toBe("rtf");
+    expect(cvExtensionFor("download", "text/rtf")).toBe("rtf");
+  });
+
+  it("accepts OpenDocument and plain text", () => {
+    expect(cvExtensionFor("cv.odt", undefined)).toBe("odt");
+    expect(cvExtensionFor("download", "application/vnd.oasis.opendocument.text")).toBe("odt");
+    expect(cvExtensionFor("cv.txt", undefined)).toBe("txt");
   });
 
   it("reads the extension from the filename", () => {

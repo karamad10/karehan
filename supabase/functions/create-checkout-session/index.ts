@@ -1,3 +1,4 @@
+import { jsonResponse } from "../_shared/http.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import {
@@ -12,7 +13,7 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
 Deno.serve(async (req) => {
   try {
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
-    if (!token) return new Response("unauthorized", { status: 401 });
+    if (!token) return jsonResponse({ error: "You need to sign in again." }, 401);
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -20,7 +21,7 @@ Deno.serve(async (req) => {
     );
     const { data: userData } = await admin.auth.getUser(token);
     const user = userData.user;
-    if (!user) return new Response("unauthorized", { status: 401 });
+    if (!user) return jsonResponse({ error: "You need to sign in again." }, 401);
 
     // The subscription belongs to the ORGANIZATION, not to whoever opened the
     // screen. For a founder these are the same id; for an invited admin they
@@ -40,14 +41,14 @@ Deno.serve(async (req) => {
     // upgrade-subscription (which prorates against the running term), never by
     // buying a second one here.
     if (existing?.status === "trialing" || existing?.status === "active") {
-      return new Response("already subscribed", { status: 409 });
+      return jsonResponse({ error: "This account already has an active subscription." }, 409);
     }
 
     const body = await req.json().catch(() => ({}));
     const tier = body?.tier;
     const mode = body?.mode ?? "upfront";
-    if (!isAnyTier(tier)) return new Response("unknown tier", { status: 400 });
-    if (!isBillingMode(mode)) return new Response("unknown billing mode", { status: 400 });
+    if (!isAnyTier(tier)) return jsonResponse({ error: "That plan is not available." }, 400);
+    if (!isBillingMode(mode)) return jsonResponse({ error: "That billing option is not available." }, 400);
 
     const solo = isSoloTier(tier);
 
@@ -61,11 +62,13 @@ Deno.serve(async (req) => {
       .maybeSingle();
     const individual = employer?.account_kind === "individual";
     if (solo !== individual) {
-      return new Response(
-        solo
-          ? "solo plans are for individual recruiter accounts"
-          : "company bundles are for company accounts",
-        { status: 409 },
+      return jsonResponse(
+        {
+          error: solo
+            ? "Solo plans are for individual recruiter accounts."
+            : "Company bundles are for company accounts.",
+        },
+        409,
       );
     }
 
@@ -105,11 +108,8 @@ Deno.serve(async (req) => {
       cancel_url: billingReturnUrl("cancel"),
     });
 
-    return new Response(JSON.stringify({ url: session.url }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse({ url: session.url }, 200);
   } catch (e) {
-    return new Response(String(e), { status: 500 });
+    return jsonResponse({ error: String(e) }, 500);
   }
 });

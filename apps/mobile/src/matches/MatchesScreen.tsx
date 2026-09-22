@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "expo-router";
-import { Appear } from "../ui";
+import { Appear, SearchSelectModal } from "../ui";
+import { useCvFolders } from "../employer/useTalentSearch";
 import { TabScreen } from "../ui/TabScreen";
 import { ProfileHelpers } from "../profile/ProfileHelpers";
 import { CompanionHero } from "./CompanionHero";
@@ -42,6 +43,61 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
     else router.push({ pathname: "/(employer)/user", params: { id: item.id } });
   };
 
+  /**
+   * Shortlisting a match.
+   *
+   * The ranked list was read-only — the one screen in the app that tells an
+   * employer who to talk to first, with nothing to do about it. Saving puts the
+   * candidate in a CV folder, which is the shortlist the folders screen, search
+   * and the ATS already share.
+   *
+   * With no folder yet, one is created rather than refusing: "create a folder
+   * first" is an instruction to go somewhere else and come back, and nobody
+   * does.
+   */
+  const folders = useCvFolders();
+  const [pickFor, setPickFor] = useState<MatchItem | null>(null);
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [notice, setNotice] = useState<
+    { tone: "success" | "warning"; title: string; message: string } | null
+  >(null);
+
+  const saveTo = async (folderId: string, item: MatchItem, folderName: string) => {
+    try {
+      await folders.addCandidate(folderId, item.id);
+      setSavedIds((prev) => new Set(prev).add(item.id));
+      setNotice({ tone: "success", title: "Saved", message: `${item.title} → ${folderName}` });
+    } catch (e) {
+      setNotice({
+        tone: "warning",
+        title: "Couldn't save",
+        message: e instanceof Error ? e.message : "Please try again.",
+      });
+    }
+  };
+
+  const save = async (item: MatchItem) => {
+    setNotice(null);
+    if (folders.folders.length === 0) {
+      try {
+        await saveTo(await folders.createFolder("Shortlist"), item, "Shortlist");
+        return;
+      } catch (e) {
+        setNotice({
+          tone: "warning",
+          title: "Couldn't save",
+          message: e instanceof Error ? e.message : "Please try again.",
+        });
+        return;
+      }
+    }
+    if (folders.folders.length === 1) {
+      await saveTo(folders.folders[0].id, item, folders.folders[0].name);
+      return;
+    }
+    setPickFor(item);
+  };
+
   return (
     <TabScreen
       title="TalentAi"
@@ -68,6 +124,9 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
           isError={isError}
           onRetry={refetch}
           onOpen={open}
+          onSave={audience === "employer" ? save : undefined}
+          savedIds={savedIds}
+          notice={notice}
         />
       </Appear>
 
@@ -79,6 +138,25 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
         <Appear index={4}>
           <ProfileHelpers />
         </Appear>
+      ) : null}
+
+      {/* Only reached with more than one folder; one folder saves straight in.
+          Mounted only while picking — it is a modal, and mounting it always
+          costs every render of this tab a safe-area subscription it never uses. */}
+      {pickFor ? (
+      <SearchSelectModal
+        visible
+        onClose={() => setPickFor(null)}
+        title="Save to CV folder"
+        options={folders.folders.map((f) => ({ value: f.id, label: `${f.name} · ${f.count}` }))}
+        onSelect={(folderId) => {
+          const item = pickFor;
+          const folder = folders.folders.find((f) => f.id === folderId);
+          setPickFor(null);
+          if (item && folder) void saveTo(folder.id, item, folder.name);
+        }}
+        searchPlaceholder="Search folders"
+      />
       ) : null}
     </TabScreen>
   );

@@ -1,3 +1,4 @@
+import { jsonResponse } from "../_shared/http.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import { billingOrgFor } from "../_shared/org.ts";
@@ -25,7 +26,7 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
 Deno.serve(async (req) => {
   try {
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
-    if (!token) return new Response("unauthorized", { status: 401 });
+    if (!token) return jsonResponse({ error: "You need to sign in again." }, 401);
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -33,7 +34,7 @@ Deno.serve(async (req) => {
     );
     const { data: userData } = await admin.auth.getUser(token);
     const user = userData.user;
-    if (!user) return new Response("unauthorized", { status: 401 });
+    if (!user) return jsonResponse({ error: "You need to sign in again." }, 401);
 
     const billing = await billingOrgFor(admin, user.id);
     if (!billing.ok) return billing.response;
@@ -44,9 +45,9 @@ Deno.serve(async (req) => {
       .eq("employer_id", billing.orgId)
       .maybeSingle();
 
-    if (!sub?.stripe_subscription_id) return new Response("no subscription", { status: 400 });
+    if (!sub?.stripe_subscription_id) return jsonResponse({ error: "There is no subscription on this account." }, 400);
     if (sub.status !== "active" && sub.status !== "trialing") {
-      return new Response("subscription is not active", { status: 409 });
+      return jsonResponse({ error: "This subscription is not active." }, 409);
     }
 
     const termEnd = sub.term_end ? new Date(sub.term_end) : null;
@@ -58,24 +59,18 @@ Deno.serve(async (req) => {
       const updated = await stripe.subscriptions.update(sub.stripe_subscription_id, {
         cancel_at: Math.floor(termEnd.getTime() / 1000),
       });
-      return new Response(
-        JSON.stringify({ ok: true, ends_at: termEnd.toISOString(), status: updated.status }),
-        { status: 200, headers: { "Content-Type": "application/json" } },
-      );
+      return jsonResponse({ ok: true, ends_at: termEnd.toISOString(), status: updated.status }, 200);
     }
 
     const updated = await stripe.subscriptions.update(sub.stripe_subscription_id, {
       cancel_at_period_end: true,
     });
-    return new Response(
-      JSON.stringify({
+    return jsonResponse({
         ok: true,
         ends_at: sub.term_end ?? null,
         status: updated.status,
-      }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
-    );
+      }, 200);
   } catch (e) {
-    return new Response(String(e), { status: 500 });
+    return jsonResponse({ error: String(e) }, 500);
   }
 });

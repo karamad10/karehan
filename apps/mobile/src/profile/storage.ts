@@ -19,19 +19,29 @@ export const CV_FORMATS = [
   { ext: "pdf", mime: "application/pdf" },
   { ext: "doc", mime: "application/msword" },
   { ext: "docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
+  // LibreOffice, and the "compatible" export most online CV builders offer.
+  { ext: "odt", mime: "application/vnd.oasis.opendocument.text" },
+  { ext: "rtf", mime: "application/rtf" },
+  { ext: "txt", mime: "text/plain" },
 ] as const;
 
 export type CvExtension = (typeof CV_FORMATS)[number]["ext"];
 
-export const CV_MIME_TYPES = CV_FORMATS.map((f) => f.mime);
-/** "PDF, DOC or DOCX" — one source for the picker, the hint and the error. */
-export const CV_FORMAT_LABEL = "PDF, DOC or DOCX";
+/**
+ * Types the picker accepts. `text/rtf` is here but not in CV_FORMATS because
+ * iOS and Android disagree about which of the two RTF spellings they report,
+ * and a CV rejected over a MIME alias is a candidate lost.
+ */
+export const CV_MIME_TYPES = [...CV_FORMATS.map((f) => f.mime), "text/rtf"];
+/** One source for the picker, the hint and the error. */
+export const CV_FORMAT_LABEL = "PDF, Word, ODT, RTF or TXT";
 
 /** The stored extension for a picked file, or null when it is not a CV format. */
 export function cvExtensionFor(name: string | undefined, mimeType: string | undefined): CvExtension | null {
   const lower = (name ?? "").toLowerCase();
   const byName = CV_FORMATS.find((f) => lower.endsWith(`.${f.ext}`));
   if (byName) return byName.ext;
+  if (mimeType === "text/rtf") return "rtf";
   const byMime = CV_FORMATS.find((f) => f.mime === mimeType);
   return byMime?.ext ?? null;
 }

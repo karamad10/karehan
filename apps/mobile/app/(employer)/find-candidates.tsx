@@ -12,7 +12,7 @@ import {
   VISA_STATUS_LABELS,
   type CandidateSort,
 } from "@talentsouq/shared";
-import { Avatar, Button, Chip, EmptyState, ErrorState, Icon, Input, PageTitle, SearchSelectField, SearchSelectModal, SkeletonList, Text } from "../../src/ui";
+import { Avatar, Button, Chip, EmptyState, ErrorState, FormNotice, Icon, Input, PageTitle, SearchSelectField, SearchSelectModal, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -39,6 +39,9 @@ export default function FindCandidates() {
   const [jobId, setJobId] = useState<string | undefined>();
   const [folderCandidate, setFolderCandidate] = useState<DirectorySeeker | null>(null);
   const [pendingAction, setPendingAction] = useState<{ type: "invite" | "folder" | "cv"; seekerId: string } | null>(null);
+  // Why a CV would not open, shown on the candidate it belongs to. One at a
+  // time: the employer is acting on one candidate when it happens.
+  const [cvProblem, setCvProblem] = useState<{ seekerId: string; message: string } | null>(null);
   const directory = useSeekerDirectory({ ...filters, keyword: searchTerm });
   const { data: jobs } = useEmployerJobs();
   const { sent, sendInvite } = useInvites();
@@ -90,32 +93,37 @@ export default function FindCandidates() {
    * means the yearly allowance is spent.
    */
   const openCv = async (seeker: DirectorySeeker) => {
+    setCvProblem(null);
     setPendingAction({ type: "cv", seekerId: seeker.id });
     try {
       const { data, error } = await supabase.functions.invoke("cv-access", {
         body: { seekerId: seeker.id },
       });
       if (error) {
-        // Distinguish "your allowance is spent" from a real failure, and read
-        // the function's own body — invoke() otherwise reports every non-2xx as
-        // "Edge Function returned a non-2xx status code".
+        // "Your allowance is spent" is not a fault and has its own answer.
         if (isQuotaExhausted(error)) {
-          Alert.alert(
-            i18n.t("CV views used up"),
-            i18n.t("You've used every CV view in your plan for this period."),
-          );
+          setCvProblem({
+            seekerId: seeker.id,
+            message: i18n.t("You've used every CV view in your plan for this period."),
+          });
           return;
         }
-        throw new Error(functionErrorMessage(error));
+        throw new Error(await functionErrorMessage(error));
       }
       const url = (data as { url?: string } | null)?.url;
       if (!url) throw new Error(i18n.t("This candidate hasn't uploaded a CV."));
       await WebBrowser.openBrowserAsync(url);
     } catch (e) {
-      Alert.alert(
-        i18n.t("Couldn't open the CV"),
-        e instanceof Error ? e.message : String(e),
-      );
+      // Inline, on the candidate it concerns — not a modal.
+      //
+      // The alert interrupted the list, covered the candidate it was about, and
+      // had to be dismissed before the next one could be tried. The function's
+      // own reason ("this candidate's CV file is missing. You have not been
+      // charged") is worth reading, and it belongs on the card.
+      setCvProblem({
+        seekerId: seeker.id,
+        message: e instanceof Error ? e.message : String(e),
+      });
     } finally { setPendingAction(null); }
   };
 
@@ -151,7 +159,7 @@ export default function FindCandidates() {
         );
         return;
       }
-      Alert.alert(i18n.t("Couldn't open the profile"), functionErrorMessage(e));
+      Alert.alert(i18n.t("Couldn't open the profile"), await functionErrorMessage(e));
     }
   };
 
@@ -302,12 +310,28 @@ export default function FindCandidates() {
                     onPress={() => openProfile(s)}
                   />
                 </View>
-                <View style={{ flex: 1 }}><Button label="View CV" icon="doc" size="sm" variant="secondary" loading={pendingAction?.type === "cv" && pendingAction.seekerId === s.id} disabled={!!pendingAction} onPress={() => openCv(s)} /></View>
+                {/* Offered only when there is a file to open. A CV view costs a
+                    credit, and the old button spent one discovering what the
+                    list already knew. */}
+                <View style={{ flex: 1 }}>
+                  <Button
+                    label={s.hasCv ? "View CV" : "No CV"}
+                    icon="doc"
+                    size="sm"
+                    variant="secondary"
+                    loading={pendingAction?.type === "cv" && pendingAction.seekerId === s.id}
+                    disabled={!s.hasCv || !!pendingAction}
+                    onPress={() => openCv(s)}
+                  />
+                </View>
                 <View style={{ flex: 1 }}><Button label="Add to folder" icon="folder" size="sm" variant="secondary" loading={pendingAction?.type === "folder" && pendingAction.seekerId === s.id} disabled={!!pendingAction} onPress={() => folders.folders.length ? setFolderCandidate(s) : Alert.alert(i18n.t("No folders yet"), i18n.t("Create a CV folder first."))} /></View>
               </View>
               <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 8 }}>
                 <View style={{ flex: 1 }}><Button label={invited ? "Invited" : "Invite to apply"} icon="send" size="sm" variant={invited ? "secondary" : "primary"} loading={pendingAction?.type === "invite" && pendingAction.seekerId === s.id} disabled={invited || !!pendingAction} onPress={() => !invited && invite(s)} /></View>
               </View>
+              {cvProblem?.seekerId === s.id ? (
+                <FormNotice tone="warning" title={i18n.t("Couldn't open the CV")} message={cvProblem.message} />
+              ) : null}
             </View>
           );
         }}

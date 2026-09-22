@@ -30,6 +30,12 @@ export type DirectorySeeker = {
   hasDrivingLicense: boolean;
   drivingLicenseType: string | null;
   completenessPct: number;
+  /**
+   * Whether a CV FILE exists, not whether `cv_url` is set. See the
+   * `cv_on_file()` migration: a path with no object behind it is the normal
+   * case, not the exception, and it is what made "View CV" a coin toss.
+   */
+  hasCv: boolean;
 };
 
 const PAGE_SIZE = 20;

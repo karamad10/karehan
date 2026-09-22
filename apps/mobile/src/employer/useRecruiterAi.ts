@@ -46,7 +46,7 @@ export function useRecruiterAi() {
       });
       // The function returns a structured body on 402/403; surface its message
       // rather than the generic "Edge Function returned a non-2xx".
-      if (error) throw new Error(functionErrorMessage(error, error.message));
+      if (error) throw new Error(await functionErrorMessage(error, error.message));
       return (data as { result: T }).result;
     } finally {
       setIsGenerating(null);

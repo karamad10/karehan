@@ -12,6 +12,7 @@ import { useSubscription } from "../../src/billing/useSubscription";
 import { useOrganization } from "../../src/employer/useOrganization";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { supabase } from "../../src/lib/supabase";
+import { functionErrorMessage } from "../../src/lib/functionError";
 
 /**
  * Feature lines per tier, straight from the bundle spec. Deliberately literal
@@ -191,7 +192,11 @@ export default function Billing() {
 
   const call = async (fn: string, body: Record<string, unknown> = {}) => {
     const { data, error } = await supabase.functions.invoke(fn, { body });
-    if (error) throw error;
+    // The billing functions answer with a reason worth reading — "you are
+    // already on premium", "only Basic can upgrade", "you need an active
+    // subscription before buying a top-up". Rethrowing the raw error showed
+    // "Edge Function returned a non-2xx status code" in its place.
+    if (error) throw new Error(await functionErrorMessage(error));
     return data as Record<string, unknown> | null;
   };
 

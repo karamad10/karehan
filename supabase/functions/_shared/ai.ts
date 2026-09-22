@@ -28,6 +28,40 @@ type ClaudeParams = {
 };
 
 /**
+ * JSON Schema keywords the structured-output API rejects outright.
+ *
+ * They look harmless — `maxItems` on an array is the obvious way to cap a list
+ * — but sending one gets a flat 400 (`For 'array' type, property 'maxItems' is
+ * not supported`), which every caller here turns into a 500. Two of the
+ * employer's four AI generators were dead for a day for exactly this reason,
+ * while the two schemas that happened not to use it kept working.
+ *
+ * Stripped rather than rejected, because the alternative is that one keyword in
+ * one schema takes a whole feature down in production. Length limits belong in
+ * the field descriptions and, where they must hold, in code after parsing.
+ */
+const UNSUPPORTED_SCHEMA_KEYWORDS = [
+  "maxItems", "minItems", "uniqueItems",
+  "minLength", "maxLength", "pattern",
+  "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf",
+  "minProperties", "maxProperties",
+];
+
+export function sanitizeSchema(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(sanitizeSchema);
+  if (!schema || typeof schema !== "object") return schema;
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(schema as Record<string, unknown>)) {
+    if (UNSUPPORTED_SCHEMA_KEYWORDS.includes(key)) {
+      console.warn(`callClaude: dropped unsupported schema keyword "${key}"`);
+      continue;
+    }
+    out[key] = sanitizeSchema(value);
+  }
+  return out;
+}
+
+/**
  * Call Claude with a single user message and return the text block. When a
  * `schema` is given, the text block is the structured JSON (parse it yourself).
  * Throws on HTTP errors and refusals so callers can fall back.
@@ -35,7 +69,7 @@ type ClaudeParams = {
 export async function callClaude(p: ClaudeParams): Promise<string> {
   const outputConfig: Record<string, unknown> = {};
   if (p.effort) outputConfig.effort = p.effort;
-  if (p.schema) outputConfig.format = { type: "json_schema", schema: p.schema };
+  if (p.schema) outputConfig.format = { type: "json_schema", schema: sanitizeSchema(p.schema) };
 
   const res = await fetch(ANTHROPIC_URL, {
     method: "POST",
