@@ -5,11 +5,26 @@ import { Icon } from "./Icon";
 import { useI18n } from "../i18n/useI18n";
 import { tapSelection } from "../lib/haptics";
 
-const BOX = {
-  minHeight: 36,
-  paddingHorizontal: 12,
-  borderRadius: 999,
-} as const;
+/**
+ * The shared chip box.
+ *
+ * The radius is `chip` (9), not `pill`. A fully-round end made every filter row
+ * read as a strip of toggles floating free of the content under it; on a screen
+ * that stacks a filter row, a status row and a skill row there was no straight
+ * edge anywhere for the eye to line up against. A soft rectangle sits on the
+ * same grid as the cards, inputs and buttons around it.
+ *
+ * Height went 36 → 40 so a chip clears the tap minimum on its own box rather
+ * than leaning on hitSlop, which does nothing for a user aiming at it.
+ */
+const useBox = () => {
+  const t = useTheme();
+  return {
+    minHeight: 40,
+    paddingHorizontal: t.spacing.ms,
+    borderRadius: t.radius.chip,
+  } as const;
+};
 
 /**
  * Interactive chip: filters, selectable options, removable entries.
@@ -25,28 +40,35 @@ export function Chip({
   onRemove,
   selected = false,
   onPress,
+  icon,
 }: {
   label: string;
   onRemove?: () => void;
   selected?: boolean;
   onPress?: () => void;
+  /** Optional leading glyph. Sized off the icon scale so two chips in a row agree. */
+  icon?: Parameters<typeof Icon>[0]["name"];
 }) {
   const t = useTheme();
   const i18n = useI18n();
+  const box = useBox();
   const fg = selected ? t.color.primaryDeep : t.color.ink;
   const body = (
     <View
       style={{
-        ...BOX,
+        ...box,
         flexDirection: i18n.isRTL ? "row-reverse" : "row",
         alignItems: "center",
         gap: 6,
         backgroundColor: selected ? t.color.primaryTint : t.color.surface,
         borderColor: selected ? t.color.primary : t.color.fieldBorder,
-        borderWidth: 1,
+        // A selected chip carries its state on the fill AND the border weight,
+        // so it still reads as selected in greyscale and at a glance.
+        borderWidth: selected ? 1.5 : 1,
         maxWidth: 220,
       }}
     >
+      {icon ? <Icon name={icon} size={t.icon.xs} color={fg} /> : null}
       <Text
         raw
         numberOfLines={1}
@@ -64,10 +86,10 @@ export function Chip({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={i18n.t("Remove {label}", { label })}
-          hitSlop={10}
+          hitSlop={12}
           onPress={onRemove}
         >
-          <Icon name="close" size={14} color={fg} />
+          <Icon name="close" size={t.icon.xs} color={fg} />
         </Pressable>
       ) : null}
     </View>
@@ -77,7 +99,7 @@ export function Chip({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ selected }}
-        hitSlop={4}
+        hitSlop={6}
         onPress={() => {
           tapSelection();
           onPress();
@@ -94,14 +116,18 @@ export function Chip({
  * Read-only label in a chip-shaped box — skills, tags, keywords.
  *
  * Same geometry as <Chip> so a tag row and a filter row optically align, but
- * flat and muted so it never reads as tappable.
+ * flat and muted so it never reads as tappable. It is shorter than the
+ * interactive chip on purpose: nothing here is aimed at, and matching the 40pt
+ * tap height would make a skill list claim more of the card than it earns.
  */
 export function Tag({ label }: { label: string }) {
   const t = useTheme();
+  const box = useBox();
   return (
     <View
       style={{
-        ...BOX,
+        ...box,
+        minHeight: 32,
         justifyContent: "center",
         backgroundColor: t.color.surface2,
         maxWidth: 220,
@@ -129,6 +155,7 @@ export function Tag({ label }: { label: string }) {
 export function TagList({ items, max = 3 }: { items: string[]; max?: number }) {
   const t = useTheme();
   const i18n = useI18n();
+  const box = useBox();
   const shown = items.slice(0, max);
   const extra = items.length - shown.length;
   return (
@@ -137,7 +164,7 @@ export function TagList({ items, max = 3 }: { items: string[]; max?: number }) {
         <Tag key={item} label={item} />
       ))}
       {extra > 0 ? (
-        <View style={{ ...BOX, justifyContent: "center" }}>
+        <View style={{ ...box, minHeight: 32, justifyContent: "center" }}>
           <Text
             raw
             style={{ color: t.color.subtle, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}

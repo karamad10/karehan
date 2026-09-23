@@ -47,7 +47,7 @@ export function SegmentedControl<T extends string>({
       style={{
         flexDirection: isRTL ? "row-reverse" : "row",
         backgroundColor: t.color.surface2,
-        borderRadius: t.radius.pill,
+        borderRadius: t.radius.md,
         padding: PAD,
       }}
     >
@@ -61,7 +61,9 @@ export function SegmentedControl<T extends string>({
               bottom: PAD,
               left: isRTL ? undefined : PAD,
               right: isRTL ? PAD : undefined,
-              borderRadius: t.radius.pill,
+              // One step tighter than the track, so the thumb sits concentric
+              // inside it instead of bulging at the corners.
+              borderRadius: t.radius.sm,
               backgroundColor: t.color.surface,
               borderWidth: 1,
               borderColor: t.color.line,
@@ -79,7 +81,7 @@ export function SegmentedControl<T extends string>({
             accessibilityState={{ selected }}
             accessibilityLabel={tr(option.label)}
             onPress={() => onChange(option.value)}
-            style={{ flex: 1, minHeight: 38, alignItems: "center", justifyContent: "center" }}
+            style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center" }}
           >
             <Text
               numberOfLines={1}

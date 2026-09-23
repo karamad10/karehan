@@ -146,7 +146,7 @@ export const JobCard = memo(function JobCard({
           }}
           hitSlop={12}
         >
-          <Icon name="bookmark" size={20} color={bookmarked ? t.color.primary : t.color.subtle} />
+          <Icon name="bookmark" size={t.icon.md} color={bookmarked ? t.color.primary : t.color.subtle} />
         </Pressable>
       </View>
 

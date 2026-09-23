@@ -36,7 +36,7 @@ export function StatStrip({ items, quietLabel }: { items: StatStripItem[]; quiet
         accessibilityLabel={i18n.t(quietLabel)}
         style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm }}
       >
-        <Icon name="chart" size={16} color={t.color.muted} />
+        <Icon name="chart" size={t.icon.sm} color={t.color.muted} />
         <Text style={{ flex: 1, color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
           {quietLabel}
         </Text>
@@ -79,7 +79,7 @@ function StripCell({ item }: { item: StatStripItem }) {
         >
           {item.value}
         </Text>
-        {item.icon ? <Icon name={item.icon} size={14} color={t.color.muted} /> : null}
+        {item.icon ? <Icon name={item.icon} size={t.icon.xs} color={t.color.muted} /> : null}
       </View>
       <Text
         raw

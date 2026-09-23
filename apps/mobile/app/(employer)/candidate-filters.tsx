@@ -120,7 +120,7 @@ export default function CandidateFiltersScreen() {
         >
           <Display style={{ fontSize: t.font.size.display }}>Candidate filters</Display>
           {hasAny ? (
-            <Pressable accessibilityRole="button" onPress={reset}>
+            <Pressable accessibilityRole="button" hitSlop={t.spacing.ms} onPress={reset}>
               <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
                 Reset
               </Text>

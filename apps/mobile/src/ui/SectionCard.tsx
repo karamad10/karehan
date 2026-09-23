@@ -57,15 +57,15 @@ export function SectionCard({
           {icon ? (
             <View
               style={{
-                width: 34,
-                height: 34,
-                borderRadius: t.radius.md,
+                width: 36,
+                height: 36,
+                borderRadius: t.radius.sm,
                 backgroundColor: t.color.primaryTint,
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <Icon name={icon} size={18} color={t.color.primaryDeep} />
+              <Icon name={icon} size={t.icon.md} color={t.color.primaryDeep} />
             </View>
           ) : null}
           <View style={{ flexShrink: 1, minWidth: 0 }}>
@@ -108,9 +108,11 @@ export function SectionCard({
                 color: t.color.primaryDeep,
                 backgroundColor: t.color.primaryTint,
                 overflow: "hidden",
-                borderRadius: t.radius.pill,
+                borderRadius: t.radius.chip,
                 paddingHorizontal: t.spacing.ms,
-                paddingVertical: 6,
+                // 9 top and bottom puts a 13pt line in a 36pt box; with the
+                // hitSlop below it clears the tap minimum in both directions.
+                paddingVertical: 9,
                 fontSize: t.font.size.meta,
                 lineHeight: t.font.line.meta,
                 fontFamily: t.font.family.uiBold,

@@ -78,4 +78,31 @@ jest.mock("react-native-keyboard-controller", () => {
     ),
   };
 });
+// react-native-safe-area-context reads its insets from a native-backed provider
+// that screen tests do not render, and `useSafeAreaInsets()` THROWS rather than
+// falling back — so any screen containing a <SafeAreaView>, a <Sheet> or a
+// <SearchSelectModal> failed at render with "No safe area value available",
+// nowhere near the component that asked for it. Two screens had already grown
+// conditional-mount workarounds to dodge it.
+//
+// Zero insets are the right answer for a test: layout maths stays exact and
+// nothing has to know it is under test.
+jest.mock("react-native-safe-area-context", () => {
+  const React = require("react");
+  const RN = require("react-native");
+  const insets = { top: 0, bottom: 0, left: 0, right: 0 };
+  const frame = { x: 0, y: 0, width: 390, height: 844 };
+  return {
+    SafeAreaProvider: ({ children }: { children: ReactNode }) => children,
+    SafeAreaConsumer: ({ children }: { children: (i: typeof insets) => ReactNode }) => children(insets),
+    SafeAreaView: React.forwardRef(({ edges, ...props }: any, ref: Ref<unknown>) =>
+      React.createElement(RN.View, { ...props, ref }),
+    ),
+    SafeAreaInsetsContext: React.createContext(insets),
+    useSafeAreaInsets: () => insets,
+    useSafeAreaFrame: () => frame,
+    initialWindowMetrics: { insets, frame },
+  };
+});
+
 import type { ReactNode, Ref } from "react";

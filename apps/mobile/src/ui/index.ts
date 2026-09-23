@@ -14,6 +14,7 @@ export * from "./HeroPanel";
 export * from "./Prose";
 export * from "./Chip";
 export * from "./SegmentedControl";
+export * from "./StepProgress";
 export * from "./PillPicker";
 export * from "./MultiSelectList";
 export * from "./FilterSection";

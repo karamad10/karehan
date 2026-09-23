@@ -181,7 +181,7 @@ export default function FindCandidates() {
       <PageTitle title="Find candidates" eyebrow="Talent" />
       <Input label="Search by title, field, or location" value={term} onChangeText={setTerm} autoCapitalize="none" />
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
-        <Icon name="filter" size={14} color={t.color.primary} />
+        <Icon name="filter" size={t.icon.xs} color={t.color.primary} />
         <Text
           onPress={() => router.push("/(employer)/candidate-filters")}
           style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}

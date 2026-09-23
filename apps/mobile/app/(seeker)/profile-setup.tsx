@@ -248,9 +248,9 @@ function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { p
   return (
     <StepShell onBack={onBack} onNext={submit} isFirst={isFirst} isLast={isLast} nextLabel="Save & continue" loading={formState.isSubmitting}>
       <Text raw style={{ color: t.color.muted }}>{tr("Tell employers who you are.")}</Text>
-      <Pressable onPress={pickPhoto} style={{ alignSelf: "flex-start" }}>
+      <Pressable accessibilityRole="button" onPress={pickPhoto} hitSlop={t.spacing.sm} style={{ alignSelf: "flex-start" }}>
         <Avatar uri={photo} monogram={(data?.base?.full_name?.[0] ?? "U").toUpperCase()} />
-        <Text style={{ color: t.color.primary, fontSize: 13, marginTop: 4 }}>Change photo</Text>
+        <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, marginTop: t.spacing.xs }}>Change photo</Text>
       </Pressable>
       <Controller control={control} name="headline" render={({ field, fieldState }) => (
         <Input label="Headline" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />

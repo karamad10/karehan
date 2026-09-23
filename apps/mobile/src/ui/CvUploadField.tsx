@@ -49,7 +49,7 @@ export function CvUploadField({ cv }: { cv: ReturnType<typeof useCvUpload> }) {
         >
           <Icon
             name={showAttached ? "verified" : isError ? "close" : "doc"}
-            size={20}
+            size={t.icon.md}
             color={showAttached || isError ? t.color.onPrimary : t.color.primary}
           />
         </View>

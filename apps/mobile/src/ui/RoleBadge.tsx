@@ -27,9 +27,9 @@ export function RoleBadge({ role }: { role: Role }) {
   return (
     <View
       style={{
-        height: 22,
+        height: 24,
         paddingHorizontal: t.spacing.sm,
-        borderRadius: t.radius.pill,
+        borderRadius: t.radius.xs,
         backgroundColor: tint.bg,
         alignSelf: "flex-start",
         justifyContent: "center",

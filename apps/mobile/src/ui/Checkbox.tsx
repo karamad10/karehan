@@ -68,7 +68,7 @@ export function Checkbox({
           justifyContent: "center",
         }}
       >
-        {loading ? <ActivityIndicator size="small" color={mark} /> : value ? <Icon name="check" size={14} color={markInk} /> : null}
+        {loading ? <ActivityIndicator size="small" color={mark} /> : value ? <Icon name="check" size={t.icon.xs} color={markInk} /> : null}
       </View>
       <Text
         raw

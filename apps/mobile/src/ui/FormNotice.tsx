@@ -43,7 +43,7 @@ export function FormNotice({ title, message, tone = "success" }: Props) {
       }}
     >
       <View style={{ paddingTop: 1 }}>
-        <Icon name={tone === "success" ? "verified" : "info"} size={20} color={color} />
+        <Icon name={tone === "success" ? "verified" : "info"} size={t.icon.md} color={color} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text raw style={{ color, fontFamily: t.font.family.uiBold, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>

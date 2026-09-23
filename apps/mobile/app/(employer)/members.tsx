@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Alert, Pressable, RefreshControl, View } from "react-native";
+import { Alert, RefreshControl, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
   ORG_ROLES, assignableRoles, roleLabel, roleDescription, isJobScoped, planLabel, type OrgRole,
 } from "@talentsouq/shared";
 import {
-  Avatar, Button, EmptyState, ErrorState, Icon, Input, KeyboardFormScrollView, PageTitle, SectionCard, SkeletonList, Text,
+  Avatar, Button, Chip, EmptyState, ErrorState, IconButton, Input, KeyboardFormScrollView, PageTitle, SectionCard, SkeletonList, Text,
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
@@ -165,12 +165,8 @@ export default function Members() {
               </View>
               {canManage ? (
                 <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 12 }}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Change role")} onPress={() => changeRole(m)}>
-                    <Icon name="edit" size={15} color={t.color.primary} />
-                  </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Remove")} onPress={() => confirmRemove(m)}>
-                    <Icon name="trash" size={15} color={t.color.danger} />
-                  </Pressable>
+                  <IconButton icon="edit" label="Change role" tone="primary" onPress={() => changeRole(m)} />
+                  <IconButton icon="trash" label="Remove" tone="danger" onPress={() => confirmRemove(m)} />
                 </View>
               ) : null}
             </View>
@@ -194,22 +190,12 @@ export default function Members() {
               {grantable.map((r) => {
                 const selected = inviteRole === r;
                 return (
-                  <Pressable
+                  <Chip
                     key={r}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
+                    label={i18n.t(roleLabel(r))}
+                    selected={selected}
                     onPress={() => setInviteRole(r)}
-                    style={{
-                      paddingVertical: 6, paddingHorizontal: 12,
-                      borderRadius: t.radius.pill, borderWidth: 1,
-                      borderColor: selected ? t.color.primary : t.color.line,
-                      backgroundColor: selected ? t.color.primaryTint : "transparent",
-                    }}
-                  >
-                    <Text raw style={{ fontSize: t.font.size.meta, color: selected ? t.color.primaryDeep : t.color.muted }}>
-                      {i18n.t(roleLabel(r))}
-                    </Text>
-                  </Pressable>
+                  />
                 );
               })}
             </View>
@@ -235,13 +221,12 @@ export default function Members() {
                     {i18n.t(roleLabel(inv.role))} · {i18n.t("expires")} {new Date(inv.expires_at).toLocaleDateString()}
                   </Text>
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={i18n.t("Revoke")}
+                <IconButton
+                  icon="close"
+                  label="Revoke"
+                  tone="danger"
                   onPress={() => revokeInvite(inv.id).catch(() => Alert.alert(i18n.t("Couldn't revoke the invitation"), i18n.t("Please try again.")))}
-                >
-                  <Icon name="close" size={15} color={t.color.danger} />
-                </Pressable>
+                />
               </View>
             ))}
           </View>

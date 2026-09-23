@@ -100,7 +100,7 @@ export const PostRow = memo(function PostRow({
           </Pressable>
           {post.is_highlighted ? (
             <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.xs }}>
-              <Icon name="premium" size={13} color={t.color.accentDeep} />
+              <Icon name="premium" size={t.icon.xs} color={t.color.accentDeep} />
               <Text
                 style={{
                   color: t.color.accentDeep,
@@ -196,11 +196,11 @@ export const PostRow = memo(function PostRow({
               gap: t.spacing.xs,
               minHeight: 44,
               paddingHorizontal: t.spacing.ms,
-              borderRadius: t.radius.pill,
+              borderRadius: t.radius.sm,
               backgroundColor: pressed ? t.color.primaryTint : "transparent",
             })}
           >
-            <Icon name="message" size={15} color={t.color.primary} />
+            <Icon name="message" size={t.icon.sm} color={t.color.primary} />
             <Text
               style={{
                 color: t.color.primary,

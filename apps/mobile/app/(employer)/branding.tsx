@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alert, Pressable, RefreshControl, View } from "react-native";
 import { isSupportedVideoUrl, isValidSlug, slugify } from "@talentsouq/shared";
 import {
-  Button, Checkbox, EmptyState, ErrorState, FormNotice, Icon, Input, KeyboardFormScrollView, PageTitle, SectionCard, SkeletonList, Text,
+  Button, Checkbox, EmptyState, ErrorState, FormNotice, IconButton, Input, KeyboardFormScrollView, PageTitle, SectionCard, SkeletonList, Text,
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
@@ -150,9 +150,10 @@ export default function Branding() {
             onPress={() => media.setPublished(m.id, !m.is_published).catch(() =>
               Alert.alert(i18n.t("Couldn't update it"), i18n.t("Please try again.")))}
             style={{
-              paddingVertical: 6,
-              paddingHorizontal: 12,
-              borderRadius: t.radius.pill,
+              minHeight: 40,
+              justifyContent: "center",
+              paddingHorizontal: t.spacing.ms,
+              borderRadius: t.radius.chip,
               backgroundColor: m.is_published ? t.color.surface2 : t.color.success,
               borderWidth: m.is_published ? 1 : 0,
               borderColor: t.color.line,
@@ -162,14 +163,13 @@ export default function Branding() {
               {m.is_published ? i18n.t("Unpublish") : i18n.t("Publish")}
             </Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={i18n.t("Remove")}
+          <IconButton
+            icon="trash"
+            label="Remove"
+            tone="danger"
             onPress={() => media.remove(m.id).catch(() =>
               Alert.alert(i18n.t("Couldn't remove it"), i18n.t("Please try again.")))}
-          >
-            <Icon name="trash" size={15} color={t.color.danger} />
-          </Pressable>
+          />
         </View>
       ) : null}
     </View>

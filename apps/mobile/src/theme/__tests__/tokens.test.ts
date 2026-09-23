@@ -51,8 +51,24 @@ it("spacing carries the 12 and 48 steps whose absence caused the magic numbers",
   expect(tokens.spacing.sm).toBe(8);
 });
 
-it("radius is four values", () => {
-  expect(tokens.radius).toEqual({ sm: 8, md: 10, lg: 14, pill: 999 });
+it("radius is five values plus the circle", () => {
+  expect(tokens.radius).toEqual({ xs: 6, chip: 9, sm: 8, md: 10, lg: 14, pill: 999 });
+});
+
+// The icon scale exists so two icons in the same row are never a pixel apart.
+// Four steps, ascending, none of them below the 14pt that sits next to `micro`
+// text — a 13pt glyph beside an 11pt timestamp was the app's smallest target.
+it("icon sizes are a short ascending scale", () => {
+  const sizes = Object.values(tokens.icon);
+  expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(14);
+  expect(sizes).toHaveLength(4);
+});
+
+// Every hand-rolled pressable in the app is measured against this, so it has to
+// stay at or above the platform minimum (44pt iOS, 48dp Android).
+it("the tap target minimum is at least 44", () => {
+  expect(tokens.tap).toBeGreaterThanOrEqual(44);
 });
 
 it("loads an Arabic-capable family for Arabic", () => {

@@ -4,7 +4,7 @@ import {
   ASSESSMENT_KINDS, assessmentKindLabel, assessmentStatusLabel, type AssessmentKind,
 } from "@talentsouq/shared";
 import {
-  Button, EmptyState, ErrorState, Icon, Input, KeyboardFormScrollView, PageTitle, SectionCard, SkeletonList, Text,
+  Button, Chip, EmptyState, ErrorState, Icon, IconButton, Input, KeyboardFormScrollView, PageTitle, SectionCard, SkeletonList, Text,
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
@@ -102,14 +102,13 @@ export default function Assessments() {
                 </Text>
               </View>
               {canManage ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={i18n.t("Remove")}
+                <IconButton
+                  icon="trash"
+                  label="Remove"
+                  tone="danger"
                   onPress={() => templates.removeTemplate(tpl.id).catch(() =>
                     Alert.alert(i18n.t("Couldn't remove it"), i18n.t("Please try again.")))}
-                >
-                  <Icon name="trash" size={15} color={t.color.danger} />
-                </Pressable>
+                />
               ) : null}
             </View>
           ))}
@@ -132,24 +131,13 @@ export default function Assessments() {
             </Text>
             <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: 7 }}>
               {ASSESSMENT_KINDS.map((k) => {
-                const selected = kind === k;
                 return (
-                  <Pressable
+                  <Chip
                     key={k}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
+                    label={i18n.t(assessmentKindLabel(k))}
+                    selected={kind === k}
                     onPress={() => setKind(k)}
-                    style={{
-                      paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill,
-                      borderWidth: 1,
-                      borderColor: selected ? t.color.primary : t.color.line,
-                      backgroundColor: selected ? t.color.primaryTint : "transparent",
-                    }}
-                  >
-                    <Text raw style={{ fontSize: t.font.size.meta, color: selected ? t.color.primaryDeep : t.color.muted }}>
-                      {i18n.t(assessmentKindLabel(k))}
-                    </Text>
-                  </Pressable>
+                  />
                 );
               })}
             </View>
@@ -180,7 +168,7 @@ export default function Assessments() {
                   {a.score != null ? ` · ${a.score}${a.max_score != null ? `/${a.max_score}` : ""}` : ""}
                 </Text>
               </View>
-              {a.result_url ? <Icon name="chevronRight" size={14} color={t.color.primary} /> : null}
+              {a.result_url ? <Icon name="chevronRight" size={t.icon.xs} color={t.color.primary} /> : null}
             </Pressable>
           ))}
         </View>

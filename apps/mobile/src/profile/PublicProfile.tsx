@@ -21,7 +21,7 @@ function ProfileFact({ icon, value, label }: { icon: IconName; value: string; la
   const i18n = useI18n();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-      <Icon name={icon} size={13} color={t.color.muted} />
+      <Icon name={icon} size={t.icon.xs} color={t.color.muted} />
       <Text raw numberOfLines={1} style={{ color: t.color.ink, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
         {value}
       </Text>

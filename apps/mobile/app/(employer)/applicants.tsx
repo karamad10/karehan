@@ -34,7 +34,7 @@ export default function Applicants() {
           {visible.map((j: any, index: number) => (
             <Pressable key={j.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/(employer)/job-applicants", params: { jobId: j.id, title: j.title } })} style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12, padding: t.spacing.md, borderTopWidth: index ? 1 : 0, borderTopColor: t.color.line }}>
               <View style={{ flex: 1 }}><Text raw numberOfLines={1} style={{ fontSize: t.font.size.body, fontFamily: t.font.family.uiBold }}>{j.title}</Text><Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{i18n.t(j.count === 1 ? "{count} applicant" : "{count} applicants", { count: j.count })}</Text></View>
-              <Icon name="chevronRight" size={16} color={t.color.muted} />
+              <Icon name="chevronRight" size={t.icon.sm} color={t.color.muted} />
             </Pressable>
           ))}
         </View>

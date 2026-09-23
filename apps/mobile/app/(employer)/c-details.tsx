@@ -73,9 +73,9 @@ export default function CompanyDetails() {
   return (
     <Screen scroll>
       <Display style={{ fontSize: 22 }}>Company details</Display>
-      <Pressable disabled={uploadingLogo} onPress={pickLogo} style={{ alignSelf: "flex-start", opacity: uploadingLogo ? 0.7 : 1 }}>
+      <Pressable accessibilityRole="button" disabled={uploadingLogo} onPress={pickLogo} hitSlop={theme.spacing.sm} style={{ alignSelf: "flex-start", opacity: uploadingLogo ? 0.7 : 1 }}>
         <Avatar uri={logo} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
-        {uploadingLogo ? <ActivityIndicator color={theme.color.primary} style={{ marginTop: 4 }} /> : <Text style={{ color: theme.color.primary, fontSize: 13, marginTop: 4 }}>Change logo</Text>}
+        {uploadingLogo ? <ActivityIndicator color={theme.color.primary} style={{ marginTop: 4 }} /> : <Text style={{ color: theme.color.primary, fontSize: theme.font.size.meta, lineHeight: theme.font.line.meta, marginTop: theme.spacing.xs }}>Change logo</Text>}
       </Pressable>
       <Controller
         control={control}

@@ -123,7 +123,7 @@ export function EmployerDashboard() {
       {/* Section 5 — Interview Center */}
       <SectionCard label="Interview — Interview center" icon="calendar" action="View calendar" onAction={() => router.push("/(employer)/interviews")}>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.xs }}>
-          <Icon name="clock" size={13} color={t.color.muted} />
+          <Icon name="clock" size={t.icon.xs} color={t.color.muted} />
           <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
             {summary.interviewsThisWeek === 0
               ? i18n.t("Nothing scheduled this week")

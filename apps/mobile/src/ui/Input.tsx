@@ -102,7 +102,7 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
               opacity: pressed ? 0.65 : 1,
             })}
           >
-            <Icon name={passwordVisible ? "eyeSlash" : "eye"} size={20} color={t.color.muted} />
+            <Icon name={passwordVisible ? "eyeSlash" : "eye"} size={t.icon.md} color={t.color.muted} />
           </Pressable>
         ) : null}
         </View>

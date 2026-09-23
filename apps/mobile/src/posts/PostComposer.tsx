@@ -162,7 +162,7 @@ export function PostComposer({
                       elevation: 2,
                     }}
                   >
-                    <Icon name="close" size={13} color={t.color.danger} />
+                    <Icon name="close" size={t.icon.xs} color={t.color.danger} />
                   </Pressable>
                 </View>
                 {imageUris.length > 1 ? (
@@ -252,8 +252,8 @@ export function PostComposer({
             <SymbolView
               name={{ ios: "photo", android: "image", web: "image" }}
               tintColor={t.color.primaryDeep}
-              size={20}
-              style={{ width: 20, height: 20 }}
+              size={t.icon.md}
+              style={{ width: t.icon.md, height: t.icon.md }}
             />
           </Pressable>
           {/* There was no way out of the composer once it was open, short of
@@ -263,10 +263,10 @@ export function PostComposer({
             accessibilityLabel={i18n.t("Cancel")}
             onPress={onClose}
             style={({ pressed }) => ({
-              minHeight: 40,
+              minHeight: 44,
               justifyContent: "center",
-              paddingHorizontal: t.spacing.sm,
-              borderRadius: t.radius.pill,
+              paddingHorizontal: t.spacing.ms,
+              borderRadius: t.radius.sm,
               opacity: pressed ? 0.6 : 1,
             })}
           >

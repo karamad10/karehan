@@ -38,7 +38,7 @@ export function FileRow({
           justifyContent: "center",
         }}
       >
-        <Icon name="doc" size={20} color={t.color.muted} />
+        <Icon name="doc" size={t.icon.md} color={t.color.muted} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text

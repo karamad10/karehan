@@ -44,7 +44,7 @@ export function StatTile({
   const content: ReactNode = (
     <>
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.xs }}>
-        {icon ? <Icon name={icon} size={16} color={t.color.muted} /> : null}
+        {icon ? <Icon name={icon} size={t.icon.sm} color={t.color.muted} /> : null}
         <Text
           raw
           numberOfLines={labelLines}

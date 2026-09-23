@@ -77,8 +77,9 @@ export default function Interviews() {
               accessibilityState={{ selected: active }}
               onPress={() => setRange(r)}
               style={{
-                paddingVertical: 7, paddingHorizontal: 14,
-                borderRadius: t.radius.pill,
+                minHeight: 40, justifyContent: "center",
+                paddingHorizontal: t.spacing.md,
+                borderRadius: t.radius.chip,
                 backgroundColor: active ? t.color.primaryTint : t.color.surface2,
               }}
             >
@@ -139,7 +140,7 @@ export default function Interviews() {
               ) : null}
               {iv.mode === "on_site" && iv.location ? (
                 <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4, marginTop: 2 }}>
-                  <Icon name="location" size={11} color={t.color.muted} />
+                  <Icon name="location" size={t.icon.xs} color={t.color.muted} />
                   <Text raw numberOfLines={1} style={{ fontSize: t.font.size.micro, color: t.color.muted }}>
                     {iv.location}
                   </Text>
@@ -152,12 +153,13 @@ export default function Interviews() {
             accessibilityRole="button"
             accessibilityState={{ expanded: openFeedback === iv.id }}
             onPress={() => setOpenFeedback((cur) => (cur === iv.id ? null : iv.id))}
+            hitSlop={t.spacing.sm}
             style={{
               flexDirection: i18n.isRTL ? "row-reverse" : "row",
-              alignItems: "center", gap: 6, marginTop: t.spacing.sm,
+              alignItems: "center", gap: 6, marginTop: t.spacing.sm, minHeight: t.tap,
             }}
           >
-            <Icon name="clipboard" size={13} color={t.color.primary} />
+            <Icon name="clipboard" size={t.icon.xs} color={t.color.primary} />
             <Text raw style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
               {openFeedback === iv.id ? i18n.t("Hide feedback") : i18n.t("Interview feedback")}
             </Text>

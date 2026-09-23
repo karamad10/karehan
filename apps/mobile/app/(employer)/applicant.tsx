@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Alert, ScrollView, View, Pressable, Linking } from "react-native";
+import { Alert, ScrollView, View, Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Display, Text, Input, SectionCard, Chip, Avatar, SkeletonList, TimelineItem, StatusPill, Button, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
+import { useI18n } from "../../src/i18n/useI18n";
 import { useApplicant } from "../../src/applications/useApplicant";
 import { useApplicantProfile } from "../../src/applications/useApplicantProfile";
 import { useApplicantNote } from "../../src/applications/useApplicantNote";
@@ -18,6 +19,7 @@ import { SendAssessmentCard } from "../../src/employer/SendAssessmentCard";
 
 export default function ApplicantScreen() {
   const t = useTheme();
+  const i18n = useI18n();
   const router = useRouter();
   const { applicationId } = useLocalSearchParams<{ applicationId: string }>();
   const { data: appData, isLoading, setStatus } = useApplicant(applicationId);
@@ -60,12 +62,16 @@ export default function ApplicantScreen() {
       <Button label="Message applicant" icon="message" onPress={openMessages} />
       <SectionCard label="Set status">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+          {/* Was a hand-rolled pill that duplicated <Chip> exactly, but at
+              ~31pt tall — under the tap minimum, on the one control that
+              actually moves a candidate through the pipeline. */}
           {ASSIGNABLE_STATUSES.map((s) => (
-            <Pressable key={s} onPress={() => setStatus(s)}>
-              <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: s === current ? t.color.primary : t.color.line, backgroundColor: s === current ? t.color.primaryTint : "transparent" }}>
-                <Text style={{ fontSize: t.font.size.meta, color: s === current ? t.color.primaryDeep : t.color.muted }}>{statusMeta(s).label}</Text>
-              </View>
-            </Pressable>
+            <Chip
+              key={s}
+              label={i18n.t(statusMeta(s).label)}
+              selected={s === current}
+              onPress={() => setStatus(s)}
+            />
           ))}
         </View>
       </SectionCard>

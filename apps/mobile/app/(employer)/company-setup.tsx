@@ -195,9 +195,9 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
           ? "Candidates see this when you contact them."
           : "Tell candidates about your company.")}
       </Text>
-      <Pressable disabled={uploadingLogo} onPress={pickLogo} style={{ alignSelf: "flex-start", opacity: uploadingLogo ? 0.7 : 1 }}>
+      <Pressable accessibilityRole="button" disabled={uploadingLogo} onPress={pickLogo} hitSlop={t.spacing.sm} style={{ alignSelf: "flex-start", opacity: uploadingLogo ? 0.7 : 1 }}>
         <Avatar uri={logo} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
-        {uploadingLogo ? <ActivityIndicator color={t.color.primary} style={{ marginTop: 4 }} /> : <Text style={{ color: t.color.primary, fontSize: 13, marginTop: 4 }}>Change logo</Text>}
+        {uploadingLogo ? <ActivityIndicator color={t.color.primary} style={{ marginTop: t.spacing.xs }} /> : <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, marginTop: t.spacing.xs }}>Change logo</Text>}
       </Pressable>
       <Controller control={control} name="company_name" render={({ field, fieldState }) => (<Input label={individual ? "Your name or business name" : "Company name"} value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
       {/* Optional, per the freelance spec: "an optional business or trade

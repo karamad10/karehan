@@ -249,7 +249,7 @@ function SettingsRow({
         opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
       })}
     >
-      <Icon name={icon} size={16} color={t.color.muted} />
+      <Icon name={icon} size={t.icon.sm} color={t.color.muted} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text raw style={{ fontSize: t.font.size.body, color: t.color.ink, fontFamily: t.font.family.ui }}>
           {translate(label)}
@@ -259,7 +259,7 @@ function SettingsRow({
         ) : null}
       </View>
       {disabled ? null : (
-        <Icon name="chevronRight" size={14} color={t.color.muted} />
+        <Icon name="chevronRight" size={t.icon.xs} color={t.color.muted} />
       )}
     </Pressable>
   );

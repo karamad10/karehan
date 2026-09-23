@@ -21,8 +21,9 @@ function Pill({
       accessibilityState={{ selected }}
       onPress={onPress}
       style={{
-        paddingVertical: 6, paddingHorizontal: 12,
-        borderRadius: t.radius.pill,
+        minHeight: 40, justifyContent: "center",
+        paddingHorizontal: t.spacing.ms,
+        borderRadius: t.radius.chip,
         borderWidth: 1,
         borderColor: selected ? t.color.primary : t.color.line,
         backgroundColor: selected ? t.color.primaryTint : "transparent",

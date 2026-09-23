@@ -131,9 +131,9 @@ function PriceLine({ tier, mode, solo }: { tier: Plan; mode: BillingMode; solo: 
             color: t.color.successDeep,
             backgroundColor: t.color.successTint,
             overflow: "hidden",
-            borderRadius: t.radius.pill,
-            paddingHorizontal: 10,
-            paddingVertical: 3,
+            borderRadius: t.radius.xs,
+            paddingHorizontal: t.spacing.sm,
+            paddingVertical: 4,
             fontSize: t.font.size.micro,
             fontFamily: t.font.family.uiBold,
           }}
@@ -394,9 +394,9 @@ export default function Billing() {
                       color: t.color.accentDeep,
                       backgroundColor: t.color.accentTint,
                       overflow: "hidden",
-                      borderRadius: t.radius.pill,
-                      paddingHorizontal: 9,
-                      paddingVertical: 3,
+                      borderRadius: t.radius.xs,
+                      paddingHorizontal: t.spacing.sm,
+                      paddingVertical: 4,
                       fontSize: t.font.size.micro,
                       fontFamily: t.font.family.uiBold,
                     }}
@@ -418,7 +418,7 @@ export default function Billing() {
 
             {shown.map((feature) => (
               <View key={feature} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Icon name="check" size={15} color={t.color.success} />
+                <Icon name="check" size={t.icon.sm} color={t.color.success} />
                 <Text raw style={{ color: t.color.ink, flex: 1 }}>{feature}</Text>
               </View>
             ))}
@@ -432,7 +432,7 @@ export default function Billing() {
                 </Text>
                 {missing.map((feature) => (
                   <View key={feature} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <Icon name="lock" size={14} color={t.color.subtle} />
+                    <Icon name="lock" size={t.icon.xs} color={t.color.subtle} />
                     <Text raw style={{ color: t.color.subtle, flex: 1 }}>{feature}</Text>
                   </View>
                 ))}
@@ -441,7 +441,7 @@ export default function Billing() {
 
             {features.length > 4 || missing.length > 0 ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Icon name={open ? "chevronDown" : "chevronRight"} size={14} color={t.color.primaryDeep} />
+                <Icon name={open ? "chevronDown" : "chevronRight"} size={t.icon.xs} color={t.color.primaryDeep} />
                 <Text style={{ color: t.color.primaryDeep, fontFamily: t.font.family.uiBold, fontSize: t.font.size.meta }}>
                   {open ? "Show less" : "See everything included"}
                 </Text>

@@ -44,7 +44,7 @@ function Value({ icon, title, body }: { icon: IconName; title: string; body: str
           justifyContent: "center",
         }}
       >
-        <Icon name={icon} size={20} color={t.color.primaryDeep} />
+        <Icon name={icon} size={t.icon.md} color={t.color.primaryDeep} />
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text

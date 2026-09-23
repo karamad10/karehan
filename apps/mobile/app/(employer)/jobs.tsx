@@ -1,17 +1,35 @@
-import { Alert, RefreshControl, ScrollView, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { Screen, PageTitle, Text, Button, EmptyState, ErrorState, Icon, SectionCard, SkeletonList } from "../../src/ui";
+import { isExpired, isVisibleToSeekers } from "@talentsouq/shared";
+import {
+  Screen, PageTitle, Text, Button, Badge, Card, Chip, EmptyState, ErrorState, Icon,
+  SectionCard, Sheet, SkeletonList, type SheetAction,
+} from "../../src/ui";
 import { HeaderActions } from "../../src/ui/HeaderActions";
 import { useTheme } from "../../src/theme/useTheme";
 import { useVacancySummary, EXPIRING_WINDOW_DAYS } from "../../src/employer/useVacancySummary";
 import { useI18n } from "../../src/i18n/useI18n";
-import { isExpired } from "@talentsouq/shared";
+
+type Filter = "all" | "active" | "draft" | "closed";
+
+/** Which bucket a listing falls in — the same rules the summary counts by. */
+function bucketOf(j: any): Exclude<Filter, "all"> {
+  if (j.status === "draft") return "draft";
+  if (j.status === "closed") return "closed";
+  return "active";
+}
 
 export default function MyJobs() {
-  const t = useTheme(); const router = useRouter();
+  const t = useTheme();
+  const router = useRouter();
   const i18n = useI18n();
   const { data, summary, isLoading, isError, isRefetching, refetch, setStatus, duplicateJob } = useVacancySummary();
+  const [filter, setFilter] = useState<Filter>("all");
+  const [menuFor, setMenuFor] = useState<any | null>(null);
+  const row = i18n.isRTL ? "row-reverse" : "row";
+
   const changeStatus = (id: string, status: "draft" | "active" | "paused" | "closed") => {
     setStatus(id, status).catch(() => Alert.alert(i18n.t("Couldn't update the job"), i18n.t("Please try again.")));
   };
@@ -20,6 +38,12 @@ export default function MyJobs() {
       .then(() => Alert.alert(i18n.t("Duplicated"), i18n.t("The copy was saved as a draft.")))
       .catch(() => Alert.alert(i18n.t("Couldn't duplicate the job"), i18n.t("Please try again.")));
   };
+
+  const jobs = useMemo(() => (data ?? []) as any[], [data]);
+  const visible = useMemo(
+    () => (filter === "all" ? jobs : jobs.filter((j) => bucketOf(j) === filter)),
+    [jobs, filter],
+  );
 
   if (isLoading) return <Screen><SkeletonList count={3} /></Screen>;
   if (isError) return <Screen><ErrorState onRetry={refetch} /></Screen>;
@@ -33,71 +57,231 @@ export default function MyJobs() {
     { label: "Closed jobs", value: summary.closed, tone: "ink" },
   ];
 
-  const actionRow = (children: React.ReactNode) => (
-    <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: 14, marginTop: 8 }}>
-      {children}
-    </View>
-  );
-  const action = (icon: Parameters<typeof Icon>[0]["name"], label: string, color: string, onPress: () => void) => (
-    <View key={label} style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
-      <Icon name={icon} size={13} color={color} />
-      <Text onPress={onPress} style={{ color, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>{label}</Text>
+  const filters: { value: Filter; label: string; count: number }[] = [
+    { value: "all", label: "All", count: jobs.length },
+    { value: "active", label: "Active", count: summary.active + summary.expiring },
+    { value: "draft", label: "Drafts", count: summary.draft },
+    { value: "closed", label: "Closed", count: summary.closed },
+  ];
+
+  /**
+   * The secondary actions, behind one button.
+   *
+   * They used to be five bare text links wrapped across two rows inside every
+   * card, each about 18pt tall with no box — "Close" (which unpublishes the
+   * listing) sat a few pixels from "Duplicate". Now the two things an employer
+   * does constantly are real buttons on the card, and the lifecycle actions
+   * live in a sheet where each one is a 52pt row with its own icon.
+   */
+  const menuActions = (j: any): SheetAction[] => {
+    const out: SheetAction[] = [];
+    if (j.status === "draft") {
+      out.push({ label: "Publish", icon: "play", onPress: () => changeStatus(j.id, "active") });
+    } else if (j.status !== "closed") {
+      out.push(j.status === "paused"
+        ? { label: "Resume", icon: "play", onPress: () => changeStatus(j.id, "active") }
+        : { label: "Pause", icon: "pause", onPress: () => changeStatus(j.id, "paused") });
+    }
+    out.push({ label: "Duplicate", icon: "copy", onPress: () => duplicate(j.id) });
+    if (j.status !== "closed") {
+      out.push({ label: "Close listing", icon: "close", destructive: true, onPress: () => changeStatus(j.id, "closed") });
+    }
+    return out;
+  };
+
+  const meta = (icon: Parameters<typeof Icon>[0]["name"], value: string) => (
+    <View key={value} style={{ flexDirection: row, alignItems: "center", gap: t.spacing.xs }}>
+      <Icon name={icon} size={t.icon.xs} color={t.color.subtle} />
+      <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+        {value}
+      </Text>
     </View>
   );
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
-      <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }} refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}>
+      <ScrollView
+        style={{ backgroundColor: t.color.paper }}
+        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.ms, paddingBottom: t.spacing.xl }}
+        refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
+      >
         <PageTitle title="My jobs" eyebrow="Listings" right={<HeaderActions messagesTo="/(employer)/messages" notifTo="/(employer)/notifications" />} />
 
         <SectionCard label="Vacancy management" icon="chart">
-          <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: t.spacing.sm }}>
+          {/* Four numbers on the bare card read as one run-on sentence. Each
+              now sits in its own inset tile, so the row scans as four figures
+              rather than eight alternating lines of text. */}
+          <View style={{ flexDirection: row, flexWrap: "wrap", gap: t.spacing.sm }}>
             {metrics.map((m) => (
-              <View key={m.label} style={{ flexGrow: 1, flexBasis: "22%", minWidth: 0 }}>
+              <View
+                key={m.label}
+                style={{
+                  flexGrow: 1,
+                  flexBasis: "40%",
+                  minWidth: 0,
+                  backgroundColor: t.color.surface2,
+                  borderRadius: t.radius.sm,
+                  paddingVertical: t.spacing.sm,
+                  paddingHorizontal: t.spacing.ms,
+                }}
+              >
                 <Text raw style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg, fontFamily: t.font.family.display, color: t.color[m.tone] }}>
                   {m.value}
                 </Text>
-                <Text raw numberOfLines={2} style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>
+                <Text raw numberOfLines={1} style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>
                   {i18n.t(m.label)}
                 </Text>
               </View>
             ))}
           </View>
           {summary.expiring > 0 ? (
-            <Text style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, marginTop: t.spacing.sm }}>
+            <Text style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
               {`${summary.expiring} closing within ${EXPIRING_WINDOW_DAYS} days.`}
             </Text>
           ) : null}
         </SectionCard>
 
-        <Button label="Post a job" icon="add" onPress={() => router.push("/(employer)/post-job")} />
-        <Button label="Find candidates" icon="people" variant="secondary" onPress={() => router.push("/(employer)/find-candidates")} />
-        {(data ?? []).length === 0 ? <EmptyState icon="briefcase" title="No listings yet" body="Post your first job to start receiving applications." /> : null}
-        {(data ?? []).map((j: any) => {
-          const label = j.status === "draft" ? "Draft" : isExpired(j.application_deadline) ? "Expired" : j.status;
+        {/* Two full-width stacked buttons cost a third of the first screen and
+            pushed the actual listings below the fold. */}
+        <View style={{ flexDirection: row, gap: t.spacing.sm }}>
+          <View style={{ flex: 1 }}>
+            <Button label="Post a job" icon="add" onPress={() => router.push("/(employer)/post-job")} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button label="Find candidates" icon="people" variant="secondary" onPress={() => router.push("/(employer)/find-candidates")} />
+          </View>
+        </View>
+
+        {jobs.length === 0 ? (
+          <EmptyState icon="briefcase" title="No listings yet" body="Post your first job to start receiving applications." />
+        ) : null}
+
+        {/* With 125 active listings, scrolling was the only way to find the
+            three drafts. */}
+        {jobs.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ flexDirection: row, gap: t.spacing.sm, paddingVertical: 2 }}
+          >
+            {filters.map((f) => (
+              <Chip
+                key={f.value}
+                label={`${i18n.t(f.label)} (${f.count})`}
+                selected={filter === f.value}
+                onPress={() => setFilter(f.value)}
+              />
+            ))}
+          </ScrollView>
+        ) : null}
+
+        {jobs.length > 0 && visible.length === 0 ? (
+          <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, paddingVertical: t.spacing.md }}>
+            No listings in this group.
+          </Text>
+        ) : null}
+
+        {visible.map((j: any) => {
+          const expired = isExpired(j.application_deadline);
+          const live = isVisibleToSeekers(j);
+          const stage =
+            j.status === "draft" ? { label: "Draft", tone: "neutral" as const }
+              : j.status === "closed" ? { label: "Closed", tone: "neutral" as const }
+                : expired ? { label: "Expired", tone: "danger" as const }
+                  : j.status === "paused" ? { label: "Paused", tone: "neutral" as const }
+                    : live ? { label: "Live", tone: "success" as const }
+                      : { label: j.status, tone: "neutral" as const };
+          const count = j.applicant_count ?? 0;
           return (
-            <SectionCard key={j.id} label={label} icon="briefcase" action="Edit" onAction={() => router.push({ pathname: "/(employer)/post-job", params: { id: j.id } })}>
-              <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold }}>{j.title}</Text>
-              <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{j.employment_type?.replace("_", " ")} · {j.location_mode} · closes {j.application_deadline}</Text>
-              {actionRow(
-                <>
-                  {j.status === "draft"
-                    ? action("play", i18n.t("Publish"), t.color.primary, () => changeStatus(j.id, "active"))
-                    : null}
-                  {j.status !== "closed" && j.status !== "draft"
-                    ? action(j.status === "paused" ? "play" : "pause", j.status === "paused" ? i18n.t("Resume") : i18n.t("Pause"), t.color.primary, () => changeStatus(j.id, j.status === "paused" ? "active" : "paused"))
-                    : null}
-                  {action("people", i18n.t("Applicants"), t.color.primary, () => router.push({ pathname: "/(employer)/job-applicants", params: { jobId: j.id } }))}
-                  {action("copy", i18n.t("Duplicate"), t.color.primary, () => duplicate(j.id))}
-                  {j.status !== "closed"
-                    ? action("close", i18n.t("Close"), t.color.danger, () => changeStatus(j.id, "closed"))
-                    : null}
-                </>,
-              )}
-            </SectionCard>
+            <Card key={j.id} style={{ gap: t.spacing.sm }}>
+              {/* Status first: it is what tells the employer whether this
+                  listing is doing anything at all. */}
+              <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm, flexWrap: "wrap" }}>
+                <Badge label={i18n.t(stage.label)} tone={stage.tone} />
+                {j.is_featured ? <Badge label={i18n.t("Featured")} tone="premium" /> : null}
+              </View>
+
+              <Text
+                raw
+                numberOfLines={2}
+                style={{
+                  fontSize: t.font.size.title,
+                  lineHeight: t.font.line.title,
+                  fontFamily: t.font.family.uiBold,
+                  color: t.color.ink,
+                }}
+              >
+                {j.title}
+              </Text>
+
+              <View style={{ flexDirection: row, flexWrap: "wrap", gap: t.spacing.ms }}>
+                {j.employment_type ? meta("briefcase", i18n.t(String(j.employment_type).replaceAll("_", " "))) : null}
+                {j.location_mode ? meta("location", i18n.t(String(j.location_mode).replaceAll("_", " "))) : null}
+                {j.application_deadline
+                  ? meta("calendar", `${i18n.t(expired ? "Closed" : "Closes")} ${new Date(j.application_deadline).toLocaleDateString()}`)
+                  : null}
+              </View>
+
+              <View style={{ height: 1, backgroundColor: t.color.line }} />
+
+              {/* Applicants is the destination 90% of taps on this card want,
+                  so it gets the width; Edit and the rest get their own boxes
+                  rather than sharing a wrapped line of 13pt links. */}
+              <View style={{ flexDirection: row, gap: t.spacing.sm, alignItems: "center" }}>
+                <View style={{ flex: 1 }}>
+                  <Button
+                    size="sm"
+                    variant={count > 0 ? "primary" : "secondary"}
+                    icon="people"
+                    label={count === 1 ? i18n.t("1 applicant") : i18n.t("{count} applicants", { count })}
+                    onPress={() => router.push({ pathname: "/(employer)/job-applicants", params: { jobId: j.id, title: j.title } })}
+                  />
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={i18n.t("Edit")}
+                  onPress={() => router.push({ pathname: "/(employer)/post-job", params: { id: j.id } })}
+                  style={({ pressed }) => ({
+                    width: t.tap, height: t.tap,
+                    alignItems: "center", justifyContent: "center",
+                    borderRadius: t.radius.sm,
+                    borderWidth: 1, borderColor: t.color.fieldBorder,
+                    backgroundColor: pressed ? t.color.surface2 : "transparent",
+                  })}
+                >
+                  <Icon name="edit" size={t.icon.md} color={t.color.primary} />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={i18n.t("More actions")}
+                  onPress={() => setMenuFor(j)}
+                  style={({ pressed }) => ({
+                    width: t.tap, height: t.tap,
+                    alignItems: "center", justifyContent: "center",
+                    borderRadius: t.radius.sm,
+                    borderWidth: 1, borderColor: t.color.fieldBorder,
+                    backgroundColor: pressed ? t.color.surface2 : "transparent",
+                  })}
+                >
+                  <Icon name="settings" size={t.icon.md} color={t.color.primary} />
+                </Pressable>
+              </View>
+            </Card>
           );
         })}
       </ScrollView>
+
+      {/* Mounted only while it is open. <Sheet> calls useSafeAreaInsets, which
+          throws outside a provider, and an always-mounted Modal per screen is
+          not free either. */}
+      {menuFor ? (
+        <Sheet
+          visible
+          onClose={() => setMenuFor(null)}
+          title={menuFor.title}
+          actions={menuActions(menuFor)}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }

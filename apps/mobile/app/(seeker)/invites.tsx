@@ -65,7 +65,7 @@ export default function Invites() {
               </View>
             ) : (
               <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
-                <Icon name="calendar" size={12} />
+                <Icon name="calendar" size={t.icon.xs} />
                 <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{new Date(inv.createdAt).toLocaleDateString()}</Text>
               </View>
             )}

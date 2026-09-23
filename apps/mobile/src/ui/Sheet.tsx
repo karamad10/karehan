@@ -74,7 +74,7 @@ export function Sheet({
                 opacity: pressed ? 0.6 : 1,
               })}
             >
-              {a.icon ? <Icon name={a.icon} size={20} color={a.destructive ? t.color.danger : t.color.primary} /> : null}
+              {a.icon ? <Icon name={a.icon} size={t.icon.md} color={a.destructive ? t.color.danger : t.color.primary} /> : null}
               <Text
                 raw
                 style={{

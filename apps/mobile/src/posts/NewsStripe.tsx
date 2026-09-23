@@ -57,7 +57,7 @@ export const NewsStripe = memo(function NewsStripe({ item }: { item: JobNewsItem
       >
         <View style={{ flex: 1, minWidth: 0, gap: t.spacing.xs }}>
           <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.xs }}>
-            <Icon name="news" size={13} color={t.color.primary} />
+            <Icon name="news" size={t.icon.xs} color={t.color.primary} />
             <Text
               style={{
                 color: t.color.primary,
@@ -87,7 +87,7 @@ export const NewsStripe = memo(function NewsStripe({ item }: { item: JobNewsItem
             </Text>
           ) : null}
         </View>
-        <Icon name={isRTL ? "chevronLeft" : "chevronRight"} size={14} color={t.color.muted} />
+        <Icon name={isRTL ? "chevronLeft" : "chevronRight"} size={t.icon.xs} color={t.color.muted} />
       </View>
     </Pressable>
   );

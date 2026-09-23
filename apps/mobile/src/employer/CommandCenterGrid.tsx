@@ -80,7 +80,7 @@ function Tile({
           justifyContent: "center",
         }}
       >
-        <Icon name={action.icon} size={19} color={t.color.primaryDeep} />
+        <Icon name={action.icon} size={t.icon.md} color={t.color.primaryDeep} />
       </View>
       <Text
         numberOfLines={2}
@@ -96,7 +96,7 @@ function Tile({
       {editing ? (
         <Icon
           name={locked ? "lock" : hidden ? "eyeSlash" : "eye"}
-          size={14}
+          size={t.icon.xs}
           color={locked ? t.color.subtle : hidden ? t.color.subtle : t.color.primary}
         />
       ) : null}

@@ -134,8 +134,8 @@ export function SkillMarketCard({ audience }: { audience: MatchAudience }) {
                 style={{
                   color: t.color.ink,
                   backgroundColor: t.color.surface2,
-                  borderRadius: t.radius.pill,
-                  paddingVertical: 6,
+                  borderRadius: t.radius.chip,
+                  paddingVertical: 9,
                   paddingHorizontal: t.spacing.ms,
                   fontSize: t.font.size.meta,
                   overflow: "hidden",

@@ -113,7 +113,7 @@ export default function JobsFeed() {
           />
           <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: 5 }}>
             <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
-              <Icon name="filter" size={14} color={t.color.primary} />
+              <Icon name="filter" size={t.icon.xs} color={t.color.primary} />
               <Text
                 onPress={() => router.push("/(seeker)/job-filters")}
                 style={{
@@ -130,9 +130,10 @@ export default function JobsFeed() {
                 accessibilityRole="button"
                 onPress={onSaveSearch}
                 disabled={savedSearches.isSaving}
-                style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}
+                hitSlop={t.spacing.ms}
+                style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.xs, minHeight: t.tap }}
               >
-                <Icon name="bell" size={14} color={t.color.primary} />
+                <Icon name="bell" size={t.icon.xs} color={t.color.primary} />
                 <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
                   Save search
                 </Text>

@@ -85,7 +85,7 @@ export function CompanionHero({
   return (
     <HeroPanel>
       <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm }}>
-        <Icon name="ai" size={20} color={t.color.onPrimary} />
+        <Icon name="ai" size={t.icon.md} color={t.color.onPrimary} />
         <HeroChip label={tr("TalentAi")} />
       </View>
 
