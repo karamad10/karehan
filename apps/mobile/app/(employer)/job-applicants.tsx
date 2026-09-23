@@ -26,47 +26,63 @@ type Filter = ApplicationStatus | "all";
 function ApplicantTile({ a, onPress }: { a: any; onPress: () => void }) {
   const t = useTheme();
   const i18n = useI18n();
+  const row = i18n.isRTL ? "row-reverse" : "row";
   return (
     <View style={{ flexGrow: 1, flexBasis: "47%", minWidth: 0 }}>
-      <Card onPress={onPress} style={{ gap: t.spacing.sm, height: "100%" }}>
-        <Avatar uri={a.avatar_url} monogram={(a.name?.[0] ?? "•").toUpperCase()} size="sm" />
-        <View style={{ gap: 2, flex: 1 }}>
-          <Text
-            raw
-            numberOfLines={2}
-            style={{
-              fontSize: t.font.size.body,
-              lineHeight: t.font.line.body,
-              fontFamily: t.font.family.uiBold,
-              color: t.color.ink,
-            }}
-          >
-            {a.name ?? i18n.t("Applicant")}
-          </Text>
-          {a.headline ? (
+      {/* `padded={false}` + explicit padding: Card's default 16 padding and
+          12 gap between three stacked children made a tile ~180pt tall — two
+          of them filled the screen, which is not what a grid is for. */}
+      <Card onPress={onPress} padded={false} style={{ height: "100%", gap: 0 }}>
+        <View style={{ padding: t.spacing.ms, gap: t.spacing.sm, flex: 1 }}>
+          {/* Avatar and name on one line. Stacking them cost a whole row of
+              height per tile and bought nothing — the monogram is 32pt. */}
+          <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm }}>
+            <Avatar uri={a.avatar_url} monogram={(a.name?.[0] ?? "•").toUpperCase()} size="xs" />
             <Text
               raw
               numberOfLines={2}
               style={{
-                fontSize: t.font.size.meta,
+                flex: 1,
+                minWidth: 0,
+                fontSize: t.font.size.body,
                 lineHeight: t.font.line.meta,
-                color: t.color.muted,
+                fontFamily: t.font.family.uiBold,
+                color: t.color.ink,
               }}
+            >
+              {a.name ?? i18n.t("Applicant")}
+            </Text>
+          </View>
+          {a.headline ? (
+            <Text
+              raw
+              numberOfLines={1}
+              style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}
             >
               {a.headline}
             </Text>
           ) : null}
-        </View>
-        {/* Pinned to the bottom of the tile, so status and date line up across
-            the row however tall the two names above them turn out to be. */}
-        <View style={{ gap: t.spacing.xs }}>
-          <StatusPill status={a.status} />
-          <Text
-            raw
-            style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.subtle }}
+          {/* Status and date share the last line and sit at the bottom, so
+              they stay on one baseline across the row however long the names
+              above them turn out to be. */}
+          <View
+            style={{
+              flexDirection: row,
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: t.spacing.xs,
+              marginTop: "auto",
+            }}
           >
-            {new Date(a.created_at).toLocaleDateString()}
-          </Text>
+            <StatusPill status={a.status} />
+            <Text
+              raw
+              numberOfLines={1}
+              style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.subtle }}
+            >
+              {new Date(a.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+            </Text>
+          </View>
         </View>
       </Card>
     </View>
@@ -142,17 +158,19 @@ export default function JobApplicants() {
                 alignItems: "center",
                 justifyContent: "center",
                 gap: t.spacing.xs,
-                // It was a bare 18pt text+icon pair floating at the right edge.
+                // Big enough to hit, quiet enough to lose an argument with the
+                // filter chips: a full chip border here made "Newest" look like
+                // the most important control on the screen, when it only
+                // reorders what the filters have already chosen. No border, a
+                // filled ground, and the label drops to the muted ink.
                 minHeight: 40,
-                paddingHorizontal: t.spacing.ms,
+                paddingHorizontal: t.spacing.sm,
                 borderRadius: t.radius.chip,
-                borderWidth: 1,
-                borderColor: t.color.fieldBorder,
-                backgroundColor: pressed ? t.color.surface2 : t.color.surface,
+                backgroundColor: pressed ? t.color.primaryTint : t.color.surface2,
               })}
             >
-              <Icon name="clock" size={t.icon.xs} color={t.color.primary} />
-              <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
+              <Icon name="clock" size={t.icon.xs} color={t.color.muted} />
+              <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
                 {sortNewest ? "Newest" : "Oldest"}
               </Text>
             </Pressable>

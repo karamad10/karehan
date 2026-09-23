@@ -13,22 +13,28 @@ import { useOrganization } from "../employer/useOrganization";
  * Supply and demand for skills, read from whichever end of the marketplace the
  * viewer is standing at.
  *
- * Both sides sample rather than aggregate. There is no materialised view for
- * this, and a `count(*) group by skill` over every job and every candidate is
- * not something to put behind a tab that opens on a tap. A recent sample of a
- * few hundred rows is enough to rank skills reliably — the whole readout is
- * "what is being asked for, roughly, right now" — and the screen says what it
- * looked at so the number is never presented as a census.
+ * Both sides sample rather than aggregate. A recent sample of a few hundred
+ * rows is enough to rank skills reliably — the whole readout is "what is being
+ * asked for, roughly, right now" — and the screen says what it looked at so the
+ * number is never presented as a census.
+ *
+ * The sample comes from one `skill_market_sample` RPC rather than two PostgREST
+ * selects. The old employer query embedded `job_seeker_skills(skills(name))`
+ * across 300 candidates, and the `skills` SELECT policy is a three-table
+ * correlated EXISTS, so Postgres re-evaluated it per skill row: 159,714 inner
+ * scans, **10.8 seconds**, against an 8-second statement timeout. The card was
+ * not flaky, it could never succeed — which is exactly what the employer saw.
+ * The same sample now comes back in ~32ms.
+ *
+ * `computeSkillMarket` still does the counting: it is pure, unit-tested, and
+ * the RPC deliberately returns the same per-record shape it already took.
  */
 
 const SAMPLE_JOBS = 200;
 const SAMPLE_CANDIDATES = 300;
 
-const today = () => new Date().toISOString().slice(0, 10);
-
-function skillNames(rows: { skills: { name: string } | null }[] | null | undefined): string[] {
-  return (rows ?? []).map((r) => r.skills?.name).filter((n): n is string => !!n);
-}
+/** The RPC returns skill names grouped per record — nothing identifying. */
+type Sample = { demand: (string[] | null)[]; supply: (string[] | null)[] };
 
 export type SkillMarketResult = {
   market: SkillMarket;
@@ -52,49 +58,22 @@ export function useSkillMarket(audience: MatchAudience) {
     staleTime: 30 * 60_000,
     gcTime: 60 * 60_000,
     queryFn: async () => {
-      if (audience === "seeker") {
-        // Demand: what live jobs ask for. Supply: this one seeker.
-        const [{ data: jobs, error }, { data: mine }] = await Promise.all([
-          supabase
-            .from("jobs")
-            .select("id, job_skills(skills(name))")
-            .eq("status", "active")
-            .gte("application_deadline", today())
-            .order("created_at", { ascending: false })
-            .limit(SAMPLE_JOBS),
-          supabase.from("job_seeker_skills").select("skills(name)").eq("profile_id", uid!),
-        ]);
-        if (error) throw error;
-        const market = computeSkillMarket({
-          demand: (jobs ?? []).map((j: any) => skillNames(j.job_skills)),
-          supply: [skillNames(mine as any)],
-        });
-        return { market, scarce: [] };
-      }
-
-      // Employer: demand is their own open roles, supply is the candidate pool.
-      // Their roles are the point — "the market wants React" is not actionable
-      // to someone hiring warehouse supervisors, but "you require SAP and four
-      // people have it" tells them why the role is not filling.
-      const [{ data: jobs, error }, { data: candidates }] = await Promise.all([
-        supabase
-          .from("jobs")
-          .select("id, job_skills(skills(name))")
-          .eq("employer_id", orgId!)
-          .eq("status", "active")
-          .order("created_at", { ascending: false })
-          .limit(SAMPLE_JOBS),
-        supabase
-          .from("job_seeker_profiles")
-          .select("profile_id, job_seeker_skills(skills(name))")
-          .limit(SAMPLE_CANDIDATES),
-      ]);
-      if (error) throw error;
-      const market = computeSkillMarket({
-        demand: (jobs ?? []).map((j: any) => skillNames(j.job_skills)),
-        supply: (candidates ?? []).map((c: any) => skillNames(c.job_seeker_skills)),
+      const { data, error } = await supabase.rpc("skill_market_sample", {
+        p_audience: audience,
+        // Ignored by the seeker branch, which only ever reads the caller.
+        p_employer: audience === "employer" ? orgId! : null,
+        p_job_limit: SAMPLE_JOBS,
+        p_candidate_limit: SAMPLE_CANDIDATES,
       });
-      return { market, scarce: scarcestSkills(market, 5) };
+      if (error) throw error;
+      const sample = (data ?? { demand: [], supply: [] }) as Sample;
+      const market = computeSkillMarket({
+        demand: sample.demand ?? [],
+        supply: sample.supply ?? [],
+      });
+      // Scarcity is the employer's read of the same numbers: which requirement
+      // the pool cannot answer. It means nothing against a supply sample of one.
+      return { market, scarce: audience === "employer" ? scarcestSkills(market, 5) : [] };
     },
   });
 }

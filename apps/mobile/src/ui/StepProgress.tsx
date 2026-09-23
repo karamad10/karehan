@@ -57,10 +57,23 @@ export function StepProgress({
             >
               <View
                 style={{
-                  height: 6,
+                  // The current step is TALLER, not merely a different colour.
+                  // Colour alone stopped working the moment every step was
+                  // complete: on the last step of a filled-in form all five
+                  // segments were solid brand and there was no way to tell
+                  // where you were. Height survives that, and survives
+                  // greyscale and colour blindness with it.
+                  height: isCurrent ? 10 : 6,
+                  marginTop: isCurrent ? 0 : 2,
                   borderRadius: t.radius.xs,
-                  backgroundColor: isDone ? t.color.primary : isCurrent ? t.color.primaryTint : t.color.line,
-                  borderWidth: isCurrent ? 1.5 : 0,
+                  backgroundColor: isCurrent
+                    ? t.color.primary
+                    : isDone
+                      ? t.color.primaryTint
+                      : t.color.line,
+                  // A done-but-not-current step keeps a brand outline, so
+                  // "visited" still reads differently from "not yet reached".
+                  borderWidth: !isCurrent && isDone ? 1 : 0,
                   borderColor: t.color.primary,
                   opacity: allowed ? 1 : 0.6,
                 }}

@@ -1,0 +1,10 @@
+-- Superseded within the same session by
+-- 20260923090034_employer_match_breadth_when_no_criteria.sql, which contains
+-- the full, final definition of ai_match_candidates_for_employer().
+--
+-- This step existed on the way there and is recorded in the remote migration
+-- history, so the file has to exist for `supabase db push` to line up. It is
+-- intentionally a no-op: every step was a complete CREATE OR REPLACE of the
+-- same function, so a clean replay reaches the same end state from the final
+-- file alone, and duplicating ~100 lines of near-identical SQL four times would
+-- make the real change harder to find, not easier.

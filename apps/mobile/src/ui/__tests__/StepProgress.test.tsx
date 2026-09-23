@@ -38,3 +38,43 @@ it("appends the caption the form supplies", () => {
   render(<StepProgress steps={steps} index={0} onJump={jest.fn()} caption="2 left" />);
   expect(screen.getByText(/2 left/)).toBeOnTheScreen();
 });
+
+/**
+ * The bug this guards: on the last step of a fully filled-in form every segment
+ * was `done`, so every segment was solid brand, and nothing on screen said
+ * which step you were actually on.
+ */
+describe("showing where you are", () => {
+  const styleOf = (node: any) => {
+    const st = node.props.style;
+    return Array.isArray(st) ? Object.assign({}, ...st.flat(Infinity).filter(Boolean)) : st;
+  };
+  // The segment bar is the single child View inside the pressable.
+  const barFor = (label: string) => {
+    const pressable = screen.getByLabelText(new RegExp(label));
+    const bar = pressable.children.find(
+      (c): c is Exclude<typeof c, string> => typeof c !== "string",
+    );
+    if (!bar) throw new Error(`no bar inside "${label}"`);
+    return styleOf(bar);
+  };
+
+  it("marks the current step even when every step is complete", () => {
+    render(
+      <StepProgress steps={steps} index={2} onJump={jest.fn()} done={[true, true, true]} />,
+    );
+    const current = barFor("Publish — Step 3");
+    const other = barFor("The role — Step 1");
+    // Height, not colour: it survives greyscale and colour blindness, and it
+    // survives every step being brand-coloured because all of them are done.
+    expect(current.height).toBeGreaterThan(other.height);
+  });
+
+  it("still distinguishes visited steps from ones not yet reached", () => {
+    render(
+      <StepProgress steps={steps} index={1} onJump={jest.fn()} done={[true, false, false]} />,
+    );
+    expect(barFor("The role — Step 1").borderWidth).toBe(1);
+    expect(barFor("Publish — Step 3").borderWidth).toBe(0);
+  });
+});

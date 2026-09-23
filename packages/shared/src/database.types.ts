@@ -2543,6 +2543,15 @@ export type Database = {
         Returns: Json[]
       }
       search_candidates_count: { Args: { p_filters?: Json }; Returns: number }
+      skill_market_sample: {
+        Args: {
+          p_audience: string
+          p_candidate_limit?: number
+          p_employer?: string | null
+          p_job_limit?: number
+        }
+        Returns: Json
+      }
       set_account_kind: {
         Args: { p_kind: string; p_trade_license?: string }
         Returns: undefined
