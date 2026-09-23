@@ -1,15 +1,15 @@
 import { useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, Pressable, RefreshControl, View } from "react-native";
 import { isSupportedVideoUrl, isValidSlug, slugify } from "@talentsouq/shared";
 import {
-  Button, Checkbox, EmptyState, ErrorState, Icon, Input, PageTitle, SectionCard,
-  SkeletonList, Text,
+  Button, Checkbox, EmptyState, ErrorState, FormNotice, IconButton, Input, KeyboardFormScrollView, PageTitle, SectionCard, SkeletonList, Text,
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useOrganization } from "../../src/employer/useOrganization";
 import { useCareerPage, useCompanyMedia } from "../../src/employer/useCompanyMedia";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
+import { useBrandingGrant } from "../../src/employer/useBrandingGrant";
 
 /** The public career-page host. Kept beside the slug field so the employer can
  *  see the address they are actually publishing. */
@@ -29,6 +29,7 @@ export default function Branding() {
   const { data: company } = useEmployerProfile();
   const career = useCareerPage();
   const media = useCompanyMedia();
+  const grant = useBrandingGrant();
 
   const canManage = allows("branding.manage");
 
@@ -149,9 +150,10 @@ export default function Branding() {
             onPress={() => media.setPublished(m.id, !m.is_published).catch(() =>
               Alert.alert(i18n.t("Couldn't update it"), i18n.t("Please try again.")))}
             style={{
-              paddingVertical: 6,
-              paddingHorizontal: 12,
-              borderRadius: t.radius.pill,
+              minHeight: 40,
+              justifyContent: "center",
+              paddingHorizontal: t.spacing.ms,
+              borderRadius: t.radius.chip,
               backgroundColor: m.is_published ? t.color.surface2 : t.color.success,
               borderWidth: m.is_published ? 1 : 0,
               borderColor: t.color.line,
@@ -161,26 +163,43 @@ export default function Branding() {
               {m.is_published ? i18n.t("Unpublish") : i18n.t("Publish")}
             </Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={i18n.t("Remove")}
+          <IconButton
+            icon="trash"
+            label="Remove"
+            tone="danger"
             onPress={() => media.remove(m.id).catch(() =>
               Alert.alert(i18n.t("Couldn't remove it"), i18n.t("Please try again.")))}
-          >
-            <Icon name="trash" size={15} color={t.color.danger} />
-          </Pressable>
+          />
         </View>
       ) : null}
     </View>
   );
 
   return (
-    <ScrollView
+    <KeyboardFormScrollView
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}
       refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={media.isRefetching} onRefresh={() => { career.refetch(); media.refetch(); }} />}
     >
       <PageTitle title="Employer branding" eyebrow="Find" />
+
+      {/* Branding is free for the first 12 months after the account is created,
+          then becomes a paid add-on. Saying so two months out is the difference
+          between an upsell and a surprise. */}
+      {grant.data?.endingSoon ? (
+        <FormNotice
+          tone="info"
+          title="Branding is free for a little longer"
+          message={`Your career page and logo are included until ${new Date(grant.data.freeUntil!).toLocaleDateString()}. After that, employer branding becomes a paid add-on — or it stays included on Premium.`}
+        />
+      ) : null}
+      {grant.data && !grant.data.included ? (
+        <FormNotice
+          tone="info"
+          title="Employer branding is a paid add-on"
+          message="Your free branding period has ended. Talk to us about adding it, or move to Premium, which includes it."
+        />
+      ) : null}
 
       <SectionCard label="Career page" icon="globe">
         <View style={{ gap: t.spacing.sm }}>
@@ -256,6 +275,6 @@ export default function Branding() {
           </View>
         ) : null}
       </SectionCard>
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

@@ -36,7 +36,7 @@ export function MyPosts() {
       {(data ?? []).map((post) => (
         <Card key={post.id} style={{ gap: t.spacing.sm }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <View style={{ backgroundColor: t.color.successTint, borderRadius: t.radius.pill, paddingVertical: 3, paddingHorizontal: 9 }}>
+            <View style={{ backgroundColor: t.color.successTint, borderRadius: t.radius.xs, paddingVertical: 4, paddingHorizontal: t.spacing.sm }}>
               <Text style={{ color: t.color.successDeep, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>Published</Text>
             </View>
             <RowActions

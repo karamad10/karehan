@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, View } from "react
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { Chip, EmptyState, ErrorState, Icon, PageTitle, SkeletonList, Text, Input, JobCard } from "../../src/ui";
+import { Chip, EmptyState, ErrorState, Icon, PageTitle, SegmentedControl, SkeletonList, Text, Input, JobCard } from "../../src/ui";
 import { HeaderActions } from "../../src/ui/HeaderActions";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
@@ -20,16 +20,35 @@ export default function JobsFeed() {
   const router = useRouter();
   const i18n = useI18n();
   const { filters, setFilters } = useJobFilters();
-  const { view } = useLocalSearchParams<{ view?: string }>();
+  const { view, q } = useLocalSearchParams<{ view?: string; q?: string }>();
   const [keyword, setKeyword] = useState("");
   const [mode, setMode] = useState<"browse" | "saved">(view === "saved" ? "saved" : "browse");
   // The Jobs tab stays mounted, so the useState initializer above only runs
   // once. When the home "Saved" shortcut re-navigates here with view=saved, sync
   // the mode on focus so Saved opens in a single tap (audit #11).
+  //
+  // The param is cleared once it has been applied. It lives on the tab route
+  // until something replaces it, so leaving it set meant every later visit to
+  // the Jobs tab — long after the shortcut was used — snapped back to Saved and
+  // undid the user's own choice of Browse.
   useFocusEffect(
     useCallback(() => {
-      if (view === "saved") setMode("saved");
-    }, [view]),
+      if (view !== "saved") return;
+      setMode("saved");
+      router.setParams({ view: undefined });
+    }, [view, router]),
+  );
+  // `?q=` searches for a term on arrival — how the TalentAi tab's skill-demand
+  // card sends you to "the roles asking for React". Cleared once applied, for
+  // the same reason `view` is: it must not re-apply itself on every later visit
+  // and overwrite whatever the user has since typed.
+  useFocusEffect(
+    useCallback(() => {
+      if (!q) return;
+      setKeyword(q);
+      setMode("browse");
+      router.setParams({ q: undefined });
+    }, [q, router]),
   );
   const bookmarks = useBookmarks();
   const savedSearches = useSavedSearches();
@@ -73,44 +92,17 @@ export default function JobsFeed() {
     setFilters(next.filters);
     setMode("browse");
   };
-  const modeButton = (value: "browse" | "saved", label: string) => {
-    const active = mode === value;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setMode(value)}
-        style={{
-          flex: 1,
-          alignItems: "center",
-          paddingVertical: 10,
-          borderRadius: t.radius.md,
-          backgroundColor: active ? t.color.primary : "transparent",
-        }}
-      >
-        <Text style={{ color: active ? t.color.onPrimary : t.color.muted, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
-          {label}
-        </Text>
-      </Pressable>
-    );
-  };
-
   const header = (
     <View style={{ gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
       <PageTitle title="Find your next role" eyebrow="Discover" right={<HeaderActions messagesTo="/(seeker)/messages" notifTo="/(seeker)/notifications" />} />
-      <View
-        style={{
-          flexDirection: "row",
-          backgroundColor: t.color.surface,
-          borderColor: t.color.line,
-          borderWidth: 1,
-          borderRadius: t.radius.lg,
-          padding: 4,
-          gap: 4,
-        }}
-      >
-        {modeButton("browse", "Browse")}
-        {modeButton("saved", `Saved${(bookmarks.data ?? []).length ? ` (${(bookmarks.data ?? []).length})` : ""}`)}
-      </View>
+      <SegmentedControl
+        value={mode}
+        onChange={setMode}
+        options={[
+          { value: "browse", label: "Browse" },
+          { value: "saved", label: `Saved${(bookmarks.data ?? []).length ? ` (${(bookmarks.data ?? []).length})` : ""}` },
+        ]}
+      />
       {mode === "browse" ? (
         <>
           <Input
@@ -121,7 +113,7 @@ export default function JobsFeed() {
           />
           <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: 5 }}>
             <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
-              <Icon name="filter" size={14} color={t.color.primary} />
+              <Icon name="filter" size={t.icon.xs} color={t.color.primary} />
               <Text
                 onPress={() => router.push("/(seeker)/job-filters")}
                 style={{
@@ -138,9 +130,10 @@ export default function JobsFeed() {
                 accessibilityRole="button"
                 onPress={onSaveSearch}
                 disabled={savedSearches.isSaving}
-                style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}
+                hitSlop={t.spacing.ms}
+                style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.xs, minHeight: t.tap }}
               >
-                <Icon name="bell" size={14} color={t.color.primary} />
+                <Icon name="bell" size={t.icon.xs} color={t.color.primary} />
                 <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
                   Save search
                 </Text>
@@ -207,7 +200,14 @@ export default function JobsFeed() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
-        removeClippedSubviews
+        // No `removeClippedSubviews`: on Android it detaches rows that scrolled
+        // out of view and regularly fails to re-attach them, leaving blank cards
+        // or an entirely white list. Combined with the reanimated
+        // `itemLayoutAnimation` above — which animates those same rows — it was
+        // the worst offender in the app.
+        initialNumToRender={6}
+        maxToRenderPerBatch={6}
+        windowSize={9}
         onEndReachedThreshold={0.4}
         onEndReached={() => {
           if (!isDefaultFeed && filtered.hasNextPage && !filtered.isFetchingNextPage) {
@@ -228,7 +228,7 @@ export default function JobsFeed() {
             bookmarked={isBookmarked(j.id)}
             match={jobMatchScore({ jobSkillIds: j.skillNames, seekerSkillIds: seekerSkillNames, jobLocationText: j.location_text, seekerLocation })}
             onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: j.id } })}
-            onBookmark={() => toggle(j.id)}
+            onBookmark={() => { void toggle(j); }}
           />
         )}
       />

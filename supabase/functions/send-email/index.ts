@@ -1,11 +1,13 @@
+import { isServiceRoleRequest } from "../_shared/supabase.ts";
 // Minimal transactional-email sender (Resend). Invoked by DB triggers via
 // net.http_post with { to, subject, html }. Auth is a shared secret header,
 // mirroring send-push. No-ops cleanly if RESEND_API_KEY isn't set so the app
 // never breaks when email isn't configured yet.
 Deno.serve(async (req) => {
   try {
-    const secret = Deno.env.get("SEND_EMAIL_SECRET");
-    if (secret && req.headers.get("x-send-email-secret") !== secret) {
+    // Fails CLOSED. See isServiceRoleRequest(): the old `if (secret && ...)`
+    // guard disappeared entirely whenever SEND_EMAIL_SECRET was unset.
+    if (!isServiceRoleRequest(req, { header: "x-send-email-secret", env: "SEND_EMAIL_SECRET" })) {
       return new Response("unauthorized", { status: 401 });
     }
 

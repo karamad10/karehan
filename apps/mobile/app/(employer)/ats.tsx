@@ -81,7 +81,7 @@ export default function Ats() {
             : `${i18n.t("In pipeline")} · ${total}`}
         </Text>
         {selected ? (
-          <Pressable accessibilityRole="button" onPress={() => setSelected(null)}>
+          <Pressable accessibilityRole="button" hitSlop={t.spacing.ms} onPress={() => setSelected(null)}>
             <Text raw style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
               {i18n.t("Clear filter")}
             </Text>

@@ -44,7 +44,7 @@ export function StatTile({
   const content: ReactNode = (
     <>
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.xs }}>
-        {icon ? <Icon name={icon} size={16} color={t.color.muted} /> : null}
+        {icon ? <Icon name={icon} size={t.icon.sm} color={t.color.muted} /> : null}
         <Text
           raw
           numberOfLines={labelLines}
@@ -73,7 +73,17 @@ export function StatTile({
     </>
   );
 
-  if (!onPress) return <View style={tile}>{content}</View>;
+  // Labelled even when it is not a button: without this a screen reader reads
+  // the caption and the number as two unrelated strings, and on a 2x2 grid of
+  // tiles there is nothing to tell the listener which number went with which
+  // caption. Same phrasing as the pressable branch below.
+  if (!onPress) {
+    return (
+      <View style={tile} accessible accessibilityLabel={`${i18n.t(label)}: ${value}`}>
+        {content}
+      </View>
+    );
+  }
   return (
     <Pressable
       accessibilityRole="button"

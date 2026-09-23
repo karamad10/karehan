@@ -2,17 +2,176 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
-import { Button, Display, Icon, SkeletonList, Text } from "../../src/ui";
+import {
+  formatAed, isSoloPlan, planLabel, plansFor, priceFor, upfrontSaving,
+  type AccountKind, type BillingMode, type Plan,
+} from "@talentsouq/shared";
+import { Button, Display, FormNotice, Icon, SegmentedControl, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSubscription } from "../../src/billing/useSubscription";
+import { useOrganization } from "../../src/employer/useOrganization";
+import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { supabase } from "../../src/lib/supabase";
+import { functionErrorMessage } from "../../src/lib/functionError";
+
+/**
+ * Feature lines per tier, straight from the bundle spec. Deliberately literal
+ * copy rather than generated from PLAN_LIMITS: this is sales surface, and the
+ * numbers a buyer needs to see (CV views per year, outreach emails) live in
+ * `credit_plan_allowances` on the server, not in the client's tier table.
+ */
+const TIER_FEATURES: Record<Plan, string[]> = {
+  free: [
+    "2 active jobs",
+    "50 CV searches a month",
+    "Candidate messaging",
+    "1 user login",
+  ],
+  basic: [
+    "25 job postings a year",
+    "2,000 CV searches a month",
+    "3,000 CV views & downloads a year",
+    "7,500 outreach emails a year",
+    "2 user logins",
+    "Manual response management",
+  ],
+  premium: [
+    "50 pro job postings a year",
+    "Unlimited CV search & summaries",
+    "6,000 CV views & downloads a year",
+    "15,000 outreach emails a year",
+    "4 user logins",
+    "AI-powered response manager",
+    "Featured employer badge",
+    "Dedicated account manager",
+  ],
+  // Independent recruiter tiers: monthly, one seat, search and unlock only.
+  // (docs/specs/freelance-recruiter-subscription.md)
+  solo_starter: [
+    "20 candidate searches a month",
+    "15 candidate unlocks a month",
+    "15 CV downloads a month",
+    "Save searches & message candidates",
+    "Cancel any month",
+  ],
+  solo_growth: [
+    "60 candidate searches a month",
+    "50 candidate unlocks a month",
+    "50 CV downloads a month",
+    "Unused allowance carries over one month",
+    "Cancel any month",
+  ],
+  solo_pro: [
+    "Unlimited candidate searches",
+    "150 candidate unlocks a month",
+    "150 CV downloads a month",
+    "Unused allowance carries over one month",
+    "Cancel any month",
+  ],
+};
+
+/** Job posting, seats and branding are company-account capabilities. */
+const SOLO_EXCLUDES = "Posting jobs and team seats need a company account.";
+
+/** Where Stripe's https return page sends the customer back to. */
+const RETURN_SCHEME = "talentsouq://billing";
+
+function formatDate(iso: string | null): string | null {
+  return iso ? new Date(iso).toLocaleDateString() : null;
+}
+
+
+/**
+ * What the tier costs, as a buyer reads it.
+ *
+ * The screen previously listed six tiers with no price anywhere on it, so the
+ * only way to find out what a plan cost was to start a checkout. Company
+ * bundles are a fixed 12-month commitment either way, so the monthly figure is
+ * labelled as an installment, never as "cancel anytime".
+ */
+function PriceLine({ tier, mode, solo }: { tier: Plan; mode: BillingMode; solo: boolean }) {
+  const t = useTheme();
+  const amount = priceFor(tier, mode);
+  if (tier === "free") {
+    return (
+      <View style={{ gap: 2 }}>
+        <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.display, color: t.color.ink }}>
+          Free
+        </Text>
+        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>No card needed</Text>
+      </View>
+    );
+  }
+  if (amount == null) return null;
+  const perMonth = solo || mode === "installments";
+  const saving = solo ? null : upfrontSaving(tier);
+  return (
+    <View style={{ gap: 2 }}>
+      <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
+        <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.display, color: t.color.ink }}>
+          {formatAed(amount)}
+        </Text>
+        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+          {perMonth ? "per month" : "per year"}
+        </Text>
+      </View>
+      <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+        {solo
+          ? "Billed monthly · cancel any month"
+          : perMonth
+            ? "Billed monthly over a 12-month term"
+            : "One payment, covers 12 months"}
+      </Text>
+      {!solo && mode === "upfront" && saving ? (
+        <Text
+          raw
+          style={{
+            alignSelf: "flex-start",
+            marginTop: 4,
+            color: t.color.successDeep,
+            backgroundColor: t.color.successTint,
+            overflow: "hidden",
+            borderRadius: t.radius.xs,
+            paddingHorizontal: t.spacing.sm,
+            paddingVertical: 4,
+            fontSize: t.font.size.micro,
+            fontFamily: t.font.family.uiBold,
+          }}
+        >
+          {`Saves ${formatAed(saving)} a year`}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
 
 export default function Billing() {
   const t = useTheme();
   const params = useLocalSearchParams<{ status?: string }>();
-  const { isLoading, isPro, isTrialing, currentPeriodEnd, cancelAtPeriodEnd, invalidate } = useSubscription();
-  const [cycle, setCycle] = useState<"monthly" | "yearly">("yearly");
-  const [opening, setOpening] = useState(false);
+  const {
+    isLoading, plan, isPaid, isTrialing,
+    termStart, termEnd, currentPeriodEnd, billingMode, cancelAtPeriodEnd, invalidate,
+    upgradesTo, downgradesTo,
+  } = useSubscription();
+  // Only an owner or admin holds `org.manage_billing`. The edge functions
+  // refuse anyone else, so offering the buttons would only produce a 403 the
+  // user could do nothing about.
+  const { allows } = useOrganization();
+  const canManageBilling = allows("org.manage_billing");
+  // Which product family this account buys from. An individual recruiter is
+  // never shown the 12-month company bundles and vice versa: they are different
+  // products, not tiers of one.
+  const employer = useEmployerProfile();
+  const accountKind: AccountKind =
+    ((employer.data as { account_kind?: AccountKind } | null)?.account_kind) ?? "company";
+  const solo = accountKind === "individual";
+  const tiers = plansFor(accountKind);
+  const [mode, setMode] = useState<BillingMode>("upfront");
+  const [busy, setBusy] = useState(false);
+  // Which tier's full feature list is open. The cards show the headline
+  // features and expand on tap: six tiers fully expanded is a screen no one
+  // reads, and collapsed-by-default is what makes them comparable at a glance.
+  const [openTier, setOpenTier] = useState<Plan | null>(null);
 
   useEffect(() => {
     if (params.status) invalidate();
@@ -28,65 +187,303 @@ export default function Billing() {
     );
   }
 
-  const renew = currentPeriodEnd ? new Date(currentPeriodEnd).toLocaleDateString() : null;
-  const openBilling = async (kind: "checkout" | "portal") => {
-    setOpening(true);
+  const started = formatDate(termStart);
+  const ends = formatDate(termEnd);
+
+  const call = async (fn: string, body: Record<string, unknown> = {}) => {
+    const { data, error } = await supabase.functions.invoke(fn, { body });
+    // The billing functions answer with a reason worth reading — "you are
+    // already on premium", "only Basic can upgrade", "you need an active
+    // subscription before buying a top-up". Rethrowing the raw error showed
+    // "Edge Function returned a non-2xx status code" in its place.
+    if (error) throw new Error(await functionErrorMessage(error));
+    return data as Record<string, unknown> | null;
+  };
+
+  const startCheckout = async (tier: Plan) => {
+    if (tier === "free") return;
+    setBusy(true);
     try {
-      const { data, error } = await supabase.functions.invoke(
-        kind === "checkout" ? "create-checkout-session" : "create-portal-session",
-        { body: kind === "checkout" ? { cycle } : {} },
-      );
-      if (error) throw error;
+      const data = await call("create-checkout-session", { tier, mode });
+      const url = (data as { url?: string } | null)?.url;
+      if (!url) throw new Error("The checkout page could not be opened.");
+      // openAuthSessionAsync, not openBrowserAsync: Stripe returns to an https
+      // page that bounces back to `talentsouq://billing`, and only the auth
+      // session dismisses the browser itself when that redirect fires.
+      await WebBrowser.openAuthSessionAsync(url, RETURN_SCHEME);
+      invalidate();
+    } catch (error) {
+      Alert.alert("Couldn't start checkout", error instanceof Error ? error.message : "Please try again.");
+    } finally { setBusy(false); }
+  };
+
+  const openPortal = async () => {
+    setBusy(true);
+    try {
+      const data = await call("create-portal-session");
       const url = (data as { url?: string } | null)?.url;
       if (!url) throw new Error("The billing page could not be opened.");
-      await WebBrowser.openBrowserAsync(url);
+      await WebBrowser.openAuthSessionAsync(url, RETURN_SCHEME);
       invalidate();
     } catch (error) {
       Alert.alert("Couldn't open billing", error instanceof Error ? error.message : "Please try again.");
-    } finally { setOpening(false); }
+    } finally { setBusy(false); }
+  };
+
+  /**
+   * Move to another tier in the same family, prorated by Stripe.
+   *
+   * One handler for both directions: the company bundles only ever offer an
+   * upward move (the term is a commitment), the solo tiers offer both, and
+   * which is which is decided by `upgradesTo` / `downgradesTo`, not here.
+   */
+  const changeTier = (tier: Plan) => {
+    const down = downgradesTo.includes(tier);
+    Alert.alert(
+      `Move to ${planLabel(tier)}`,
+      down
+        ? "Your allowances drop to the smaller package and Stripe credits the difference for the rest of this month. Anything you have already used stays used."
+        : solo
+          ? "Your new allowances apply immediately. Stripe charges the difference for the rest of this month."
+          : "Your current term keeps running and your usage so far carries over. Stripe will charge the difference for the rest of the term.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Confirm",
+          onPress: async () => {
+            setBusy(true);
+            try {
+              await call("upgrade-subscription", { tier });
+              invalidate();
+              Alert.alert(`You're on ${planLabel(tier)}`, "Your allowances have been updated.");
+            } catch (error) {
+              Alert.alert("Couldn't change your plan", error instanceof Error ? error.message : "Please try again.");
+            } finally { setBusy(false); }
+          },
+        },
+      ],
+    );
+  };
+
+  const cancel = () => {
+    Alert.alert(
+      "End subscription",
+      solo
+        ? `Your plan stays active until ${formatDate(currentPeriodEnd) ?? "the end of the month"} and will not renew.`
+        : billingMode === "installments" && ends
+          ? `Both bundles run a fixed 12-month term. Billing continues monthly until ${ends}, and the plan ends then.`
+          : `Your plan stays active until ${ends ?? "the end of the term"} and will not renew.`,
+      [
+        { text: "Keep plan", style: "cancel" },
+        {
+          text: "End subscription",
+          style: "destructive",
+          onPress: async () => {
+            setBusy(true);
+            try {
+              await call("cancel-subscription");
+              invalidate();
+            } catch (error) {
+              Alert.alert("Couldn't cancel", error instanceof Error ? error.message : "Please try again.");
+            } finally { setBusy(false); }
+          },
+        },
+      ],
+    );
   };
 
   return (
     <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
       <Display style={{ fontSize: t.font.size.display }}>Plans &amp; billing</Display>
 
-      <View style={{ borderRadius: t.radius.lg, padding: t.spacing.md, backgroundColor: isPro ? t.color.primary : t.color.surface, borderWidth: isPro ? 0 : 1, borderColor: t.color.line }}>
-        <Text style={{ color: isPro ? "#fff" : t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>
-          {isPro ? (isTrialing ? "Pro · Trial" : "Pro") : "Free plan"}
+      {/* Current term. The spec requires the start and end date to be visible,
+          not just the next renewal — with monthly installments those differ. */}
+      <View style={{ borderRadius: t.radius.lg, padding: t.spacing.md, backgroundColor: isPaid ? t.color.primary : t.color.surface, borderWidth: isPaid ? 0 : 1, borderColor: t.color.line }}>
+        <Text raw style={{ color: isPaid ? t.color.onPrimary : t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>
+          {isPaid ? `${planLabel(plan)}${isTrialing ? " · Trial" : ""}` : "Free plan"}
         </Text>
-        <Text style={{ color: isPro ? "rgba(255,255,255,0.85)" : t.color.muted, fontSize: t.font.size.meta, marginTop: 3 }}>
-          {isPro
-            ? `${cancelAtPeriodEnd ? "Ends" : "Renews"}${renew ? ` ${renew}` : ""}`
-            : "Up to 2 active jobs · no featured listings"}
+        <Text style={{ color: isPaid ? t.color.onPrimary : t.color.muted, opacity: isPaid ? 0.88 : 1, fontSize: t.font.size.meta, marginTop: 3 }}>
+          {isPaid
+            ? solo
+              // Monthly, so there is no 12-month term to show — what matters is
+              // when it renews, or when it stops.
+              ? `${cancelAtPeriodEnd ? "Ends" : "Renews"} ${formatDate(currentPeriodEnd) ?? ""}`
+              : `${started ? `${started} – ` : ""}${ends ?? ""}${cancelAtPeriodEnd ? " · ends, will not renew" : ""}`
+            : solo
+              ? "Pick a package to start searching"
+              : "Up to 2 active jobs · no featured listings"}
         </Text>
+        {isPaid && billingMode && !solo ? (
+          <Text style={{ color: isPaid ? t.color.onPrimary : t.color.muted, opacity: isPaid ? 0.88 : 1, fontSize: t.font.size.meta, marginTop: 2 }}>
+            {billingMode === "installments" ? "Billed monthly over a 12-month term" : "Paid upfront for 12 months"}
+          </Text>
+        ) : null}
       </View>
 
-      {!isPro ? (
-        <View style={{ flexDirection: "row", backgroundColor: t.color.surface2, padding: 3, borderRadius: t.radius.pill }}>
-          {(["monthly", "yearly"] as const).map((value) => (
-            <Pressable key={value} onPress={() => setCycle(value)} style={{ flex: 1, alignItems: "center", padding: 10, borderRadius: t.radius.pill, backgroundColor: cycle === value ? t.color.surface : "transparent" }}>
-              <Text raw style={{ color: cycle === value ? t.color.ink : t.color.muted, fontFamily: t.font.family.uiBold }}>{value === "monthly" ? "Monthly" : "Yearly · save 20%"}</Text>
-            </Pressable>
-          ))}
+      {!canManageBilling ? (
+        <FormNotice
+          tone="info"
+          title="Billing is managed by an owner or admin"
+          message="You can see the company's plan and what it includes, but only an owner or admin can change it."
+        />
+      ) : null}
+
+      {/* Shown whenever there is still something to buy — including to an
+          account that is already on Basic, where the cost of moving up is the
+          decision being made. */}
+      {canManageBilling && !solo && (!isPaid || upgradesTo.length > 0) ? (
+        <View style={{ gap: 6 }}>
+          <SegmentedControl
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "upfront", label: "Pay upfront" },
+              { value: "installments", label: "Monthly" },
+            ]}
+          />
+          <Text style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
+            Both are a 12-month term. Paying upfront costs less overall.
+          </Text>
         </View>
       ) : null}
 
-      {[
-        { name: "Free", active: !isPro, features: ["2 active jobs", "Candidate search", "Team workspace"] },
-        { name: "Pro", active: isPro, features: ["Unlimited active jobs", "Featured listings", "Priority placement", "AI recruiting credits"] },
-      ].map((plan) => (
-        <View key={plan.name} style={{ backgroundColor: t.color.surface, borderColor: plan.active ? t.color.primary : t.color.line, borderWidth: plan.active ? 2 : 1, borderRadius: t.radius.lg, padding: t.spacing.md, gap: 10 }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.title, color: t.color.ink }}>{plan.name}</Text>
-            {plan.active ? <Text raw style={{ color: t.color.primary, fontFamily: t.font.family.uiBold }}>Current plan</Text> : null}
-          </View>
-          {plan.features.map((feature) => <View key={feature} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Icon name="check" size={15} color={t.color.success} /><Text raw style={{ color: t.color.ink }}>{feature}</Text></View>)}
-          {plan.name === "Pro" && !isPro ? <Button label={cycle === "yearly" ? "Start Pro yearly" : "Start Pro monthly"} loading={opening} onPress={() => openBilling("checkout")} /> : null}
-          {plan.name === "Free" && isPro ? <Button label="Downgrade to Free" variant="secondary" loading={opening} onPress={() => openBilling("portal")} /> : null}
-        </View>
-      ))}
+      {solo ? (
+        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+          {SOLO_EXCLUDES}
+        </Text>
+      ) : null}
 
-      {isPro ? <Button label={cancelAtPeriodEnd ? "Review plan change" : "Manage subscription & invoices"} variant="secondary" loading={opening} onPress={() => openBilling("portal")} /> : null}
+      {tiers.map((tier, index) => {
+        const active = plan === tier;
+        const features = TIER_FEATURES[tier];
+        const open = openTier === tier;
+        // Collapsed cards show enough to compare and no more. Four lines is
+        // where the six-line Basic card and the eight-line Premium card stop
+        // being readable side by side.
+        const shown = open ? features : features.slice(0, 4);
+        // What the next tier up adds, so a buyer can see what they are giving
+        // up by staying here rather than having to scroll back and forth.
+        const next = tiers[index + 1];
+        const missing = next ? TIER_FEATURES[next].filter((f) => !features.includes(f)) : [];
+        // Premium is the tier the bundle spec is built around — the only one
+        // with the response manager, the badge and an account manager.
+        const popular = tier === "premium" || tier === "solo_growth";
+        return (
+          <Pressable
+            key={tier}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            onPress={() => setOpenTier(open ? null : tier)}
+            style={{
+              backgroundColor: t.color.surface,
+              borderColor: active ? t.color.primary : open ? t.color.focus : t.color.line,
+              borderWidth: active || open ? 2 : 1,
+              borderRadius: t.radius.lg,
+              padding: t.spacing.md,
+              gap: 10,
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.spacing.sm }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: t.spacing.sm, flex: 1, minWidth: 0 }}>
+                <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.lg, color: t.color.ink }}>
+                  {planLabel(tier)}
+                </Text>
+                {popular && !active ? (
+                  <Text
+                    style={{
+                      color: t.color.accentDeep,
+                      backgroundColor: t.color.accentTint,
+                      overflow: "hidden",
+                      borderRadius: t.radius.xs,
+                      paddingHorizontal: t.spacing.sm,
+                      paddingVertical: 4,
+                      fontSize: t.font.size.micro,
+                      fontFamily: t.font.family.uiBold,
+                    }}
+                  >
+                    Most popular
+                  </Text>
+                ) : null}
+              </View>
+              {active ? (
+                <Text style={{ color: t.color.primary, fontFamily: t.font.family.uiBold, fontSize: t.font.size.meta }}>
+                  Current plan
+                </Text>
+              ) : null}
+            </View>
+
+            <PriceLine tier={tier} mode={mode} solo={solo} />
+
+            <View style={{ height: 1, backgroundColor: t.color.line }} />
+
+            {shown.map((feature) => (
+              <View key={feature} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <Icon name="check" size={t.icon.sm} color={t.color.success} />
+                <Text raw style={{ color: t.color.ink, flex: 1 }}>{feature}</Text>
+              </View>
+            ))}
+
+            {/* Only while expanded: what this tier does not include. Shown as
+                the next tier's wording verbatim so the two lists line up. */}
+            {open && missing.length > 0 ? (
+              <View style={{ gap: 8, marginTop: 2 }}>
+                <Text raw style={{ color: t.color.subtle, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>
+                  {`Not included — needs ${planLabel(next!)}`}
+                </Text>
+                {missing.map((feature) => (
+                  <View key={feature} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <Icon name="lock" size={t.icon.xs} color={t.color.subtle} />
+                    <Text raw style={{ color: t.color.subtle, flex: 1 }}>{feature}</Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+
+            {features.length > 4 || missing.length > 0 ? (
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <Icon name={open ? "chevronDown" : "chevronRight"} size={t.icon.xs} color={t.color.primaryDeep} />
+                <Text style={{ color: t.color.primaryDeep, fontFamily: t.font.family.uiBold, fontSize: t.font.size.meta }}>
+                  {open ? "Show less" : "See everything included"}
+                </Text>
+              </View>
+            ) : null}
+
+            {tier !== "free" && !isPaid && canManageBilling ? (
+              <Button
+                label={
+                  isSoloPlan(tier)
+                    ? `Start ${planLabel(tier)} · monthly`
+                    : `Start ${planLabel(tier)}${mode === "installments" ? " · monthly" : ""}`
+                }
+                loading={busy}
+                onPress={() => startCheckout(tier)}
+              />
+            ) : null}
+            {/* Company bundles only move up — the term is a 12-month
+                commitment. Solo tiers bill monthly and move both ways. */}
+            {isPaid && canManageBilling && upgradesTo.includes(tier) ? (
+              <Button label={`Move to ${planLabel(tier)}`} loading={busy} onPress={() => changeTier(tier)} />
+            ) : null}
+            {isPaid && canManageBilling && downgradesTo.includes(tier) ? (
+              <Button
+                label={`Move to ${planLabel(tier)}`}
+                variant="secondary"
+                loading={busy}
+                onPress={() => changeTier(tier)}
+              />
+            ) : null}
+          </Pressable>
+        );
+      })}
+
+      {isPaid && canManageBilling ? (
+        <>
+          <Button label="Payment method & invoices" variant="secondary" loading={busy} onPress={openPortal} />
+          {!cancelAtPeriodEnd ? (
+            <Button label="End subscription" variant="ghost" loading={busy} onPress={cancel} />
+          ) : null}
+        </>
+      ) : null}
     </ScrollView>
   );
 }

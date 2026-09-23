@@ -1,11 +1,14 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
-import { useAuth } from "../auth/useAuth";
+import { useOrganization } from "../employer/useOrganization";
 
 // Employer side: send an invite and know which seekers were already invited.
 export function useInvites() {
-  const { userId } = useAuth();
-  const uid = userId ?? undefined;
+  // Invites are sent by the organization — `job_invites.employer_id` has to be
+  // the org for the "employer sends invites" policy to pass, and a colleague
+  // filtering by their own id saw none of the invites their team had sent.
+  const { organizationId } = useOrganization();
+  const uid = organizationId ?? undefined;
   const qc = useQueryClient();
 
   const sent = useQuery({
@@ -22,7 +25,7 @@ export function useInvites() {
   });
 
   async function sendInvite(jobId: string, seekerId: string, message: string) {
-    if (!uid) return { error: "Not signed in" };
+    if (!uid) return { error: "You must belong to a company to invite a candidate." };
     const { error } = await supabase
       .from("job_invites")
       .insert({ job_id: jobId, employer_id: uid, seeker_id: seekerId, message: message || null });

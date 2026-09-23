@@ -12,7 +12,9 @@ import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
-import { LINKS, openInApp } from "../../src/lib/links";
+import { accountManagerMailto, ACCOUNT_MANAGER_EMAIL, LINKS, openInApp, openMail } from "../../src/lib/links";
+import { useSubscription } from "../../src/billing/useSubscription";
+import { useOrganization } from "../../src/employer/useOrganization";
 
 /** Company facts in one pane; billing, settings and legal in the other. */
 const TABS = [
@@ -29,6 +31,11 @@ export default function EmployerProfile() {
   const { data, isLoading } = useEmployerProfile();
   const counts = useFollowCounts(userId ?? undefined);
   const [tab, setTab] = useState<Tab>("company");
+  // Premium sells a "dedicated account manager" (bundle spec 2.5). It was a
+  // line on the pricing card and nothing else — nowhere in the app told a
+  // paying customer how to actually reach one.
+  const { hasAccountManager } = useSubscription();
+  const { organizationId } = useOrganization();
   // Reset the Profile tab to the top on focus (audit #12).
   const scrollRef = useRef<ScrollView>(null);
   useFocusEffect(
@@ -140,18 +147,39 @@ export default function EmployerProfile() {
           <SectionCard label="Subscription" icon="billing" action="Open" onAction={() => router.push("/(employer)/billing")}>
             <Text style={{ color: t.color.ink }}>View your organization plan and available features.</Text>
           </SectionCard>
+          {hasAccountManager ? (
+            <SectionCard label="Your account manager" icon="person">
+              <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+                Premium includes a named point of contact for hiring support, billing and escalations.
+              </Text>
+              <Button
+                label="Email your account manager"
+                icon="message"
+                variant="secondary"
+                onPress={async () => {
+                  const opened = await openMail(accountManagerMailto(organizationId));
+                  if (!opened) {
+                    Alert.alert(
+                      translate("No mail app found"),
+                      `${translate("Write to")} ${ACCOUNT_MANAGER_EMAIL}`,
+                    );
+                  }
+                }}
+              />
+            </SectionCard>
+          ) : null}
+
           {/* Section 9 — Account Settings. Flat, chevron-navigated list per the
-              spec. Two rows are deliberately inert: "Users & Permissions" needs a
-              multi-user organization model that does not exist (an employer account
-              is a single profile today), and "Integrations" has no provider wired.
-              They are shown disabled rather than omitted so the IA matches the spec
-              and the gap is visible instead of silent. */}
+              spec. "Integrations" is the one inert row — no provider is wired —
+              and is shown disabled rather than omitted so the IA matches the
+              spec and the gap is visible instead of silent. */}
           <SectionCard label="Account settings" icon="settings">
             <View style={{ gap: 2 }}>
               <SettingsRow icon="company" label="Company Profile" onPress={() => router.push("/(employer)/company-setup")} />
               <SettingsRow icon="people" label="Users & Permissions" onPress={() => router.push("/(employer)/members")} />
               <SettingsRow icon="billing" label="Billing & Invoices" onPress={() => router.push("/(employer)/billing")} />
               <SettingsRow icon="premium" label="Subscription & Credits" onPress={() => router.push("/(employer)/credits")} />
+              <SettingsRow icon="ai" label="AI Response Manager" onPress={() => router.push("/(employer)/response-manager")} />
               <SettingsRow icon="shield" label="Security Settings" onPress={() => router.push("/(auth)/forgot-password")} />
               <SettingsRow icon="plug" label="Integrations" note="Not available yet" />
               <SettingsRow icon="bell" label="Notifications" onPress={() => router.push("/(employer)/notification-settings")} />
@@ -221,7 +249,7 @@ function SettingsRow({
         opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
       })}
     >
-      <Icon name={icon} size={16} color={t.color.muted} />
+      <Icon name={icon} size={t.icon.sm} color={t.color.muted} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text raw style={{ fontSize: t.font.size.body, color: t.color.ink, fontFamily: t.font.family.ui }}>
           {translate(label)}
@@ -231,7 +259,7 @@ function SettingsRow({
         ) : null}
       </View>
       {disabled ? null : (
-        <Icon name="chevronRight" size={14} color={t.color.muted} />
+        <Icon name="chevronRight" size={t.icon.xs} color={t.color.muted} />
       )}
     </Pressable>
   );

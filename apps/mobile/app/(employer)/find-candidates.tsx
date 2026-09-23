@@ -3,6 +3,7 @@ import { ActivityIndicator, Alert, View } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
+import * as WebBrowser from "expo-web-browser";
 import {
   ageFromDob,
   CANDIDATE_SORTS,
@@ -11,16 +12,19 @@ import {
   VISA_STATUS_LABELS,
   type CandidateSort,
 } from "@talentsouq/shared";
-import { Avatar, Button, Chip, EmptyState, ErrorState, Icon, Input, PageTitle, SearchSelectField, SearchSelectModal, SkeletonList, Text } from "../../src/ui";
+import { Avatar, Button, Chip, EmptyState, ErrorState, FormNotice, Icon, Input, PageTitle, SearchSelectField, SearchSelectModal, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
+import { useDebouncedValue } from "../../src/lib/useDebouncedValue";
+import { functionErrorMessage, isQuotaExhausted } from "../../src/lib/functionError";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 import { useSeekerDirectory, rankSeekers, scoreSeekers, type DirectorySeeker } from "../../src/invites/useSeekerDirectory";
 import { useCandidateFilters } from "../../src/invites/CandidateFiltersContext";
 import { useInvites } from "../../src/invites/useInvites";
 import { useRouter } from "expo-router";
 import { useCvFolders } from "../../src/employer/useTalentSearch";
+import { useCandidateUnlocks } from "../../src/employer/useCandidateUnlocks";
 
 export default function FindCandidates() {
   const t = useTheme();
@@ -28,13 +32,24 @@ export default function FindCandidates() {
   const router = useRouter();
   const { filters, setFilters } = useCandidateFilters();
   const [term, setTerm] = useState("");
+  // Every distinct keyword is a distinct search, and a search costs a CV-search
+  // credit. Passing the raw input through billed one credit PER KEYSTROKE —
+  // typing "accountant" cost ten of the two thousand a Basic bundle includes.
+  const searchTerm = useDebouncedValue(term, 600);
   const [jobId, setJobId] = useState<string | undefined>();
   const [folderCandidate, setFolderCandidate] = useState<DirectorySeeker | null>(null);
-  const [pendingAction, setPendingAction] = useState<{ type: "invite" | "folder"; seekerId: string } | null>(null);
-  const directory = useSeekerDirectory({ ...filters, keyword: term });
+  const [pendingAction, setPendingAction] = useState<{ type: "invite" | "folder" | "cv"; seekerId: string } | null>(null);
+  // Why a CV would not open, shown on the candidate it belongs to. One at a
+  // time: the employer is acting on one candidate when it happens.
+  const [cvProblem, setCvProblem] = useState<{ seekerId: string; message: string } | null>(null);
+  const directory = useSeekerDirectory({ ...filters, keyword: searchTerm });
   const { data: jobs } = useEmployerJobs();
   const { sent, sendInvite } = useInvites();
   const folders = useCvFolders();
+  // A candidate's full profile costs one CV-summary credit, once, for the whole
+  // organization. Until this shipped, `cv_summary` was an allowance both specs
+  // sell that metered nothing at all.
+  const unlocks = useCandidateUnlocks();
 
   const activeJobs = (jobs ?? []).filter((j: any) => j.status === "active");
   const selectedJob = jobId ?? activeJobs[0]?.id;
@@ -53,6 +68,10 @@ export default function FindCandidates() {
     },
   });
 
+  // The search RPC charges a CV-search credit, so "out of allowance" is a
+  // distinct outcome from a failure and gets its own empty state.
+  const searchQuotaSpent = directory.isError && isQuotaExhausted(directory.error);
+
   const rows = (directory.data?.pages.flat() ?? []) as DirectorySeeker[];
   // "Most relevant" re-sorts by job fit; every other sort keeps the server order.
   const results =
@@ -64,6 +83,49 @@ export default function FindCandidates() {
     () => new Set((sent.data ?? []).map((i: any) => `${i.job_id}:${i.seeker_id}`)),
     [sent.data],
   );
+
+  /**
+   * Open a candidate's CV, spending one CV-view credit.
+   *
+   * Goes through the `cv-access` function rather than signing the storage URL
+   * here: that function charges the credit and mints the URL in one step, so
+   * the quota the bundle sells cannot be sidestepped by signing directly. A 402
+   * means the yearly allowance is spent.
+   */
+  const openCv = async (seeker: DirectorySeeker) => {
+    setCvProblem(null);
+    setPendingAction({ type: "cv", seekerId: seeker.id });
+    try {
+      const { data, error } = await supabase.functions.invoke("cv-access", {
+        body: { seekerId: seeker.id },
+      });
+      if (error) {
+        // "Your allowance is spent" is not a fault and has its own answer.
+        if (isQuotaExhausted(error)) {
+          setCvProblem({
+            seekerId: seeker.id,
+            message: i18n.t("You've used every CV view in your plan for this period."),
+          });
+          return;
+        }
+        throw new Error(await functionErrorMessage(error));
+      }
+      const url = (data as { url?: string } | null)?.url;
+      if (!url) throw new Error(i18n.t("This candidate hasn't uploaded a CV."));
+      await WebBrowser.openBrowserAsync(url);
+    } catch (e) {
+      // Inline, on the candidate it concerns — not a modal.
+      //
+      // The alert interrupted the list, covered the candidate it was about, and
+      // had to be dismissed before the next one could be tried. The function's
+      // own reason ("this candidate's CV file is missing. You have not been
+      // charged") is worth reading, and it belongs on the card.
+      setCvProblem({
+        seekerId: seeker.id,
+        message: e instanceof Error ? e.message : String(e),
+      });
+    } finally { setPendingAction(null); }
+  };
 
   const invite = async (seeker: DirectorySeeker) => {
     if (!selectedJob) {
@@ -77,6 +139,28 @@ export default function FindCandidates() {
       else if (error) Alert.alert(i18n.t("Couldn't send invite"), error);
       else Alert.alert(i18n.t("Invite sent"), i18n.t("We've notified the candidate."));
     } finally { setPendingAction(null); }
+  };
+
+  /**
+   * Open a candidate's full profile, unlocking it the first time.
+   *
+   * The charge is server-side and idempotent, so a double tap cannot pay twice
+   * and a colleague opening the same profile pays nothing.
+   */
+  const openProfile = async (seeker: DirectorySeeker) => {
+    try {
+      if (!unlocks.isUnlocked(seeker.id)) await unlocks.unlock(seeker.id);
+      router.push({ pathname: "/(employer)/user", params: { id: seeker.id } });
+    } catch (e) {
+      if (isQuotaExhausted(e)) {
+        Alert.alert(
+          i18n.t("Candidate unlocks used up"),
+          i18n.t("You've unlocked every candidate your plan includes for this period."),
+        );
+        return;
+      }
+      Alert.alert(i18n.t("Couldn't open the profile"), await functionErrorMessage(e));
+    }
   };
 
   const addToFolder = async (folderId: string) => {
@@ -97,7 +181,7 @@ export default function FindCandidates() {
       <PageTitle title="Find candidates" eyebrow="Talent" />
       <Input label="Search by title, field, or location" value={term} onChangeText={setTerm} autoCapitalize="none" />
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
-        <Icon name="filter" size={14} color={t.color.primary} />
+        <Icon name="filter" size={t.icon.xs} color={t.color.primary} />
         <Text
           onPress={() => router.push("/(employer)/candidate-filters")}
           style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
@@ -164,6 +248,18 @@ export default function FindCandidates() {
         }
         ListEmptyComponent={
           directory.isLoading ? <SkeletonList count={4} />
+            // Running out of search credits is not a fault, and a "Try again"
+            // button cannot fix it — say what happened and point at the plan.
+            : searchQuotaSpent ? (
+              <View style={{ gap: t.spacing.md }}>
+                <EmptyState
+                  icon="premium"
+                  title="CV searches used up"
+                  body="You've used every CV search in your plan for this period."
+                />
+                <Button label="See plans" onPress={() => router.push("/(employer)/billing")} />
+              </View>
+            )
             : directory.isError ? <ErrorState onRetry={directory.refetch} />
             : <EmptyState icon="people" title="No candidates found" body="Try adjusting or clearing your filters." />
         }
@@ -204,9 +300,38 @@ export default function FindCandidates() {
                 </View>
               ) : null}
               <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Button
+                    label={unlocks.isUnlocked(s.id) ? "View profile" : "Unlock profile"}
+                    icon={unlocks.isUnlocked(s.id) ? "person" : "lock"}
+                    size="sm"
+                    loading={unlocks.unlockingId === s.id}
+                    disabled={!!pendingAction}
+                    onPress={() => openProfile(s)}
+                  />
+                </View>
+                {/* Offered only when there is a file to open. A CV view costs a
+                    credit, and the old button spent one discovering what the
+                    list already knew. */}
+                <View style={{ flex: 1 }}>
+                  <Button
+                    label={s.hasCv ? "View CV" : "No CV"}
+                    icon="doc"
+                    size="sm"
+                    variant="secondary"
+                    loading={pendingAction?.type === "cv" && pendingAction.seekerId === s.id}
+                    disabled={!s.hasCv || !!pendingAction}
+                    onPress={() => openCv(s)}
+                  />
+                </View>
                 <View style={{ flex: 1 }}><Button label="Add to folder" icon="folder" size="sm" variant="secondary" loading={pendingAction?.type === "folder" && pendingAction.seekerId === s.id} disabled={!!pendingAction} onPress={() => folders.folders.length ? setFolderCandidate(s) : Alert.alert(i18n.t("No folders yet"), i18n.t("Create a CV folder first."))} /></View>
+              </View>
+              <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 8 }}>
                 <View style={{ flex: 1 }}><Button label={invited ? "Invited" : "Invite to apply"} icon="send" size="sm" variant={invited ? "secondary" : "primary"} loading={pendingAction?.type === "invite" && pendingAction.seekerId === s.id} disabled={invited || !!pendingAction} onPress={() => !invited && invite(s)} /></View>
               </View>
+              {cvProblem?.seekerId === s.id ? (
+                <FormNotice tone="warning" title={i18n.t("Couldn't open the CV")} message={cvProblem.message} />
+              ) : null}
             </View>
           );
         }}

@@ -27,8 +27,14 @@ const screenPadding = 20;
 const blockGap = 24;
 
 // ── Radius ─────────────────────────────────────────────────────────────────
-// Four values, down from six tokens plus sixteen hardcoded literals (2→38).
-const radius = { sm: 8, md: 10, lg: 14, pill: 999 } as const;
+// Five values, down from six tokens plus sixteen hardcoded literals (2→38).
+//
+// `pill` is now reserved for things that are genuinely circular — avatars, the
+// completeness ring, progress tracks, a notification dot. Chips, badges, tabs
+// and status labels moved to `chip`/`xs`: fully-round ends on a 36pt control
+// read as a toy, and a screen with three stacked rows of them (filters, status,
+// skills) had no straight edge anywhere to line up against.
+const radius = { xs: 6, chip: 9, sm: 8, md: 10, lg: 14, pill: 999 } as const;
 
 // ── Type ───────────────────────────────────────────────────────────────────
 // One scale. Every style carries an explicit lineHeight — the app's two longest
@@ -102,6 +108,12 @@ type SemanticColors = {
   fieldBorder: string;
   /** Every action, both roles. */
   primary: string;
+  /** Focus. The one colour that says "this control has the keyboard/caret".
+   *  Deliberately hotter than `primary` so a focused field reads as focused
+   *  rather than merely branded, and ≥3:1 on every ground (WCAG 1.4.11). */
+  focus: string;
+  /** The soft halo drawn outside `focus`. Decorative width, never a boundary. */
+  focusRing: string;
   /** Text/icons on `primaryTint`. */
   primaryDeep: string;
   /** Soft brand wash: selected chips, avatar ground. */
@@ -129,56 +141,71 @@ type SemanticColors = {
 export type ThemeMode = "light" | "dark";
 export type ThemeRole = "seeker" | "employer";
 
+// Light was a near-white paper (#FAFBFC) under white cards: the two grounds
+// were 1.03:1 apart, so every card, sheet and field boundary dissolved and the
+// app read as one flat white page. Paper and the inset fill are now pulled
+// down far enough to give the white surfaces an edge without tinting them.
+//
+// Second pass: the separation was real but still faint on a phone outdoors, and
+// `line` at 1.12:1 on paper meant a card's own hairline vanished the moment the
+// card sat on the page rather than inside another card. Paper, the inset fill
+// and the hairline each step down again — paper/surface 1.03 → 1.18, inset/card
+// 1.14 → 1.28, hairline/card 1.16 → 1.40. `muted` and `subtle` darken a notch
+// to hold AA on the now-darker inset ground rather than only just clearing it.
 const light: SemanticColors = {
-  paper: "#FAFBFC",
+  paper: "#E7EDF0",
   surface: "#FFFFFF",
-  surface2: "#F1F4F5",
+  surface2: "#DCE5E9",
   ink: "#0B1B23",
-  muted: "#5C6B73",
-  subtle: "#626D74",
-  line: "#E7EBED",
-  fieldBorder: "#7E8A90",
+  muted: "#48575F",
+  subtle: "#526067",
+  line: "#D2DCE0",
+  fieldBorder: "#75838A",
   primary: "#0E6E63",
+  focus: "#0B7F72",
+  focusRing: "#BFE3DD",
   primaryDeep: "#0B5A51",
-  primaryTint: "#E6F2F0",
+  primaryTint: "#D3E8E3",
   onPrimary: "#FFFFFF",
   accent: "#EA7C20",
   accentDeep: "#8A4B0A",
-  accentTint: "#FDF1E6",
+  accentTint: "#F8E4D2",
   success: "#177344",
   successDeep: "#14663D",
-  successTint: "#E6F2EB",
-  slate: "#5C6B73",
-  slateTint: "#EDF0F1",
+  successTint: "#D6E9DE",
+  slate: "#48575F",
+  slateTint: "#DDE4E7",
   danger: "#B42318",
   onDanger: "#FFFFFF",
-  dangerTint: "#FDECEA",
+  dangerTint: "#F8DED9",
 };
 
 const dark: SemanticColors = {
-  paper: "#0D1315",
-  surface: "#151D20",
-  surface2: "#1B2427",
+  paper: "#070C0E",
+  surface: "#141D21",
+  surface2: "#232E33",
   ink: "#E8EDEE",
-  muted: "#93A1A6",
-  subtle: "#828F94",
-  line: "#232D31",
-  fieldBorder: "#6E7C81",
-  primary: "#2FA192",
-  primaryDeep: "#45B3A3",
-  primaryTint: "#162B29",
+  muted: "#9BA9AE",
+  subtle: "#8B989D",
+  line: "#2F3B40",
+  fieldBorder: "#7A888D",
+  primary: "#33AC9C",
+  focus: "#5CD0BE",
+  focusRing: "#24544E",
+  primaryDeep: "#48BCAB",
+  primaryTint: "#1B3532",
   onPrimary: "#04211E",
   accent: "#EA7C20",
-  accentDeep: "#EA7C20",
-  accentTint: "#33291F",
-  success: "#35A167",
-  successDeep: "#4FBE85",
-  successTint: "#12281A",
-  slate: "#93A1A6",
-  slateTint: "#1B2427",
-  danger: "#EA6058",
+  accentDeep: "#EF9748",
+  accentTint: "#3A2E22",
+  success: "#3BAE71",
+  successDeep: "#55C68C",
+  successTint: "#17321F",
+  slate: "#9BA9AE",
+  slateTint: "#232E33",
+  danger: "#F0706A",
   onDanger: "#2A0F0D",
-  dangerTint: "#2B1210",
+  dangerTint: "#351814",
 };
 
 /**
@@ -196,6 +223,21 @@ export const roleTint: Record<ThemeMode, Record<ThemeRole, { bg: string; fg: str
   },
 };
 
+// ── Icon sizes ─────────────────────────────────────────────────────────────
+// Nine distinct sizes (11,12,13,14,15,16,18,19,20,22,24,26) had accumulated
+// across the screens, so two icons sitting in the same row of the same card
+// were routinely a pixel or three apart. Four steps, each tied to what the
+// icon sits next to:
+//   xs  next to `micro` text (11pt) — timestamps, counters
+//   sm  next to `meta`/`body` text — the default, inline with a label
+//   md  a standalone control the finger aims at
+//   lg  the anchor of a card header or an empty state
+const icon = { xs: 14, sm: 16, md: 20, lg: 24 } as const;
+
+/** Minimum touch target. Anything pressable is at least this tall AND wide,
+ *  either by its own box or by `hitSlop`. Apple asks 44, Android 48dp. */
+const tap = 44;
+
 /** Shadows are for genuinely floating surfaces only. Cards use a hairline. */
 const elevation = {
   raised: { shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: -2 }, elevation: 8 },
@@ -209,6 +251,8 @@ const makeTheme = (mode: ThemeMode, family: FontFamilySet) => ({
   screenPadding,
   blockGap,
   radius,
+  icon,
+  tap,
   elevation,
   font: { ...font, family },
 });

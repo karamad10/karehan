@@ -6,10 +6,10 @@ import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as ImagePicker from "expo-image-picker";
 import {
-  companyDetailsSchema, type CompanyDetailsInput,
+  companyDetailsSchema, type AccountKind, type CompanyDetailsInput,
   contactSchema, type ContactInput,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar, CityCountryField, KeyboardFormScrollView, PhoneInput, SearchSelectField, IconButton } from "../../src/ui";
+import { Display, Text, Input, Button, Avatar, CityCountryField, KeyboardFormScrollView, PhoneInput, SearchSelectField, SegmentedControl, IconButton } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -18,6 +18,7 @@ import { uploadPublicImage } from "../../src/profile/storage";
 import { SetupProgress } from "../../src/profile/SetupProgress";
 import { useAuth } from "../../src/auth/useAuth";
 import { COMPANY_INDUSTRIES, COMPANY_SIZES } from "../../src/employer/companyOptions";
+import { SOLO_TIER_ENABLED } from "../../src/billing/soloTier";
 
 const STEPS = [
   { key: "company", label: "Company" },
@@ -124,6 +125,12 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
   const c: any = data ?? {};
   const [logo, setLogo] = useState<string | undefined>(c.logo_url ?? undefined);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  // Company or one-person operation. Set from the sign-up metadata, and
+  // changeable here because an account created through OAuth carries no
+  // metadata at all and would otherwise be stuck as a company.
+  const [kind, setKind] = useState<AccountKind>(c.account_kind === "individual" ? "individual" : "company");
+  const [license, setLicense] = useState<string>(c.trade_license_no ?? "");
+  const individual = kind === "individual";
   const { control, handleSubmit, formState } = useForm<CompanyDetailsInput>({
     resolver: zodResolver(companyDetailsSchema) as Resolver<CompanyDetailsInput>,
     defaultValues: {
@@ -148,6 +155,17 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
 
   const submit = handleSubmit(async (v) => {
     if (!uid) return;
+    // The kind goes through an RPC, not a column update: it decides which
+    // products the account may buy, so it is refused while a subscription from
+    // the other family is live.
+    const { error: kindError } = await supabase.rpc("set_account_kind", {
+      p_kind: kind,
+      // Omitted rather than null: the function keeps whatever licence is on
+      // file when it is not given one, and null would be the same thing said
+      // less clearly.
+      ...(individual && license.trim() ? { p_trade_license: license.trim() } : {}),
+    });
+    if (kindError) { Alert.alert(tr("Couldn't save"), kindError.message); return; }
     const { error } = await supabase.from("employer_profiles").update({
       logo_url: logo ?? null, company_name: v.company_name, industry: v.industry,
       size: v.size, hq_location: v.hq_location, website: v.website || null,
@@ -159,12 +177,34 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
 
   return (
     <StepShell onBack={onBack} onNext={submit} isFirst={isFirst} isLast={isLast} nextLabel="Save & continue" loading={formState.isSubmitting}>
-      <Text raw style={{ color: t.color.muted }}>{tr("Tell candidates about your company.")}</Text>
-      <Pressable disabled={uploadingLogo} onPress={pickLogo} style={{ alignSelf: "flex-start", opacity: uploadingLogo ? 0.7 : 1 }}>
+      {SOLO_TIER_ENABLED ? (
+        <>
+          <Text raw style={{ color: t.color.muted }}>{tr("Who is hiring?")}</Text>
+          <SegmentedControl
+            value={kind}
+            onChange={setKind}
+            options={[
+              { value: "company", label: "A company" },
+              { value: "individual", label: "Just me" },
+            ]}
+          />
+        </>
+      ) : null}
+      <Text raw style={{ color: t.color.muted }}>
+        {tr(individual
+          ? "Candidates see this when you contact them."
+          : "Tell candidates about your company.")}
+      </Text>
+      <Pressable accessibilityRole="button" disabled={uploadingLogo} onPress={pickLogo} hitSlop={t.spacing.sm} style={{ alignSelf: "flex-start", opacity: uploadingLogo ? 0.7 : 1 }}>
         <Avatar uri={logo} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
-        {uploadingLogo ? <ActivityIndicator color={t.color.primary} style={{ marginTop: 4 }} /> : <Text style={{ color: t.color.primary, fontSize: 13, marginTop: 4 }}>Change logo</Text>}
+        {uploadingLogo ? <ActivityIndicator color={t.color.primary} style={{ marginTop: t.spacing.xs }} /> : <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, marginTop: t.spacing.xs }}>Change logo</Text>}
       </Pressable>
-      <Controller control={control} name="company_name" render={({ field, fieldState }) => (<Input label="Company name" value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
+      <Controller control={control} name="company_name" render={({ field, fieldState }) => (<Input label={individual ? "Your name or business name" : "Company name"} value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
+      {/* Optional, per the freelance spec: "an optional business or trade
+          license field rather than a mandatory company registration". */}
+      {individual ? (
+        <Input label="Trade licence number (optional)" value={license} onChangeText={setLicense} autoCapitalize="characters" />
+      ) : null}
       <Controller control={control} name="industry" render={({ field }) => (<SearchSelectField label="Industry" value={field.value ?? undefined} options={COMPANY_INDUSTRIES.map((value) => ({ value, label: value }))} onChange={(value) => field.onChange(value ?? "")} searchPlaceholder="Search industries" />)} />
       <Controller control={control} name="size" render={({ field }) => (<SearchSelectField label="Company size" value={field.value ?? undefined} options={COMPANY_SIZES.map((value) => ({ value, label: value }))} onChange={(value) => field.onChange(value ?? "")} />)} />
       <Controller control={control} name="hq_location" render={({ field }) => (<CityCountryField cityLabel="Headquarters city" countryLabel="Headquarters country" value={field.value ?? ""} onChange={field.onChange} />)} />

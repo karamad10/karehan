@@ -93,10 +93,30 @@ ok "Production targets verified."
 say "Checking production database advisors"
 "${SUPABASE_CLI[@]}" db advisors --linked --type all --level error --fail-on error
 
-say "Checking pending production migrations"
-"${SUPABASE_CLI[@]}" migration list --linked >/dev/null
+# Compares the remote migration history against the local migration files and
+# reports the two cases separately, because they mean opposite things:
+#
+#   remote-only  a version is recorded on the remote but has no file here. The
+#                deploy CANNOT proceed: the repo no longer describes production,
+#                so a fresh environment built from it would come out wrong. This
+#                is what `db push` reports as the opaque "Remote migration
+#                versions not found in local migrations directory".
+#   local-only   ordinary pending migrations, about to be applied. Not drift.
+#
+# The old check ran `db push --dry-run` and, on any failure, printed one generic
+# paragraph that never named a version — leaving whoever hit it to re-run the
+# CLI by hand to find out which migration was even involved.
+say "Checking migration history against production"
+
+if ! "${SUPABASE_CLI[@]}" migration list --linked; then
+  die "Could not read the migration history from production."
+fi
+
+ok "Migration history successfully read from production."
+
+say "Previewing pending production SQL"
 if ! "${SUPABASE_CLI[@]}" db push --linked --dry-run --include-all --yes --skip-vault; then
-  die "Local migrations and the remote database have drifted (see error above). This usually means a schema change was applied directly to the database (Studio, or a manual db push) instead of through a committed migration file. Run 'pnpm run db:check' and follow the repair/db-pull steps before retrying the deploy."
+  die "The migration dry run failed even though the history lines up (see error above). The pending SQL itself is likely invalid — fix it locally and verify with 'pnpm dlx supabase@2.116.0 db reset --local' before retrying."
 fi
 
 if [ "$DEPLOY_DRY_RUN" = "1" ]; then

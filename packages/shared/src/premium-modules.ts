@@ -32,10 +32,15 @@ export function premiumModuleDescription(m: PremiumModule): string {
 }
 
 /**
- * Tiers that unlock each module. The plan model today is only free | pro, and
- * these modules sit above pro, so the lists are intentionally empty — every
- * module is locked for everyone until a higher tier exists. Add the tier name
- * here (and to `Plan`) when packaging is decided; no UI change is needed.
+ * Tiers that unlock each module.
+ *
+ * These lists used to be empty because no tier existed above `pro`. Premium now
+ * does — and they are STILL empty, for a different reason: none of the three
+ * modules is implemented, and the bundle spec's Premium package does not list
+ * them either. Unlocking them for Premium would put three padlock-free entries
+ * in front of paying customers that lead nowhere.
+ *
+ * Add the tier here when the module is actually built; no UI change is needed.
  */
 const MODULE_TIERS: Record<PremiumModule, readonly Plan[]> = {
   executive_search: [],

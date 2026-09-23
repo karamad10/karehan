@@ -2,13 +2,14 @@
 // For every opted-in seeker and employer with a stored intent embedding, ranks
 // candidates, writes a digest, and inserts an `ai_match` notification — all via
 // the shared runMatchForUser (also used by the on-demand ai-run-match).
-import { adminClient } from "../_shared/supabase.ts";
+import { adminClient, isServiceRoleRequest } from "../_shared/supabase.ts";
 import { runMatchForUser } from "../_shared/match.ts";
 
 Deno.serve(async (req) => {
   try {
-    const secret = Deno.env.get("AI_MATCH_SECRET");
-    if (secret && req.headers.get("x-ai-match-secret") !== secret) {
+    // Fails CLOSED. See isServiceRoleRequest(): the old `if (secret && ...)`
+    // guard disappeared entirely whenever AI_MATCH_SECRET was unset.
+    if (!isServiceRoleRequest(req, { header: "x-ai-match-secret", env: "AI_MATCH_SECRET" })) {
       return new Response("unauthorized", { status: 401 });
     }
     const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");

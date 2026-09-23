@@ -15,9 +15,11 @@ Legend: **Built** · **Partial** · **Not built**.
 | 5 | Interview Center | **Built** | Scheduling, today/7-day list, candidate notification, and the evaluation form. Meeting links are **provider-agnostic** by decision — the app stores and opens any Teams/Meet/Zoom URL rather than creating meetings through a vendor API. |
 | 6 | Assessment Center | **Built** | **Provider-agnostic by decision.** A template is a name, kind, provider label, and launch URL; `{token}` is replaced with the assessment id at handoff. Results arrive by webhook. Adding a vendor is a row, not a release. |
 | 7 | Employer Branding | **Built** | Career page is a **public web route** (`apps/admin/app/careers/[slug]`) — a candidate reading it is not logged in. Employee Stories and Corporate Videos are managed in-app via `company_media`. Videos are YouTube/Vimeo URLs, validated against a host allowlist; Supabase Storage serves files but does not transcode, so hosting video here would ship an unplayable feature. |
-| 8 | Subscription & Credits | **Built** | Four animated SVG dial gauges. Balances are org-wide and read-only to clients; only `consume_credit()` mutates them, and it now also checks the caller's role. ⚠ **Allowance numbers still need pricing sign-off** — they live in a table, not code. |
+| 8 | Subscription & Credits | **Rebuilt as bundles** | Now free / **Basic** / **Premium** on a fixed 12-month term, per `docs/specs/subscription-bundles.md`. Seven metered balances (job posts, CV search, CV views, CV summaries, outreach, AI, assessments) with **per-type reset periods** — CV search is monthly, the pools are annual and ride the subscription term. `total = NULL` means unlimited (Premium CV search). Balances stay org-wide and role-checked. ⚠ Some allowance numbers still need pricing sign-off — they live in a table, not code. |
 | 9 | Account Settings | **Built** | Full flat list. **Users & Permissions** is implemented as a five-role organization model (below). Integrations remains disabled — no provider to integrate. |
-| — | Premium Modules | **Built as designed** | Locked with padlock + upsell sheet, feature-flagged per tier. Always locked, because no tier above `pro` exists yet. |
+| — | Premium Modules | **Built as designed** | Locked with padlock + upsell sheet, feature-flagged per tier. Still always locked — Premium now exists, but none of the three modules is implemented and the bundle spec's Premium package does not include them. Unlocking them would put padlock-free entries in front of paying customers that lead nowhere. |
+| — | AI Response Manager | **Built** | Premium only, gated in the database *and* re-checked live in the edge function so a downgrade stops generation at once. `suggest_reply` is always a draft; `auto_send` governs application acknowledgements only. Charges no AI credits — a tier feature, not a metered generator. |
+| — | Featured Employer badge | **Built** | Premium, org-level, denormalised onto `employer_profiles` so seekers can see it without reading `subscriptions`. Written only by trigger, so it cannot be self-awarded, and it drops on cancellation or deletion. |
 
 ## The organization model
 
@@ -42,6 +44,12 @@ Guard rails: a trigger refuses to remove or demote an organization's last owner 
 | `20260829131000_org_scoped_writes.sql` | Re-points interviews/notes/credits writes at the org; adds permission checks to credit spending |
 | `20260829132000_talent_search_and_assessments.sql` | Saved candidate searches, CV folders, assessment templates + assessments |
 | `20260829133000_branding_and_invites.sql` | `company_media`, career-page columns + public read, `company-media` bucket, org invitations + `accept_organization_invite()` |
+| `20260916100000_quota_warning_notification_type.sql` | `notification_type` += `quota_warning` (own migration: a new enum label cannot be *used* in the transaction that adds it) |
+| `20260916100100_subscription_bundles.sql` | free/basic/premium, `plan_features`, per-type quota periods, nullable (unlimited) totals, term columns, `effective_plan()`, `quota_window()`, seat cap, 80/100% warnings |
+| `20260916100200_featured_employer_badge.sql` | `employer_profiles.is_featured_employer` + the triggers that own it |
+| `20260916100300_charge_bundle_quotas.sql` | Charges job-posting credits; teaches `try_consume_credit` to tolerate a caller with no organization |
+| `20260916100400_candidate_search_rpc.sql` | `search_candidates()` / `search_candidates_count()`, and outreach charged on first contact |
+| `20260916100500_ai_response_manager.sql` | `ai_response_settings` + the Premium gate on it |
 
 ⚠ **Applied and exercised locally only** (as of 2026-08-30 — the app runs against
 the local stack with this schema). Before production, apply to hosted and

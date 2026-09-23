@@ -8,7 +8,7 @@ export function useJob(id?: string) {
     queryFn: async () => {
       const { data: job } = await supabase
         .from("jobs")
-        .select("*, employer_profiles(company_name, logo_url, industry, description)")
+        .select("*, employer_profiles(company_name, logo_url, industry, description, is_featured_employer)")
         .eq("id", id!)
         .single();
       const { data: skills } = await supabase

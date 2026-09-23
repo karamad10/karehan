@@ -3,7 +3,10 @@ import * as DocumentPicker from "expo-document-picker";
 import { supabase } from "../lib/supabase";
 import { useI18n } from "../i18n/useI18n";
 import { useSeekerProfile } from "./useSeekerProfile";
-import { MAX_CV_BYTES, abortError, removeCv, uploadCvWithProgress } from "./storage";
+import {
+  CV_FORMAT_LABEL, CV_MIME_TYPES, MAX_CV_BYTES, abortError, cvExtensionFor, removeCv,
+  uploadCvWithProgress, type CvExtension,
+} from "./storage";
 
 export type CvUploadStatus = "idle" | "uploading" | "success" | "error";
 
@@ -24,6 +27,8 @@ export function useCvUpload() {
   const abortRef = useRef<AbortController | null>(null);
   const lastUriRef = useRef<string | null>(null);
 
+  const extRef = useRef<CvExtension>("pdf");
+
   const upload = useCallback(
     async (uri: string, name: string, size: number) => {
       if (!uid) return;
@@ -39,6 +44,7 @@ export function useCvUpload() {
         const path = await uploadCvWithProgress(uid, uri, {
           signal: controller.signal,
           onProgress: setPct,
+          ext: extRef.current,
         });
         const { error } = await supabase
           .from("job_seeker_profiles")
@@ -63,22 +69,41 @@ export function useCvUpload() {
   );
 
   const pick = useCallback(async () => {
-    const r = await DocumentPicker.getDocumentAsync({ type: "application/pdf", copyToCacheDirectory: true });
+    // Word documents are accepted now — a Gulf candidate with a .docx CV could
+    // not attach one at all before, and "Only PDF files are allowed" was the
+    // whole explanation they got.
+    const r = await DocumentPicker.getDocumentAsync({
+      type: [...CV_MIME_TYPES],
+      copyToCacheDirectory: true,
+    });
     if (r.canceled) return;
     const file = r.assets[0];
-    // Validate BEFORE any upload starts.
-    const isPdf = file.mimeType === "application/pdf" || file.name?.toLowerCase().endsWith(".pdf");
-    if (!isPdf) {
-      setErrorMessage(t("Only PDF files are allowed."));
+    // Validate BEFORE any upload starts. Some Android providers report an empty
+    // or generic mime type, so the filename is checked first.
+    const ext = cvExtensionFor(file.name, file.mimeType);
+    if (!ext) {
+      setFileName(file.name);
+      setErrorMessage(
+        t("{name} isn't a supported CV format. Attach a {formats} file.", {
+          name: file.name ?? t("That file"),
+          formats: CV_FORMAT_LABEL,
+        }),
+      );
       setStatus("error");
       return;
     }
     if ((file.size ?? 0) > MAX_CV_BYTES) {
-      setErrorMessage(t("CV must be 10 MB or smaller."));
+      setFileName(file.name);
+      setErrorMessage(
+        t("That CV is {size} MB. The limit is 10 MB.", {
+          size: ((file.size ?? 0) / (1024 * 1024)).toFixed(1),
+        }),
+      );
       setStatus("error");
       return;
     }
-    await upload(file.uri, file.name ?? "cv.pdf", file.size ?? 0);
+    extRef.current = ext;
+    await upload(file.uri, file.name ?? `cv.${ext}`, file.size ?? 0);
   }, [upload, t]);
 
   const cancel = useCallback(() => {
@@ -86,7 +111,7 @@ export function useCvUpload() {
   }, []);
 
   const retry = useCallback(() => {
-    if (lastUriRef.current) upload(lastUriRef.current, fileName ?? "cv.pdf", fileSize ?? 0);
+    if (lastUriRef.current) upload(lastUriRef.current, fileName ?? `cv.${extRef.current}`, fileSize ?? 0);
     else pick();
   }, [upload, pick, fileName, fileSize]);
 

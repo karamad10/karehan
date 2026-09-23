@@ -64,7 +64,7 @@ export function FilterSection({
           {value}
         </Text>
         <View style={{ transform: [{ rotate: expanded ? "180deg" : "0deg" }] }}>
-          <Icon name="chevronDown" size={16} color={t.color.muted} />
+          <Icon name="chevronDown" size={t.icon.sm} color={t.color.muted} />
         </View>
       </Pressable>
       {expanded ? <View style={{ paddingBottom: t.spacing.md, gap: t.spacing.sm }}>{children}</View> : null}

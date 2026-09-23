@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Card } from "./Card";
@@ -24,12 +24,15 @@ export function SectionCard({
   action,
   onAction,
   children,
+  style,
 }: {
   label: string;
   icon?: IconName;
   action?: string;
   onAction?: () => void;
   children: ReactNode;
+  /** Forwarded to the card shell. `CardCarousel` uses it to equalise heights. */
+  style?: StyleProp<ViewStyle>;
 }) {
   const t = useTheme();
   const i18n = useI18n();
@@ -45,10 +48,26 @@ export function SectionCard({
   const title = dashIndex === -1 ? label : label.slice(dashIndex + 3);
 
   return (
-    <Card>
+    <Card style={style}>
       <View style={{ flexDirection: row, justifyContent: "space-between", alignItems: "center", gap: t.spacing.sm }}>
         <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm, flex: 1, minWidth: 0 }}>
-          {icon ? <Icon name={icon} size={20} color={t.color.muted} /> : null}
+          {/* The icon carries the card's only colour. Grey-on-white gave every
+              card the same weightless header; a tinted chip gives the eye an
+              anchor per section without a second accent colour. */}
+          {icon ? (
+            <View
+              style={{
+                width: 36,
+                height: 36,
+                borderRadius: t.radius.sm,
+                backgroundColor: t.color.primaryTint,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Icon name={icon} size={t.icon.md} color={t.color.primaryDeep} />
+            </View>
+          ) : null}
           <View style={{ flexShrink: 1, minWidth: 0 }}>
             {eyebrow ? (
               <Text
@@ -86,7 +105,14 @@ export function SectionCard({
             <Text
               numberOfLines={1}
               style={{
-                color: t.color.primary,
+                color: t.color.primaryDeep,
+                backgroundColor: t.color.primaryTint,
+                overflow: "hidden",
+                borderRadius: t.radius.chip,
+                paddingHorizontal: t.spacing.ms,
+                // 9 top and bottom puts a 13pt line in a 36pt box; with the
+                // hitSlop below it clears the tap minimum in both directions.
+                paddingVertical: 9,
                 fontSize: t.font.size.meta,
                 lineHeight: t.font.line.meta,
                 fontFamily: t.font.family.uiBold,

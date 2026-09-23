@@ -255,6 +255,10 @@ Everything else:
 - Project command reference: [`SHORT-COMMANDS.md`](SHORT-COMMANDS.md)
 - Mobile app run/build/release guide: `apps/mobile/README.md`
 - Employer spec vs. what's actually built: `docs/specs/implementation-status.md`
+- **Subscription bundles (free / Basic / Premium), quotas and Stripe setup:
+  `docs/specs/subscription-bundles.md`** — read this before touching billing,
+  allowances, or anything that spends a credit. It also lists the four Stripe
+  prices that must exist before the app can charge anyone.
 - AI companion / matching runbook: `docs/ai-matching.md`
 - UX audit reconnaissance: `AUDIT_MAP.md`
 - Play Data safety answers: `docs/launch/play-data-safety.md`
@@ -263,10 +267,12 @@ Everything else:
 - Employer app functional spec: `docs/specs/employer-mobile-app.md`
 - Customer web replica architecture: `docs/web/README.md`
 - Customer web replica implementation plan: `docs/web/implementation-plan.md`
-- Legal text: `docs/legal/privacy-policy.md`, `docs/legal/terms-of-service.md`
-  ⚠ These now hold the Triovate-authored text (India governing law). The **published**
-  pages at `/privacy` and `/terms` are hardcoded separately in `apps/admin/app/*/page.tsx`
-  and still say UAE law. See the flag header in either legal file.
+- Legal text: the **published** pages at `/privacy` and `/terms` are hardcoded in
+  `apps/admin/app/privacy/page.tsx` and `apps/admin/app/terms/page.tsx` (UAE governing
+  law; entity is Triovate Management Consultancies L.L.C, Dubai, trade licence
+  1547905). `docs/legal/privacy-policy.md` and `docs/legal/terms-of-service.md` are a
+  superseded generic template — see the flag header in either file — kept for
+  reference only, not published.
 - Design specs: `docs/superpowers/specs/`
 - Implementation plans: `docs/superpowers/plans/`
 - Historical foundation/auth status: `docs/superpowers/foundation-auth-status.md`

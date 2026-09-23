@@ -65,7 +65,9 @@ function TabButton({ focused, label, color, badge, renderIcon, onPress }: TabBut
                 position: "absolute",
                 width: ICON_SLOT + 20,
                 height: ICON_SLOT,
-                borderRadius: t.radius.pill,
+                // The unread dot below stays a circle; this one is a selection
+                // ground behind an icon, so it follows the chips.
+                borderRadius: t.radius.sm,
                 backgroundColor: t.color.surface2,
               },
               pillStyle,

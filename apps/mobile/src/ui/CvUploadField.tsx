@@ -49,7 +49,7 @@ export function CvUploadField({ cv }: { cv: ReturnType<typeof useCvUpload> }) {
         >
           <Icon
             name={showAttached ? "verified" : isError ? "close" : "doc"}
-            size={20}
+            size={t.icon.md}
             color={showAttached || isError ? t.color.onPrimary : t.color.primary}
           />
         </View>
@@ -72,7 +72,7 @@ export function CvUploadField({ cv }: { cv: ReturnType<typeof useCvUpload> }) {
                   ? fileName
                     ? `${fileName}${fileSize ? ` · ${formatSize(fileSize)}` : ""}`
                     : tr("Included with this application.")
-                  : tr("PDF, up to 10 MB. Optional but recommended.")}
+                  : tr("PDF, DOC or DOCX, up to 10 MB. Optional but recommended.")}
           </Text>
         </View>
       </View>

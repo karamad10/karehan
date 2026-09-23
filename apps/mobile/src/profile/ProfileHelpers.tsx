@@ -103,7 +103,7 @@ export function ProfileHelpers() {
         <View style={{ gap: 8 }}>
           {TIPS.map((tip, i) => (
             <View key={i} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start" }}>
-              <Icon name="check" size={14} color={t.color.primary} />
+              <Icon name="check" size={t.icon.xs} color={t.color.primary} />
               <Text raw style={{ flex: 1, color: t.color.ink, fontSize: t.font.size.meta }}>{tr(tip)}</Text>
             </View>
           ))}

@@ -9,20 +9,42 @@ jest.mock("react-native-reanimated", () => {
   const React = require("react");
   const RN = require("react-native");
   // Chainable no-op animation builder (FadeInDown.springify().delay(…) etc.).
-  const builder = () => {
-    const b: Record<string, () => unknown> = {};
-    const methods = ["springify", "duration", "delay", "mass", "damping", "stiffness", "withInitialValues", "easing", "build"];
-    for (const m of methods) b[m] = () => b;
-    return b;
+  //
+  // Every link has to be BOTH callable and further-gettable, in any order and to
+  // any depth: the app writes `FadeInDown.springify().mass(0.5).damping(16)` and
+  // also bare `FadeIn.duration(400)`. The previous version returned a plain
+  // object from the proxy, so `FadeInDown.springify` was an object rather than a
+  // function and calling it threw — which meant no test could render anything
+  // wrapped in <Appear>, i.e. most of the app's cards.
+  //
+  // The well-known keys below are excluded so the proxy is not mistaken for a
+  // promise or a React element by anything that inspects it.
+  const PASSTHROUGH = new Set(["then", "$$typeof", "toJSON", "asymmetricMatch", "nodeType"]);
+  const chainable = (): any => {
+    const proxy: any = new Proxy(function () {}, {
+      get: (_target, prop) => (typeof prop === "symbol" || PASSTHROUGH.has(prop as string) ? undefined : proxy),
+      apply: () => proxy,
+    });
+    return proxy;
   };
-  const animation = new Proxy({}, { get: () => builder() });
+  const animation = chainable();
   const createAnimatedComponent = (C: unknown) => C;
+
+  // Drop the animation-only props rather than forwarding them to a host view,
+  // which would warn on every render.
+  const stripAnimationProps = (Component: any) => {
+    const Wrapped = ({ entering, exiting, layout, itemLayoutAnimation, ...rest }: any) =>
+      React.createElement(Component, rest);
+    Wrapped.displayName = `Animated(${Component?.displayName ?? Component?.name ?? "Component"})`;
+    return Wrapped;
+  };
+
   const Animated = {
-    View: RN.View,
-    ScrollView: RN.ScrollView,
-    Text: RN.Text,
-    Image: RN.Image,
-    FlatList: RN.FlatList,
+    View: stripAnimationProps(RN.View),
+    ScrollView: stripAnimationProps(RN.ScrollView),
+    Text: stripAnimationProps(RN.Text),
+    Image: stripAnimationProps(RN.Image),
+    FlatList: stripAnimationProps(RN.FlatList),
     createAnimatedComponent,
   };
   return {
@@ -56,4 +78,31 @@ jest.mock("react-native-keyboard-controller", () => {
     ),
   };
 });
+// react-native-safe-area-context reads its insets from a native-backed provider
+// that screen tests do not render, and `useSafeAreaInsets()` THROWS rather than
+// falling back — so any screen containing a <SafeAreaView>, a <Sheet> or a
+// <SearchSelectModal> failed at render with "No safe area value available",
+// nowhere near the component that asked for it. Two screens had already grown
+// conditional-mount workarounds to dodge it.
+//
+// Zero insets are the right answer for a test: layout maths stays exact and
+// nothing has to know it is under test.
+jest.mock("react-native-safe-area-context", () => {
+  const React = require("react");
+  const RN = require("react-native");
+  const insets = { top: 0, bottom: 0, left: 0, right: 0 };
+  const frame = { x: 0, y: 0, width: 390, height: 844 };
+  return {
+    SafeAreaProvider: ({ children }: { children: ReactNode }) => children,
+    SafeAreaConsumer: ({ children }: { children: (i: typeof insets) => ReactNode }) => children(insets),
+    SafeAreaView: React.forwardRef(({ edges, ...props }: any, ref: Ref<unknown>) =>
+      React.createElement(RN.View, { ...props, ref }),
+    ),
+    SafeAreaInsetsContext: React.createContext(insets),
+    useSafeAreaInsets: () => insets,
+    useSafeAreaFrame: () => frame,
+    initialWindowMetrics: { insets, frame },
+  };
+});
+
 import type { ReactNode, Ref } from "react";

@@ -28,6 +28,50 @@ export async function userIdFromRequest(req: Request): Promise<string | null> {
  * organization and to refuse when their role does not permit the action.
  * Never substitute `adminClient()` here: it bypasses both.
  */
+/**
+ * True when this request carries the service role, i.e. it came from a database
+ * trigger, from pg_cron, or from another function — not from a signed-in user.
+ *
+ * Every caller below used to guard itself with `if (secret && header !== secret)
+ * return 401`, which **fails open**: with the environment variable unset, the
+ * check vanishes and the function is left wide open to any signed-in user. That
+ * was not hypothetical. `AI_MATCH_SECRET` was never set, so anyone with an
+ * account could run the platform-wide weekly matcher — an Anthropic call for
+ * every opted-in user on the platform — as often as they liked. `send-email`
+ * was one unset variable away from letting any account send arbitrary HTML from
+ * the verified domain.
+ *
+ * The service-role token needs no setting up: the trigger already sends it and
+ * the platform verifies its signature before the function runs (`verify_jwt`),
+ * so the claims can be read here. An optional legacy header is still honoured
+ * so nothing breaks while secrets are retired.
+ */
+export function isServiceRoleRequest(req: Request, legacy?: { header: string; env: string }): boolean {
+  const bearer = (req.headers.get("Authorization") ?? "").replace("Bearer ", "").trim();
+  if (!bearer) return false;
+
+  // New-format secret keys (`sb_secret_…`) carry no claims and are compared to
+  // the one the platform injects; legacy service-role JWTs carry a role claim.
+  const injected = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (injected && bearer === injected) return true;
+
+  const payload = bearer.split(".")[1];
+  if (payload) {
+    try {
+      const claims = JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/")));
+      if (claims?.role === "service_role") return true;
+    } catch {
+      // Not a JWT we can read. Fall through to the legacy header.
+    }
+  }
+
+  if (legacy) {
+    const expected = Deno.env.get(legacy.env);
+    if (expected && req.headers.get(legacy.header) === expected) return true;
+  }
+  return false;
+}
+
 export function userClient(req: Request): SupabaseClient {
   return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
     global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },

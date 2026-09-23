@@ -58,3 +58,44 @@ it("shows Google signup without exposing Apple signup", () => {
   expect(screen.getByText("Google")).toBeOnTheScreen();
   expect(screen.queryByText("Apple")).not.toBeOnTheScreen();
 });
+
+// The notice is not enough on its own: the user's next move from here is the
+// login screen, and making them find it in the page's third button was how a
+// known address turned into a dead end.
+it("offers a route to login when the email already exists", async () => {
+  mockSignUpWithEmail.mockResolvedValueOnce({
+    error: "That email is already registered. Try logging in instead.",
+  });
+  render(<SignUpScreen />);
+  fireEvent.changeText(screen.getByLabelText("Email"), "member@b.com");
+  fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
+  fireEvent.press(screen.getByText("Create account"));
+
+  await waitFor(() => expect(screen.getByText("Log in instead")).toBeOnTheScreen());
+  fireEvent.press(screen.getByText("Log in instead"));
+  expect(mockPush).toHaveBeenCalledWith("/(auth)/login");
+});
+
+// A project with enumeration protection turned off returns the raw GoTrue
+// message instead of the sentinel. Same fact, same screen — it must not fall
+// through to the generic red error box.
+it("recognises the raw 'already registered' message too", async () => {
+  mockSignUpWithEmail.mockResolvedValueOnce({ error: "User already registered" });
+  render(<SignUpScreen />);
+  fireEvent.changeText(screen.getByLabelText("Email"), "member@b.com");
+  fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
+  fireEvent.press(screen.getByText("Create account"));
+
+  await waitFor(() => expect(screen.getByText("Email already registered")).toBeOnTheScreen());
+});
+
+it("shows a failed sign-up rather than pretending an email is on its way", async () => {
+  mockSignUpWithEmail.mockResolvedValueOnce({ error: "Network error. Check your connection and try again." });
+  render(<SignUpScreen />);
+  fireEvent.changeText(screen.getByLabelText("Email"), "new@b.com");
+  fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
+  fireEvent.press(screen.getByText("Create account"));
+
+  await waitFor(() => expect(screen.getByText(/network error/i)).toBeOnTheScreen());
+  expect(screen.queryByText("Confirmation email sent")).not.toBeOnTheScreen();
+});

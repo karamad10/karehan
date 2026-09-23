@@ -20,10 +20,13 @@ Positioning: TalentSouq is a dual-sided recruitment marketplace for the Gulf/GCC
 
 The final privacy policy and terms drafts live in:
 
-- ⚠ 2026-08-29: both legal files now carry Triovate/India text; the live `/privacy`
-  and `/terms` pages are hardcoded in `apps/admin` and still say UAE. Resolve before submitting.
-- `docs/legal/privacy-policy.md`
-- `docs/legal/terms-of-service.md`
+- ✅ Resolved 2026-09-16: entity is Triovate Management Consultancies L.L.C
+  (Dubai, UAE, trade licence 1547905). The live `/privacy` and `/terms` pages,
+  hardcoded in `apps/admin/app/privacy/page.tsx` and `terms/page.tsx`, carry
+  this entity and remain governed by UAE law.
+- `docs/legal/privacy-policy.md` and `docs/legal/terms-of-service.md` are a
+  superseded generic template, not published — see the flag header in either
+  file.
 
 ## Apple App Store
 

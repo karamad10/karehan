@@ -25,6 +25,9 @@ type Props = {
   returnKeyType?: TextInputProps["returnKeyType"];
 };
 
+/** Width of the focus halo drawn around a focused field. */
+const RING = 3;
+
 export function Input({ label, error, multiline, secureTextEntry, ...input }: Props) {
   const t = useTheme();
   const i18n = useI18n();
@@ -37,17 +40,29 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
       <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
         {translatedLabel}
       </Text>
+      {/* The focus ring is drawn as a halo *outside* the field rather than by
+          thickening its border: a border that grows on focus reflows the text
+          inside it by a pixel and a half on every tap. The wrapper keeps its
+          size constant and only changes colour, so nothing moves. */}
       <View
         style={{
-          borderWidth: 1.5,
-          borderColor: error ? t.color.danger : focused ? t.color.primary : t.color.fieldBorder,
-          borderRadius: t.radius.md,
-          backgroundColor: t.color.surface2,
-          flexDirection: i18n.isRTL ? "row-reverse" : "row",
-          alignItems: multiline ? "flex-start" : "center",
-          overflow: "hidden",
+          padding: RING,
+          margin: -RING,
+          borderRadius: t.radius.md + RING,
+          backgroundColor: focused && !error ? t.color.focusRing : "transparent",
         }}
       >
+        <View
+          style={{
+            borderWidth: 1.5,
+            borderColor: error ? t.color.danger : focused ? t.color.focus : t.color.fieldBorder,
+            borderRadius: t.radius.md,
+            backgroundColor: focused ? t.color.surface : t.color.surface2,
+            flexDirection: i18n.isRTL ? "row-reverse" : "row",
+            alignItems: multiline ? "flex-start" : "center",
+            overflow: "hidden",
+          }}
+        >
         <TextInput
           accessibilityLabel={translatedLabel}
           placeholderTextColor={t.color.subtle}
@@ -87,9 +102,10 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
               opacity: pressed ? 0.65 : 1,
             })}
           >
-            <Icon name={passwordVisible ? "eyeSlash" : "eye"} size={20} color={t.color.muted} />
+            <Icon name={passwordVisible ? "eyeSlash" : "eye"} size={t.icon.md} color={t.color.muted} />
           </Pressable>
         ) : null}
+        </View>
       </View>
       {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{error}</Text> : null}
     </View>

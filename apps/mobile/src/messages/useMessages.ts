@@ -109,7 +109,15 @@ export function useMessageThreads() {
         .order("premium_pinned", { ascending: false })
         .order("updated_at", { ascending: false });
       if (error) throw error;
-      return ((data ?? []) as unknown as ThreadRow[]).map((row) => mapThread(row, userId, role));
+      return ((data ?? []) as unknown as ThreadRow[])
+        // A thread with no messages is not a conversation. Tapping "Message"
+        // used to create the thread up front, so merely *looking* at someone's
+        // post put an empty conversation in both inboxes permanently, with
+        // nothing in it to read or reply to. Threads are now created on the
+        // first send (see `ThreadScreen`); this also hides the empty ones that
+        // the old behaviour already left behind.
+        .filter((row) => (row.messages ?? []).length > 0)
+        .map((row) => mapThread(row, userId, role));
     },
   });
 }
@@ -179,14 +187,21 @@ export function useMessageThread(threadId?: string) {
     },
   });
 
-  async function send(body: string) {
-    if (!threadId || !userId) return;
+  /**
+   * `to` overrides the hook's thread id. `ThreadScreen` creates the thread on
+   * the first send, so the id it needs to post to does not exist yet when this
+   * hook was called and is not in `threadId` at call time.
+   */
+  async function send(body: string, to?: string) {
+    const target = to ?? threadId;
+    if (!target || !userId) return;
     const trimmed = body.trim();
     if (!trimmed) return;
+    const key = ["message-thread", target, role] as const;
 
     // Optimistically append so the bubble appears instantly; reconciled by the
     // realtime/refetch that follows. Snapshot for rollback on failure.
-    const previous = qc.getQueryData<{ thread: InboxThread; messages: ThreadMessage[] }>(queryKey);
+    const previous = qc.getQueryData<{ thread: InboxThread; messages: ThreadMessage[] }>(key);
     const optimistic: ThreadMessage = {
       id: `temp-${Date.now()}`,
       sender_id: userId,
@@ -194,21 +209,21 @@ export function useMessageThread(threadId?: string) {
       created_at: new Date().toISOString(),
     };
     if (previous) {
-      qc.setQueryData(queryKey, { ...previous, messages: [...previous.messages, optimistic] });
+      qc.setQueryData(key, { ...previous, messages: [...previous.messages, optimistic] });
     }
 
     const { error } = await supabase.from("messages").insert({
-      thread_id: threadId,
+      thread_id: target,
       sender_id: userId,
       body: trimmed,
     });
     if (error) {
-      if (previous) qc.setQueryData(queryKey, previous);
+      if (previous) qc.setQueryData(key, previous);
       throw error;
     }
-    await writeThreadRead(userId, threadId, new Date().toISOString());
+    await writeThreadRead(userId, target, new Date().toISOString());
     await Promise.all([
-      qc.invalidateQueries({ queryKey: ["message-thread", threadId] }),
+      qc.invalidateQueries({ queryKey: ["message-thread", target] }),
       qc.invalidateQueries({ queryKey: ["message-threads"] }),
     ]);
   }
@@ -257,16 +272,44 @@ function useThreadReads() {
   return { reads: query.data ?? {}, markRead };
 }
 
-/** Number of threads whose newest message is from someone else and unseen. */
-export function useUnreadMessageCount() {
+/**
+ * Is this thread's newest message from someone else, and not yet seen?
+ *
+ * Compares parsed instants, never the raw strings. Postgres returns
+ * `2026-09-21T18:15:04.12+00:00` and `Date#toISOString()` produces
+ * `2026-09-21T18:15:04.120Z` — the same moment, but lexicographically the
+ * stored read marker sorts *below* the message it acknowledged (fractional
+ * digits vary in length, and `Z` > `+`). A string compare therefore left
+ * threads counted as unread straight after they had been opened, which is why
+ * the badge kept a number the inbox could not account for.
+ */
+export function isThreadUnread(
+  thread: Pick<InboxThread, "id" | "lastAt" | "lastSenderId">,
+  viewerId: string | null,
+  reads: ReadMap,
+): boolean {
+  if (!thread.lastSenderId || thread.lastSenderId === viewerId) return false;
+  const seenAt = reads[thread.id];
+  if (!seenAt) return true;
+  const seen = Date.parse(seenAt);
+  const last = Date.parse(thread.lastAt);
+  if (Number.isNaN(seen) || Number.isNaN(last)) return true;
+  return last > seen;
+}
+
+/** The ids of the threads with something unread in them. */
+export function useUnreadThreadIds(): Set<string> {
   const { userId } = useAuth();
   const threads = useMessageThreads();
   const { reads } = useThreadReads();
-  return (threads.data ?? []).filter((thread) => {
-    if (!thread.lastSenderId || thread.lastSenderId === userId) return false;
-    const seenAt = reads[thread.id];
-    return !seenAt || thread.lastAt > seenAt;
-  }).length;
+  return new Set(
+    (threads.data ?? []).filter((thread) => isThreadUnread(thread, userId, reads)).map((t) => t.id),
+  );
+}
+
+/** Number of threads whose newest message is from someone else and unseen. */
+export function useUnreadMessageCount() {
+  return useUnreadThreadIds().size;
 }
 
 export function useMarkThreadRead() {
@@ -274,45 +317,47 @@ export function useMarkThreadRead() {
   return markRead;
 }
 
-export function useStartMessageThread() {
-  const qc = useQueryClient();
-  const { userId } = useAuth();
-  async function start(applicationId: string) {
-    const { data, error } = await supabase.rpc("get_or_create_message_thread", {
-      p_application_id: applicationId,
-    });
-    if (error) throw error;
-    await qc.invalidateQueries({ queryKey: ["message-threads", userId] });
-    return data;
-  }
-  return { start };
+/**
+ * What a conversation screen was opened *about*, when no thread exists yet.
+ *
+ * Every "Message" button used to create the thread before navigating, which is
+ * why opening one and changing your mind left a permanent empty conversation in
+ * two inboxes. The button now just carries the subject here, and
+ * `useResolveThread` turns it into a real thread on the first send.
+ */
+export type ThreadTarget =
+  | { kind: "post"; id: string }
+  | { kind: "application"; id: string }
+  | { kind: "direct"; id: string };
+
+export function threadTargetFromParams(params: {
+  postId?: string;
+  applicationId?: string;
+  profileId?: string;
+}): ThreadTarget | null {
+  if (params.postId) return { kind: "post", id: params.postId };
+  if (params.applicationId) return { kind: "application", id: params.applicationId };
+  if (params.profileId) return { kind: "direct", id: params.profileId };
+  return null;
 }
 
-export function useStartPostMessageThread() {
+/** Creates (or reopens) the thread a `ThreadTarget` refers to. */
+export function useResolveThread() {
   const qc = useQueryClient();
   const { userId } = useAuth();
-  async function start(postId: string) {
-    const { data, error } = await supabase.rpc("get_or_create_post_message_thread", {
-      p_post_id: postId,
-    });
-    if (error) throw error;
-    await qc.invalidateQueries({ queryKey: ["message-threads", userId] });
-    return data;
-  }
-  return { start };
-}
-
-/** Start or reopen the one direct conversation between the signed-in user and a profile. */
-export function useStartDirectMessageThread() {
-  const qc = useQueryClient();
-  const { userId } = useAuth();
-  async function start(profileId: string) {
-    const { data, error } = await (supabase as any).rpc("get_or_create_direct_message_thread", {
-      p_user_id: profileId,
-    });
-    if (error) throw error;
-    await qc.invalidateQueries({ queryKey: ["message-threads", userId] });
-    return data as string;
-  }
-  return { start };
+  return useCallback(
+    async (target: ThreadTarget): Promise<string> => {
+      const call =
+        target.kind === "post"
+          ? supabase.rpc("get_or_create_post_message_thread", { p_post_id: target.id })
+          : target.kind === "application"
+            ? supabase.rpc("get_or_create_message_thread", { p_application_id: target.id })
+            : (supabase as any).rpc("get_or_create_direct_message_thread", { p_user_id: target.id });
+      const { data, error } = await call;
+      if (error) throw error;
+      await qc.invalidateQueries({ queryKey: ["message-threads", userId] });
+      return data as string;
+    },
+    [qc, userId],
+  );
 }

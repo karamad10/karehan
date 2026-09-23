@@ -71,7 +71,7 @@ export function PhoneInput({
           <Text raw style={{ color: t.color.ink, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>
             {country?.dial ?? ""}
           </Text>
-          <Icon name="chevronDown" size={16} color={t.color.muted} />
+          <Icon name="chevronDown" size={t.icon.sm} color={t.color.muted} />
         </Pressable>
         <TextInput
           value={national}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
-import { Button, Input, SectionCard, Text } from "../ui";
+import { Button, Chip, Input, SectionCard, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useInterviewFeedback, type InterviewFeedback } from "./useInterviews";
@@ -79,22 +79,12 @@ export function InterviewFeedbackForm({ interviewId }: { interviewId: string }) 
           {RECOMMENDATIONS.map((r) => {
             const selected = value.recommendation === r.value;
             return (
-              <Pressable
+              <Chip
                 key={r.value}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
+                label={i18n.t(r.label)}
+                selected={selected}
                 onPress={() => patch({ recommendation: selected ? null : r.value })}
-                style={{
-                  paddingVertical: 6, paddingHorizontal: 12,
-                  borderRadius: t.radius.pill, borderWidth: 1,
-                  borderColor: selected ? t.color.primary : t.color.line,
-                  backgroundColor: selected ? t.color.primaryTint : "transparent",
-                }}
-              >
-                <Text raw style={{ fontSize: t.font.size.meta, color: selected ? t.color.primaryDeep : t.color.muted }}>
-                  {i18n.t(r.label)}
-                </Text>
-              </Pressable>
+              />
             );
           })}
         </View>

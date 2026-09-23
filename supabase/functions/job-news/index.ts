@@ -1,8 +1,4 @@
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-};
+import { corsHeaders, jsonResponse } from "../_shared/http.ts";
 
 const FEED_URL = Deno.env.get("JOB_NEWS_RSS_URL")
   ?? "https://news.google.com/rss/search?q=jobs%20hiring%20employment%20workforce&hl=en&gl=US&ceid=US:en";
@@ -36,7 +32,7 @@ Deno.serve(async (req) => {
       headers: { "User-Agent": "TalentSouq/1.0 job-news" },
     });
     if (!response.ok) {
-      return new Response("news source unavailable", { status: 502, headers: corsHeaders });
+      return jsonResponse({ error: "The news source is unavailable right now." }, 502);
     }
 
     const xml = await response.text();
@@ -55,11 +51,8 @@ Deno.serve(async (req) => {
       })
       .filter((item) => item.url);
 
-    return new Response(JSON.stringify({ items }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return jsonResponse({ items }, 200);
   } catch (error) {
-    return new Response(String(error), { status: 500, headers: corsHeaders });
+    return jsonResponse({ error: String(error) }, 500);
   }
 });

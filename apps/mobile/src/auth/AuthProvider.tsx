@@ -1,7 +1,7 @@
 import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 import type { Session } from "@supabase/supabase-js";
-import type { Role, SignupRole } from "@talentsouq/shared";
+import type { AccountKind, Role, SignupRole } from "@talentsouq/shared";
 import { authErrorMessage, EMAIL_ALREADY_REGISTERED } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
 import { deriveStatus } from "./deriveStatus";
@@ -14,15 +14,25 @@ import { makeRedirectUri } from "expo-auth-session";
 import { oauthProviderFor, type SocialButton } from "./socialSignIn";
 import { authExchangeFor, authParamsFromUrl, isRecoveryLink } from "./authLinking";
 import { savePendingOAuthRole, takePendingOAuthRole } from "./pendingOAuthRole";
+import { clearPendingVerification, loadPendingVerification, savePendingVerification } from "./pendingVerification";
 
 type AuthValue = {
   status: AuthStatus;
   role: Role | null;
   onboardingCompleted: boolean | null;
   userId: string | null;
-  signUpWithEmail: (email: string, password: string, role: SignupRole) => Promise<{ error?: string }>;
+  /** Retry the profile load after a "profileError" status. */
+  retryProfileLoad: () => void;
+  signUpWithEmail: (
+    email: string,
+    password: string,
+    role: SignupRole,
+    accountKind?: AccountKind,
+  ) => Promise<{ error?: string }>;
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ error?: string }>;
+  /** The address a sign-up is waiting on, so the verify screen can offer a resend without a route param. */
+  pendingVerificationEmail: string | null;
   resendVerification: (email: string) => Promise<{ error?: string }>;
   verifyEmailOtp: (email: string, token: string) => Promise<{ error?: string }>;
   setNewPassword: (password: string) => Promise<{ error?: string }>;
@@ -33,6 +43,14 @@ type AuthValue = {
 };
 
 export const AuthContext = createContext<AuthValue | null>(null);
+
+/** The `profiles` row that decides where a signed-in user is routed. */
+type LoadedProfile = {
+  userId: string;
+  role: Role;
+  onboardingCompleted: boolean;
+  accountStatus: string | null;
+};
 
 function errorCode(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error
@@ -54,11 +72,15 @@ function appleFullName(credential: AppleAuthentication.AppleAuthenticationCreden
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [initialized, setInitialized] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
-  const [role, setRole] = useState<Role | null>(null);
-  const [onboardingCompleted, setOnboardingCompleted] = useState<boolean | null>(null);
-  const [accountStatus, setAccountStatus] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
-  const [profileLoaded, setProfileLoaded] = useState(false);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(null);
+  // The profile carries the id of the user it was loaded for, so "is this
+  // loaded?" is a comparison against the current session rather than a separate
+  // flag that has to be cleared in step with it. Signing out therefore needs no
+  // reset: a profile for someone else simply stops matching.
+  const [profile, setProfile] = useState<LoadedProfile | null>(null);
+  const [profileFailedFor, setProfileFailedFor] = useState<string | null>(null);
+  const [profileAttempt, setProfileAttempt] = useState(0);
   const handledUrlRef = useRef<string | null>(null);
   const touchedActivityFor = useRef<string | null>(null);
 
@@ -69,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requested_role: pendingRole,
     });
     if (error) throw error;
-    setRole(data as Role);
+    setProfile((prev) => (prev ? { ...prev, role: data as Role } : prev));
   }, []);
 
   const createSessionFromUrl = useCallback(async (url: string | null): Promise<string | undefined> => {
@@ -106,6 +128,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return result.error.message;
     }
     if (result.data.session) {
+      void clearPendingVerification();
+      setPendingVerificationEmail(null);
       try {
         await applyPendingOAuthRole();
       } catch (error) {
@@ -120,12 +144,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [applyPendingOAuthRole]);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
+    // Both reads gate the first paint. The pending-verification address decides
+    // whether "no session" means "signed out" or "waiting on a code", and
+    // resolving it after `initialized` would flash the role picker in between.
+    void Promise.all([supabase.auth.getSession(), loadPendingVerification()]).then(([{ data }, pending]) => {
       setSession(data.session);
+      setPendingVerificationEmail(data.session?.user?.email_confirmed_at ? null : pending);
       setInitialized(true);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((e, s) => {
       setSession(s);
+      // A confirmed session settles the question for good, whatever route got
+      // the user there (the emailed link, the OTP, a later sign-in). Otherwise
+      // a stale pending address could outlive the account it belonged to and
+      // pin the user to the verify screen.
+      if (s?.user?.email_confirmed_at) {
+        void clearPendingVerification();
+        setPendingVerificationEmail(null);
+      }
       if (e === "PASSWORD_RECOVERY") setRecovering(true);
     });
     return () => sub.subscription.unsubscribe();
@@ -139,46 +175,146 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => sub.remove();
   }, [createSessionFromUrl]);
 
+  const sessionUserId = session?.user?.id ?? null;
+
+  /**
+   * Load the profile row that decides the user's role, onboarding state and
+   * account status.
+   *
+   * Keyed on the user *id*, not on the session object. `onAuthStateChange`
+   * hands us a brand-new `Session` on TOKEN_REFRESHED, USER_UPDATED, SIGNED_IN
+   * and on every return from the background — roughly hourly, plus every app
+   * resume. When this effect was keyed on `[session]` each of those cleared
+   * `profileLoaded`, which flipped `effectiveStatus` back to "loading", which
+   * made RootLayout swap the whole `<Slot />` for the boot screen and then
+   * remount the navigator from scratch. That is the blank screen that appeared
+   * "randomly here and there", and the reason the app sometimes jumped back to
+   * a different tab on its own. The token refreshing says nothing about who the
+   * user is, so it must not re-gate the UI.
+   */
   useEffect(() => {
-    if (!session) {
-      Promise.resolve().then(() => {
-        setRole(null);
-        setOnboardingCompleted(null);
-        setAccountStatus(null);
-        setProfileLoaded(false);
-      });
-      return;
-    }
-    Promise.resolve().then(() => setProfileLoaded(false));
-    const uid = session.user.id;
-    supabase.from("profiles").select("role, status, onboarding_completed").eq("id", uid).single()
-      .then(({ data }) => {
-        setRole((data?.role as Role) ?? null);
-        setOnboardingCompleted(data?.onboarding_completed ?? null);
-        setAccountStatus(data?.status ?? null);
-        setProfileLoaded(true);
-      });
+    if (!sessionUserId) return;
+
+    let cancelled = false;
+    const uid = sessionUserId;
+
+    // A freshly created account can reach this before the profiles row trigger
+    // has committed, and a phone that just woke up can miss the first request
+    // outright. Both used to strand the user on the boot spinner forever,
+    // because a null role kept `effectiveStatus` pinned to "loading" with
+    // nothing left to retry it. Retry a few times, then surface a real failure
+    // the UI can offer a retry button for.
+    const load = async () => {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("role, status, onboarding_completed")
+          .eq("id", uid)
+          .maybeSingle();
+        if (cancelled) return;
+        if (!error && data?.role) {
+          setProfile({
+            userId: uid,
+            role: data.role as Role,
+            onboardingCompleted: data.onboarding_completed ?? false,
+            accountStatus: data.status ?? null,
+          });
+          setProfileFailedFor(null);
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+        if (cancelled) return;
+      }
+      setProfileFailedFor(uid);
+    };
+
+    void load();
+
     // Bump last_active_at once per app session ("actively using the app") so the
     // employer directory can rank active candidates higher. Best-effort.
     if (touchedActivityFor.current !== uid) {
       touchedActivityFor.current = uid;
       void supabase.from("profiles").update({ last_active_at: new Date().toISOString() }).eq("id", uid);
     }
-  }, [session]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionUserId, profileAttempt]);
+
+  /**
+   * Keep the loaded profile fresh without ever un-gating the UI.
+   *
+   * The gating load above deliberately runs only when the user changes, which
+   * is what stopped the boot screen from reappearing mid-session. But role,
+   * onboarding and — most importantly — account status can change on the server
+   * while the app is open, and the old per-session reload was what noticed. So
+   * re-read it whenever the token changes (a refresh, an app resume), and only
+   * ever *replace* the value. Never clear it, never fall back to "loading":
+   * until the new read lands, the last known profile stays in effect.
+   */
+  const accessToken = session?.access_token ?? null;
+  useEffect(() => {
+    if (!sessionUserId || !accessToken) return;
+    let cancelled = false;
+    void (async () => {
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("role, status, onboarding_completed")
+        .eq("id", sessionUserId)
+        .maybeSingle();
+      if (cancelled || error || !data?.role) return;
+      setProfile((prev) => {
+        const next: LoadedProfile = {
+          userId: sessionUserId,
+          role: data.role as Role,
+          onboardingCompleted: data.onboarding_completed ?? false,
+          accountStatus: data.status ?? null,
+        };
+        // Only the gating load may introduce a profile; this one refreshes the
+        // one already in hand, so a slow response cannot resurrect a signed-out
+        // user or a previous account.
+        if (!prev || prev.userId !== sessionUserId) return prev;
+        const unchanged =
+          prev.role === next.role
+          && prev.onboardingCompleted === next.onboardingCompleted
+          && prev.accountStatus === next.accountStatus;
+        return unchanged ? prev : next;
+      });
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionUserId, accessToken]);
+
+  const retryProfileLoad = useCallback(() => {
+    setProfileFailedFor(null);
+    setProfileAttempt((n) => n + 1);
+  }, []);
+
+  // Only counts when it belongs to *this* user, so a signed-out or swapped
+  // session is never served the previous account's role. Once it matches, a
+  // later token refresh leaves it alone and the navigator stays mounted.
+  const loaded = profile && profile.userId === sessionUserId ? profile : null;
+  const role = loaded?.role ?? null;
+  const onboardingCompleted = loaded?.onboardingCompleted ?? null;
 
   const emailConfirmed = !!session?.user?.email_confirmed_at;
-  const status = deriveStatus({ initialized, session, emailConfirmed, recovering });
+  const status = deriveStatus({ initialized, session, emailConfirmed, recovering, pendingVerificationEmail });
   const effectiveStatus =
-    status === "signedIn" && (!profileLoaded || !role || onboardingCompleted === null) ? "loading"
-    : status === "signedIn" && accountStatus === "suspended" ? "suspended"
+    status === "signedIn" && !loaded
+      ? (profileFailedFor === sessionUserId ? "profileError" : "loading")
+    : status === "signedIn" && loaded?.accountStatus === "suspended" ? "suspended"
     : status;
 
   const value: AuthValue = {
     status: effectiveStatus,
     role,
     onboardingCompleted,
-    userId: session?.user?.id ?? null,
-    signUpWithEmail: async (email, password, role) => {
+    userId: sessionUserId,
+    retryProfileLoad,
+    pendingVerificationEmail,
+    signUpWithEmail: async (email, password, role, accountKind) => {
       const cleanEmail = email.trim().toLowerCase();
       // emailRedirectTo deep-links the confirmation email back into the app so
       // tapping the link confirms and signs the user in on-device.
@@ -186,7 +322,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data, error } = await supabase.auth.signUp({
         email: cleanEmail,
         password,
-        options: { data: { role }, emailRedirectTo },
+        // `account_kind` is read by handle_new_user() to stamp the employer
+        // profile, so an individual recruiter is one from their first row
+        // rather than after an extra step they might never take.
+        options: {
+          data: { role, ...(accountKind ? { account_kind: accountKind } : {}) },
+          emailRedirectTo,
+        },
       });
       if (error) return { error: authErrorMessage(error.message) };
       // GoTrue hides "already registered" to prevent enumeration: it returns a
@@ -194,10 +336,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (data.user && (data.user.identities?.length ?? 0) === 0) {
         return { error: EMAIL_ALREADY_REGISTERED };
       }
+      // No session means the project requires confirmation. Remember who we are
+      // waiting on so the guard can route to the verify screen — which owns the
+      // code field and the resend button — instead of the role picker.
+      if (!data.session) {
+        await savePendingVerification(cleanEmail);
+        setPendingVerificationEmail(cleanEmail);
+      }
       return {};
     },
     signInWithEmail: async (email, password) => {
-      const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+      const cleanEmail = email.trim().toLowerCase();
+      const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+      // An unconfirmed account is not a dead end: park it as pending so the user
+      // lands on the verify screen with a resend button instead of reading the
+      // same rejection over and over on the login form.
+      if (error && /email not confirmed/i.test(error.message)) {
+        await savePendingVerification(cleanEmail);
+        setPendingVerificationEmail(cleanEmail);
+      }
       return { error: error ? authErrorMessage(error.message) : undefined };
     },
     requestPasswordReset: async (email) => {
@@ -211,15 +368,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: error ? authErrorMessage(error.message) : undefined };
     },
     verifyEmailOtp: async (email, token) => {
-      const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: token.trim(), type: "signup" });
-      return { error: error ? authErrorMessage(error.message) : undefined };
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanToken = token.trim();
+      // A signup confirmation is a "signup" OTP, but a code that arrived from
+      // `resend` — or from a project that mails the magic-link template — is an
+      // "email" OTP, and GoTrue rejects the wrong type as if the digits were
+      // wrong. Trying the second type is the difference between "verification
+      // works" and "verification works sometimes".
+      let result = await supabase.auth.verifyOtp({ email: cleanEmail, token: cleanToken, type: "signup" });
+      if (result.error) {
+        const fallback = await supabase.auth.verifyOtp({ email: cleanEmail, token: cleanToken, type: "email" });
+        if (!fallback.error) result = fallback;
+      }
+      if (result.error) return { error: authErrorMessage(result.error.message) };
+      await clearPendingVerification();
+      setPendingVerificationEmail(null);
+      if (result.data.session) setSession(result.data.session);
+      return {};
     },
     setNewPassword: async (password) => {
       const { error } = await supabase.auth.updateUser({ password });
       if (!error) setRecovering(false);
       return { error: error ? authErrorMessage(error.message) : undefined };
     },
-    signOut: async () => { await supabase.auth.signOut(); },
+    signOut: async () => {
+      await clearPendingVerification();
+      setPendingVerificationEmail(null);
+      await supabase.auth.signOut();
+    },
     deleteAccount: async () => {
       const { error } = await supabase.rpc("delete_own_account");
       if (!error) await supabase.auth.signOut();
@@ -232,7 +408,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .from("profiles")
         .update({ onboarding_completed: true })
         .eq("id", uid);
-      if (!error) setOnboardingCompleted(true);
+      if (!error) setProfile((prev) => (prev ? { ...prev, onboardingCompleted: true } : prev));
       return { error: error ? authErrorMessage(error.message) : undefined };
     },
     signInWithOAuth: async (b: SocialButton, role?: SignupRole) => {

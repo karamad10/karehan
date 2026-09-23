@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, View, AccessibilityInfo } from "react-native";
 import Svg, { Circle, G } from "react-native-svg";
 import {
-  creditFraction, creditLabel, creditTone, creditsRemaining,
+  creditFraction, creditLabel, creditPeriodLabelOf, creditTone, creditsRemaining, isUnlimited,
   type CreditBalance, type CreditTone,
 } from "@talentsouq/shared";
 import { useTheme } from "../theme/useTheme";
@@ -66,12 +66,20 @@ export function CreditGauge({ balance, size = 108 }: { balance: CreditBalance; s
   });
 
   const label = i18n.t(creditLabel(balance.credit_type));
+  // Premium's CV search and summaries carry a null total. The arc stays empty
+  // (creditFraction returns 0), so the dial reads as headroom rather than as a
+  // balance about to run out.
+  const unlimited = isUnlimited(balance);
 
   return (
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={`${label}: ${balance.used} ${i18n.t("of")} ${balance.total} ${i18n.t("used")}`}
+      accessibilityLabel={
+        unlimited
+          ? `${label}: ${balance.used} ${i18n.t("used")}, ${i18n.t("unlimited")}`
+          : `${label}: ${balance.used} ${i18n.t("of")} ${balance.total} ${i18n.t("used")}`
+      }
       style={{ alignItems: "center", width: size }}
     >
       <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
@@ -102,7 +110,7 @@ export function CreditGauge({ balance, size = 108 }: { balance: CreditBalance; s
             {balance.used}
           </Text>
           <Text raw style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.muted, fontFamily: t.font.family.ui }}>
-            / {balance.total}
+            {unlimited ? "/ ∞" : `/ ${balance.total}`}
           </Text>
         </View>
       </View>
@@ -117,8 +125,12 @@ export function CreditGauge({ balance, size = 108 }: { balance: CreditBalance; s
       >
         {label}
       </Text>
+      {/* The cadence belongs on the dial. CV search resets monthly while CV
+          views run for the whole 12-month term — without this the two read as
+          the same kind of number and one screen-level "Resets on…" line was
+          wrong for half of them. */}
       <Text raw style={{ textAlign: "center", fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.subtle }}>
-        {remaining} {i18n.t("left")}
+        {`${unlimited ? i18n.t("Unlimited") : `${remaining} ${i18n.t("left")}`} · ${i18n.t(creditPeriodLabelOf(balance))}`}
       </Text>
     </View>
   );

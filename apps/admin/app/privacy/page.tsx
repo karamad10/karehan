@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy Policy · TalentSouq" };
 export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy" updated="11 August 2026">
-      <p>TalentSouq L.L.C (TalentSouq, we, us) operates the TalentSouq recruitment platform for job seekers and employers. This policy explains what data we collect, why we use it, and the choices available to you.</p>
+      <p>TalentSouq (TalentSouq, we, us) is operated by Triovate Management Consultancies L.L.C, a company licensed in Dubai, United Arab Emirates. This policy explains what data we collect, why we use it, and the choices available to you.</p>
 
       <section><h2>1. Data we collect</h2><ul>
         <li>Account and contact information, including name, email address, optional phone number, role, and authentication records.</li>
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
 
       <section><h2>7. Children</h2><p>TalentSouq is not intended for children under 16. We do not knowingly collect personal data from children under 16.</p></section>
 
-      <section><h2>8. Changes and contact</h2><p>We may update this policy and will post the revised date here. Questions or privacy requests can be sent to <a href="mailto:privacy@talentsouq.com">privacy@talentsouq.com</a>. The responsible entity is TalentSouq L.L.C, Amsterdam, Netherlands.</p></section>
+      <section><h2>8. Changes and contact</h2><p>We may update this policy and will post the revised date here. Questions or privacy requests can be sent to <a href="mailto:privacy@talentsouq.com">privacy@talentsouq.com</a>. The responsible entity is Triovate Management Consultancies L.L.C, Office 08, Sheikh Shuaib R-190SH, Bur Dubai, Dubai, United Arab Emirates (trade licence no. 1547905).</p></section>
     </LegalPage>
   );
 }

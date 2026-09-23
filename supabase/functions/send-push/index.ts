@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { isServiceRoleRequest } from "../_shared/supabase.ts";
 
 const PREF_FLAG: Record<string, "app_status_updates" | "new_applicants" | "billing_alerts"> = {
   status_update: "app_status_updates",
@@ -11,13 +12,22 @@ const PREF_FLAG: Record<string, "app_status_updates" | "new_applicants" | "billi
   subscription_canceled: "billing_alerts",
 };
 
+/**
+ * Only the notification trigger may ask for a push to be sent.
+ *
+ * This used to compare `x-send-push-secret` against a `SEND_PUSH_SECRET` that
+ * somebody had to set by hand and keep identical to `app.send_push_key` in the
+ * Vault. The two drifted — the secret was set in June, the Vault value in
+ * September — and every push since was a silent 401, because nothing reads the
+ * reply. No notification had ever reached a phone.
+ *
+ * `isServiceRoleRequest` needs nothing kept in sync: the trigger already sends
+ * the service-role token, and the platform verifies it before this runs.
+ */
 Deno.serve(async (req) => {
   try {
-    const sendPushSecret = Deno.env.get("SEND_PUSH_SECRET");
-    if (sendPushSecret) {
-      if (req.headers.get("x-send-push-secret") !== sendPushSecret) {
-        return new Response("unauthorized", { status: 401 });
-      }
+    if (!isServiceRoleRequest(req, { header: "x-send-push-secret", env: "SEND_PUSH_SECRET" })) {
+      return new Response("unauthorized", { status: 401 });
     }
     const { notification } = await req.json();
     if (!notification?.user_id) return new Response("no notification", { status: 400 });

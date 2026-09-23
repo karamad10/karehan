@@ -92,7 +92,7 @@ export function DateField(props: Props) {
         <Text raw numberOfLines={1} style={{ flex: 1, color: hasValue ? t.color.ink : t.color.subtle, fontSize: t.font.size.body, textAlign: isRTL ? "right" : "left" }}>{display}</Text>
         {optional && hasValue ? (
           <Pressable accessibilityRole="button" accessibilityLabel={tr("Clear")} hitSlop={8} onPress={(event) => { event.stopPropagation(); clear(); }}>
-            <Icon name="close" size={16} color={t.color.muted} />
+            <Icon name="close" size={t.icon.sm} color={t.color.muted} />
           </Pressable>
         ) : null}
       </Pressable>

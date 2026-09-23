@@ -1,28 +1,35 @@
 import { useState } from "react";
-import { Alert, ScrollView, View, Pressable, Linking } from "react-native";
+import { Alert, ScrollView, View, Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Display, Text, Input, SectionCard, Chip, Avatar, SkeletonList, TimelineItem, StatusPill, Button, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
+import { useI18n } from "../../src/i18n/useI18n";
 import { useApplicant } from "../../src/applications/useApplicant";
 import { useApplicantProfile } from "../../src/applications/useApplicantProfile";
 import { useApplicantNote } from "../../src/applications/useApplicantNote";
-import { useStartMessageThread } from "../../src/messages/useMessages";
 import { ASSIGNABLE_STATUSES, statusMeta, type ApplicationStatus } from "@talentsouq/shared";
 import { InterviewScheduler } from "../../src/employer/InterviewScheduler";
 import { AiAssistCard, Bullets, Paragraph } from "../../src/employer/AiAssistCard";
+import { useAiDrafts } from "../../src/employer/useAiDrafts";
+import type {
+  CandidateSummaryDraft, InterviewQuestionsDraft, OfferLetterDraft,
+} from "../../src/employer/useRecruiterAi";
 import { useRecruiterAi } from "../../src/employer/useRecruiterAi";
 import { SendAssessmentCard } from "../../src/employer/SendAssessmentCard";
 
 export default function ApplicantScreen() {
   const t = useTheme();
+  const i18n = useI18n();
   const router = useRouter();
   const { applicationId } = useLocalSearchParams<{ applicationId: string }>();
   const { data: appData, isLoading, setStatus } = useApplicant(applicationId);
   const seekerId = appData?.app?.seeker_id;
   const { data: prof } = useApplicantProfile(seekerId);
-  const { start } = useStartMessageThread();
   const { note, save: saveNote, isSaving } = useApplicantNote(applicationId);
   const ai = useRecruiterAi();
+  // Drafts the organization already paid for. They outlive this screen now, so
+  // coming back to a candidate does not mean buying the same brief twice.
+  const drafts = useAiDrafts(applicationId);
   // null = untouched (mirror the server value); a string = user is editing.
   const [draft, setDraft] = useState<string | null>(null);
   const noteValue = draft ?? note;
@@ -38,13 +45,9 @@ export default function ApplicantScreen() {
   const app = appData.app;
   const current = app.status as ApplicationStatus;
   const name = prof?.base?.full_name ?? "Applicant";
-  const openMessages = async () => {
-    try {
-      const threadId = await start(app.id);
-      router.push({ pathname: "/(employer)/message-thread", params: { threadId } });
-    } catch (e: any) {
-      Alert.alert("Couldn't open messages", e?.message ?? "Please try again.");
-    }
+  // The thread is created on the first send, not here — see `ThreadScreen`.
+  const openMessages = () => {
+    router.push({ pathname: "/(employer)/message-thread", params: { applicationId: app.id, title: name } });
   };
   return (
     <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}>
@@ -59,12 +62,16 @@ export default function ApplicantScreen() {
       <Button label="Message applicant" icon="message" onPress={openMessages} />
       <SectionCard label="Set status">
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+          {/* Was a hand-rolled pill that duplicated <Chip> exactly, but at
+              ~31pt tall — under the tap minimum, on the one control that
+              actually moves a candidate through the pipeline. */}
           {ASSIGNABLE_STATUSES.map((s) => (
-            <Pressable key={s} onPress={() => setStatus(s)}>
-              <View style={{ paddingVertical: 6, paddingHorizontal: 12, borderRadius: t.radius.pill, borderWidth: 1, borderColor: s === current ? t.color.primary : t.color.line, backgroundColor: s === current ? t.color.primaryTint : "transparent" }}>
-                <Text style={{ fontSize: t.font.size.meta, color: s === current ? t.color.primaryDeep : t.color.muted }}>{statusMeta(s).label}</Text>
-              </View>
-            </Pressable>
+            <Chip
+              key={s}
+              label={i18n.t(statusMeta(s).label)}
+              selected={s === current}
+              onPress={() => setStatus(s)}
+            />
           ))}
         </View>
       </SectionCard>
@@ -73,19 +80,25 @@ export default function ApplicantScreen() {
       <AiAssistCard
         feature="candidate_summary"
         hint="A short brief on this candidate's fit for the role."
+        saved={drafts.drafts.candidate_summary?.result as CandidateSummaryDraft | undefined}
+        savedAt={drafts.drafts.candidate_summary?.createdAt}
+        onGenerated={drafts.invalidate}
         run={() => ai.generateCandidateSummary(app.id)}
         copyText={(r) => [r.summary, "", "Strengths", ...r.strengths.map((x) => `• ${x}`), "", "Gaps", ...r.gaps.map((x) => `• ${x}`)].join("\n")}
         render={(r) => (
           <>
             <Paragraph>{r.summary}</Paragraph>
-            <Bullets title="Strengths" items={r.strengths} />
-            <Bullets title="Gaps" items={r.gaps} />
+            <Bullets title="Strengths" items={r.strengths} tone="success" />
+            <Bullets title="Gaps" items={r.gaps} tone="accent" />
           </>
         )}
       />
       <AiAssistCard
         feature="interview_questions"
         hint="Questions tailored to this candidate and this job."
+        saved={drafts.drafts.interview_questions?.result as InterviewQuestionsDraft | undefined}
+        savedAt={drafts.drafts.interview_questions?.createdAt}
+        onGenerated={drafts.invalidate}
         run={() => ai.generateInterviewQuestions(app.id)}
         copyText={(r) => r.groups.flatMap((g) => [g.theme, ...g.questions.map((x) => `• ${x}`), ""]).join("\n").trim()}
         render={(r) => (
@@ -99,10 +112,18 @@ export default function ApplicantScreen() {
       <AiAssistCard
         feature="offer_letter"
         hint="An offer letter draft. Terms you don't supply are left as placeholders."
+        saved={drafts.drafts.offer_letter?.result as OfferLetterDraft | undefined}
+        savedAt={drafts.drafts.offer_letter?.createdAt}
+        onGenerated={drafts.invalidate}
         run={() => ai.generateOfferLetter({ applicationId: app.id })}
+        copyText={(r) => `${r.subject}\n\n${r.body}`}
         render={(r) => (
           <>
-            <Paragraph>{r.subject}</Paragraph>
+            {/* The subject is a label, not the letter — it read as a stray
+                first paragraph when both were rendered the same way. */}
+            <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>
+              {r.subject}
+            </Text>
             <Paragraph>{r.body}</Paragraph>
           </>
         )}

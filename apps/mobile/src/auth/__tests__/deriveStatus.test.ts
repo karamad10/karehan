@@ -21,3 +21,22 @@ it("recovering takes precedence over unverified when recovering flag is set", ()
 it("signedIn when recovering is false (absent)", () => {
   expect(deriveStatus({ initialized: true, session: {} as any, emailConfirmed: true, recovering: false })).toBe("signedIn");
 });
+
+// Supabase returns no session when a project requires email confirmation, so a
+// user who just signed up is not "signed out" — they are waiting on a code, and
+// must be routed to the screen that can resend it.
+it("unverified when a sign-up is waiting on confirmation, with no session", () => {
+  expect(deriveStatus({
+    initialized: true, session: null, emailConfirmed: false, pendingVerificationEmail: "a@b.com",
+  })).toBe("unverified");
+});
+it("signedOut when nothing is pending and there is no session", () => {
+  expect(deriveStatus({
+    initialized: true, session: null, emailConfirmed: false, pendingVerificationEmail: null,
+  })).toBe("signedOut");
+});
+it("a confirmed session outranks a stale pending address", () => {
+  expect(deriveStatus({
+    initialized: true, session: {} as any, emailConfirmed: true, pendingVerificationEmail: "a@b.com",
+  })).toBe("signedIn");
+});

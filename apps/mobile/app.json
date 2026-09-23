@@ -21,6 +21,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.karehan.app",
       "usesAppleSignIn": true,
+      "associatedDomains": [
+        "applinks:talentsouq.it.com"
+      ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }

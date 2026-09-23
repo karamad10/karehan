@@ -1,4 +1,5 @@
-import { Tabs } from "expo-router";
+import type { ReactNode } from "react";
+import { Tabs, type ErrorBoundaryProps } from "expo-router";
 import { JobFiltersProvider } from "../../src/jobs/JobFiltersContext";
 import { HeaderActions } from "../../src/ui/HeaderActions";
 import { BackButton } from "../../src/ui/BackButton";
@@ -7,6 +8,25 @@ import { useTheme } from "../../src/theme/useTheme";
 import { useMessagesRealtime } from "../../src/messages/useMessages";
 import { TabIcon, tabSymbols } from "../../src/ui/TabIcon";
 import { TabBar } from "../../src/ui/TabBar";
+import { AppErrorBoundary, ErrorFallback } from "../../src/ui/AppErrorBoundary";
+
+
+/**
+ * Wraps every screen in this navigator in its own error boundary.
+ *
+ * A boundary on the layout would work too, but it would take the tab bar down
+ * with the crashed screen. Per-screen, a crash in (say) the conversation view
+ * leaves the tabs intact and offers a retry in place of the content — instead
+ * of the blank white page a release build shows when a render throws.
+ */
+const screenLayout = ({ children }: { children: ReactNode }) => (
+  <AppErrorBoundary scope="seeker">{children}</AppErrorBoundary>
+);
+
+/** Catches a throw in the layout itself, above the per-screen boundaries. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return <ErrorFallback title="Something went wrong" error={error} onRetry={retry} />;
+}
 
 function SeekerTabs() {
   const { t } = useI18n();
@@ -16,9 +36,22 @@ function SeekerTabs() {
     <JobFiltersProvider>
       <Tabs
         backBehavior="history"
+        screenLayout={screenLayout}
         tabBar={(props) => <TabBar {...props} />}
         screenOptions={{
-          animation: "shift",
+          // "shift" is @react-navigation/bottom-tabs' animated tab-content
+          // transition. It has a long-standing, still-open bug (react-navigation
+          // #12755, react-native-screens #3824, expo #39514): it drives the
+          // outgoing/incoming screen's visibility off an Animated/Reanimated
+          // value instead of plain state, and that value can get stuck at 0 —
+          // most often on iOS, most often when a tab is reached by
+          // `router.push`/`navigate` rather than a direct tab-bar press (e.g.
+          // Home's "In progress" stat tile pushing into Applications). The
+          // result is a fully blank tab with a perfectly normal, correctly
+          // highlighted tab bar, because nothing threw — the content view is
+          // just invisible. No animation config here removes the whole bug
+          // class rather than papering over one trigger of it.
+          animation: "none",
           // Every pushed screen renders its own <PageTitle>, so a native header
           // title just repeats it one line above at a smaller size. The header
           // keeps the back action and the header actions only.
@@ -98,7 +131,6 @@ function SeekerTabs() {
         <Tabs.Screen name="job-filters" options={{ href: null, title: t("Filters") }} />
         <Tabs.Screen name="job-detail" options={{ href: null, title: t("Job") }} />
         <Tabs.Screen name="apply" options={{ href: null, title: t("Apply") }} />
-        <Tabs.Screen name="saved" options={{ href: null, title: t("Saved jobs") }} />
         {/* Messages is no longer a tab. Six tabs truncated every label at
             11px, and messaging is a place you enter from a notification or a
             profile rather than one you switch between. It now sits beside the

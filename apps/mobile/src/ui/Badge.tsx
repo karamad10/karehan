@@ -10,6 +10,11 @@ export type BadgeTone = "neutral" | "brand" | "success" | "danger" | "premium";
  * Replaces seven near-identical pill geometries (2/8, 3/9, 4/10, 6/12 …) that
  * had drifted across StatusPill, RoleBadge, JobCard and four screens. Never
  * pressable and never focusable — if it can be tapped it is a <Chip>.
+ *
+ * Square-ish, like every other label in the app: `radius.xs` rather than a
+ * capsule. At 24pt tall a `pill` radius is a full semicircle at each end, which
+ * is what made a card with a status, a role and a "Featured" badge look like
+ * three sweets on a plate.
  */
 export function Badge({ label, tone = "neutral" }: { label: string; tone?: BadgeTone }) {
   const t = useTheme();
@@ -26,9 +31,11 @@ export function Badge({ label, tone = "neutral" }: { label: string; tone?: Badge
   return (
     <View
       style={{
-        height: 22,
+        // 24, not 22: a status label sits beside 13pt text and was reading a
+        // touch squashed once the ends stopped being round.
+        height: 24,
         paddingHorizontal: t.spacing.sm,
-        borderRadius: t.radius.pill,
+        borderRadius: t.radius.xs,
         backgroundColor: c.bg,
         alignSelf: "flex-start",
         justifyContent: "center",

@@ -78,12 +78,12 @@ export default function EditAbout() {
   return (
     <Screen scroll>
       <Display style={{ fontSize: 22 }}>Edit profile</Display>
-      <Pressable onPress={pickPhoto} style={{ alignSelf: "flex-start" }}>
+      <Pressable accessibilityRole="button" onPress={pickPhoto} hitSlop={theme.spacing.sm} style={{ alignSelf: "flex-start" }}>
         <Avatar
           uri={photo}
           monogram={(data?.base?.full_name?.[0] ?? "U").toUpperCase()}
         />
-        <Text style={{ color: theme.color.primary, fontSize: 13, marginTop: 4 }}>
+        <Text style={{ color: theme.color.primary, fontSize: theme.font.size.meta, lineHeight: theme.font.line.meta, marginTop: theme.spacing.xs }}>
           Change photo
         </Text>
       </Pressable>

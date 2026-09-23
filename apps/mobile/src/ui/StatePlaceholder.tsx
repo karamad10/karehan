@@ -40,7 +40,7 @@ export function StatePlaceholder({
           justifyContent: "center",
         }}
       >
-        <Icon name={icon} size={24} color={glyph} />
+        <Icon name={icon} size={t.icon.lg} color={glyph} />
       </View>
       <Text
         style={{

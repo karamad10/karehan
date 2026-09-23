@@ -1,4 +1,5 @@
 import { Pressable, RefreshControl, ScrollView, View } from "react-native";
+import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import { notificationRoute } from "@talentsouq/shared";
 import { Button, EmptyState, ErrorState, IconButton, PageTitle, SkeletonList, Text } from "../ui";
@@ -14,6 +15,13 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
 
   const open = async (n: any) => {
     if (!n.read) await markRead(n.id);
+    // A team invitation is redeemed from its token, not by visiting a screen:
+    // `usePendingInvite` watches the opening URL, so re-opening the app at the
+    // invite link is what actually joins the organization.
+    if (n.type === "org_invite" && n.data?.token) {
+      await Linking.openURL(Linking.createURL(`/invite?token=${n.data.token}`)).catch(() => {});
+      return;
+    }
     const r = notificationRoute(n);
     if (r) router.push(r as never);
   };

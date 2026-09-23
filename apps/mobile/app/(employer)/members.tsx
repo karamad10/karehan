@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, RefreshControl, View } from "react-native";
+import { useRouter } from "expo-router";
 import {
-  ORG_ROLES, assignableRoles, roleLabel, roleDescription, isJobScoped, type OrgRole,
+  ORG_ROLES, assignableRoles, roleLabel, roleDescription, isJobScoped, planLabel, type OrgRole,
 } from "@talentsouq/shared";
 import {
-  Avatar, Button, EmptyState, ErrorState, Icon, Input, PageTitle, SectionCard,
-  SkeletonList, Text,
+  Avatar, Button, Chip, EmptyState, ErrorState, IconButton, Input, KeyboardFormScrollView, PageTitle, SectionCard, SkeletonList, Text,
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useOrganization, useOrgMembers, type OrgMember } from "../../src/employer/useOrganization";
+import { useSubscription } from "../../src/billing/useSubscription";
 
 /**
  * Users & Permissions (spec Section 9).
@@ -20,7 +21,9 @@ import { useOrganization, useOrgMembers, type OrgMember } from "../../src/employ
 export default function Members() {
   const t = useTheme();
   const i18n = useI18n();
+  const router = useRouter();
   const { role, allows } = useOrganization();
+  const { plan, seats, upgradesTo } = useSubscription();
   const {
     members, invites, isLoading, isError, isRefetching, refetch,
     invite, revokeInvite, setRole, removeMember,
@@ -32,6 +35,7 @@ export default function Members() {
 
   const canManage = allows("org.manage_members");
   const grantable = assignableRoles(role);
+  const seatsLeft = Math.max(0, seats - members.length);
 
   if (isLoading) return <View style={{ flex: 1, backgroundColor: t.color.paper, padding: t.spacing.md }}><SkeletonList count={3} /></View>;
   if (isError) return <View style={{ flex: 1, backgroundColor: t.color.paper, padding: t.spacing.md }}><ErrorState onRetry={refetch} /></View>;
@@ -40,6 +44,18 @@ export default function Members() {
     const trimmed = email.trim();
     if (!trimmed.includes("@")) {
       Alert.alert(i18n.t("Check the email address"), i18n.t("Enter a valid email address."));
+      return;
+    }
+    // The seat cap is enforced when a member row is created — i.e. when the
+    // invitee ACCEPTS. Without this check the invitation sends happily and
+    // fails for the other person days later, with no way for them to
+    // understand why. Pending invitations count, since each one will claim a
+    // seat on acceptance. The database is still the authority.
+    if (members.length + invites.length >= seats) {
+      Alert.alert(
+        i18n.t("No seats left"),
+        i18n.t("Every seat on your plan is taken or reserved by a pending invitation. Free one up or move to a plan with more seats."),
+      );
       return;
     }
     setSending(true);
@@ -95,12 +111,36 @@ export default function Members() {
   };
 
   return (
-    <ScrollView
+    <KeyboardFormScrollView
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
       refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
     >
       <PageTitle title="Users & permissions" eyebrow="Account" />
+
+      {/* Seats are capped by tier and enforced by a database trigger, so
+          without this the cap only ever shows up as a failed invite. Stating
+          it up front turns a rejection into a plan decision. */}
+      <SectionCard label="Seats" icon="premium">
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: "space-between", alignItems: "center" }}>
+          <Text raw style={{ color: t.color.ink, fontFamily: t.font.family.uiBold }}>
+            {`${members.length} / ${seats}`}
+          </Text>
+          <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+            {seatsLeft > 0
+              ? `${seatsLeft} ${seatsLeft === 1 ? "seat" : "seats"} left on ${planLabel(plan)}`
+              : `Every seat on ${planLabel(plan)} is in use`}
+          </Text>
+        </View>
+        {seatsLeft <= 0 && upgradesTo.length ? (
+          <Button
+            label="See plans"
+            variant="secondary"
+            size="sm"
+            onPress={() => router.push("/(employer)/billing")}
+          />
+        ) : null}
+      </SectionCard>
 
       <SectionCard label={`Team · ${members.length}`} icon="people">
         {members.length === 0 ? <EmptyState icon="people" title="No team members yet" body="Invite a colleague to share the hiring workload." /> : null}
@@ -125,12 +165,8 @@ export default function Members() {
               </View>
               {canManage ? (
                 <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 12 }}>
-                  <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Change role")} onPress={() => changeRole(m)}>
-                    <Icon name="edit" size={15} color={t.color.primary} />
-                  </Pressable>
-                  <Pressable accessibilityRole="button" accessibilityLabel={i18n.t("Remove")} onPress={() => confirmRemove(m)}>
-                    <Icon name="trash" size={15} color={t.color.danger} />
-                  </Pressable>
+                  <IconButton icon="edit" label="Change role" tone="primary" onPress={() => changeRole(m)} />
+                  <IconButton icon="trash" label="Remove" tone="danger" onPress={() => confirmRemove(m)} />
                 </View>
               ) : null}
             </View>
@@ -154,22 +190,12 @@ export default function Members() {
               {grantable.map((r) => {
                 const selected = inviteRole === r;
                 return (
-                  <Pressable
+                  <Chip
                     key={r}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected }}
+                    label={i18n.t(roleLabel(r))}
+                    selected={selected}
                     onPress={() => setInviteRole(r)}
-                    style={{
-                      paddingVertical: 6, paddingHorizontal: 12,
-                      borderRadius: t.radius.pill, borderWidth: 1,
-                      borderColor: selected ? t.color.primary : t.color.line,
-                      backgroundColor: selected ? t.color.primaryTint : "transparent",
-                    }}
-                  >
-                    <Text raw style={{ fontSize: t.font.size.meta, color: selected ? t.color.primaryDeep : t.color.muted }}>
-                      {i18n.t(roleLabel(r))}
-                    </Text>
-                  </Pressable>
+                  />
                 );
               })}
             </View>
@@ -195,13 +221,12 @@ export default function Members() {
                     {i18n.t(roleLabel(inv.role))} · {i18n.t("expires")} {new Date(inv.expires_at).toLocaleDateString()}
                   </Text>
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={i18n.t("Revoke")}
+                <IconButton
+                  icon="close"
+                  label="Revoke"
+                  tone="danger"
                   onPress={() => revokeInvite(inv.id).catch(() => Alert.alert(i18n.t("Couldn't revoke the invitation"), i18n.t("Please try again.")))}
-                >
-                  <Icon name="close" size={15} color={t.color.danger} />
-                </Pressable>
+                />
               </View>
             ))}
           </View>
@@ -222,6 +247,6 @@ export default function Members() {
           ))}
         </View>
       </SectionCard>
-    </ScrollView>
+    </KeyboardFormScrollView>
   );
 }

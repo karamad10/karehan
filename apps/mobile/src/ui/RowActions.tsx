@@ -26,7 +26,7 @@ export function RowActions({ onEdit, onDelete }: { onEdit?: () => void; onDelete
         opacity: pressed ? 0.6 : 1,
       })}
     >
-      <Icon name={icon} size={20} color={color} />
+      <Icon name={icon} size={t.icon.md} color={color} />
     </Pressable>
   );
 

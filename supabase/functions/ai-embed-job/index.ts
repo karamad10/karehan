@@ -2,7 +2,7 @@
 // seekers against it. Two modes:
 //   { jobId }            → embed one job (called by the jobs insert/update trigger)
 //   { backfill: true }   → embed active jobs still missing an embedding (bounded)
-import { adminClient } from "../_shared/supabase.ts";
+import { adminClient, isServiceRoleRequest } from "../_shared/supabase.ts";
 import { embed } from "../_shared/ai.ts";
 
 const BACKFILL_LIMIT = 200;
@@ -13,8 +13,9 @@ function jobText(j: { title?: string | null; description?: string | null }): str
 
 Deno.serve(async (req) => {
   try {
-    const secret = Deno.env.get("AI_EMBED_SECRET");
-    if (secret && req.headers.get("x-ai-embed-secret") !== secret) {
+    // Fails CLOSED. See isServiceRoleRequest(): the old `if (secret && ...)`
+    // guard disappeared entirely whenever AI_EMBED_SECRET was unset.
+    if (!isServiceRoleRequest(req, { header: "x-ai-embed-secret", env: "AI_EMBED_SECRET" })) {
       return new Response("unauthorized", { status: 401 });
     }
     const voyageKey = Deno.env.get("VOYAGEAI_API_KEY");

@@ -73,7 +73,7 @@ export function SendAssessmentCard({
                 key={a.id}
                 style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 8, paddingVertical: 5 }}
               >
-                <Icon name="clipboard" size={13} color={t.color.muted} />
+                <Icon name="clipboard" size={t.icon.xs} color={t.color.muted} />
                 <Text raw numberOfLines={1} style={{ flex: 1, fontSize: t.font.size.meta, color: t.color.ink }}>
                   {a.template_name ?? i18n.t("Assessment")}
                 </Text>
@@ -111,8 +111,9 @@ export function SendAssessmentCard({
                   disabled={!!sendingId}
                   onPress={() => onSend(tpl.id)}
                   style={{
-                    paddingVertical: 6, paddingHorizontal: 12,
-                    borderRadius: t.radius.pill, borderWidth: 1,
+                    minHeight: 44, justifyContent: "center",
+                    paddingVertical: t.spacing.sm, paddingHorizontal: t.spacing.ms,
+                    borderRadius: t.radius.chip, borderWidth: 1,
                     borderColor: t.color.line, opacity: sendingId && sendingId !== tpl.id ? 0.5 : 1,
                   }}
                 >

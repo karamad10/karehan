@@ -152,7 +152,7 @@ export function ProfileHero({
                 {avatarBusy ? (
                   <ActivityIndicator size="small" color={t.color.onPrimary} />
                 ) : (
-                  <Icon name="edit" size={14} color={t.color.onPrimary} />
+                  <Icon name="edit" size={t.icon.xs} color={t.color.onPrimary} />
                 )}
               </View>
             ) : null}
@@ -163,7 +163,7 @@ export function ProfileHero({
           <View
             style={{
               backgroundColor: tint.bg,
-              borderRadius: t.radius.pill,
+              borderRadius: t.radius.xs,
               paddingVertical: t.spacing.xs,
               paddingHorizontal: t.spacing.ms,
               marginBottom: t.spacing.xs,
@@ -199,7 +199,7 @@ export function ProfileHero({
           ) : null}
           {location ? (
             <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.xs }}>
-              <Icon name="location" size={13} color={t.color.muted} />
+              <Icon name="location" size={t.icon.xs} color={t.color.muted} />
               <Text
                 raw
                 numberOfLines={1}

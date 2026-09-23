@@ -5,7 +5,19 @@ import { jsonResponse, preflight } from "../_shared/http.ts";
 import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { runMatchForUser } from "../_shared/match.ts";
 
-const COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * How long before a manual run may be repeated.
+ *
+ * A week is right for a seeker: the job board does not turn over faster than
+ * that, and the weekly digest already covers them. It is wrong for an employer,
+ * who is paying, is actively filling a role today, and will edit their brief
+ * two or three times before it describes the person they want — being locked
+ * out for seven days after the first attempt is why this felt broken.
+ */
+const COOLDOWN_MS: Record<"seeker" | "employer", number> = {
+  seeker: 7 * 24 * 60 * 60 * 1000,
+  employer: 6 * 60 * 60 * 1000,
+};
 
 Deno.serve(async (req) => {
   const pre = preflight(req);
@@ -41,11 +53,12 @@ Deno.serve(async (req) => {
     const bypass = (Deno.env.get("AI_MATCH_DISABLE_COOLDOWN") ?? "") !== "";
 
     // Rate limit: one manual run per 7 days.
+    const cooldown = COOLDOWN_MS[audience];
     const last = profile.last_manual_match_at ? new Date(profile.last_manual_match_at).getTime() : 0;
     const elapsed = Date.now() - last;
-    if (!bypass && last && elapsed < COOLDOWN_MS) {
+    if (!bypass && last && elapsed < cooldown) {
       return jsonResponse(
-        { error: "rate_limited", nextAvailableAt: new Date(last + COOLDOWN_MS).toISOString() },
+        { error: "rate_limited", nextAvailableAt: new Date(last + cooldown).toISOString() },
         429,
       );
     }
@@ -59,7 +72,7 @@ Deno.serve(async (req) => {
       if (!bypass) {
         await admin.from(table).update({ last_manual_match_at: new Date().toISOString() }).eq("profile_id", userId);
       }
-      return jsonResponse({ ran: true, ...result, ...(bypass ? {} : { nextAvailableAt: new Date(Date.now() + COOLDOWN_MS).toISOString() }) });
+      return jsonResponse({ ran: true, ...result, ...(bypass ? {} : { nextAvailableAt: new Date(Date.now() + cooldown).toISOString() }) });
     }
     return jsonResponse({ ran: true, empty: true, matches: [] });
   } catch (e) {

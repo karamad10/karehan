@@ -6,6 +6,7 @@ import { useTheme } from "../../src/theme/useTheme";
 import { ThemeToggle } from "../../src/theme/ThemeToggle";
 import type { SignupRole } from "@talentsouq/shared";
 import { useI18n } from "../../src/i18n/useI18n";
+import { SOLO_TIER_ENABLED } from "../../src/billing/soloTier";
 
 const TS_MARK = require("../../assets/images/ts-mark-ondark.png");
 
@@ -37,7 +38,7 @@ function RoleCard({
             justifyContent: "center",
           }}
         >
-          <Icon name={icon} size={26} color="#FFFFFF" />
+          <Icon name={icon} size={t.icon.lg} color="#FFFFFF" />
         </View>
         <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
           <Text style={{ fontFamily: t.font.family.uiBold, fontSize: t.font.size.title, color: t.color.ink }}>
@@ -45,7 +46,7 @@ function RoleCard({
           </Text>
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: 18 }}>{body}</Text>
         </View>
-        <Icon name="chevronRight" size={18} color={t.color.muted} />
+        <Icon name="chevronRight" size={t.icon.md} color={t.color.muted} />
       </View>
     </Card>
   );
@@ -55,7 +56,8 @@ export default function RoleScreen() {
   const router = useRouter();
   const t = useTheme();
   const { isRTL } = useI18n();
-  const choose = (role: SignupRole) => router.push({ pathname: "/(auth)/sign-up", params: { role } });
+  const choose = (role: SignupRole, kind?: "individual") =>
+    router.push({ pathname: "/(auth)/sign-up", params: { role, ...(kind ? { kind } : {}) } });
   const rowDir = isRTL ? "row-reverse" : "row";
 
   return (
@@ -107,6 +109,16 @@ export default function RoleScreen() {
           body="Find, hire and manage the right talent."
           onPress={() => choose("employer")}
         />
+        {/* Hidden until the solo prices exist in Stripe — see soloTier.ts. */}
+        {SOLO_TIER_ENABLED ? (
+          <RoleCard
+            icon="search"
+            circleColor={t.color.primaryDeep}
+            title="For Independent Recruiters"
+            body="Search and unlock candidates on a monthly plan. No company needed."
+            onPress={() => choose("employer", "individual")}
+          />
+        ) : null}
       </View>
 
     </Screen>

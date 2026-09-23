@@ -18,7 +18,13 @@
 
 ---
 
-Consolidated view of everything between "code complete" and "live in the stores." Status as of **2026-08-30**.
+Consolidated view of everything between "code complete" and "live in the stores." Status as of **2026-08-30**, with a full re-verification against live systems on **2026-09-21** recorded in [`LAUNCH.md`](../../LAUNCH.md) — where the two disagree, LAUNCH.md was checked more recently and wins.
+
+**Corrected 2026-09-21:** the domain now serves HTTPS and `/privacy`, `/terms` and
+both `.well-known` files return 200; the `cvs` bucket exists and is private. Still
+open and *not* previously listed: six Edge Functions are missing in production,
+`pnpm deploy` never deploys functions, 95% of the production database is seed
+data, no MX record exists for either domain, and no Sentry DSN is set on EAS.
 
 Legend: ✅ done · ⏳ needs verification/input · ⛔ blocked on external account, credential, or asset.
 
@@ -57,12 +63,18 @@ Secret values stay in git-ignored env files, EAS, Supabase, Stripe, Vercel, or s
 - ✅ Hosted migrations and Edge Functions are deployed.
 - ✅ Deployed Edge Functions: `send-push`, `create-checkout-session`, `create-portal-session`, `stripe-webhook`.
 - ✅ EAS production env has the public Supabase values.
-- ⏳ Confirm DB GUCs for push delivery are set in hosted Supabase:
+- ⏳ Configure push delivery. **Not with `alter database ... set`** — hosted
+  Supabase refuses that with `42501: permission denied to set parameter`. The
+  settings live in Vault, which `public.app_setting()` reads:
 
   ```sql
-  alter database postgres set "app.send_push_url" = 'https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/send-push';
-  alter database postgres set "app.send_push_key" = '<send-push-secret>';
+  select vault.create_secret(
+    'https://mosozzwqubqrbarrpijn.supabase.co/functions/v1/send-push',
+    'app.send_push_url');
+  select vault.create_secret('<the SEND_PUSH_SECRET value>', 'app.send_push_key');
   ```
+
+  See `DO-THIS.md` step 1, which does this and the email key together.
 
 - ⏳ Create production review/demo accounts: one seeker, one employer, and one admin.
 - ⏳ Verify password reset deep link on a real dev/preview build.
@@ -78,6 +90,31 @@ Secret values stay in git-ignored env files, EAS, Supabase, Stripe, Vercel, or s
 - ⏳ Verify checkout -> webhook -> DB subscription -> billing UI on a real dev/preview build using a Stripe test card.
 - ⏳ Confirm final commercial prices before live mode.
 - ⏳ Reconfirm the web-checkout decision against App Review / Play policy for the final product shape.
+- ⛔ **Checkout cannot work until the web app serves HTTPS.** Stripe validates
+  `success_url` / `cancel_url` / the portal's `return_url` as http(s) and rejects
+  an app scheme, so they now point at `https://talentsouq.it.com/billing/return`
+  (a page in `apps/admin` that bounces back to `talentsouq://billing`). Same
+  domain blocker as the legal pages below. Set `PUBLIC_WEB_URL` as a Supabase
+  secret to use a preview host in the meantime.
+- ⏳ Set the four bundle price secrets (`STRIPE_PRICE_{BASIC,PREMIUM}_{UPFRONT,INSTALLMENTS}`)
+  — checkout throws "missing Stripe price secret" without them.
+- ⏳ In Stripe → Settings → Billing → Customer portal, **disable cancellation**:
+  the portal would otherwise let a customer end a 12-month commitment at the next
+  monthly invoice. See `docs/specs/subscription-bundles.md` §4.3.
+- ⏳ Test the bundles with a **second seat**, not just the founder: invite an
+  admin and a recruiter and confirm each sees the company's plan, jobs, pipeline
+  and interviews, and that only owner/admin see the billing actions.
+- ⏳ The **independent-recruiter tier** (`docs/specs/freelance-recruiter-subscription.md`)
+  is built but hidden. To launch it: create the three monthly solo prices and the
+  three one-time top-up prices in Stripe, set their secrets, and build with
+  `EXPO_PUBLIC_SOLO_TIER=1`. Doing nothing leaves it invisible.
+- ⏳ **Nine migrations are pending on production** (six from 2026-09-16, three
+  from 2026-09-21). Verified 2026-09-21 against a local stack: all 98 replay
+  cleanly from empty, 45/45 DB integration tests pass, `db advisors` reports no
+  errors, and there is **no drift** between local and remote history. `pnpm deploy`
+  re-runs those checks and previews the SQL before applying it.
+
+> The short, human-only version of this whole file is [`LAUNCH.md`](../../LAUNCH.md).
 
 ## 4. Push Notifications
 
@@ -138,13 +175,15 @@ pnpm dlx eas-cli submit --platform ios --profile production --latest --wait
 
 ## 7. Legal And Store Listing
 
-- ⚠ **STALE as of 2026-08-29** — `docs/legal/*` was replaced with Triovate-authored text
-  under **Indian** governing law. The two lines below describe the superseded UAE draft.
-  Re-confirm entity + jurisdiction before launch. See the flag header in the legal files.
-- ✅ Privacy Policy drafted: `docs/legal/privacy-policy.md` — placeholders filled (entity: TalentSouq L.L.C, jurisdiction: UAE, contact: privacy@talentsouq.com). Sentry added to service providers.
-- ✅ Terms of Service drafted: `docs/legal/terms-of-service.md` — placeholders filled including refund policy and liability cap (AED 500 / fees paid).
-- ⏳ Lawyer review of both legal docs before hosting. Note: company incorporated in Netherlands; confirm the governing law is enforceable for EU users.
-- ⛔ Host both docs at public URLs (`https://talentsouq.it.com/privacy` and `https://talentsouq.it.com/terms`) and add full street address (currently "Amsterdam, Netherlands"). **The domain does not currently serve HTTPS** — see `NEXT_STEPS.md` item 1.
+- ✅ **Resolved 2026-09-16** — entity confirmed from the Dubai trade licence
+  (no. 1547905): Triovate Management Consultancies L.L.C, Dubai, UAE. The
+  published pages at `docs/legal` were never live; the actually-published
+  `apps/admin/app/privacy/page.tsx` and `terms/page.tsx` now carry this entity
+  and address, and were already correctly governed by UAE law.
+- ✅ Privacy Policy live: `apps/admin/app/privacy/page.tsx` — entity: Triovate Management Consultancies L.L.C (Dubai, UAE, licence 1547905), jurisdiction: UAE, contact: privacy@talentsouq.com. Sentry added to service providers.
+- ✅ Terms of Service live: `apps/admin/app/terms/page.tsx` — refund policy and liability cap (AED 500 / fees paid) in place.
+- ⏳ Lawyer review of both legal docs' substantive terms (liability cap, data-transfer language) before hosting is still worthwhile now that the entity is settled.
+- ⛔ Host both docs at public URLs (`https://talentsouq.it.com/privacy` and `https://talentsouq.it.com/terms`) — the full street address is now filled in (Office 08, Sheikh Shuaib R-190SH, Bur Dubai). **The domain does not currently serve HTTPS** — see `NEXT_STEPS.md` item 1.
 - ✅ Legal links added to seeker and employer Profile screens.
 - ✅ Store listing copy: `docs/launch/store-listing.md` — English + Arabic (ar-SA) localization complete.
 - ✅ Google Play Data safety answers: `docs/launch/play-data-safety.md`.
@@ -201,8 +240,8 @@ builds shipped 2026-08-30, EAS Submit wired for both stores). What is left:
    but does not answer on 443.
 2. Redeploy `apps/admin` (the live deployment 404s on `/privacy`, `/terms`, and
    both `.well-known` files).
-3. Replace the legal text — the current docs are Triovate-authored under Indian
-   law and are not ours.
+3. ✅ Done — legal entity resolved (Triovate Management Consultancies L.L.C,
+   Dubai, UAE); live `/privacy` and `/terms` pages updated.
 4. Fill the Play app-signing SHA-256 into `assetlinks.json`, then rebuild.
 5. Create production review/demo accounts (seeker, employer, admin).
 6. Complete Play Console + App Store Connect content and upload store assets.

@@ -1,6 +1,17 @@
 import type { Role } from "@talentsouq/shared";
 
-export type AuthStatus = "loading" | "signedOut" | "unverified" | "signedIn" | "recovering" | "suspended";
+// "profileError" is signed in, but the profiles row that decides role and
+// onboarding could not be read. It owns no route: RootLayout renders a retry
+// screen for it, because there is nowhere meaningful to navigate to without a
+// role.
+export type AuthStatus =
+  | "loading"
+  | "signedOut"
+  | "unverified"
+  | "signedIn"
+  | "recovering"
+  | "suspended"
+  | "profileError";
 
 export function routeForStatus(
   status: AuthStatus,
@@ -9,6 +20,7 @@ export function routeForStatus(
 ): string | null {
   switch (status) {
     case "loading":
+    case "profileError":
       return null;
     case "signedOut":
       return "/(auth)/role";

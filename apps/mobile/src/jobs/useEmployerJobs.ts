@@ -16,8 +16,15 @@ export function useEmployerJobs() {
   const query = useQuery({
     queryKey: ["employer-jobs", orgId], enabled: !!orgId,
     queryFn: async () => {
-      const { data } = await supabase.from("jobs").select("*").eq("employer_id", orgId!).order("created_at", { ascending: false });
-      return data ?? [];
+      // The applicant count comes back with the listing so the My Jobs card can
+      // show "12 applicants" without a second round trip per job — it is the
+      // one number an employer actually scans that list for.
+      const { data } = await supabase
+        .from("jobs")
+        .select("*, applications(count)")
+        .eq("employer_id", orgId!)
+        .order("created_at", { ascending: false });
+      return (data ?? []).map((j: any) => ({ ...j, applicant_count: j.applications?.[0]?.count ?? 0 }));
     },
   });
   const invalidate = () => qc.invalidateQueries({ queryKey: ["employer-jobs", orgId] });

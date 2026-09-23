@@ -38,7 +38,7 @@ export function ApplyStatusFeedback({ topic }: { topic: string }) {
     <Pressable
       accessibilityRole="button"
       onPress={() => onAnswer(helpful)}
-      style={{ paddingVertical: 8, paddingHorizontal: 22, borderRadius: t.radius.pill, borderWidth: 1, borderColor: t.color.line }}
+      style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: t.spacing.lg, borderRadius: t.radius.chip, borderWidth: 1, borderColor: t.color.fieldBorder }}
     >
       <Text style={{ fontFamily: t.font.family.uiBold, color: t.color.ink }}>{i18n.t(label)}</Text>
     </Pressable>

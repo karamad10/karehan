@@ -60,7 +60,7 @@ export function CountrySelect({
         >
           {country ? (language === "ar" ? country.ar : country.en) : tr("Select country")}
         </Text>
-        <Icon name="chevronDown" size={16} color={t.color.muted} />
+        <Icon name="chevronDown" size={t.icon.sm} color={t.color.muted} />
       </Pressable>
       {error ? (
         <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>

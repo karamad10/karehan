@@ -46,7 +46,7 @@ export function HeaderIconButton({
         backgroundColor: pressed ? t.color.surface2 : "transparent",
       })}
     >
-      <SymbolView name={symbol} tintColor={t.color.ink} size={22} style={{ width: 22, height: 22 }} />
+      <SymbolView name={symbol} tintColor={t.color.ink} size={t.icon.md} style={{ width: t.icon.md, height: t.icon.md }} />
       {badge > 0 ? (
         <View
           style={{

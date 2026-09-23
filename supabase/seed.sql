@@ -272,6 +272,9 @@ insert into public.subscriptions (
   plan,
   status,
   billing_cycle,
+  billing_mode,
+  term_start,
+  term_end,
   current_period_end,
   cancel_at_period_end,
   trial_ends_at,
@@ -281,7 +284,13 @@ select
   u.id,
   'cus_test_' || lpad(u.ordinal::text, 6, '0'),
   case when u.ordinal <= 30 then 'sub_test_' || lpad(u.ordinal::text, 6, '0') else null end,
-  case when u.ordinal <= 30 then 'pro' else 'free' end,
+  -- A mix of both paid bundles so local dev exercises unlimited balances
+  -- (premium) and capped ones (basic) rather than only one shape.
+  case
+    when u.ordinal <= 15 then 'premium'
+    when u.ordinal <= 30 then 'basic'
+    else 'free'
+  end,
   case
     when u.ordinal <= 24 then 'active'
     when u.ordinal <= 30 then 'trialing'
@@ -289,6 +298,11 @@ select
     else 'past_due'
   end,
   case when u.ordinal % 2 = 0 then 'yearly' else 'monthly' end,
+  case when u.ordinal % 2 = 0 then 'upfront' else 'installments' end,
+  -- Terms deliberately start in the past so the annual quota windows are
+  -- mid-flight and the monthly ones have already stepped at least once.
+  case when u.ordinal <= 30 then now() - ((u.ordinal % 5) || ' months')::interval else null end,
+  case when u.ordinal <= 30 then now() + ((12 - (u.ordinal % 5)) || ' months')::interval else null end,
   now() + ((30 + u.ordinal) || ' days')::interval,
   (u.ordinal in (23, 24, 34)),
   case when u.ordinal between 25 and 30 then now() + ((15 + u.ordinal) || ' days')::interval else null end,
@@ -301,6 +315,9 @@ on conflict (employer_id) do update set
   plan = excluded.plan,
   status = excluded.status,
   billing_cycle = excluded.billing_cycle,
+  billing_mode = excluded.billing_mode,
+  term_start = excluded.term_start,
+  term_end = excluded.term_end,
   current_period_end = excluded.current_period_end,
   cancel_at_period_end = excluded.cancel_at_period_end,
   trial_ends_at = excluded.trial_ends_at,
@@ -475,7 +492,10 @@ select
   '[TEST DATA] Seeded UAT job. Covers sector, employment type, location mode, salary, moderation, featured, active/paused/closed, and external apply paths.',
   (case when i <= 180 then current_date + ((14 + (i % 60)) || ' days')::interval else current_date - ((i % 20) || ' days')::interval end)::date,
   case when i <= 180 then 'active' when i <= 195 then 'paused' else 'closed' end::public.job_status,
-  (i <= 180 and i % 9 = 0),
+  -- is_featured. Gated on the poster being Premium (employer ordinal <= 15, see
+  -- the subscriptions seed above): featuring is Premium-only now, and
+  -- enforce_job_plan_limits rejects the row otherwise.
+  (i <= 180 and i % 9 = 0 and (((i - 1) % 30) + 1) <= 15),
   (i > 180 and i % 7 = 0),
   case when i > 180 and i % 7 = 0 then '[TEST] Hidden by admin moderation scenario' else null end,
   case when i % 6 = 0 then format('https://apply.example.com/test-job-%s', lpad(i::text, 3, '0')) else null end,
@@ -730,7 +750,9 @@ select
   exists (
     select 1 from public.subscriptions s
     where s.employer_id = j.employer_id
-      and s.plan = 'pro'
+      -- Pinning a thread is a premium capability, so it tracks the top tier
+      -- rather than "has any paid plan".
+      and s.plan = 'premium'
       and s.status in ('active', 'trialing')
   ),
   now() - ((row_number() over (order by a.created_at, a.id) % 9) || ' days')::interval,

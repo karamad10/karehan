@@ -47,7 +47,7 @@ export const JobCard = memo(function JobCard({
   onBookmark,
 }: {
   job: any;
-  company?: { name?: string; logo_url?: string } | null;
+  company?: { name?: string; logo_url?: string; isFeaturedEmployer?: boolean } | null;
   bookmarked: boolean;
   match?: number;
   onPress: () => void;
@@ -146,14 +146,20 @@ export const JobCard = memo(function JobCard({
           }}
           hitSlop={12}
         >
-          <Icon name="bookmark" size={20} color={bookmarked ? t.color.primary : t.color.subtle} />
+          <Icon name="bookmark" size={t.icon.md} color={bookmarked ? t.color.primary : t.color.subtle} />
         </Pressable>
       </View>
 
-      {match_ || badge || job.is_featured ? (
+      {match_ || badge || job.is_featured || company?.isFeaturedEmployer ? (
         <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm, flexWrap: "wrap" }}>
           {/* accent appears here and nowhere else in the UI */}
           {job.is_featured ? <Badge label={i18n.t("Featured")} tone="premium" /> : null}
+          {/* The employer's Premium badge, not the listing's. Suppressed when
+              the listing is itself featured so the card never shows two
+              near-identical premium chips side by side. */}
+          {company?.isFeaturedEmployer && !job.is_featured
+            ? <Badge label={i18n.t("Featured employer")} tone="premium" />
+            : null}
           {badge ? <Badge label={i18n.t(badge.label)} tone={BADGE_TONE[badge.tone]} /> : null}
           {match_ ? (
             <Text

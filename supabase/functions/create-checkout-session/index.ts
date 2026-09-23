@@ -1,5 +1,10 @@
+import { jsonResponse } from "../_shared/http.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
+import {
+  billingReturnUrl, isAnyTier, isBillingMode, isSoloTier, priceIdForAny, TERM_MONTHS,
+} from "../_shared/billing.ts";
+import { billingOrgFor } from "../_shared/org.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
@@ -8,7 +13,7 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
 Deno.serve(async (req) => {
   try {
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
-    if (!token) return new Response("unauthorized", { status: 401 });
+    if (!token) return jsonResponse({ error: "You need to sign in again." }, 401);
 
     const admin = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -16,44 +21,95 @@ Deno.serve(async (req) => {
     );
     const { data: userData } = await admin.auth.getUser(token);
     const user = userData.user;
-    if (!user) return new Response("unauthorized", { status: 401 });
+    if (!user) return jsonResponse({ error: "You need to sign in again." }, 401);
 
-    const { data: existing } = await admin.from("subscriptions").select("status").eq("employer_id", user.id).maybeSingle();
+    // The subscription belongs to the ORGANIZATION, not to whoever opened the
+    // screen. For a founder these are the same id; for an invited admin they
+    // are not, and keying the purchase on their own profile id would have
+    // bought a plan nobody in the company could read.
+    const billing = await billingOrgFor(admin, user.id);
+    if (!billing.ok) return billing.response;
+    const employerId = billing.orgId;
+
+    const { data: existing } = await admin
+      .from("subscriptions")
+      .select("status, stripe_customer_id")
+      .eq("employer_id", employerId)
+      .maybeSingle();
+
+    // An account that already holds a live subscription upgrades through
+    // upgrade-subscription (which prorates against the running term), never by
+    // buying a second one here.
     if (existing?.status === "trialing" || existing?.status === "active") {
-      return new Response("already subscribed", { status: 409 });
+      return jsonResponse({ error: "This account already has an active subscription." }, 409);
     }
 
-    const { cycle } = await req.json().catch(() => ({ cycle: "monthly" }));
-    const price = cycle === "yearly"
-      ? Deno.env.get("STRIPE_PRICE_PRO_YEARLY")!
-      : Deno.env.get("STRIPE_PRICE_PRO_MONTHLY")!;
+    const body = await req.json().catch(() => ({}));
+    const tier = body?.tier;
+    const mode = body?.mode ?? "upfront";
+    if (!isAnyTier(tier)) return jsonResponse({ error: "That plan is not available." }, 400);
+    if (!isBillingMode(mode)) return jsonResponse({ error: "That billing option is not available." }, 400);
 
-    const { data: sub } = await admin.from("subscriptions").select("stripe_customer_id").eq("employer_id", user.id).maybeSingle();
-    let customerId = sub?.stripe_customer_id ?? null;
+    const solo = isSoloTier(tier);
+
+    // The tier has to match what kind of account this is. Otherwise an
+    // individual recruiter could buy a 4-seat company bundle they cannot use,
+    // or a company could buy a one-seat solo plan and lose job posting.
+    const { data: employer } = await admin
+      .from("employer_profiles")
+      .select("account_kind")
+      .eq("profile_id", employerId)
+      .maybeSingle();
+    const individual = employer?.account_kind === "individual";
+    if (solo !== individual) {
+      return jsonResponse(
+        {
+          error: solo
+            ? "Solo plans are for individual recruiter accounts."
+            : "Company bundles are for company accounts.",
+        },
+        409,
+      );
+    }
+
+    const price = priceIdForAny(tier, mode);
+
+    let customerId = existing?.stripe_customer_id ?? null;
     if (!customerId) {
       const customer = await stripe.customers.create({
         email: user.email ?? undefined,
-        metadata: { employer_id: user.id },
+        metadata: { employer_id: employerId },
       });
       customerId = customer.id;
-      await admin.from("subscriptions").upsert({ employer_id: user.id, stripe_customer_id: customerId });
+      await admin.from("subscriptions").upsert({ employer_id: employerId, stripe_customer_id: customerId });
     }
 
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       customer: customerId,
-      client_reference_id: user.id,
+      client_reference_id: employerId,
       line_items: [{ price, quantity: 1 }],
-      subscription_data: { trial_period_days: 14, metadata: { employer_id: user.id } },
+      subscription_data: {
+        // The freelance spec asks for an introductory offer; a 14-day trial is
+        // the same one the bundles already run.
+        trial_period_days: 14,
+        // The webhook reads the tier from the price, not from here. This
+        // metadata exists so a subscription is legible in the Stripe dashboard
+        // and so support can see what was sold without a price lookup.
+        metadata: {
+          employer_id: employerId,
+          tier,
+          billing_mode: solo ? "monthly" : mode,
+          term_months: solo ? "" : String(TERM_MONTHS),
+        },
+      },
       allow_promotion_codes: true,
-      success_url: "talentsouq://billing?status=success",
-      cancel_url: "talentsouq://billing?status=cancel",
+      success_url: billingReturnUrl("success"),
+      cancel_url: billingReturnUrl("cancel"),
     });
 
-    return new Response(JSON.stringify({ url: session.url }), {
-      status: 200, headers: { "Content-Type": "application/json" },
-    });
+    return jsonResponse({ url: session.url }, 200);
   } catch (e) {
-    return new Response(String(e), { status: 500 });
+    return jsonResponse({ error: String(e) }, 500);
   }
 });

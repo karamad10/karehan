@@ -1,21 +1,19 @@
 import { useState } from "react";
-import { Alert, Linking, Pressable, View } from "react-native";
+import { Linking, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Badge, Button, Card, EmptyState, ErrorState, SkeletonList, Text, StatusPill } from "../../src/ui";
+import { Badge, Button, Card, EmptyState, ErrorState, SegmentedControl, SkeletonList, Text, StatusPill } from "../../src/ui";
 import { TabScreen } from "../../src/ui/TabScreen";
 import { ApplyStatusFeedback } from "../../src/applications/ApplyStatusFeedback";
 import { useTheme } from "../../src/theme/useTheme";
 import { useMyApplications } from "../../src/applications/useMyApplications";
 import { useWithdrawApplication } from "../../src/applications/useWithdrawApplication";
 import { useI18n } from "../../src/i18n/useI18n";
-import { useStartMessageThread } from "../../src/messages/useMessages";
 
 export default function Applications() {
   const t = useTheme(); const router = useRouter();
   const i18n = useI18n();
   const { data, isLoading, isError, isRefetching, refetch } = useMyApplications();
   const { confirmWithdraw, pendingId } = useWithdrawApplication();
-  const { start } = useStartMessageThread();
   const [tab, setTab] = useState<"easy" | "external">("easy");
 
   const all = data ?? [];
@@ -23,34 +21,27 @@ export default function Applications() {
   const externalCount = all.filter((a: any) => a.isExternal).length;
   const shown = all.filter((a: any) => (tab === "external" ? a.isExternal : !a.isExternal));
 
-  const openMessages = async (applicationId: string) => {
-    try {
-      const threadId = await start(applicationId);
-      router.push({ pathname: "/(seeker)/message-thread", params: { threadId } });
-    } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't open messages"), e?.message ?? i18n.t("Please try again."));
-    }
-  };
-
-  const tabButton = (value: "easy" | "external", label: string) => {
-    const active = tab === value;
-    return (
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setTab(value)}
-        style={{ flex: 1, alignItems: "center", paddingVertical: 10, borderRadius: t.radius.md, backgroundColor: active ? t.color.primary : "transparent" }}
-      >
-        <Text style={{ color: active ? t.color.onPrimary : t.color.muted, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>{label}</Text>
-      </Pressable>
-    );
+  // Navigates straight there; the thread itself is created on the first send so
+  // that opening a conversation and closing it again leaves nothing behind.
+  const openMessages = (applicationId: string, companyName?: string | null) => {
+    router.push({
+      pathname: "/(seeker)/message-thread",
+      params: { applicationId, title: companyName ?? undefined },
+    });
   };
 
   return (
     <TabScreen title="Applications" eyebrow="Tracking" notifTo="/(seeker)/notifications" messagesTo="/(seeker)/messages" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
-        <View style={{ flexDirection: "row", backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, padding: 4, gap: 4 }}>
-          {tabButton("easy", `${i18n.t("Easy Applies")}${easyCount ? ` (${easyCount})` : ""}`)}
-          {tabButton("external", `${i18n.t("External Applies")}${externalCount ? ` (${externalCount})` : ""}`)}
-        </View>
+        {/* The app had three hand-rolled versions of this control, each with
+            its own geometry and colours. One component, one look. */}
+        <SegmentedControl
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "easy", label: `${i18n.t("Easy Applies")}${easyCount ? ` (${easyCount})` : ""}` },
+            { value: "external", label: `${i18n.t("External Applies")}${externalCount ? ` (${externalCount})` : ""}` },
+          ]}
+        />
         {isLoading ? <SkeletonList count={3} /> : null}
         {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
         {!isLoading && !isError && shown.length === 0 ? (
@@ -102,7 +93,7 @@ export default function Applications() {
               {a.isExternal ? (
                 <Button label="Open posting" icon="globe" variant="secondary" size="sm" onPress={() => a.applyUrl && Linking.openURL(a.applyUrl).catch(() => {})} />
               ) : (
-                <Button label="Message employer" icon="message" variant="secondary" size="sm" onPress={() => openMessages(a.id)} />
+                <Button label="Message employer" icon="message" variant="secondary" size="sm" onPress={() => openMessages(a.id, a.company)} />
               )}
               {a.status === "submitted" ? (
                 // Withdraw is destructive and was a <Text onPress> with no

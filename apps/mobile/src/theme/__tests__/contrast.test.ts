@@ -60,6 +60,31 @@ describe.each(["light", "dark"] as const)("%s theme", (mode) => {
     }
   });
 
+  it("the focus colour is visible as a boundary on every ground", () => {
+    // A focused field is the one control the user is inside; its border has to
+    // clear the same 3:1 bar as any other boundary, on paper, on a card and on
+    // the inset fill a field sits in.
+    for (const ground of GROUNDS) {
+      expect(contrast(c.focus, c[ground])).toBeGreaterThanOrEqual(UI);
+    }
+    // And it has to be told apart from the resting border, or "focused" and
+    // "not focused" look the same.
+    expect(contrast(c.focus, c.fieldBorder)).toBeGreaterThan(1.2);
+  });
+
+  it("paper and surface are far enough apart for a card to have an edge", () => {
+    // They were 1.03:1 in light mode — every card, sheet and field dissolved
+    // into one flat white page.
+    expect(contrast(c.paper, c.surface)).toBeGreaterThanOrEqual(1.1);
+    expect(contrast(c.surface2, c.surface)).toBeGreaterThanOrEqual(1.1);
+  });
+
+  it("the secondary button's text passes on its own fill", () => {
+    // secondary = surface2 ground, primary border, primaryDeep label.
+    expect(contrast(c.primaryDeep, c.surface2)).toBeGreaterThanOrEqual(TEXT);
+    expect(contrast(c.primary, c.surface2)).toBeGreaterThanOrEqual(UI);
+  });
+
   it("field borders and focus rings meet the 3:1 UI threshold", () => {
     // `line` is a hairline divider, not a boundary — it is ~1.2:1 by design and
     // must never be used as a control border. `fieldBorder` exists for that.

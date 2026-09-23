@@ -116,7 +116,7 @@ export function MultiSelectList({
                   justifyContent: "center",
                 }}
               >
-                {checked ? <Icon name="check" size={14} color={t.color.onPrimary} /> : null}
+                {checked ? <Icon name="check" size={t.icon.xs} color={t.color.onPrimary} /> : null}
               </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text

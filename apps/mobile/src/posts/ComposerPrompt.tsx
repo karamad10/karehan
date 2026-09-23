@@ -43,7 +43,7 @@ export function ComposerPrompt({
         minHeight: 56,
       }}
     >
-      <Icon name="edit" size={18} color={t.color.muted} />
+      <Icon name="edit" size={t.icon.md} color={t.color.muted} />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={tr("Write a post")}
@@ -71,7 +71,7 @@ export function ComposerPrompt({
           backgroundColor: pressed ? t.color.surface2 : "transparent",
         })}
       >
-        <Icon name="image" size={20} color={t.color.muted} />
+        <Icon name="image" size={t.icon.md} color={t.color.muted} />
       </Pressable>
     </View>
   );
