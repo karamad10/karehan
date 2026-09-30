@@ -2545,6 +2545,7 @@ export type Database = {
           p_employer?: string
           p_employment_type?: string
           p_limit?: number
+          p_location?: string
           p_location_mode?: string
           p_offset?: number
           p_q?: string

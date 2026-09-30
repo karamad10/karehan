@@ -130,6 +130,15 @@ describe("public_jobs", () => {
     await expect(board({ p_q: "x".repeat(500) })).resolves.toMatchObject({ total: 0 });
   });
 
+  it("narrows by location separately from the search term", async () => {
+    const tag = `Tag${rnd()}`;
+    const e = await employer();
+    const damascus = await job(e, { title: `${tag} a`, location_text: "Damascus, Syria" });
+    await job(e, { title: `${tag} b`, location_text: "Dubai, UAE" });
+    expect((await board({ p_q: tag, p_location: "syria" })).items.map((i) => i.id)).toEqual([damascus]);
+    expect((await board({ p_q: tag, p_location: "%" })).total).toBe(0);
+  });
+
   it("clamps the page size to 100", async () => {
     const { items } = await board({ p_limit: 500 });
     expect(items.length).toBeLessThanOrEqual(100);

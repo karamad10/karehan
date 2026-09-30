@@ -73,8 +73,8 @@ revoke execute on function private.public_job_card(public.jobs, public.employer_
 
 -- ── public_jobs ──────────────────────────────────────────────────────────────
 -- Search is a literal, case-insensitive match on title, Arabic title, location
--- and company name: `%` and `_` are escaped and the term is capped at 80
--- characters. Facets describe the search (and employer), not the facet
+-- and company name; `p_location` narrows by the location text alone. `%` and
+-- `_` are escaped and both terms are capped at 80 characters. Facets describe the search (and employer), not the facet
 -- selections, so a visitor on "Engineering" can still see and switch to
 -- "Design". `p_limit` is clamped to 1..100.
 create or replace function public.public_jobs(
@@ -84,6 +84,7 @@ create or replace function public.public_jobs(
   p_location_mode text default null,
   p_employer uuid default null,
   p_sort text default 'recent',
+  p_location text default null,
   p_limit int default 60,
   p_offset int default 0
 )
@@ -94,19 +95,22 @@ security definer
 set search_path = public
 as $$
   with term as (
-    select nullif(btrim(left(coalesce(p_q, ''), 80)), '') as q
+    select nullif(btrim(left(coalesce(p_q, ''), 80)), '') as q,
+           nullif(btrim(left(coalesce(p_location, ''), 80)), '') as loc
   ),
   pattern as (
-    select case
-      when q is null then null
-      else '%' || replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_') || '%'
-    end as pat
+    select
+      case when q is null then null
+        else '%' || replace(replace(replace(q, '\', '\\'), '%', '\%'), '_', '\_') || '%' end as pat,
+      case when loc is null then null
+        else '%' || replace(replace(replace(loc, '\', '\\'), '%', '\%'), '_', '\_') || '%' end as loc_pat
     from term
   ),
   searched as (
     select r.job, r.company
     from private.public_board_rows() r, pattern
     where (p_employer is null or (r.job).employer_id = p_employer)
+      and (pattern.loc_pat is null or (r.job).location_text ilike pattern.loc_pat escape '\')
       and (
         pattern.pat is null
         or (r.job).title ilike pattern.pat escape '\'
@@ -281,11 +285,11 @@ as $$
   where (r.job).id = p_id;
 $$;
 
-revoke execute on function public.public_jobs(text, text, text, text, uuid, text, int, int) from public;
+revoke execute on function public.public_jobs(text, text, text, text, uuid, text, text, int, int) from public;
 revoke execute on function public.public_companies() from public;
 revoke execute on function public.public_career_page(text) from public;
 revoke execute on function public.public_job(uuid) from public;
-grant execute on function public.public_jobs(text, text, text, text, uuid, text, int, int) to anon, authenticated;
+grant execute on function public.public_jobs(text, text, text, text, uuid, text, text, int, int) to anon, authenticated;
 grant execute on function public.public_companies() to anon, authenticated;
 grant execute on function public.public_career_page(text) to anon, authenticated;
 grant execute on function public.public_job(uuid) to anon, authenticated;
