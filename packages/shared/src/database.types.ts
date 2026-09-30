@@ -2555,6 +2555,7 @@ export type Database = {
         Returns: Json
       }
       public_profile: { Args: { p_user: string }; Returns: Json }
+      purge_test_data: { Args: never; Returns: Json }
       quota_window: {
         Args: { p_period: string; p_term_end: string; p_term_start: string }
         Returns: Record<string, unknown>

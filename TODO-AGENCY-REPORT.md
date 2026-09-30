@@ -9,17 +9,23 @@ Spec: `docs/superpowers/specs/2026-09-29-agency-report-launch-fixes-design.md`.
 1. [x] ~~Push the three new migrations to production~~ — done 30 Sep (`20260930134427`,
    `20260930141608_public_board`, `20260930181117_employer_private_columns` are live; the public
    board answers anonymous calls on production).
-1b. [ ] **Push `20260930190000_lock_ai_match_functions`** (found in review, 30 Sep): anyone, even
-   signed out, could call `ai_match_candidates_for_employer` (returns matched seekers' names and
-   headlines for any employer id) and `invoke_ai_weekly_match` (starts the paid AI run). Only the
-   edge functions and cron call them; nothing in the apps changes. Same command:
+1b. [ ] **Push the two review migrations** (Karam approved 30 Sep; my push was blocked by a
+   permission check, so run it yourself):
    `pnpm dlx supabase@2.116.0 db push --linked --include-all --yes --skip-vault`
-1c. [ ] **Clean the public board before the website goes live.** All 11 jobs production shows today
-   are test posts: Rasm Studio (the demo account, 5 — deliberate per `DEMO-ACCOUNTS.md`) plus
-   "Senior guy", "YES", "CEO"/"CTO" at "Yes", "Senior designer (2)" from `k@kk.co`, `x@x.com` and
-   the `karam.madrid.*` test accounts. To hide a job without deleting it:
-   `update public.jobs set is_test_data = true where id = '<id>';` (leave `test_data_expires_at`
-   empty so the cleanup job never deletes it). Decide whether Rasm Studio should stay public at launch.
+   - `20260930190000_lock_ai_match_functions` — anyone, even signed out, could call
+     `ai_match_candidates_for_employer` (matched seekers' names and headlines for any employer id)
+     and `invoke_ai_weekly_match` (starts the paid AI run). Only edge functions and cron use them.
+   - `20260930200000_purge_test_data` — the function behind the admin "Test data" page.
+   Then deploy the admin app so the page exists.
+1c. [ ] **On go-live day, clear all test data** (decision 30 Sep: everything goes, Rasm Studio
+   included; nothing is hidden before then). Admin → **Test data**: paste the test emails and
+   "Mark as test" (or mark per row on Users; marked accounts leave the public site at once), check
+   the "Live jobs on unmarked accounts" list is only real jobs, type DELETE, "Delete all test data".
+   It deletes marked accounts with their jobs, applications, messages and files; never admins.
+   Today's test accounts on production: `employer.demo@talentsouq.it.com` (Rasm Studio),
+   `k@kk.co`, `x@x.com`, `karam.madrid.7@gmail.com`, `karam.madrid.8@gmail.com`,
+   `karam.madrid.9@gmail.com`, `sherehan.salloum99@gmail.com` — check none of these is an account
+   you still need (an admin account is skipped automatically).
 1d. [ ] Supabase → Authentication → turn on **leaked password protection** (security advisor warning).
 2. [ ] **Ship the app and deploy the admin app right after** — both read the company's own contact
    details through the new RPC, and the admin `/careers/[slug]` through `public_career_page`.
