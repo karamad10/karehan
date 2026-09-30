@@ -2508,6 +2508,7 @@ export type Database = {
       delete_own_account: { Args: never; Returns: undefined }
       effective_plan: { Args: { p_employer: string }; Returns: string }
       employer_badge_for: { Args: { p_employer: string }; Returns: boolean }
+      employer_private_profile: { Args: { p_org: string }; Returns: Json }
       follow_list: {
         Args: { p_following: boolean; p_user: string }
         Returns: Json

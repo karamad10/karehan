@@ -24,3 +24,10 @@ type Tables = Database["public"]["Tables"];
 export function payload<T extends keyof Tables>(values: Tables[T]["Insert"] | Tables[T]["Update"]) {
   return values as never;
 }
+
+type Functions = Database["public"]["Functions"];
+
+/** The same workaround for `.rpc(name, args)`, whose args also resolve to `never` on the cookie client. */
+export function rpcArgs<F extends keyof Functions>(_name: F, values: Functions[F]["Args"]) {
+  return values as never;
+}

@@ -6,13 +6,19 @@ Plans: `docs/superpowers/plans/2026-09-29-agency-report-launch-fixes-mobile.md` 
 Spec: `docs/superpowers/specs/2026-09-29-agency-report-launch-fixes-design.md`.
 
 ## Deploy, in this order (new)
-1. [ ] **Push both migrations to production** (DB only, never `pnpm deploy`):
+1. [ ] **Push the three new migrations to production** (DB only, never `pnpm deploy`):
    `pnpm dlx supabase@2.116.0 db push --linked --include-all --yes --skip-vault`
    - `20260930134427_profile_timezone_and_interview_local_time` — interview time in the seeker's zone.
    - `20260930141608_public_board` — the website's live board, **and** it removes the anonymous
      read on `employer_profiles` that exposed employer contact email, phone and licence number.
-2. [ ] **Deploy the admin app right after** — its `/careers/[slug]` now reads through the new RPC
-   (the old anonymous table read stops working once the migration lands).
+   - `20260930181117_employer_private_columns` — signed-in users (e.g. every job seeker) can no
+     longer read other companies' contact details, licence number or matching intent; a company's
+     own members get them through `employer_private_profile()`.
+2. [ ] **Ship the app and deploy the admin app right after** — both read the company's own contact
+   details through the new RPC, and the admin `/careers/[slug]` through `public_career_page`.
+   Until the new app build is out, the old build's company profile/contact screens show empty
+   contact fields for the owner (the data is untouched; the new build reads it). If you want zero
+   gap, release the app build first and push the migrations when it is live.
 3. [ ] **Deploy the website** (`feat/updates`). Before the migration it shows honest empty states;
    after it, the live board.
 4. [ ] Merge / push both branches when you are happy (`karehan: feat/major-fixes`,
@@ -21,9 +27,6 @@ Spec: `docs/superpowers/specs/2026-09-29-agency-report-launch-fixes-design.md`.
 ## Decisions to confirm (spec §3)
 - [ ] Tagline "Opportunity meets ambition." / «الفرصة تلتقي بالطموح.», signature "by Triovate",
   region "the Gulf and Syria", contact addresses on `talentsouq.it.com`.
-- [ ] **New:** signed-in users (any seeker) can read every employer's contact email/phone through the
-  `"read company profiles"` policy (`using (true)`). Not changed, because the app may rely on it —
-  decide whether seekers should see those columns; if not, it is a small column-grant migration.
 
 ## Domain and email (report §6)
 - [ ] Decide whether to buy **talentsouq.com** (listed with Afternic). If you buy it, the constants

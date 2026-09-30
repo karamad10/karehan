@@ -1,5 +1,6 @@
 import { requireEmployer } from "@/lib/requireEmployer";
 import { supabaseServer } from "@/lib/supabaseServer";
+import { rpcArgs } from "@/lib/writePayload";
 import { EmptyState, PageHeader, Panel, Pill } from "@/components/ui";
 import { createClientCompany, deleteClientCompany, setClientCompanyStatus, updateOwnCompany } from "./actions";
 
@@ -35,13 +36,19 @@ export default async function EmployerCompaniesPage() {
   const canManageClients = ctx.permissions.has("org.manage_members");
   const supabase = await supabaseServer();
 
-  const [{ data: profileRow }, { data: clientRows }, { data: jobCounts }] = await Promise.all([
+  // Contact details are private to the company: they come through the
+  // members-only RPC, not a direct select (which is refused for every
+  // signed-in user — migration 20260930181117_employer_private_columns).
+  const [{ data: publicRow }, { data: privateRow }, { data: clientRows }, { data: jobCounts }] = await Promise.all([
     ctx.employerProfileId
       ? supabase
           .from("employer_profiles")
-          .select("profile_id, company_name, industry, website, hq_location, size, description, contact_name, contact_email, contact_phone")
+          .select("profile_id, company_name, industry, website, hq_location, size, description")
           .eq("profile_id", ctx.employerProfileId)
-          .maybeSingle<EmployerProfile>()
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    ctx.employerProfileId
+      ? supabase.rpc("employer_private_profile", rpcArgs("employer_private_profile", { p_org: ctx.employerProfileId }))
       : Promise.resolve({ data: null }),
     supabase
       .from("client_companies")
@@ -54,7 +61,15 @@ export default async function EmployerCompaniesPage() {
       : Promise.resolve({ data: [] }),
   ]);
 
-  const profile = profileRow as EmployerProfile | null;
+  const privateCols = (privateRow ?? {}) as Partial<Pick<EmployerProfile, "contact_name" | "contact_email" | "contact_phone">>;
+  const profile = publicRow
+    ? ({
+        ...(publicRow as Omit<EmployerProfile, "contact_name" | "contact_email" | "contact_phone">),
+        contact_name: privateCols.contact_name ?? null,
+        contact_email: privateCols.contact_email ?? null,
+        contact_phone: privateCols.contact_phone ?? null,
+      } as EmployerProfile)
+    : null;
   const clients = (clientRows ?? []) as ClientCompany[];
   const jobsPerClient = new Map<string, number>();
   for (const row of (jobCounts ?? []) as { client_company_id: string | null }[]) {
