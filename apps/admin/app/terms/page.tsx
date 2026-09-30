@@ -30,7 +30,7 @@ export default function TermsPage() {
 
       <section><h2>9. Governing law and changes</h2><p>These Terms are governed by the laws of the United Arab Emirates, without regard to conflict-of-law rules, subject to mandatory consumer protections that apply where you live. We may update these Terms and will post the revised date. Material changes may also be communicated in the service.</p></section>
 
-      <section><h2>10. Contact</h2><p>Questions can be sent to <a href="mailto:privacy@talentsouq.com">privacy@talentsouq.com</a>. Triovate Management Consultancies L.L.C, Office 08, Sheikh Shuaib R-190SH, Bur Dubai, Dubai, United Arab Emirates (trade licence no. 1547905).</p></section>
+      <section><h2>10. Contact</h2><p>Questions can be sent to <a href="mailto:privacy@talentsouq.it.com">privacy@talentsouq.it.com</a>. Triovate Management Consultancies L.L.C, Office 08, Sheikh Shuaib R-190SH, Bur Dubai, Dubai, United Arab Emirates (trade licence no. 1547905).</p></section>
     </LegalPage>
   );
 }

@@ -180,7 +180,7 @@ pnpm dlx eas-cli submit --platform ios --profile production --latest --wait
   published pages at `docs/legal` were never live; the actually-published
   `apps/admin/app/privacy/page.tsx` and `terms/page.tsx` now carry this entity
   and address, and were already correctly governed by UAE law.
-- ✅ Privacy Policy live: `apps/admin/app/privacy/page.tsx` — entity: Triovate Management Consultancies L.L.C (Dubai, UAE, licence 1547905), jurisdiction: UAE, contact: privacy@talentsouq.com. Sentry added to service providers.
+- ✅ Privacy Policy live: `apps/admin/app/privacy/page.tsx` — entity: Triovate Management Consultancies L.L.C (Dubai, UAE, licence 1547905), jurisdiction: UAE, contact: privacy@talentsouq.it.com (moved off talentsouq.com, which the company does not own — report RPT-2026-014 §6). Sentry added to service providers.
 - ✅ Terms of Service live: `apps/admin/app/terms/page.tsx` — refund policy and liability cap (AED 500 / fees paid) in place.
 - ⏳ Lawyer review of both legal docs' substantive terms (liability cap, data-transfer language) before hosting is still worthwhile now that the entity is settled.
 - ⛔ Host both docs at public URLs (`https://talentsouq.it.com/privacy` and `https://talentsouq.it.com/terms`) — the full street address is now filled in (Office 08, Sheikh Shuaib R-190SH, Bur Dubai). **The domain does not currently serve HTTPS** — see `NEXT_STEPS.md` item 1.

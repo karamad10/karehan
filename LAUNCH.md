@@ -344,9 +344,15 @@ project and paste me the DSN and I will set it.**
 ## 11. Get an inbox that actually receives mail
 
 Verified: **neither `talentsouq.it.com` nor `talentsouq.com` has an MX record**,
-so no address at either domain can receive email. The live privacy policy and
-terms publish `privacy@talentsouq.com` — a different domain from the one you
-use, and one that cannot receive either.
+so no address at either domain can receive email. The privacy policy and terms
+used to publish `privacy@talentsouq.com` — a domain the company does not own.
+Every published address in both repos now uses the owned domain
+(`privacy@`, `hello@`, `accounts@talentsouq.it.com`, report RPT-2026-014 §6), so
+what is left is the MX records and the three mailboxes (see `TODO-AGENCY-REPORT.md`).
+
+`docs/legal/privacy-policy.md` still carries template text from another
+platform (India's IT Act, `trust.talentsouq.com`). It needs the lawyer review
+listed in the TODO; do not publish it as it stands.
 
 Both stores require a working privacy/support contact, and it is the address a
 regulator or a user writes to.

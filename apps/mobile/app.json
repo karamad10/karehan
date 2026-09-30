@@ -39,7 +39,9 @@
       "predictiveBackGestureEnabled": false,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ],
       "intentFilters": [
         {
@@ -101,7 +103,17 @@
           "note": "Set EXPO_PUBLIC_SENTRY_DSN in your EAS environment before building"
         }
       ],
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "enableMinifyInReleaseBuilds": true,
+            "enableShrinkResourcesInReleaseBuilds": true,
+            "extraProguardRules": "-keep class org.wonday.pdf.** { *; }\n-keep class com.github.barteksc.pdfviewer.** { *; }\n-keep class io.legere.pdfiumandroid.** { *; }\n-keep class com.shockwave.pdfium.** { *; }\n-keep class com.google.gson.** { *; }\n-keep class com.ReactNativeBlobUtil.** { *; }\n-dontwarn com.github.barteksc.pdfviewer.**\n-dontwarn io.legere.pdfiumandroid.**"
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

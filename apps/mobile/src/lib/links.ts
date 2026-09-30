@@ -8,7 +8,7 @@ export const WEB_ORIGIN = "https://talentsouq.it.com";
 
 /**
  * Every published mailbox, on the domain the company controls (report
- * RPT-2026-014 §6: `talentsouq.com` belongs to someone else and never received
+ * RPT-2026-014 §6: the `.com` brand domain belongs to someone else and never received
  * mail). If the brand domain changes, this is the one place to edit.
  */
 export const CONTACT = {
