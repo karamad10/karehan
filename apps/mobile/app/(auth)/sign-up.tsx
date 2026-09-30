@@ -11,6 +11,7 @@ import {
 } from "@talentsouq/shared";
 import { Screen, Input, Button, ServerError, FormNotice, AuthHeader, AuthDivider } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
+import { AppleSignInButton } from "../../src/auth/AppleSignInButton";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 
 export default function SignUpScreen() {
@@ -107,6 +108,7 @@ export default function SignUpScreen() {
       <Button label="I already have an account" variant="ghost" onPress={() => router.push("/(auth)/login")} />
       <AuthDivider label="or continue with" />
       <Button label="Google" variant="secondary" loading={socialProvider === "google"} onPress={() => onSocialSignUp("google")} />
+      <AppleSignInButton disabled={!!socialProvider} onPress={() => onSocialSignUp("apple")} />
     </Screen>
   );
 }
