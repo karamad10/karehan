@@ -167,7 +167,7 @@ export default function RootLayout() {
             <QueryClientProvider client={queryClient}>
               {/* I18n wraps Theme: the resolved theme carries the font family set,
                   which must be the Arabic-capable one when the language is Arabic. */}
-              <I18nProvider>
+              <I18nProvider fallback={<AppLoadingScreen />}>
                 <ThemeProvider>
                   <AuthProvider>
                     {/* Inside AuthProvider (needs the user) and inside

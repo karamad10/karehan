@@ -6,14 +6,21 @@ Plans: `docs/superpowers/plans/2026-09-29-agency-report-launch-fixes-mobile.md` 
 Spec: `docs/superpowers/specs/2026-09-29-agency-report-launch-fixes-design.md`.
 
 ## Deploy, in this order (new)
-1. [ ] **Push the three new migrations to production** (DB only, never `pnpm deploy`):
+1. [x] ~~Push the three new migrations to production~~ — done 30 Sep (`20260930134427`,
+   `20260930141608_public_board`, `20260930181117_employer_private_columns` are live; the public
+   board answers anonymous calls on production).
+1b. [ ] **Push `20260930190000_lock_ai_match_functions`** (found in review, 30 Sep): anyone, even
+   signed out, could call `ai_match_candidates_for_employer` (returns matched seekers' names and
+   headlines for any employer id) and `invoke_ai_weekly_match` (starts the paid AI run). Only the
+   edge functions and cron call them; nothing in the apps changes. Same command:
    `pnpm dlx supabase@2.116.0 db push --linked --include-all --yes --skip-vault`
-   - `20260930134427_profile_timezone_and_interview_local_time` — interview time in the seeker's zone.
-   - `20260930141608_public_board` — the website's live board, **and** it removes the anonymous
-     read on `employer_profiles` that exposed employer contact email, phone and licence number.
-   - `20260930181117_employer_private_columns` — signed-in users (e.g. every job seeker) can no
-     longer read other companies' contact details, licence number or matching intent; a company's
-     own members get them through `employer_private_profile()`.
+1c. [ ] **Clean the public board before the website goes live.** All 11 jobs production shows today
+   are test posts: Rasm Studio (the demo account, 5 — deliberate per `DEMO-ACCOUNTS.md`) plus
+   "Senior guy", "YES", "CEO"/"CTO" at "Yes", "Senior designer (2)" from `k@kk.co`, `x@x.com` and
+   the `karam.madrid.*` test accounts. To hide a job without deleting it:
+   `update public.jobs set is_test_data = true where id = '<id>';` (leave `test_data_expires_at`
+   empty so the cleanup job never deletes it). Decide whether Rasm Studio should stay public at launch.
+1d. [ ] Supabase → Authentication → turn on **leaked password protection** (security advisor warning).
 2. [ ] **Ship the app and deploy the admin app right after** — both read the company's own contact
    details through the new RPC, and the admin `/careers/[slug]` through `public_career_page`.
    Until the new app build is out, the old build's company profile/contact screens show empty
@@ -21,8 +28,12 @@ Spec: `docs/superpowers/specs/2026-09-29-agency-report-launch-fixes-design.md`.
    gap, release the app build first and push the migrations when it is live.
 3. [ ] **Deploy the website** (`feat/updates`). Before the migration it shows honest empty states;
    after it, the live board.
-4. [ ] Merge / push both branches when you are happy (`karehan: feat/major-fixes`,
-   `TalentSouq-ui: feat/updates` — commits are local, nothing pushed).
+4. [ ] Merge both branches when you are happy (`karehan: feat/major-fixes`,
+   `TalentSouq-ui: feat/updates`). Both are on GitHub; the newest review commits are local only.
+5. [x] ~~Preview sign-in~~ — fixed 30 Sep: `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` now also
+   apply to Vercel Preview (the `NEXT_PUBLIC_SUPABASE_*` values there are unusable — delete or
+   fix them when convenient). For Google/Apple sign-in on previews, add
+   `https://*-karamad10s-projects.vercel.app/**` to Supabase Auth redirect URLs.
 
 ## Decisions to confirm (spec §3)
 - [ ] Tagline "Opportunity meets ambition." / «الفرصة تلتقي بالطموح.», signature "by Triovate",

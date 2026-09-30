@@ -22,14 +22,24 @@ export const I18nContext = createContext<I18nValue>(defaultValue);
 
 const storageKey = "talentsouq.language";
 
-export function I18nProvider({ children }: { children: ReactNode }) {
+/**
+ * `fallback` shows until the saved language is read, so an Arabic user never
+ * sees the first screen in English and then watch it flip to Arabic.
+ */
+export function I18nProvider({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
   const [language, setLanguageState] = useState<Language>("en");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     I18nManager.allowRTL(true);
-    SecureStore.getItemAsync(storageKey).then((stored) => {
-      if (stored === "ar" || stored === "en") setLanguageState(stored);
-    });
+    SecureStore.getItemAsync(storageKey)
+      .then((stored) => {
+        if (stored === "ar" || stored === "en") setLanguageState(stored);
+      })
+      .catch(() => {
+        // Unreadable storage: start in English rather than never start.
+      })
+      .finally(() => setReady(true));
   }, []);
 
   const value = useMemo<I18nValue>(() => {
@@ -45,5 +55,5 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     };
   }, [language]);
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  return <I18nContext.Provider value={value}>{ready ? children : fallback}</I18nContext.Provider>;
 }
