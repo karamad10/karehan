@@ -23,10 +23,17 @@ export function SectionCard({
   icon,
   action,
   onAction,
+  count,
   children,
   style,
 }: {
   label: string;
+  /**
+   * A tally shown after the title ("Folders · 3"). Passed separately so the
+   * title stays a translation key — callers used to bake the number into the
+   * label, which no table entry could ever match.
+   */
+  count?: number;
   icon?: IconName;
   action?: string;
   onAction?: () => void;
@@ -83,6 +90,7 @@ export function SectionCard({
               </Text>
             ) : null}
             <Text
+              raw
               numberOfLines={1}
               style={{
                 fontSize: t.font.size.title,
@@ -91,7 +99,7 @@ export function SectionCard({
                 fontFamily: t.font.family.uiBold,
               }}
             >
-              {title}
+              {count === undefined ? i18n.t(title) : `${i18n.t(title)} · ${count}`}
             </Text>
           </View>
         </View>

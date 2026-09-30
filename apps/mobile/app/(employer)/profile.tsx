@@ -96,7 +96,7 @@ export default function EmployerProfile() {
         <>
           {companyLeft ? (
             <Button
-              label={`Complete your company · ${companyLeft} left`}
+              label={translate("Complete your company · {count} left", { count: companyLeft })}
               icon="company"
               onPress={() => router.push("/(employer)/company-setup")}
             />
@@ -161,7 +161,7 @@ export default function EmployerProfile() {
                   if (!opened) {
                     Alert.alert(
                       translate("No mail app found"),
-                      `${translate("Write to")} ${ACCOUNT_MANAGER_EMAIL}`,
+                      translate("Write to {email}", { email: ACCOUNT_MANAGER_EMAIL }),
                     );
                   }
                 }}

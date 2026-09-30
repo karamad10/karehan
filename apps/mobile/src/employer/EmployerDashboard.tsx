@@ -85,7 +85,7 @@ export function EmployerDashboard() {
       {/* Section 1 — Talent Search */}
       <SectionCard label="Find — Talent search" icon="search">
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, marginBottom: t.spacing.sm }}>
-          Search verified talent across the GCC and international markets.
+          Search verified talent across the Gulf, Syria and international markets.
         </Text>
         <Button label="Search now" icon="search" onPress={() => router.push("/(employer)/find-candidates")} />
         <Button label="Saved searches & CV folders" icon="folder" variant="secondary" onPress={() => router.push("/(employer)/folders")} />
@@ -127,7 +127,7 @@ export function EmployerDashboard() {
           <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
             {summary.interviewsThisWeek === 0
               ? i18n.t("Nothing scheduled this week")
-              : `${summary.interviewsThisWeek} ${i18n.t("scheduled this week")}`}
+              : i18n.t("{count} scheduled this week", { count: summary.interviewsThisWeek })}
           </Text>
         </View>
       </SectionCard>

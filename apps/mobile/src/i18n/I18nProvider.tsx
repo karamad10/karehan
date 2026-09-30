@@ -1,7 +1,8 @@
 import { createContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { I18nManager } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { type Language, translations } from "./translations";
+import { type Language } from "./translations";
+import { interpolate, translate } from "./translate";
 
 type I18nValue = {
   language: Language;
@@ -20,14 +21,6 @@ const defaultValue: I18nValue = {
 export const I18nContext = createContext<I18nValue>(defaultValue);
 
 const storageKey = "talentsouq.language";
-
-function interpolate(value: string, vars?: Record<string, string | number>) {
-  if (!vars) return value;
-  return Object.entries(vars).reduce(
-    (acc, [key, replacement]) => acc.replaceAll(`{${key}}`, String(replacement)),
-    value,
-  );
-}
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>("en");
@@ -48,7 +41,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         await SecureStore.setItemAsync(storageKey, nextLanguage);
         setLanguageState(nextLanguage);
       },
-      t: (key, vars) => interpolate(translations[language][key] ?? key, vars),
+      t: (key, vars) => translate(language, key, vars),
     };
   }, [language]);
 

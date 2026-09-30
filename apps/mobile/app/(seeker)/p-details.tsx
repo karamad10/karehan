@@ -12,12 +12,13 @@ import {
   NOTICE_PERIOD_LABELS,
   VISA_STATUSES,
   VISA_STATUS_LABELS,
-  COUNTRIES,
   seekerDetailsSchema,
 } from "@talentsouq/shared";
 import { Button, Chip, DateField, Display, Input, PillPicker, SearchSelectField, Text, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
+import { errorText } from "../../src/lib/userError";
+import { countryNameOptions } from "../../src/lib/countryOptions";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import {
@@ -95,7 +96,7 @@ export default function EditDetails() {
       await setSeekerLanguage(uid, languageId, "conversational");
       invalidate();
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't save"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't save"), errorText(e, i18n.t));
     }
   };
   const onSetLevel = async (languageId: string, level: LanguageLevel) => {
@@ -116,7 +117,7 @@ export default function EditDetails() {
       setCertTerm("");
       invalidate();
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't save"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't save"), errorText(e, i18n.t));
     }
   };
   const onRemoveCert = async (id: string) => {
@@ -143,14 +144,14 @@ export default function EditDetails() {
       desired_salary_currency: form.desired_salary_currency ?? "",
     });
     if (!parsed.success) {
-      Alert.alert(i18n.t("Check your details"), parsed.error.issues[0]?.message ?? i18n.t("Please review the form."));
+      Alert.alert(i18n.t("Check your details"), i18n.t(parsed.error.issues[0]?.message ?? "Please review the form."));
       return;
     }
     setSaving(true);
     const { error } = await supabase.from("job_seeker_profiles").update(parsed.data).eq("profile_id", uid);
     setSaving(false);
     if (error) {
-      Alert.alert(i18n.t("Couldn't save"), error.message);
+      Alert.alert(i18n.t("Couldn't save"), errorText(error, i18n.t));
       return;
     }
     invalidate();
@@ -166,7 +167,7 @@ export default function EditDetails() {
 
       <DateField mode="date" label="Date of birth" value={form.date_of_birth} onChange={(value) => set("date_of_birth", value)} maxYear={MAX_BIRTH_YEAR} optional />
       <PillPicker label={i18n.t("Gender")} options={opts(GENDERS, GENDER_LABELS)} selected={form.gender} onSelect={(v) => set("gender", v)} />
-      <SearchSelectField label="Nationality" value={form.nationality || undefined} options={COUNTRIES.map((c) => ({ value: c.en, label: `${c.flag} ${c.en}` }))} onChange={(x) => set("nationality", x ?? "")} searchPlaceholder="Search country" />
+      <SearchSelectField label="Nationality" value={form.nationality || undefined} options={countryNameOptions(i18n.language)} onChange={(x) => set("nationality", x ?? "")} searchPlaceholder="Search country" />
 
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
         <Text style={{ fontSize: t.font.size.meta, color: t.color.ink }}>{i18n.t("Willing to relocate")}</Text>
@@ -212,7 +213,7 @@ export default function EditDetails() {
         {seekerLanguages.map((l) => (
           <View key={l.id} style={{ gap: 6, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.md, padding: t.spacing.sm }}>
             <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text raw style={{ fontFamily: t.font.family.uiBold, color: t.color.ink }}>{l.name}</Text>
+              <Text raw style={{ fontFamily: t.font.family.uiBold, color: t.color.ink }}>{i18n.t(l.name)}</Text>
               <Text onPress={() => onRemoveLanguage(l.id)} style={{ color: t.color.danger, fontSize: t.font.size.meta }}>Remove</Text>
             </View>
             <PillPicker
@@ -226,7 +227,7 @@ export default function EditDetails() {
         {availableLanguages.length ? (
           <PillPicker
             label={i18n.t("Add a language")}
-            options={availableLanguages.map((l) => ({ value: l.id, label: l.name }))}
+            options={availableLanguages.map((l) => ({ value: l.id, label: i18n.t(l.name) }))}
             selected={undefined}
             onSelect={onAddLanguage}
           />

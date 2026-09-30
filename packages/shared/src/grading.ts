@@ -2,10 +2,13 @@
 // every country, so the user picks a system and the grade is validated against
 // it — client-side and server-side (see the education_grade migration).
 
+// `rangeMessage` is written out rather than built from min/max: it is shown
+// under the field and translated by the app, and a sentence glued together
+// from numbers has no translation entry to match.
 export const GRADING_SYSTEMS = [
-  { key: "percentage", label: "Percentage", min: 0, max: 100, decimals: 2 },
-  { key: "gpa_4", label: "GPA (out of 4.0)", min: 0, max: 4, decimals: 2 },
-  { key: "gpa_5", label: "GPA (out of 5.0)", min: 0, max: 5, decimals: 2 },
+  { key: "percentage", label: "Percentage", min: 0, max: 100, decimals: 2, rangeMessage: "Grade must be between 0 and 100" },
+  { key: "gpa_4", label: "GPA (out of 4.0)", min: 0, max: 4, decimals: 2, rangeMessage: "Grade must be between 0 and 4" },
+  { key: "gpa_5", label: "GPA (out of 5.0)", min: 0, max: 5, decimals: 2, rangeMessage: "Grade must be between 0 and 5" },
 ] as const;
 
 // Class-based grading (UK-style) — no numeric value, a fixed set of classes.
@@ -45,6 +48,6 @@ export function validateGrade(
   if (!sys) return "Choose a grading system";
   const n = Number(grade);
   if (Number.isNaN(n)) return "Enter a number";
-  if (n < sys.min || n > sys.max) return `Grade must be between ${sys.min} and ${sys.max}`;
+  if (n < sys.min || n > sys.max) return sys.rangeMessage;
   return null;
 }

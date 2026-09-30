@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Display, Text, Input, SectionCard, Chip, Avatar, SkeletonList, TimelineItem, StatusPill, Button, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
+import { errorText } from "../../src/lib/userError";
 import { useApplicant } from "../../src/applications/useApplicant";
 import { useApplicantProfile } from "../../src/applications/useApplicantProfile";
 import { useApplicantNote } from "../../src/applications/useApplicantNote";
@@ -38,7 +39,7 @@ export default function ApplicantScreen() {
       await saveNote(noteValue);
       setDraft(null); // re-sync to the refetched server note
     } catch (e: any) {
-      Alert.alert("Couldn't save note", e?.message ?? "Please try again.");
+      Alert.alert(i18n.t("Couldn't save note"), errorText(e, i18n.t));
     }
   };
   if (isLoading || !appData?.app) return <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md }}><SkeletonList count={3} /></ScrollView>;

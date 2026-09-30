@@ -12,6 +12,7 @@ import { uploadPublicImage } from "../../src/profile/storage";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
 import { COMPANY_INDUSTRIES, COMPANY_SIZES } from "../../src/employer/companyOptions";
+import { errorText } from "../../src/lib/userError";
 
 export default function CompanyDetails() {
   const router = useRouter();
@@ -48,7 +49,7 @@ export default function CompanyDetails() {
       if (error) throw error;
       invalidate();
     } catch (e: any) {
-      Alert.alert(t("Couldn't upload the photo"), e?.message ?? t("Please try again."));
+      Alert.alert(t("Couldn't upload the photo"), errorText(e, t));
     } finally { setUploadingLogo(false); }
   };
 
@@ -65,7 +66,7 @@ export default function CompanyDetails() {
         website: v.website || null,
       })
       .eq("profile_id", uid);
-    if (error) { Alert.alert(t("Couldn't save"), error.message); return; }
+    if (error) { Alert.alert(t("Couldn't save"), errorText(error, t)); return; }
     invalidate();
     router.back();
   });
@@ -93,7 +94,7 @@ export default function CompanyDetails() {
         control={control}
         name="industry"
         render={({ field }) => (
-          <SearchSelectField label="Industry" value={field.value ?? undefined} options={COMPANY_INDUSTRIES.map((value) => ({ value, label: value }))} onChange={(value) => field.onChange(value ?? "")} searchPlaceholder="Search industries" />
+          <SearchSelectField label="Industry" value={field.value ?? undefined} options={COMPANY_INDUSTRIES.map((value) => ({ value, label: t(value) }))} onChange={(value) => field.onChange(value ?? "")} searchPlaceholder="Search industries" />
         )}
       />
       <Controller

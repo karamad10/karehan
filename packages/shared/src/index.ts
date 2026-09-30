@@ -6,6 +6,8 @@ export type { Database } from "./database.types";
 export * from "./completeness";
 export * from "./profile-validation";
 export * from "./job-types";
+export * from "./job-labels";
+export * from "./taxonomy";
 export * from "./seeker-attributes";
 export * from "./candidate-query";
 export * from "./job-status";

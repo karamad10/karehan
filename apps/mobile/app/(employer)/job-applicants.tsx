@@ -5,6 +5,7 @@ import { APPLICATION_STATUSES, statusMeta, type ApplicationStatus } from "@talen
 import { Chip, Display, EmptyState, ErrorState, Icon, SkeletonList, Text, Card, Avatar, StatusPill } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
+import { DAY_MONTH, formatDate } from "../../src/lib/formatDate";
 import { useJobApplicants } from "../../src/applications/useJobApplicants";
 
 type Filter = ApplicationStatus | "all";
@@ -80,7 +81,7 @@ function ApplicantTile({ a, onPress }: { a: any; onPress: () => void }) {
               numberOfLines={1}
               style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.subtle }}
             >
-              {new Date(a.created_at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+              {formatDate(a.created_at, i18n.language, DAY_MONTH)}
             </Text>
           </View>
         </View>

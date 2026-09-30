@@ -5,6 +5,7 @@ import { TabScreen } from "../ui/TabScreen";
 import { useTheme } from "../theme/useTheme";
 import { useAuth } from "../auth/useAuth";
 import { useI18n } from "../i18n/useI18n";
+import { formatDate } from "../lib/formatDate";
 import { useMessageThreads, useUnreadThreadIds } from "./useMessages";
 
 export function InboxScreen() {
@@ -68,7 +69,7 @@ export function InboxScreen() {
                       }}
                       numberOfLines={1}
                     >
-                      {thread.otherName}
+                      {thread.otherNameIsFallback ? i18n.t(thread.otherName) : thread.otherName}
                     </Text>
                   </View>
                   <Text
@@ -78,12 +79,12 @@ export function InboxScreen() {
                       fontFamily: unread ? t.font.family.uiBold : undefined,
                     }}
                   >
-                    {new Date(thread.lastAt).toLocaleDateString()}
+                    {formatDate(thread.lastAt, i18n.language)}
                   </Text>
                 </View>
-                {thread.jobTitle || thread.subtitle ? (
+                {thread.jobTitle || thread.subtitle || thread.subtitleKey ? (
                   <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, marginTop: 2 }} numberOfLines={1}>
-                    {thread.jobTitle ?? thread.subtitle ?? ""}
+                    {thread.jobTitle || thread.subtitle || (thread.subtitleKey ? i18n.t(thread.subtitleKey) : "")}
                   </Text>
                 ) : null}
               </View>
@@ -98,7 +99,7 @@ export function InboxScreen() {
                 marginTop: 10,
               }}
             >
-              {thread.lastBody ?? thread.postPreview ?? "Start the conversation."}
+              {thread.lastBody ?? thread.postPreview ?? i18n.t("Start the conversation.")}
             </Text>
           </Card>
           );

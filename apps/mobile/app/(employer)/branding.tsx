@@ -6,10 +6,12 @@ import {
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
+import { formatDate } from "../../src/lib/formatDate";
 import { useOrganization } from "../../src/employer/useOrganization";
 import { useCareerPage, useCompanyMedia } from "../../src/employer/useCompanyMedia";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { useBrandingGrant } from "../../src/employer/useBrandingGrant";
+import { errorText } from "../../src/lib/userError";
 
 /** The public career-page host. Kept beside the slug field so the employer can
  *  see the address they are actually publishing. */
@@ -86,7 +88,7 @@ export default function Branding() {
       setSlugDraft(cleaned);
       Alert.alert(i18n.t("Saved"), enabled ? `${CAREERS_BASE}/${cleaned}` : i18n.t("Your career page is hidden."));
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't save the career page"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't save the career page"), errorText(e, i18n.t));
     } finally {
       setSavingPage(false);
     }
@@ -105,7 +107,7 @@ export default function Branding() {
       });
       setStoryTitle(""); setStoryBody(""); setStoryAuthor("");
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't add the story"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't add the story"), errorText(e, i18n.t));
     } finally { setBusy(false); }
   };
 
@@ -123,7 +125,7 @@ export default function Branding() {
       await media.create({ kind: "video", title: videoTitle.trim(), video_url: videoUrl.trim() });
       setVideoTitle(""); setVideoUrl("");
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't add the video"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't add the video"), errorText(e, i18n.t));
     } finally { setBusy(false); }
   };
 
@@ -190,7 +192,10 @@ export default function Branding() {
         <FormNotice
           tone="info"
           title="Branding is free for a little longer"
-          message={`Your career page and logo are included until ${new Date(grant.data.freeUntil!).toLocaleDateString()}. After that, employer branding becomes a paid add-on — or it stays included on Premium.`}
+          message={i18n.t(
+            "Your career page and logo are included until {date}. After that, employer branding becomes a paid add-on — or it stays included on Premium.",
+            { date: formatDate(grant.data.freeUntil, i18n.language) },
+          )}
         />
       ) : null}
       {grant.data && !grant.data.included ? (
@@ -244,7 +249,7 @@ export default function Branding() {
         </View>
       </SectionCard>
 
-      <SectionCard label={`Employee stories · ${stories.length}`} icon="news">
+      <SectionCard label="Employee stories" count={stories.length} icon="news">
         {stories.length === 0 ? <EmptyState icon="news" title="No stories yet" body="Let your team describe what working here is actually like." /> : null}
         <View style={{ gap: 2 }}>{stories.map(mediaRow)}</View>
         {canManage ? (
@@ -257,7 +262,7 @@ export default function Branding() {
         ) : null}
       </SectionCard>
 
-      <SectionCard label={`Corporate videos · ${videos.length}`} icon="video">
+      <SectionCard label="Corporate videos" count={videos.length} icon="video">
         {videos.length === 0 ? <EmptyState icon="video" title="No videos yet" body="Paste a YouTube or Vimeo link to show your workplace." /> : null}
         <View style={{ gap: 2 }}>{videos.map(mediaRow)}</View>
         {canManage ? (

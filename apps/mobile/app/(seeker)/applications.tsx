@@ -8,6 +8,7 @@ import { useTheme } from "../../src/theme/useTheme";
 import { useMyApplications } from "../../src/applications/useMyApplications";
 import { useWithdrawApplication } from "../../src/applications/useWithdrawApplication";
 import { useI18n } from "../../src/i18n/useI18n";
+import { formatDate } from "../../src/lib/formatDate";
 
 export default function Applications() {
   const t = useTheme(); const router = useRouter();
@@ -74,7 +75,7 @@ export default function Applications() {
                 numberOfLines={1}
                 style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}
               >
-                {[a.company, new Date(a.created_at).toLocaleDateString()].filter(Boolean).join(" · ")}
+                {[a.company, formatDate(a.created_at, i18n.language)].filter(Boolean).join(" · ")}
               </Text>
             </View>
             <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.sm }}>

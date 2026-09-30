@@ -88,8 +88,8 @@ export function SkillMarketCard({ audience }: { audience: MatchAudience }) {
           }}
         >
           {isSeeker
-            ? `${tr("Most asked for, across")} ${market.demandSample} ${tr("live roles")}`
-            : `${tr("Your requirements, across")} ${market.demandSample} ${tr("open roles")}`}
+            ? tr("Most asked for, across {count} live roles", { count: market.demandSample })
+            : tr("Your requirements, across {count} open roles", { count: market.demandSample })}
         </Text>
 
         {market.top.map((skillRow) => (
@@ -101,7 +101,7 @@ export function SkillMarketCard({ audience }: { audience: MatchAudience }) {
             caption={
               isSeeker
                 ? `${Math.round(skillRow.demandShare * 100)}%`
-                : `${skillRow.supplyCount} ${tr("of")} ${market.supplySample}`
+                : tr("{supply} of {sample}", { supply: skillRow.supplyCount, sample: market.supplySample })
             }
           />
         ))}
@@ -123,7 +123,7 @@ export function SkillMarketCard({ audience }: { audience: MatchAudience }) {
           >
             {market.gaps.length === 1
               ? tr("1 in-demand skill is missing from your profile")
-              : `${market.gaps.length} ${tr("in-demand skills are missing from your profile")}`}
+              : tr("{count} in-demand skills are missing from your profile", { count: market.gaps.length })}
           </Text>
           <View style={{ flexDirection: row, flexWrap: "wrap", gap: t.spacing.xs }}>
             {market.gaps.map((gap) => (
@@ -177,7 +177,10 @@ function SeekerReadout({ market }: { market: SkillMarket }) {
       </View>
       <Meter value={market.coverage} />
       <Text raw style={{ color: t.color.subtle, fontSize: t.font.size.micro, lineHeight: t.font.line.micro }}>
-        {`${tr("You have")} ${market.coveredTop} ${tr("of the top")} ${market.top.length} ${tr("most-requested skills")}`}
+        {tr("You have {covered} of the top {total} most-requested skills", {
+          covered: market.coveredTop,
+          total: market.top.length,
+        })}
       </Text>
     </View>
   );
@@ -224,7 +227,17 @@ function EmployerReadout({ data }: { data: SkillMarketResult }) {
           {scarce.skill}
         </Text>
         <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
-          {`${tr("Required on")} ${scarce.demandCount} ${scarce.demandCount === 1 ? tr("open role") : tr("open roles")} · ${scarce.supplyCount} ${tr("of")} ${data.market.supplySample} ${tr("candidates have it")} (${availability}%)`}
+          {tr(
+            scarce.demandCount === 1
+              ? "Required on 1 open role · {supply} of {sample} candidates have it ({percent}%)"
+              : "Required on {count} open roles · {supply} of {sample} candidates have it ({percent}%)",
+            {
+              count: scarce.demandCount,
+              supply: scarce.supplyCount,
+              sample: data.market.supplySample,
+              percent: availability,
+            },
+          )}
         </Text>
       </View>
       <Meter value={scarce.supplyCount / Math.max(1, data.market.supplySample)} tone="muted" />

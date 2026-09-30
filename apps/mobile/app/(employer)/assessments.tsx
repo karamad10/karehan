@@ -10,6 +10,7 @@ import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useOrganization } from "../../src/employer/useOrganization";
 import { useAssessmentTemplates, useAssessments } from "../../src/employer/useAssessments";
+import { errorText } from "../../src/lib/userError";
 
 /**
  * Assessment Center (spec Section 6).
@@ -54,7 +55,7 @@ export default function Assessments() {
       });
       setName(""); setProvider(""); setLaunchUrl(""); setShowForm(false);
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't save the assessment"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't save the assessment"), errorText(e, i18n.t));
     } finally {
       setSaving(false);
     }
@@ -146,7 +147,7 @@ export default function Assessments() {
         ) : null}
       </SectionCard>
 
-      <SectionCard label={`Sent · ${sent.assessments.length}`} icon="send">
+      <SectionCard label="Sent" count={sent.assessments.length} icon="send">
         {sent.assessments.length === 0 ? (
           <EmptyState icon="send" title="Nothing sent yet" body="Send an assessment from an applicant's profile." />
         ) : null}

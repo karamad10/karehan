@@ -6,13 +6,25 @@ import * as WebBrowser from "expo-web-browser";
 // screens, and it never needs a code release beyond this constant.
 export const WEB_ORIGIN = "https://talentsouq.it.com";
 
+/**
+ * Every published mailbox, on the domain the company controls (report
+ * RPT-2026-014 §6: `talentsouq.com` belongs to someone else and never received
+ * mail). If the brand domain changes, this is the one place to edit.
+ */
+export const CONTACT = {
+  privacy: "privacy@talentsouq.it.com",
+  hello: "hello@talentsouq.it.com",
+  accounts: "accounts@talentsouq.it.com",
+} as const;
+
 export const LINKS = {
   privacy: `${WEB_ORIGIN}/privacy`,
   terms: `${WEB_ORIGIN}/terms`,
+  contact: `mailto:${CONTACT.hello}`,
 } as const;
 
 /** Where a Premium account reaches its dedicated account manager. */
-export const ACCOUNT_MANAGER_EMAIL = "accounts@talentsouq.it.com";
+export const ACCOUNT_MANAGER_EMAIL = CONTACT.accounts;
 
 /**
  * A pre-addressed mail to the account manager.

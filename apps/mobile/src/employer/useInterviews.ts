@@ -6,6 +6,14 @@ import { useOrganization } from "./useOrganization";
 export type InterviewMode = "video" | "phone" | "on_site";
 export type InterviewStatus = "scheduled" | "completed" | "canceled" | "no_show";
 
+/** Display labels; translation keys. The raw status is never shown. */
+export const INTERVIEW_STATUS_LABELS: Record<InterviewStatus, string> = {
+  scheduled: "Scheduled",
+  completed: "Completed",
+  canceled: "Canceled",
+  no_show: "No show",
+};
+
 export type Interview = {
   id: string;
   application_id: string;

@@ -1,4 +1,5 @@
 import { CREDIT_TYPES, creditLabel, type CreditType } from "@talentsouq/shared";
+import { UserError } from "./userError";
 
 /** The error's own `message`, or the fallback. Never touches the body. */
 function plainMessage(error: unknown, fallback: string): string {
@@ -74,12 +75,21 @@ export function isQuotaExhausted(error: unknown): boolean {
  * candidate, where the charge is a side effect of the insert and there is no
  * function in between to translate it.
  */
-export function quotaErrorMessage(error: unknown): string | null {
+export function quotaError(error: unknown): UserError | null {
   const match = /insufficient ([a-z_]+) credits/i.exec(plainMessage(error, ""));
   if (!match) return null;
   const type = match[1] as CreditType;
   if (!(CREDIT_TYPES as readonly string[]).includes(type)) {
-    return "You have used your whole allowance for this period. Upgrade your package or wait for it to reset.";
+    return new UserError("You have used your whole allowance for this period. Upgrade your package or wait for it to reset.");
   }
-  return `Your ${creditLabel(type)} allowance is used up for this period. Upgrade your package or wait for it to reset.`;
+  return new UserError(
+    "Your {credit} allowance is used up for this period. Upgrade your package or wait for it to reset.",
+    { credit: creditLabel(type) },
+    ["credit"],
+  );
+}
+
+/** `quotaError` as an English sentence, for logs and for callers that only need to know. */
+export function quotaErrorMessage(error: unknown): string | null {
+  return quotaError(error)?.message ?? null;
 }

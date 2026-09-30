@@ -8,13 +8,12 @@ import { useI18n } from "../i18n/useI18n";
 import { SetupProgress } from "./SetupProgress";
 import { useMatchIntent } from "./useMatchIntent";
 import {
-  EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS, LOCATION_MODES,
+  EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS, LOCATION_MODES, LOCATION_MODE_LABELS,
   type MatchAnswers, type MatchAudience,
 } from "@talentsouq/shared";
 
-const MODE_LABELS: Record<string, string> = { on_site: "On-site", remote: "Remote", hybrid: "Hybrid" };
 const seniorityOptions = EXPERIENCE_LEVELS.map((v) => ({ value: v, label: EXPERIENCE_LEVEL_LABELS[v] }));
-const modeOptions = LOCATION_MODES.map((v) => ({ value: v, label: MODE_LABELS[v] }));
+const modeOptions = LOCATION_MODES.map((v) => ({ value: v, label: LOCATION_MODE_LABELS[v] }));
 
 const STEPS = [
   { key: "role", label: "Role" },

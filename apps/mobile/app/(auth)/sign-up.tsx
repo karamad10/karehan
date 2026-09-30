@@ -13,11 +13,13 @@ import { Screen, Input, Button, ServerError, FormNotice, AuthHeader, AuthDivider
 import { useAuth } from "../../src/auth/useAuth";
 import { AppleSignInButton } from "../../src/auth/AppleSignInButton";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
+import { useI18n } from "../../src/i18n/useI18n";
 
 export default function SignUpScreen() {
   const { role, kind } = useLocalSearchParams<{ role: SignupRole; kind?: AccountKind }>();
   const accountKind: AccountKind | undefined = kind === "individual" ? "individual" : undefined;
   const router = useRouter();
+  const i18n = useI18n();
   const { signUpWithEmail, signInWithOAuth } = useAuth();
   const [serverError, setServerError] = useState<string>();
   const [notice, setNotice] = useState<{ kind: "sent" | "exists"; email: string }>();
@@ -59,7 +61,9 @@ export default function SignUpScreen() {
         subtitle={
           accountKind === "individual"
             ? "Search verified talent across MENA. No company account needed."
-            : "Hire faster. Post once, reach everyone."
+            : role === "employer"
+              ? "Hire faster. Post once, reach everyone."
+              : "Find the right opportunity for your future."
         }
       />
       <LanguageSwitcher />
@@ -86,7 +90,7 @@ export default function SignUpScreen() {
       {notice?.kind === "sent" ? (
         <FormNotice
           title="Confirmation email sent"
-          message={`We sent a 6-digit code and confirmation link to ${notice.email}. Check your inbox and spam folder.`}
+          message={i18n.t("We sent a 6-digit code and confirmation link to {email}. Check your inbox and spam folder.", { email: notice.email })}
         />
       ) : null}
       {notice?.kind === "exists" ? (
@@ -94,7 +98,7 @@ export default function SignUpScreen() {
           <FormNotice
             tone="info"
             title="Email already registered"
-            message={`${notice.email} already has an account. Sign in instead, or use Forgot password if needed.`}
+            message={i18n.t("{email} already has an account. Sign in instead, or use Forgot password if needed.", { email: notice.email })}
           />
           <Button
             label="Log in instead"

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { Alert, RefreshControl, View } from "react-native";
-import { quotaErrorMessage } from "../lib/functionError";
+import { quotaError } from "../lib/functionError";
+import { errorText } from "../lib/userError";
 import { useLocalSearchParams } from "expo-router";
 import { Button, Display, Input, KeyboardFormScrollView, SectionCard, SkeletonList, Text } from "../ui";
 import { useAuth } from "../auth/useAuth";
 import { useI18n } from "../i18n/useI18n";
+import { DATE_TIME, formatDate } from "../lib/formatDate";
 import { useTheme } from "../theme/useTheme";
 import {
   threadTargetFromParams,
@@ -82,7 +84,7 @@ export function ThreadScreen() {
       // message unless it is translated.
       Alert.alert(
         i18n.t("Couldn't send"),
-        quotaErrorMessage(e) ?? e?.message ?? i18n.t("Please try again."),
+        errorText(quotaError(e) ?? e, i18n.t),
       );
     } finally {
       setSending(false);
@@ -104,7 +106,9 @@ export function ThreadScreen() {
       }
     >
       <Display raw style={{ fontSize: t.font.size.display }}>
-        {data?.thread.otherName ?? params.title ?? "Messages"}
+        {data?.thread
+          ? data.thread.otherNameIsFallback ? i18n.t(data.thread.otherName) : data.thread.otherName
+          : params.title ?? i18n.t("Messages")}
       </Display>
       {data?.thread.jobTitle ? (
         <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
@@ -143,8 +147,8 @@ export function ThreadScreen() {
               <Text raw style={{ color: t.color.ink }}>
                 {message.body}
               </Text>
-              <Text style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
-                {new Date(message.created_at).toLocaleString()}
+              <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
+                {formatDate(message.created_at, i18n.language, DATE_TIME)}
               </Text>
             </View>
           </View>
@@ -184,7 +188,7 @@ export function ThreadScreen() {
                 } catch (e) {
                   Alert.alert(
                     i18n.t("Couldn't draft a reply"),
-                    e instanceof Error ? e.message : String(e),
+                    errorText(e, i18n.t),
                   );
                 }
               }}

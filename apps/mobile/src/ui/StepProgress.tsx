@@ -46,7 +46,7 @@ export function StepProgress({
             <Pressable
               key={s.key}
               accessibilityRole="button"
-              accessibilityLabel={`${i18n.t(s.label)} — ${i18n.t("Step")} ${i + 1}${isDone ? " ✓" : ""}`}
+              accessibilityLabel={`${i18n.t(s.label)} — ${i18n.t("Step {n}", { n: i + 1 })}${isDone ? " ✓" : ""}`}
               accessibilityState={{ selected: isCurrent, disabled: !allowed }}
               disabled={!allowed}
               onPress={() => onJump(i)}
@@ -83,7 +83,7 @@ export function StepProgress({
         })}
       </View>
       <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
-        {`${i18n.t("Step")} ${index + 1} ${i18n.t("of")} ${steps.length} · `}
+        {`${i18n.t("Step {n} of {total}", { n: index + 1, total: steps.length })} · `}
         <Text raw style={{ color: t.color.primary, fontFamily: t.font.family.uiBold, fontSize: t.font.size.meta }}>
           {i18n.t(steps[index].label)}
         </Text>

@@ -19,6 +19,7 @@ import { SetupProgress } from "../../src/profile/SetupProgress";
 import { useAuth } from "../../src/auth/useAuth";
 import { COMPANY_INDUSTRIES, COMPANY_SIZES } from "../../src/employer/companyOptions";
 import { SOLO_TIER_ENABLED } from "../../src/billing/soloTier";
+import { errorText } from "../../src/lib/userError";
 
 const STEPS = [
   { key: "company", label: "Company" },
@@ -149,7 +150,7 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
       await supabase.from("employer_profiles").update({ logo_url: url }).eq("profile_id", uid);
       invalidate();
     } catch (e: any) {
-      Alert.alert(tr("Couldn't upload the photo"), e?.message ?? tr("Please try again."));
+      Alert.alert(tr("Couldn't upload the photo"), errorText(e, tr));
     } finally { setUploadingLogo(false); }
   };
 
@@ -165,12 +166,12 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
       // less clearly.
       ...(individual && license.trim() ? { p_trade_license: license.trim() } : {}),
     });
-    if (kindError) { Alert.alert(tr("Couldn't save"), kindError.message); return; }
+    if (kindError) { Alert.alert(tr("Couldn't save"), errorText(kindError, tr)); return; }
     const { error } = await supabase.from("employer_profiles").update({
       logo_url: logo ?? null, company_name: v.company_name, industry: v.industry,
       size: v.size, hq_location: v.hq_location, website: v.website || null,
     }).eq("profile_id", uid);
-    if (error) { Alert.alert(tr("Couldn't save"), error.message); return; }
+    if (error) { Alert.alert(tr("Couldn't save"), errorText(error, tr)); return; }
     invalidate();
     onNext();
   });
@@ -205,7 +206,7 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
       {individual ? (
         <Input label="Trade licence number (optional)" value={license} onChangeText={setLicense} autoCapitalize="characters" />
       ) : null}
-      <Controller control={control} name="industry" render={({ field }) => (<SearchSelectField label="Industry" value={field.value ?? undefined} options={COMPANY_INDUSTRIES.map((value) => ({ value, label: value }))} onChange={(value) => field.onChange(value ?? "")} searchPlaceholder="Search industries" />)} />
+      <Controller control={control} name="industry" render={({ field }) => (<SearchSelectField label="Industry" value={field.value ?? undefined} options={COMPANY_INDUSTRIES.map((value) => ({ value, label: tr(value) }))} onChange={(value) => field.onChange(value ?? "")} searchPlaceholder="Search industries" />)} />
       <Controller control={control} name="size" render={({ field }) => (<SearchSelectField label="Company size" value={field.value ?? undefined} options={COMPANY_SIZES.map((value) => ({ value, label: value }))} onChange={(value) => field.onChange(value ?? "")} />)} />
       <Controller control={control} name="hq_location" render={({ field }) => (<CityCountryField cityLabel="Headquarters city" countryLabel="Headquarters country" value={field.value ?? ""} onChange={field.onChange} />)} />
       <Controller control={control} name="website" render={({ field, fieldState }) => (<Input label="Website" autoCapitalize="none" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
@@ -226,7 +227,7 @@ function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { p
     setSaving(true);
     const { error } = await supabase.from("employer_profiles").update({ description }).eq("profile_id", uid);
     setSaving(false);
-    if (error) { Alert.alert(tr("Couldn't save"), error.message); return; }
+    if (error) { Alert.alert(tr("Couldn't save"), errorText(error, tr)); return; }
     invalidate();
     onNext();
   };
@@ -254,7 +255,7 @@ function ContactStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
     const { error } = await supabase.from("employer_profiles").update({
       contact_name: v.contact_name, contact_email: v.contact_email || null, contact_phone: v.contact_phone,
     }).eq("profile_id", uid);
-    if (error) { Alert.alert(tr("Couldn't save"), error.message); return; }
+    if (error) { Alert.alert(tr("Couldn't save"), errorText(error, tr)); return; }
     invalidate();
     onNext();
   });

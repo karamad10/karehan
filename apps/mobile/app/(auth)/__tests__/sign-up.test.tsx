@@ -1,15 +1,43 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react-native";
 import SignUpScreen from "../sign-up";
+import { inArabic } from "../../../src/i18n/testing";
 
 const mockSignUpWithEmail = jest.fn(async () => ({}));
 const mockSignInWithOAuth = jest.fn(async () => ({}));
 const mockPush = jest.fn();
 jest.mock("../../../src/auth/useAuth", () => ({ useAuth: () => ({ signUpWithEmail: mockSignUpWithEmail, signInWithOAuth: mockSignInWithOAuth }) }));
-jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => ({ role: "job_seeker" }) }));
+let mockParams: Record<string, string> = { role: "job_seeker" };
+jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => mockParams }));
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = { role: "job_seeker" };
   mockSignUpWithEmail.mockResolvedValue({});
+});
+
+// Report RPT-2026-014 §7: the seeker path showed the employer's line.
+it("shows the seeker line to a job seeker", () => {
+  render(<SignUpScreen />);
+  expect(screen.getByText("Find the right opportunity for your future.")).toBeOnTheScreen();
+  expect(screen.queryByText(/Hire faster/)).toBeNull();
+});
+
+it("shows the employer line to an employer", () => {
+  mockParams = { role: "employer" };
+  render(<SignUpScreen />);
+  expect(screen.getByText("Hire faster. Post once, reach everyone.")).toBeOnTheScreen();
+  expect(screen.queryByText("Find the right opportunity for your future.")).toBeNull();
+});
+
+it("shows the recruiter line to an individual recruiter", () => {
+  mockParams = { role: "employer", kind: "individual" };
+  render(<SignUpScreen />);
+  expect(screen.getByText("Search verified talent across MENA. No company account needed.")).toBeOnTheScreen();
+});
+
+it("renders the seeker subtitle in Arabic", () => {
+  render(inArabic(<SignUpScreen />));
+  expect(screen.getByText("اعثر على الفرصة المناسبة لمستقبلك.")).toBeOnTheScreen();
 });
 
 it("shows an error for a short password and does not submit", async () => {

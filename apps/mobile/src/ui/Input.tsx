@@ -86,6 +86,7 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
             ...(multiline ? { minHeight: 120, textAlignVertical: "top" as const } : null),
           }}
           {...input}
+          placeholder={input.placeholder ? i18n.t(input.placeholder) : undefined}
         />
         {hasPasswordToggle ? (
           <Pressable
@@ -107,7 +108,8 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
         ) : null}
         </View>
       </View>
-      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{error}</Text> : null}
+      {/* Validation messages are English keys from the shared zod schemas. */}
+      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{i18n.t(error)}</Text> : null}
     </View>
   );
 }

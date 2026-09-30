@@ -1,8 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  CREDIT_TYPES, type CreditBalance, type CreditType, hasCredits,
+  CREDIT_TYPES, type CreditBalance, type CreditType, creditLabel, hasCredits,
 } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
+import { UserError } from "../lib/userError";
 import { useAuth } from "../auth/useAuth";
 
 /**
@@ -67,7 +68,7 @@ export function useEmployerCredits() {
    */
   async function consume(type: CreditType, amount = 1) {
     if (!hasCredits(balanceOf(type), amount)) {
-      throw new Error(`You don't have enough ${type.replace("_", " ")} credits.`);
+      throw new UserError("You don't have enough {credit} left.", { credit: creditLabel(type) }, ["credit"]);
     }
     const { error } = await supabase.rpc("consume_credit", {
       p_credit_type: type,

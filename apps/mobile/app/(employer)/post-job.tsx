@@ -4,16 +4,18 @@ import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import {
-  postJobSchema, type PostJobInput, EMPLOYMENT_TYPES, LOCATION_MODES, canFeature,
+  postJobSchema, type PostJobInput, EMPLOYMENT_TYPES, EMPLOYMENT_TYPE_LABELS, LOCATION_MODES, LOCATION_MODE_LABELS, canFeature,
   EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS, EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS,
-  GENDERS, GENDER_LABELS, COUNTRIES,
+  GENDERS, GENDER_LABELS,
 } from "@talentsouq/shared";
 import {
   Display, Text, Input, Button, Chip, DateField, PillPicker, KeyboardFormScrollView,
   CityCountryField, SearchSelectField, StepProgress, FormNotice, Card,
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
-import { quotaErrorMessage } from "../../src/lib/functionError";
+import { quotaError } from "../../src/lib/functionError";
+import { errorText } from "../../src/lib/userError";
+import { countryNameOptions } from "../../src/lib/countryOptions";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 import { useSubscription } from "../../src/billing/useSubscription";
 import { fetchCategories } from "../../src/jobs/categories";
@@ -139,12 +141,13 @@ export default function PostJob() {
     } catch (e: any) {
       // A job posting spends a job credit (charged by a trigger), so "you have
       // no postings left this year" arrives as a raw constraint message.
-      const quota = quotaErrorMessage(e);
+      const quota = quotaError(e);
       setSubmitError(
         quota
-          ?? (e?.message
-            ? `${i18n.t("Couldn't save the job.")} ${e.message}`
-            : i18n.t("Couldn't save the job. Please try again.")),
+          ? errorText(quota, i18n.t)
+          : e?.message
+            ? `${i18n.t("Couldn't save the job.")}\n${errorText(e, i18n.t)}`
+            : i18n.t("Couldn't save the job. Please try again."),
       );
     }
   }, () => {
@@ -186,15 +189,15 @@ export default function PostJob() {
       {step === 0 ? (
         <>
           <Controller control={control} name="title" render={({ field, fieldState }) => (<Input label="Job title" value={field.value} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
-          <SearchSelectField label="Category" value={category || undefined} options={categories.map((value) => ({ value, label: value }))} onChange={(value) => value && setValue("category", value, { shouldValidate: formState.isSubmitted })} searchPlaceholder="Search categories" />
-          <SearchSelectField label="Employment type" value={employmentType} options={EMPLOYMENT_TYPES.map((value) => ({ value, label: i18n.t(value.replaceAll("_", " ")) }))} onChange={(value) => value && setValue("employment_type", value as PostJobInput["employment_type"])} />
+          <SearchSelectField label="Category" value={category || undefined} options={categories.map((value) => ({ value, label: i18n.t(value) }))} onChange={(value) => value && setValue("category", value, { shouldValidate: formState.isSubmitted })} searchPlaceholder="Search categories" />
+          <SearchSelectField label="Employment type" value={employmentType} options={EMPLOYMENT_TYPES.map((value) => ({ value, label: i18n.t(EMPLOYMENT_TYPE_LABELS[value]) }))} onChange={(value) => value && setValue("employment_type", value as PostJobInput["employment_type"])} />
           <Controller control={control} name="title_ar" render={({ field, fieldState }) => (<Input label="Job title (Arabic, optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} error={fieldState.error?.message} />)} />
         </>
       ) : null}
 
       {step === 1 ? (
         <>
-          <SearchSelectField label="Location" value={locationMode} options={LOCATION_MODES.map((value) => ({ value, label: i18n.t(value.replaceAll("_", " ")) }))} onChange={(value) => value && setValue("location_mode", value as PostJobInput["location_mode"])} />
+          <SearchSelectField label="Location" value={locationMode} options={LOCATION_MODES.map((value) => ({ value, label: i18n.t(LOCATION_MODE_LABELS[value]) }))} onChange={(value) => value && setValue("location_mode", value as PostJobInput["location_mode"])} />
           <Controller control={control} name="location_text" render={({ field }) => (<CityCountryField cityLabel="City (optional)" countryLabel="Country" value={field.value ?? ""} onChange={field.onChange} />)} />
           <SearchSelectField label="Salary currency" value={currency ?? "SAR"} options={CURRENCIES.map((value) => ({ value, label: value }))} onChange={(value) => value && setValue("salary_currency", value)} />
           <View style={{ flexDirection: row, gap: t.spacing.sm }}>
@@ -258,7 +261,7 @@ export default function PostJob() {
             ) : null}
           </View>
 
-          <Controller control={control} name="nationality_requirement" render={({ field }) => (<SearchSelectField label="Nationality requirement (optional)" value={field.value || undefined} options={COUNTRIES.map((c) => ({ value: c.en, label: `${c.flag} ${c.en}` }))} onChange={(v) => field.onChange(v ?? "")} searchPlaceholder="Search country" />)} />
+          <Controller control={control} name="nationality_requirement" render={({ field }) => (<SearchSelectField label="Nationality requirement (optional)" value={field.value || undefined} options={countryNameOptions(i18n.language)} onChange={(v) => field.onChange(v ?? "")} searchPlaceholder="Search country" />)} />
           <Controller control={control} name="designation" render={({ field, fieldState }) => (<Input label="Designation (optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
         </>
       ) : null}

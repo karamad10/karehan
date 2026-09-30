@@ -4,6 +4,7 @@ import NativeDateTimePicker from "@expo/ui/community/datetime-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
+import { formatDate } from "../lib/formatDate";
 import { Text } from "./Text";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
@@ -35,7 +36,7 @@ export function DateField(props: Props) {
   const { label, error, minYear = 1950, maxYear = CURRENT_YEAR, optional, placeholder } = props;
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { isRTL, t: tr } = useI18n();
+  const { isRTL, language, t: tr } = useI18n();
   const earliest = props.minimumDate ?? new Date(minYear, 0, 1, 12);
   const latest = props.maximumDate ?? new Date(maxYear, 11, 31, 12);
   const fallback = latest < new Date() ? latest : new Date();
@@ -47,7 +48,7 @@ export function DateField(props: Props) {
     if (!hasValue) return placeholder ?? tr(props.mode === "year" ? "Select year" : props.mode === "month" ? "Select month & year" : "Select date");
     if (props.mode === "year") return String(props.value);
     const date = valueAsDate(props, fallback);
-    return date.toLocaleDateString([], props.mode === "month" ? { month: "long", year: "numeric" } : { day: "numeric", month: "long", year: "numeric" });
+    return formatDate(date, language, props.mode === "month" ? { month: "long", year: "numeric" } : { day: "numeric", month: "long", year: "numeric" });
   })();
 
   const commit = (selected: Date) => {
@@ -96,7 +97,7 @@ export function DateField(props: Props) {
           </Pressable>
         ) : null}
       </Pressable>
-      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{error}</Text> : null}
+      {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta }}>{tr(error)}</Text> : null}
 
       {open && Platform.OS === "android" ? picker : null}
       {Platform.OS === "ios" ? (

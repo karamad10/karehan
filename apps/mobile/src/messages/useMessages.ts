@@ -29,7 +29,12 @@ type ThreadRow = {
 export type InboxThread = {
   id: string;
   otherName: string;
+  /** True when `otherName` is a placeholder ("Applicant"), which is a translation key; a real name never is. */
+  otherNameIsFallback?: boolean;
+  /** User data (a seeker's headline). Shown as-is. */
   subtitle?: string | null;
+  /** A fixed phrase ("Hiring team"), used when there is no `subtitle`. A translation key. */
+  subtitleKey?: string | null;
   jobTitle?: string | null;
   postPreview?: string | null;
   lastBody?: string;
@@ -69,10 +74,17 @@ function mapThread(row: ThreadRow, viewerId: string | null, viewerRole: string |
   const last = newestMessage(row);
   const other = viewerId === row.participant_a_id ? row.participant_b : row.participant_a;
   const otherId = viewerId === row.participant_a_id ? row.participant_b_id : row.participant_a_id;
-  const seekerName = row.job_seeker_profiles?.profiles?.full_name ?? "Applicant";
-  const companyName = row.employer_profiles?.company_name ?? "Employer";
-  const participantName = other?.full_name ?? fallbackName(other?.role);
-  const postAuthorName = row.posts?.author_name ?? fallbackName(row.posts?.author_role);
+  const seekerName = row.job_seeker_profiles?.profiles?.full_name ?? null;
+  const companyName = row.employer_profiles?.company_name ?? null;
+  const participantName = other?.full_name ?? null;
+  const postAuthorName = row.posts?.author_name ?? null;
+  const fallback = row.job_id && otherId === row.employer_id
+      ? "Employer"
+      : row.job_id && otherId === row.seeker_id
+        ? "Applicant"
+      : row.post_id && row.posts && otherId === row.posts.author_id
+        ? fallbackName(row.posts?.author_role)
+        : fallbackName(other?.role);
   const otherName = row.job_id && otherId === row.employer_id
       ? companyName
       : row.job_id && otherId === row.seeker_id
@@ -82,9 +94,11 @@ function mapThread(row: ThreadRow, viewerId: string | null, viewerRole: string |
         : participantName;
   return {
     id: row.id,
-    otherName,
-    subtitle: row.job_id
-      ? viewerRole === "employer" ? row.job_seeker_profiles?.headline : "Hiring team"
+    otherName: otherName ?? fallback,
+    otherNameIsFallback: !otherName,
+    subtitle: row.job_id && viewerRole === "employer" ? row.job_seeker_profiles?.headline : null,
+    subtitleKey: row.job_id
+      ? viewerRole === "employer" ? null : "Hiring team"
       : row.post_id
         ? "Post author"
         : "Direct message",

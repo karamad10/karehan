@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Animated, Easing, View, type DimensionValue } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { Card } from "./Card";
+import { useI18n } from "../i18n/useI18n";
 
 /** Pulsing placeholder bar. Compose into screen-specific skeletons. */
 function Skeleton({
@@ -73,8 +74,9 @@ function SkeletonCard() {
 /** A column of SkeletonCards for feed loading states. */
 export function SkeletonList({ count = 3 }: { count?: number }) {
   const t = useTheme();
+  const i18n = useI18n();
   return (
-    <View style={{ gap: t.spacing.sm }} accessibilityLabel="Loading">
+    <View style={{ gap: t.spacing.sm }} accessibilityLabel={i18n.t("Loading")}>
       {Array.from({ length: count }, (_, i) => (
         <SkeletonCard key={i} />
       ))}

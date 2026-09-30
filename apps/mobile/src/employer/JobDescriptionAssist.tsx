@@ -4,6 +4,7 @@ import { Button, SectionCard, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useRecruiterAi } from "./useRecruiterAi";
+import { errorText } from "../lib/userError";
 
 /**
  * Job Description Generator (spec Section 4).
@@ -41,7 +42,7 @@ export function JobDescriptionAssist({
     if (!canAfford("job_description")) {
       Alert.alert(
         i18n.t("Not enough AI credits"),
-        `${i18n.t("This needs")} ${cost} · ${remaining} ${i18n.t("left")}`,
+        i18n.t("This needs {cost} · {remaining} left", { cost, remaining }),
       );
       return;
     }
@@ -69,7 +70,7 @@ export function JobDescriptionAssist({
 
       onDraft({ title: draft.title, description });
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't write the description"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't write the description"), errorText(e, i18n.t));
     }
   };
 
@@ -80,7 +81,7 @@ export function JobDescriptionAssist({
           {"Drafts a description from the title and details above. It replaces what's in the description field, so generate before you write."}
         </Text>
         <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
-          {`${cost} ${i18n.t("AI credits")} · ${remaining} ${i18n.t("left")}`}
+          {i18n.t(cost === 1 ? "1 AI credit · {remaining} left" : "{cost} AI credits · {remaining} left", { cost, remaining })}
         </Text>
         <Button label="Write a draft" icon="ai" variant="secondary" loading={busy} onPress={onGenerate} />
       </View>

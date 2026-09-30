@@ -70,8 +70,8 @@ export function CompanionHero({
     ? tr("Let's tune your search")
     : matchCount > 0
       ? audience === "seeker"
-        ? `${matchCount} ${matchCount === 1 ? tr("role worth a look") : tr("roles worth a look")}`
-        : `${matchCount} ${matchCount === 1 ? tr("candidate worth a look") : tr("candidates worth a look")}`
+        ? tr(matchCount === 1 ? "1 role worth a look" : "{count} roles worth a look", { count: matchCount })
+        : tr(matchCount === 1 ? "1 candidate worth a look" : "{count} candidates worth a look", { count: matchCount })
       : tr("Standing by for new matches");
 
   const subline = !configured
@@ -79,7 +79,7 @@ export function CompanionHero({
       ? tr("Answer a few questions and TalentAi will watch the market for roles that fit you.")
       : tr("Answer a few questions and TalentAi will watch for candidates who fit your roles.")
     : bestScore !== null
-      ? `${tr("Best fit")} ${Math.round(bestScore * 100)}%`
+      ? tr("Best fit {percent}%", { percent: Math.round(bestScore * 100) })
       : tr("Run a search to see what's out there.");
 
   return (
@@ -155,7 +155,7 @@ export function CompanionHero({
           <Button
             label={
               cooldownActive
-                ? `${tr("Next search in")} ${cooldownDays} ${cooldownDays === 1 ? tr("day") : tr("days")}`
+                ? tr(cooldownDays === 1 ? "Next search in 1 day" : "Next search in {count} days", { count: cooldownDays })
                 : audience === "seeker"
                   ? "Find roles now"
                   : "Find candidates now"

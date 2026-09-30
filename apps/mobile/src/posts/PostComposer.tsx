@@ -7,6 +7,7 @@ import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useCreatePost } from "./usePosts";
 import { POST_MAX_CHARS, POST_MAX_IMAGES } from "./types";
+import { errorText } from "../lib/userError";
 
 /**
  * The expanded composer.
@@ -91,7 +92,7 @@ export function PostComposer({
       onClose();
       Alert.alert(i18n.t("Published"));
     } catch (error: any) {
-      Alert.alert(i18n.t("Couldn't publish"), error?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't publish"), errorText(error, i18n.t));
     } finally {
       setUploadInfo(null);
     }
@@ -188,7 +189,7 @@ export function PostComposer({
           </View>
           {uploadInfo ? (
             <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
-              {i18n.t("Uploading…")} {uploadInfo.done}/{uploadInfo.total}
+              {i18n.t("Uploading… {done}/{total}", { done: uploadInfo.done, total: uploadInfo.total })}
             </Text>
           ) : null}
           <View style={{ flexDirection: row, gap: t.spacing.xs }}>

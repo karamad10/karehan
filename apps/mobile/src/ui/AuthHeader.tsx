@@ -8,9 +8,9 @@ const TS_MARK_LIGHT = require("../../assets/images/ts-mark.png");
 const TS_MARK_DARK = require("../../assets/images/ts-mark-ondark.png");
 
 /**
- * Auth header: TalentSouq brand lockup (TS mark + wordmark) over an uppercase
- * eyebrow kicker, large title, and subtitle. The app name stays "TalentSouq"
- * (raw); eyebrow/title/subtitle are translatable.
+ * Auth header: TalentSouq brand lockup (TS mark + wordmark + "by Triovate")
+ * over an eyebrow kicker, large title, and subtitle. The app name and the
+ * signature stay Latin (raw); eyebrow/title/subtitle are translatable.
  */
 export function AuthHeader({
   eyebrow,
@@ -34,18 +34,24 @@ export function AuthHeader({
           style={{ width: 40, height: 40 }}
           accessibilityIgnoresInvertColors
         />
-        <Text
-          raw
-          style={{
-            fontFamily: t.font.family.display,
-            fontSize: t.font.size.lg,
-            lineHeight: t.font.line.lg,
-            letterSpacing: t.font.tracking.lg,
-            color: t.color.ink,
-          }}
-        >
-          TalentSouq
-        </Text>
+        <View style={{ alignItems: i18n.isRTL ? "flex-end" : "flex-start" }}>
+          <Text
+            raw
+            style={{
+              fontFamily: t.font.family.display,
+              fontSize: t.font.size.lg,
+              lineHeight: t.font.line.lg,
+              letterSpacing: t.font.tracking.lg,
+              color: t.color.ink,
+            }}
+          >
+            TalentSouq
+          </Text>
+          {/* The parent-brand signature on every auth screen (report RPT-2026-014 §7). */}
+          <Text raw style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.muted }}>
+            by Triovate
+          </Text>
+        </View>
       </View>
       {/* Sentence case, not ALL-CAPS with 1.4 tracking: the old treatment was
           shouting, and `.toUpperCase()` is a no-op in Arabic while the tracking

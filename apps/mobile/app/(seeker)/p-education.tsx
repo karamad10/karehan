@@ -8,6 +8,7 @@ import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useI18n } from "../../src/i18n/useI18n";
+import { errorText } from "../../src/lib/userError";
 
 const EMPTY: EducationInput = { institution: "", degree: "", field_of_study: "", start_year: null, end_year: null, grade_system: "", grade: "", description: "" };
 
@@ -35,12 +36,12 @@ export default function EditEducation() {
     const { error } = editingId
       ? await supabase.from("education").update(payload).eq("id", editingId)
       : await supabase.from("education").insert({ profile_id: uid, ...payload });
-    if (error) { Alert.alert(i18n.t("Couldn't save"), error.message); return; }
+    if (error) { Alert.alert(i18n.t("Couldn't save"), errorText(error, i18n.t)); return; }
     cancel(); invalidate();
   });
   const remove = async (id: string) => {
     const { error } = await supabase.from("education").delete().eq("id", id);
-    if (error) { Alert.alert(i18n.t("Couldn't delete"), error.message); return; }
+    if (error) { Alert.alert(i18n.t("Couldn't delete"), errorText(error, i18n.t)); return; }
     if (editingId === id) cancel();
     invalidate();
   };

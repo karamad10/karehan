@@ -1,5 +1,6 @@
 import { statusMeta, type ApplicationStatus, type StatusVariant } from "@talentsouq/shared";
 import { Badge, type BadgeTone } from "./Badge";
+import { useI18n } from "../i18n/useI18n";
 
 /**
  * Application status, on the shared <Badge> geometry.
@@ -26,9 +27,11 @@ const TONES: Record<StatusVariant, BadgeTone> = {
 };
 
 export function StatusPill({ status, count }: { status: ApplicationStatus; count?: number }) {
+  const i18n = useI18n();
   const { label, variant } = statusMeta(status);
   // `count` turns the pill into a tally ("Submitted · 1") for the home
-  // breakdown. Undefined — the common case, one row's own status — is the plain
-  // label, so no existing call site changes.
-  return <Badge label={count === undefined ? label : `${label} · ${count}`} tone={TONES[variant]} />;
+  // breakdown. Translate first, then append: "Submitted · 1" is not a key, so
+  // the tally used to leave the status in English.
+  const text = i18n.t(label);
+  return <Badge raw label={count === undefined ? text : `${text} · ${count}`} tone={TONES[variant]} />;
 }

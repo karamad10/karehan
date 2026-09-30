@@ -4,7 +4,9 @@ import { Button, EmptyState, ErrorState, Icon, SkeletonList, Text, ListRow } fro
 import { TabScreen } from "../../src/ui/TabScreen";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
+import { formatDate } from "../../src/lib/formatDate";
 import { useMyInvites } from "../../src/invites/useMyInvites";
+import { errorText } from "../../src/lib/userError";
 
 export default function Invites() {
   const t = useTheme();
@@ -17,14 +19,14 @@ export default function Invites() {
       await respond(id, "accepted");
       router.push({ pathname: "/(seeker)/job-detail", params: { id: jobId } });
     } catch (e: any) {
-      Alert.alert(i18n.t("Something went wrong"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Something went wrong"), errorText(e, i18n.t));
     }
   };
   const decline = async (id: string) => {
     try {
       await respond(id, "declined");
     } catch (e: any) {
-      Alert.alert(i18n.t("Something went wrong"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Something went wrong"), errorText(e, i18n.t));
     }
   };
 
@@ -66,7 +68,7 @@ export default function Invites() {
             ) : (
               <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
                 <Icon name="calendar" size={t.icon.xs} />
-                <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{new Date(inv.createdAt).toLocaleDateString()}</Text>
+                <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{formatDate(inv.createdAt, i18n.language)}</Text>
               </View>
             )}
           </ListRow>

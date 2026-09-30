@@ -46,7 +46,7 @@ export function HeroDivider() {
 /** A pill on the hero surface (role label, status). */
 export function HeroChip({ label }: { label: string }) {
   const t = useTheme();
-  const { isRTL } = useI18n();
+  const { isRTL, t: tr } = useI18n();
   return (
     <View style={{ alignSelf: isRTL ? "flex-end" : "flex-start" }}>
       <View
@@ -73,7 +73,7 @@ export function HeroChip({ label }: { label: string }) {
           paddingHorizontal: t.spacing.ms,
         }}
       >
-        {label}
+        {tr(label)}
       </Text>
     </View>
   );

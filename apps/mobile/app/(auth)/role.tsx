@@ -75,8 +75,10 @@ export default function RoleScreen() {
                 Souq
               </Text>
             </View>
-            <Text raw style={{ fontSize: 11, letterSpacing: 4, color: t.color.muted, marginTop: 2 }}>
-              by TRIOVATE
+            {/* The parent-brand signature (report RPT-2026-014 §10). Latin in
+                both languages, so it stays raw. */}
+            <Text raw style={{ fontSize: 12, letterSpacing: 0.5, color: t.color.muted, marginTop: 2 }}>
+              by Triovate
             </Text>
           </View>
         </View>
@@ -86,10 +88,10 @@ export default function RoleScreen() {
       {/* Headline + subtitle */}
       <View style={{ gap: 10 }}>
         <Text style={{ fontFamily: t.font.family.display, fontSize: t.font.size.display, color: t.color.ink, lineHeight: 34 }}>
-          Find Talent. Build Futures.
+          Opportunity meets ambition.
         </Text>
         <Text style={{ color: t.color.muted, fontSize: t.font.size.body, lineHeight: 23 }}>
-          The smart recruitment platform connecting talent with the right opportunities across MENA.
+          The recruitment platform connecting talent in the Gulf and Syria with the teams hiring there.
         </Text>
       </View>
 

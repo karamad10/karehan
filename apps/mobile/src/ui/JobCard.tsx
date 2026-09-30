@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
-import { jobBadges, type JobBadgeTone } from "@talentsouq/shared";
+import { employmentTypeLabel, jobBadges, locationModeLabel, type JobBadgeTone } from "@talentsouq/shared";
 import { useTheme } from "../theme/useTheme";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
@@ -64,8 +64,8 @@ export const JobCard = memo(function JobCard({
 
   // One muted meta line instead of four icon+text clusters that wrapped to two rows.
   const meta = [
-    job.employment_type ? i18n.t(String(job.employment_type).replace("_", " ")) : null,
-    job.location_mode ? i18n.t(String(job.location_mode)) : null,
+    job.employment_type ? i18n.t(employmentTypeLabel(job.employment_type) ?? "") : null,
+    job.location_mode ? i18n.t(locationModeLabel(job.location_mode) ?? "") : null,
     experience,
     salary,
   ]

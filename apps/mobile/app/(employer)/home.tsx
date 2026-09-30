@@ -3,6 +3,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { PageTitle } from "../../src/ui";
 import { HeaderActions } from "../../src/ui/HeaderActions";
 import { useTheme } from "../../src/theme/useTheme";
+import { greetingLabel } from "../../src/lib/greeting";
 import { useDashboardSummary } from "../../src/employer/useDashboardSummary";
 import { EmployerDashboard } from "../../src/employer/EmployerDashboard";
 
@@ -18,7 +19,7 @@ export default function EmployerHome() {
         refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
       >
         <PageTitle
-          title={`Good ${greeting.toLowerCase()}`}
+          title={greetingLabel(greeting)}
           eyebrow="Welcome"
           right={
             <HeaderActions

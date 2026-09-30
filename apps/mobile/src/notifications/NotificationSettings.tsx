@@ -3,6 +3,8 @@ import { SkeletonList, Text, SectionCard } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useNotificationPreferences } from "./useNotificationPreferences";
 import { useI18n } from "../i18n/useI18n";
+import { useAuth } from "../auth/useAuth";
+import { enablePushNotifications } from "./usePushRegistration";
 
 function Row({
   label,
@@ -33,6 +35,7 @@ function Row({
 export function NotificationSettings() {
   const t = useTheme();
   const { data, set, isLoading } = useNotificationPreferences();
+  const { userId } = useAuth();
 
   if (isLoading || !data) {
     return (
@@ -55,7 +58,12 @@ export function NotificationSettings() {
           label="Push notifications"
           sub="Master switch for this device"
           value={data.push_enabled}
-          onChange={(v) => set({ push_enabled: v })}
+          onChange={(v) => {
+            set({ push_enabled: v });
+            // Turning push on here is the user asking for it, so this is the one
+            // place that may show the system prompt after "Not now".
+            if (v && userId) void enablePushNotifications(userId);
+          }}
         />
       </SectionCard>
       <SectionCard label="What to notify me about" icon="bell">

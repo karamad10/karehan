@@ -44,7 +44,7 @@ export default function VerifyEmailScreen() {
     setNote(undefined);
     if (!email) return setError(t("We don't know which address to verify. Sign in again to continue."));
     if (code.trim().length < OTP_MIN_LENGTH) {
-      return setError(`${t("Enter the full code")} (${OTP_MIN_LENGTH}–${OTP_MAX_LENGTH} ${t("digits")}).`);
+      return setError(t("Enter the full code ({min}–{max} digits).", { min: OTP_MIN_LENGTH, max: OTP_MAX_LENGTH }));
     }
     setBusy(true); setError(undefined);
     const { error } = await verifyEmailOtp(email, code);
@@ -67,9 +67,9 @@ export default function VerifyEmailScreen() {
   return (
     <Screen scroll>
       <Display style={{ fontSize: 26, letterSpacing: -0.5 }}>Verify your email</Display>
-      <Text style={{ color: theme.color.muted }}>
+      <Text raw style={{ color: theme.color.muted }}>
         {email
-          ? `${t("We sent a code to")} ${email}. ${t("Enter it below, or tap the link in the email.")}`
+          ? t("We sent a code to {email}. Enter it below, or tap the link in the email.", { email })
           : t("We sent you a confirmation link. Open it on this device to finish signing in.")}
       </Text>
 

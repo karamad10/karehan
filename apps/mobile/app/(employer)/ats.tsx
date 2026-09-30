@@ -9,6 +9,7 @@ import {
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
+import { formatDate } from "../../src/lib/formatDate";
 import { useAtsFunnel } from "../../src/employer/useAtsFunnel";
 import { useEmployerJobs } from "../../src/jobs/useEmployerJobs";
 
@@ -115,7 +116,7 @@ export default function Ats() {
             >
               <StatusPill status={a.status} />
               <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
-                {new Date(a.created_at).toLocaleDateString()}
+                {formatDate(a.created_at, i18n.language)}
               </Text>
             </View>
           </SectionCard>

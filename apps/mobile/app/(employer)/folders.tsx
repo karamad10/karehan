@@ -7,6 +7,7 @@ import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useOrganization } from "../../src/employer/useOrganization";
 import { useCvFolders, useCvFolderItems, useCandidateSearches } from "../../src/employer/useTalentSearch";
+import { errorText } from "../../src/lib/userError";
 
 /**
  * CV Folders and Saved Searches (spec Section 1).
@@ -41,7 +42,7 @@ export default function Folders() {
       await folders.createFolder(name);
       setName("");
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't create the folder"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't create the folder"), errorText(e, i18n.t));
     } finally { setBusy(false); }
   };
 
@@ -77,7 +78,7 @@ export default function Folders() {
     >
       <PageTitle title="CV folders" eyebrow="Find" />
 
-      <SectionCard label={`Folders · ${folders.folders.length}`} icon="folder">
+      <SectionCard label="Folders" count={folders.folders.length} icon="folder">
         {folders.folders.length === 0 ? (
           <EmptyState icon="folder" title="No folders yet" body="Group shortlisted candidates so your team can find them again." />
         ) : null}
@@ -161,7 +162,7 @@ export default function Folders() {
         ) : null}
       </SectionCard>
 
-      <SectionCard label={`Saved searches · ${searches.searches.length}`} icon="search">
+      <SectionCard label="Saved searches" count={searches.searches.length} icon="search">
         {searches.searches.length === 0 ? (
           <EmptyState icon="search" title="No saved searches" body="Save a candidate search to run it again without rebuilding the filters." />
         ) : null}
