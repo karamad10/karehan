@@ -53,6 +53,13 @@ export function PageTitle({
         ) : null}
         <Display numberOfLines={2} style={{ color: t.color.ink }}>
           {title}
+          {/* "The dot": the orange full stop TalentSouq shares with Triovate's
+              logo (report RPT-2026-014). Decorative, like the dot on the mark —
+              `accent` never carries meaning or text. The website ends its
+              headlines the same way (components/brand-stop.tsx). */}
+          <Text raw style={{ color: t.color.accent }}>
+            .
+          </Text>
         </Display>
       </View>
       {/* -4 re-centres the 40pt header action against the title block. The

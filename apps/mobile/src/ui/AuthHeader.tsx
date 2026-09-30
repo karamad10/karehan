@@ -3,6 +3,7 @@ import { Image } from "expo-image";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Display, Text } from "./Text";
+import { Wordmark } from "./Wordmark";
 
 const TS_MARK_LIGHT = require("../../assets/images/ts-mark.png");
 const TS_MARK_DARK = require("../../assets/images/ts-mark-ondark.png");
@@ -35,18 +36,7 @@ export function AuthHeader({
           accessibilityIgnoresInvertColors
         />
         <View style={{ alignItems: i18n.isRTL ? "flex-end" : "flex-start" }}>
-          <Text
-            raw
-            style={{
-              fontFamily: t.font.family.display,
-              fontSize: t.font.size.lg,
-              lineHeight: t.font.line.lg,
-              letterSpacing: t.font.tracking.lg,
-              color: t.color.ink,
-            }}
-          >
-            TalentSouq
-          </Text>
+          <Wordmark size={t.font.size.lg} style={{ lineHeight: t.font.line.lg, letterSpacing: t.font.tracking.lg }} />
           {/* The parent-brand signature on every auth screen (report RPT-2026-014 §7). */}
           <Text raw style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.muted }}>
             by Triovate

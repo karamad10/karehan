@@ -41,7 +41,7 @@ export function CvUploadField({ cv }: { cv: ReturnType<typeof useCvUpload> }) {
           style={{
             width: 42,
             height: 42,
-            borderRadius: 13,
+            borderRadius: t.radius.md,
             backgroundColor: showAttached ? t.color.success : isError ? t.color.danger : t.color.primaryTint,
             alignItems: "center",
             justifyContent: "center",

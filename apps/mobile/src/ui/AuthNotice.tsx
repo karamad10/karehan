@@ -3,6 +3,7 @@ import { View } from "react-native";
 import Svg, { Path, Rect } from "react-native-svg";
 import { useTheme } from "../theme/useTheme";
 import { Display, Text } from "./Text";
+import { Wordmark } from "./Wordmark";
 
 function EnvelopeMark({ color }: { color: string }) {
   return (
@@ -38,13 +39,8 @@ export function AuthNotice({
   return (
     <View style={{ alignItems: "center", paddingTop: t.spacing.xl, gap: t.spacing.md }}>
       <View style={{ alignItems: "center", gap: 7 }}>
-        <Text
-          raw
-          style={{ fontFamily: t.font.family.display, fontSize: t.font.size.lg, lineHeight: t.font.line.lg, color: t.color.primary }}
-        >
-          TalentSouq
-        </Text>
-        <View style={{ width: 26, height: 2, borderRadius: 2, backgroundColor: t.color.primary }} />
+        <Wordmark size={t.font.size.lg} style={{ lineHeight: t.font.line.lg }} />
+        <View style={{ width: 26, height: 2, borderRadius: 2, backgroundColor: t.color.accent }} />
       </View>
 
       <View

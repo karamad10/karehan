@@ -7,6 +7,7 @@ import { ThemeToggle } from "../../src/theme/ThemeToggle";
 import type { SignupRole } from "@talentsouq/shared";
 import { useI18n } from "../../src/i18n/useI18n";
 import { SOLO_TIER_ENABLED } from "../../src/billing/soloTier";
+import { Wordmark } from "../../src/ui/Wordmark";
 
 const TS_MARK = require("../../assets/images/ts-mark-ondark.png");
 
@@ -32,7 +33,7 @@ function RoleCard({
           style={{
             width: 56,
             height: 56,
-            borderRadius: 28,
+            borderRadius: t.radius.lg,
             backgroundColor: circleColor,
             alignItems: "center",
             justifyContent: "center",
@@ -67,14 +68,7 @@ export default function RoleScreen() {
         <View style={{ flexDirection: rowDir, alignItems: "center", gap: 12, flex: 1 }}>
           <Image source={TS_MARK} style={{ width: 54, height: 54 }} resizeMode="contain" />
           <View>
-            <View style={{ flexDirection: "row" }}>
-              <Text raw style={{ fontFamily: t.font.family.display, fontSize: 30, color: t.color.ink }}>
-                Talent
-              </Text>
-              <Text raw style={{ fontFamily: t.font.family.display, fontSize: 30, color: t.color.primary }}>
-                Souq
-              </Text>
-            </View>
+            <Wordmark size={30} />
             {/* The parent-brand signature (report RPT-2026-014 §10). Latin in
                 both languages, so it stays raw. */}
             <Text raw style={{ fontSize: 12, letterSpacing: 0.5, color: t.color.muted, marginTop: 2 }}>

@@ -4,11 +4,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
-import { Display, Text } from "../ui/Text";
+import { Text } from "../ui/Text";
 import { Button } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
 import { SkylineArt } from "./SkylineArt";
 import { LINKS } from "../lib/links";
+import { Wordmark } from "../ui/Wordmark";
 
 // The skyline artwork lives HERE and only here.
 //
@@ -104,9 +105,7 @@ export function AboutScreen() {
               accessibilityIgnoresInvertColors
             />
             {/* raw: a brand name must never be run through the translation table */}
-            <Display raw style={{ color: t.color.ink }}>
-              TalentSouq
-            </Display>
+            <Wordmark size={t.font.size.display} style={{ lineHeight: t.font.line.display, letterSpacing: t.font.tracking.display }} />
             <Text style={{ color: t.color.muted, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>
               Hiring across the Gulf and Syria, without the noise.
             </Text>

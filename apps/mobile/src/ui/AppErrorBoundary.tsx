@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, alignItems: "center", justifyContent: "center", padding: 32, gap: 12 },
   title: { fontSize: 20, fontWeight: "700", textAlign: "center" },
   body: { fontSize: 15, lineHeight: 22, textAlign: "center", maxWidth: 320 },
-  button: { marginTop: 12, paddingVertical: 14, paddingHorizontal: 28, borderRadius: 14, minWidth: 180 },
+  button: { marginTop: 12, paddingVertical: 14, paddingHorizontal: 28, borderRadius: 10, minWidth: 180 },
   buttonLabel: { fontSize: 15, fontWeight: "700", textAlign: "center" },
   detail: { marginTop: 20, fontSize: 12, lineHeight: 18, textAlign: "center" },
 });
