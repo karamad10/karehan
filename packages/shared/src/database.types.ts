@@ -2536,7 +2536,22 @@ export type Database = {
       html_escape: { Args: { input: string }; Returns: string }
       invoke_ai_weekly_match: { Args: never; Returns: undefined }
       is_employer: { Args: never; Returns: boolean }
+      public_career_page: { Args: { p_slug: string }; Returns: Json }
+      public_companies: { Args: never; Returns: Json }
       public_job: { Args: { p_id: string }; Returns: Json }
+      public_jobs: {
+        Args: {
+          p_category?: string
+          p_employer?: string
+          p_employment_type?: string
+          p_limit?: number
+          p_location_mode?: string
+          p_offset?: number
+          p_q?: string
+          p_sort?: string
+        }
+        Returns: Json
+      }
       public_profile: { Args: { p_user: string }; Returns: Json }
       quota_window: {
         Args: { p_period: string; p_term_end: string; p_term_start: string }
