@@ -15,7 +15,7 @@ Positioning: TalentSouq by Triovate is a dual-sided recruitment marketplace for 
 - Recommended localization: Arabic (`ar`)
 - Android package: `com.karehan.app`
 - iOS bundle identifier: `com.karehan.app`
-- Support email: `hello@talentsouq.it.com` (needs MX records — see `TODO-AGENCY-REPORT.md`)
+- Support email: `hello@talentsouq.it.com` (needs MX records — see `TODO.md`)
 - Marketing URL: `https://talentsouq.it.com`
 - Privacy Policy URL: `https://talentsouq.it.com/privacy`
 - Terms URL: `https://talentsouq.it.com/terms`

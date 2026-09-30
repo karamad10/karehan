@@ -10,7 +10,7 @@
 
 **Tech Stack:** Expo SDK 56 / RN 0.85, expo-router, jest-expo + @testing-library/react-native, TypeScript ~6.0.3, Supabase Postgres 17, ts-jest DB integration tests.
 
-**Spec:** `docs/superpowers/specs/2026-09-29-agency-report-launch-fixes-design.md` · **Report (EN):** `../talentSouq/docs/reports/2026-09-27-wpscape-brand-and-digital-presence-study-en.md` · **Owner actions:** `TODO-AGENCY-REPORT.md` (treated as done).
+**Spec:** `docs/superpowers/specs/2026-09-29-agency-report-launch-fixes-design.md` · **Report (EN):** `../talentSouq/docs/reports/2026-09-27-wpscape-brand-and-digital-presence-study-en.md` · **Owner actions:** `TODO.md` (treated as done).
 
 ## Global Constraints
 

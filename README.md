@@ -12,9 +12,7 @@ A dual-sided **recruitment marketplace** for the Gulf/GCC, built as native iOS &
 > links, and job deep links), the legal text still needs replacing with our own,
 > and store assets plus real-device UAT are outstanding.
 >
-> **Start here:** [`NEXT_STEPS.md`](NEXT_STEPS.md) — ordered, with what blocks what.
-> Reference detail lives in [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md)
-> and [`PUBLISHING_TODO.md`](PUBLISHING_TODO.md).
+> **Start here:** `TODO.md` — the owner's list of what is left, in order (local only, git-ignored).
 
 ---
 
@@ -136,7 +134,7 @@ The mobile app targets **iOS & Android only** (`platforms` in `app.json`); web i
 > The **admin** dashboard needs an `admin`-role user. Sign up in the mobile app, then in Supabase Studio (http://127.0.0.1:54323) SQL editor run:
 > `update public.profiles set role='admin' where email='you@example.com';`
 >
-> Push notifications and Stripe payments need hosted-service config for full end-to-end testing. Expo/EAS, hosted Supabase, and Stripe test mode are already wired for UAT; live store release still needs production credentials and account verification. See [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md).
+> Push notifications and Stripe payments need hosted-service config for full end-to-end testing. Expo/EAS, hosted Supabase, and Stripe test mode are already wired for UAT; live store release still needs production credentials and account verification. See [`TODO.md`](TODO.md).
 
 <details>
 <summary>Manual setup (what <code>pnpm setup</code> automates)</summary>
@@ -207,7 +205,7 @@ the database or starting builds:
 DEPLOY_DRY_RUN=1 pnpm run deploy
 ```
 
-Secrets are intentionally not committed. Local env files and `supabase/.temp/` are git-ignored. See [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md) for the remaining launch checklist.
+Secrets are intentionally not committed. Local env files and `supabase/.temp/` are git-ignored. See [`TODO.md`](TODO.md) for what is left before launch.
 
 ## Testing
 
@@ -234,7 +232,7 @@ V1 was built sub-project by sub-project; each has its own spec and plan under `d
 | 6   | Payments — employer subscriptions (Stripe, hosted checkout)       | ✅ Done |
 | 7   | Admin dashboard — moderation, users, analytics, broadcasts        | ✅ Done |
 
-**Next:** launch prep — see [`docs/launch/launch-readiness.md`](docs/launch/launch-readiness.md).
+**Next:** launch prep — see [`TODO.md`](TODO.md).
 
 ## Conventions
 
@@ -246,9 +244,8 @@ V1 was built sub-project by sub-project; each has its own spec and plan under `d
 
 **Start here:**
 
-- **What's left before launch, ordered: [`NEXT_STEPS.md`](NEXT_STEPS.md)**
-- Reference detail behind it: `docs/launch/launch-readiness.md`
-- Store submission walkthrough: `PUBLISHING_TODO.md`
+- **What's left before launch, ordered: [`TODO.md`](TODO.md)**
+- Store copy and questionnaires: `docs/launch/`
 
 Everything else:
 
@@ -260,7 +257,6 @@ Everything else:
   allowances, or anything that spends a credit. It also lists the four Stripe
   prices that must exist before the app can charge anyone.
 - AI companion / matching runbook: `docs/ai-matching.md`
-- UX audit reconnaissance: `AUDIT_MAP.md`
 - Play Data safety answers: `docs/launch/play-data-safety.md`
 - Apple privacy nutrition label answers: `docs/launch/apple-app-privacy.md`
 - Store listing copy and asset checklist: `docs/launch/store-listing.md`
@@ -313,7 +309,7 @@ Automated Google Play upload requires `apps/mobile/google-play-service-account.j
 pnpm dlx eas-cli submit --platform android --profile production --latest --wait
 ```
 
-Current release notes are tracked in `apps/mobile/README.md` and `docs/launch/launch-readiness.md`.
+Current release notes are tracked in `apps/mobile/README.md`.
 
 📋 Exact list to make login/register fully production-ready
 Code — done ✅ (above): deep-link confirmation, friendly errors, already-registered, normalization, resend.

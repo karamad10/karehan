@@ -7,7 +7,7 @@
 `talentSouq` (public website + web workspace, `apps/web`).
 **Plans:** `karehan/docs/superpowers/plans/2026-09-29-agency-report-launch-fixes-mobile.md`
 and `talentSouq/docs/superpowers/plans/2026-09-29-agency-report-launch-fixes-web.md`.
-**Owner actions (not code):** `karehan/TODO-AGENCY-REPORT.md`.
+**Owner actions (not code):** `karehan/TODO.md`.
 
 ## 1. Intent
 
@@ -228,4 +228,4 @@ characters. `p_limit` is clamped to 1..100.
 - Changing the bundle id / package name (`com.karehan.app` is fixed by the
   stores and by the repo's signing rules).
 - Sign in with Apple and store submission steps: already tracked in
-  `LAUNCH.md`; referenced from the TODO, not duplicated.
+  `TODO.md`; referenced from the TODO, not duplicated.

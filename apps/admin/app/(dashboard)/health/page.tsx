@@ -60,7 +60,7 @@ export default async function HealthPage() {
       ))}
 
       <p className="text-xs text-muted">
-        The public-web checks reflect known launch blockers — see <code>NEXT_STEPS.md</code> in the repo.
+        The public-web checks reflect known launch blockers — see <code>TODO.md</code> in the repo.
         A red <code>talentsouq.it.com</code> row or a stale Vercel deployment here is expected until those
         are resolved, not a regression.
       </p>
