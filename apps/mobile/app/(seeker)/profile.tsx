@@ -15,6 +15,7 @@ import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
 import { LINKS, openInApp } from "../../src/lib/links";
+import { countryDisplayName } from "../../src/lib/countryOptions";
 import { COUNTRY_BY_CODE, pendingSections } from "@talentsouq/shared";
 
 /**
@@ -136,7 +137,7 @@ export default function SeekerProfile() {
         <>
           {pending.length ? (
             <Button
-              label={`Complete your profile · ${pending.length} left`}
+              label={translate("Complete your profile · {count} left", { count: pending.length })}
               icon="verified"
               onPress={() => router.push("/(seeker)/profile-setup")}
             />
@@ -169,9 +170,9 @@ export default function SeekerProfile() {
           <SectionCard label="Details" icon="person" action="Edit" onAction={() => router.push("/(seeker)/p-details")}>
             {(() => {
               const bits = [
-                seeker?.nationality,
+                countryDisplayName(seeker?.nationality, language),
                 seeker?.desired_salary ? `${seeker.desired_salary.toLocaleString()} ${seeker.desired_salary_currency ?? ""}`.trim() : null,
-                (data.languages ?? []).map((l: any) => l.name).filter(Boolean).slice(0, 3).join(", ") || null,
+                (data.languages ?? []).map((l: any) => l.name).filter(Boolean).slice(0, 3).map((n: string) => translate(n)).join(language === "ar" ? "، " : ", ") || null,
               ].filter(Boolean);
               return bits.length
                 ? <Text raw style={{ color: t.color.ink }}>{bits.join(" · ")}</Text>

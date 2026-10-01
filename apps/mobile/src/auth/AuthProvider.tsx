@@ -52,6 +52,15 @@ type LoadedProfile = {
   accountStatus: string | null;
 };
 
+/** The device's IANA zone ("Asia/Damascus"), or null if the runtime cannot say. */
+function deviceTimeZone(): string | null {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+}
+
 function errorCode(error: unknown) {
   return typeof error === "object" && error !== null && "code" in error
     ? String((error as { code?: unknown }).code)
@@ -231,10 +240,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void load();
 
     // Bump last_active_at once per app session ("actively using the app") so the
-    // employer directory can rank active candidates higher. Best-effort.
+    // employer directory can rank active candidates higher, and record the
+    // device's time zone so notifications that name a time (an interview) are
+    // written in the user's own zone. Best-effort: never blocks sign-in.
     if (touchedActivityFor.current !== uid) {
       touchedActivityFor.current = uid;
-      void supabase.from("profiles").update({ last_active_at: new Date().toISOString() }).eq("id", uid);
+      void supabase
+        .from("profiles")
+        .update({ last_active_at: new Date().toISOString(), timezone: deviceTimeZone() })
+        .eq("id", uid);
     }
 
     return () => {

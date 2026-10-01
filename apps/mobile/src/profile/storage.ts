@@ -1,5 +1,6 @@
 import RNBlobUtil from "react-native-blob-util";
 import { supabase } from "../lib/supabase";
+import { UserError } from "../lib/userError";
 
 // CV constraints — enforced here on the client AND on the `cvs` bucket
 // server-side (see migration 20260811..._cv_bucket_limits and
@@ -120,7 +121,7 @@ export async function uploadCvWithProgress(
   }
   const status = res.info().status;
   if (status < 200 || status >= 300) {
-    throw new Error(`Upload failed (${status})`);
+    throw new UserError("Upload failed ({status})", { status });
   }
   return storagePath;
 }

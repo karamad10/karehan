@@ -3,6 +3,8 @@ import { RefreshControl, ScrollView, TextInput, View } from "react-native";
 import { Image } from "expo-image";
 import { Card, Button, EmptyState, ErrorState, KeyboardFormScrollView, PageTitle, SkeletonList, Text, RowActions } from "../ui";
 import { useTheme } from "../theme/useTheme";
+import { useI18n } from "../i18n/useI18n";
+import { formatDate } from "../lib/formatDate";
 import { POST_MAX_CHARS } from "./types";
 import { useDeletePost, useMyPosts, useUpdatePost } from "./usePosts";
 
@@ -10,6 +12,7 @@ import { useDeletePost, useMyPosts, useUpdatePost } from "./usePosts";
 // shown as Published, with delete (confirmed) and inline body editing.
 export function MyPosts() {
   const t = useTheme();
+  const i18n = useI18n();
   const { data, isLoading, isError, refetch, isRefetching } = useMyPosts();
   const del = useDeletePost();
   const update = useUpdatePost();
@@ -76,7 +79,7 @@ export function MyPosts() {
               ))}
             </ScrollView>
           ) : null}
-          <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{new Date(post.created_at).toLocaleDateString()}</Text>
+          <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{formatDate(post.created_at, i18n.language)}</Text>
         </Card>
       ))}
     </KeyboardFormScrollView>

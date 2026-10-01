@@ -31,7 +31,7 @@ export default function PrivacyPage() {
 
       <section><h2>7. Children</h2><p>TalentSouq is not intended for children under 16. We do not knowingly collect personal data from children under 16.</p></section>
 
-      <section><h2>8. Changes and contact</h2><p>We may update this policy and will post the revised date here. Questions or privacy requests can be sent to <a href="mailto:privacy@talentsouq.com">privacy@talentsouq.com</a>. The responsible entity is Triovate Management Consultancies L.L.C, Office 08, Sheikh Shuaib R-190SH, Bur Dubai, Dubai, United Arab Emirates (trade licence no. 1547905).</p></section>
+      <section><h2>8. Changes and contact</h2><p>We may update this policy and will post the revised date here. Questions or privacy requests can be sent to <a href="mailto:privacy@talentsouq.it.com">privacy@talentsouq.it.com</a>. The responsible entity is Triovate Management Consultancies L.L.C, Office 08, Sheikh Shuaib R-190SH, Bur Dubai, Dubai, United Arab Emirates (trade licence no. 1547905).</p></section>
     </LegalPage>
   );
 }

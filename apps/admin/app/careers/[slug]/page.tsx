@@ -1,21 +1,23 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { toEmbedUrl } from "@talentsouq/shared";
+import { employmentTypeLabel, locationModeLabel, toEmbedUrl } from "@talentsouq/shared";
 import Link from "next/link";
 
 // Public career page (spec Section 7, "Career Page").
 //
 // Outside the (dashboard) group, so it is NOT behind the admin auth check — a
 // candidate reading this is not logged in and may not have the app. It reads
-// through the ANON key on purpose: RLS exposes only rows the employer has
-// published (`career_page_enabled` / `is_published`), so this route cannot leak
-// an unpublished page even if the slug is guessed.
+// through the anon key and the `public_career_page` RPC, which returns only a
+// published page, only public jobs and published media, and no contact
+// columns. (It used to read `employer_profiles` directly, which needed a
+// table-wide anon grant that also exposed contact email, phone and licence
+// number; that grant is gone — see migration 20260930141608_public_board.)
+// The public website serves the same page at talentsouq.it.com/careers/<slug>.
 
 const ORIGIN = "https://talentsouq.it.com";
 
 type Company = {
-  profile_id: string;
-  company_name: string | null;
+  name: string | null;
   description: string | null;
   logo_url: string | null;
   cover_image_url: string | null;
@@ -43,41 +45,36 @@ type Job = {
   employment_type: string | null;
   location_mode: string | null;
   location_text: string | null;
-  application_deadline: string | null;
 };
 
-async function rest<T>(path: string): Promise<T[]> {
+type CareerPageData = { company: Company; jobs: Job[]; stories: Media[]; videos: Media[] };
+
+async function fetchCareerPage(slug: string): Promise<CareerPageData | null> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return [];
+  if (!url || !key) return null;
   try {
-    const res = await fetch(`${url}/rest/v1/${path}`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    const res = await fetch(`${url}/rest/v1/rpc/public_career_page`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_slug: slug }),
       next: { revalidate: 300 },
     });
-    if (!res.ok) return [];
-    return (await res.json()) as T[];
+    if (!res.ok) return null;
+    return (await res.json()) as CareerPageData | null;
   } catch {
-    return [];
+    return null;
   }
-}
-
-async function fetchCompany(slug: string): Promise<Company | null> {
-  const rows = await rest<Company>(
-    `employer_profiles?career_page_slug=eq.${encodeURIComponent(slug)}` +
-      `&career_page_enabled=is.true&select=profile_id,company_name,description,logo_url,` +
-      `cover_image_url,industry,hq_location,website,career_page_headline,career_page_intro&limit=1`,
-  );
-  return rows[0] ?? null;
 }
 
 export async function generateMetadata(
   { params }: { params: Promise<{ slug: string }> },
 ): Promise<Metadata> {
   const { slug } = await params;
-  const company = await fetchCompany(slug);
-  if (!company) return { title: "Careers · TalentSouq" };
-  const name = company.company_name ?? "Careers";
+  const page = await fetchCareerPage(slug);
+  if (!page) return { title: "Careers · TalentSouq" };
+  const company = page.company;
+  const name = company.name ?? "Careers";
   const description =
     company.career_page_intro ?? company.description ?? `Open roles at ${name}.`;
   return {
@@ -96,28 +93,11 @@ export default async function CareerPage(
   { params }: { params: Promise<{ slug: string }> },
 ) {
   const { slug } = await params;
-  const company = await fetchCompany(slug);
-  if (!company) notFound();
-
-  const [media, jobs] = await Promise.all([
-    rest<Media>(
-      `company_media?organization_id=eq.${company.profile_id}&is_published=is.true` +
-        `&select=id,kind,title,body,image_url,video_url,author_name,author_role&order=position.asc`,
-    ),
-    rest<Job>(
-      `jobs?employer_id=eq.${company.profile_id}&status=eq.active` +
-        `&select=id,title,employment_type,location_mode,location_text,application_deadline` +
-        `&order=created_at.desc&limit=50`,
-    ),
-  ]);
-
-  const stories = media.filter((m) => m.kind === "story");
-  const videos = media.filter((m) => m.kind === "video");
-  // The deadline is a date, so compare dates — an offer closing today is open.
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const openJobs = jobs.filter(
-    (j) => !j.application_deadline || new Date(j.application_deadline) >= today,
-  );
+  const page = await fetchCareerPage(slug);
+  if (!page) notFound();
+  const { company, stories, videos } = page;
+  // The RPC already applies the public rule (active, not expired, not hidden).
+  const openJobs = page.jobs;
 
   return (
     <main className="mx-auto min-h-screen max-w-3xl px-5 py-12 sm:px-8">
@@ -132,7 +112,7 @@ export default async function CareerPage(
         ) : null}
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-ink">
-            {company.company_name ?? "Careers"}
+            {company.name ?? "Careers"}
           </h1>
           <p className="mt-1 text-sm text-muted">
             {[company.industry, company.hq_location].filter(Boolean).join(" · ")}
@@ -170,8 +150,8 @@ export default async function CareerPage(
                   <span className="block font-semibold text-ink">{job.title}</span>
                   <span className="mt-1 block text-sm text-muted">
                     {[
-                      job.employment_type?.replace("_", " "),
-                      job.location_mode?.replace("_", " "),
+                      employmentTypeLabel(job.employment_type),
+                      locationModeLabel(job.location_mode),
                       job.location_text,
                     ]
                       .filter(Boolean)
@@ -241,7 +221,7 @@ export default async function CareerPage(
           </a>
         ) : null}
         <p className="mt-2">
-          Powered by <Link href="/" className="text-indigo underline">TalentSouq</Link> — By Triovate
+          Powered by <Link href="/" className="text-indigo underline">TalentSouq</Link> — by Triovate
         </p>
       </footer>
     </main>

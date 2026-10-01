@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { EMPLOYER_PUBLIC_SELECT } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
 import { useOrganization } from "../employer/useOrganization";
 import { qk } from "../lib/queryKeys";
@@ -15,12 +16,15 @@ export function useEmployerProfile() {
     queryKey: qk.employerProfile(uid),
     enabled: !!uid,
     queryFn: async () => {
-      const { data } = await supabase
-        .from("employer_profiles")
-        .select("*")
-        .eq("profile_id", uid!)
-        .maybeSingle();
-      return data;
+      // Public company columns directly; contact details, licence number and
+      // matching intent only through the members-only RPC (a direct select of
+      // those columns is refused for every signed-in user).
+      const [{ data }, { data: privateCols }] = await Promise.all([
+        supabase.from("employer_profiles").select(EMPLOYER_PUBLIC_SELECT).eq("profile_id", uid!).maybeSingle(),
+        supabase.rpc("employer_private_profile", { p_org: uid! }),
+      ]);
+      if (!data) return null;
+      return { ...(data as object), ...((privateCols as object | null) ?? {}) } as Record<string, any>;
     },
   });
   return {

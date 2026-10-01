@@ -61,7 +61,8 @@ export function useSkillMarket(audience: MatchAudience) {
       const { data, error } = await supabase.rpc("skill_market_sample", {
         p_audience: audience,
         // Ignored by the seeker branch, which only ever reads the caller.
-        p_employer: audience === "employer" ? orgId! : null,
+        // Omitted rather than null there: the parameter defaults to null.
+        p_employer: audience === "employer" ? orgId! : undefined,
         p_job_limit: SAMPLE_JOBS,
         p_candidate_limit: SAMPLE_CANDIDATES,
       });

@@ -9,6 +9,7 @@ import { useI18n } from "../../src/i18n/useI18n";
 import {
   useResponseManager, type ResponseMode, type ResponseTone,
 } from "../../src/employer/useResponseManager";
+import { errorText } from "../../src/lib/userError";
 
 const TONES: { value: ResponseTone; label: string }[] = [
   { value: "professional", label: "Professional" },
@@ -77,7 +78,7 @@ export default function ResponseManagerScreen() {
       onError: (e) =>
         Alert.alert(
           i18n.t("Couldn't save"),
-          e instanceof Error ? e.message : String(e),
+          errorText(e, i18n.t),
         ),
     });
   };

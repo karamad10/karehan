@@ -3,6 +3,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { supabase } from "../lib/supabase";
 import { useI18n } from "../i18n/useI18n";
 import { useSeekerProfile } from "./useSeekerProfile";
+import { errorText } from "../lib/userError";
 import {
   CV_FORMAT_LABEL, CV_MIME_TYPES, MAX_CV_BYTES, abortError, cvExtensionFor, removeCv,
   uploadCvWithProgress, type CvExtension,
@@ -59,7 +60,7 @@ export function useCvUpload() {
           setStatus("idle");
           return;
         }
-        setErrorMessage(e?.message ?? t("Please try again."));
+        setErrorMessage(errorText(e, t));
         setStatus("error");
       } finally {
         abortRef.current = null;
@@ -86,7 +87,7 @@ export function useCvUpload() {
       setErrorMessage(
         t("{name} isn't a supported CV format. Attach a {formats} file.", {
           name: file.name ?? t("That file"),
-          formats: CV_FORMAT_LABEL,
+          formats: t(CV_FORMAT_LABEL),
         }),
       );
       setStatus("error");
@@ -125,7 +126,7 @@ export function useCvUpload() {
       setFileName(undefined);
       setFileSize(undefined);
     } catch (e: any) {
-      setErrorMessage(e?.message ?? t("Please try again."));
+      setErrorMessage(errorText(e, t));
       setStatus("error");
     }
   }, [uid, invalidate, t]);

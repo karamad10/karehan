@@ -7,6 +7,7 @@ import { ThemeToggle } from "../../src/theme/ThemeToggle";
 import type { SignupRole } from "@talentsouq/shared";
 import { useI18n } from "../../src/i18n/useI18n";
 import { SOLO_TIER_ENABLED } from "../../src/billing/soloTier";
+import { Wordmark } from "../../src/ui/Wordmark";
 
 const TS_MARK = require("../../assets/images/ts-mark-ondark.png");
 
@@ -32,7 +33,7 @@ function RoleCard({
           style={{
             width: 56,
             height: 56,
-            borderRadius: 28,
+            borderRadius: t.radius.lg,
             backgroundColor: circleColor,
             alignItems: "center",
             justifyContent: "center",
@@ -67,16 +68,11 @@ export default function RoleScreen() {
         <View style={{ flexDirection: rowDir, alignItems: "center", gap: 12, flex: 1 }}>
           <Image source={TS_MARK} style={{ width: 54, height: 54 }} resizeMode="contain" />
           <View>
-            <View style={{ flexDirection: "row" }}>
-              <Text raw style={{ fontFamily: t.font.family.display, fontSize: 30, color: t.color.ink }}>
-                Talent
-              </Text>
-              <Text raw style={{ fontFamily: t.font.family.display, fontSize: 30, color: t.color.primary }}>
-                Souq
-              </Text>
-            </View>
-            <Text raw style={{ fontSize: 11, letterSpacing: 4, color: t.color.muted, marginTop: 2 }}>
-              by TRIOVATE
+            <Wordmark size={30} />
+            {/* The parent-brand signature (report RPT-2026-014 §10). Latin in
+                both languages, so it stays raw. */}
+            <Text raw style={{ fontSize: 12, letterSpacing: 0.5, color: t.color.muted, marginTop: 2 }}>
+              by Triovate
             </Text>
           </View>
         </View>
@@ -86,10 +82,10 @@ export default function RoleScreen() {
       {/* Headline + subtitle */}
       <View style={{ gap: 10 }}>
         <Text style={{ fontFamily: t.font.family.display, fontSize: t.font.size.display, color: t.color.ink, lineHeight: 34 }}>
-          Find Talent. Build Futures.
+          Opportunity meets ambition.
         </Text>
         <Text style={{ color: t.color.muted, fontSize: t.font.size.body, lineHeight: 23 }}>
-          The smart recruitment platform connecting talent with the right opportunities across MENA.
+          The recruitment platform connecting talent in the Gulf and Syria with the teams hiring there.
         </Text>
       </View>
 

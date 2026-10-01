@@ -5,14 +5,16 @@ import {
   EDUCATION_LEVELS,
   EDUCATION_LEVEL_LABELS,
   EMPLOYMENT_TYPES,
+  EMPLOYMENT_TYPE_LABELS,
   EXPERIENCE_LEVELS,
   EXPERIENCE_LEVEL_LABELS,
   GENDERS,
   GENDER_LABELS,
   LOCATION_MODES,
+  LOCATION_MODE_LABELS,
   SALARY_BRACKETS,
+  humanizeEnum,
   salaryBracketById,
-  COUNTRIES,
   type JobFilterInput,
 } from "@talentsouq/shared";
 import { Display, Text, Input, Button, MultiSelectList, SingleSelectList, FilterSection, KeyboardFormScrollView, SearchSelectField } from "../../src/ui";
@@ -22,6 +24,7 @@ import { useJobFilters } from "../../src/jobs/JobFiltersContext";
 import { useJobFeedCount } from "../../src/jobs/useJobFeed";
 import { fetchCategories } from "../../src/jobs/categories";
 import { useDebouncedValue } from "../../src/lib/useDebouncedValue";
+import { countryDisplayName, countryNameOptions } from "../../src/lib/countryOptions";
 import { useGenderPreferenceEnabled } from "../../src/lib/useAppSettings";
 
 export default function JobFiltersScreen() {
@@ -48,14 +51,9 @@ export default function JobFiltersScreen() {
     values.map((v) => ({ value: v, label: i18n.t(labels[v]) }));
 
   const ANY = i18n.t("Any");
-  const humanize = (value: string) =>
-    value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
-  const selectionSummary = <T extends string>(
-    values: readonly T[] | undefined,
-    labels?: Record<T, string>,
-  ) => {
+  const selectionSummary = (values: readonly string[] | undefined, labels?: Record<string, string>) => {
     if (!values?.length) return ANY;
-    const first = labels ? i18n.t(labels[values[0]]) : humanize(values[0]);
+    const first = i18n.t(labels?.[values[0]] ?? humanizeEnum(values[0]));
     return values.length === 1 ? first : `${first} +${values.length - 1}`;
   };
 
@@ -79,14 +77,14 @@ export default function JobFiltersScreen() {
 
   const locationSummary =
     [
-      local.locationModes?.length ? selectionSummary(local.locationModes) : null,
-      local.country,
+      local.locationModes?.length ? selectionSummary(local.locationModes, LOCATION_MODE_LABELS) : null,
+      countryDisplayName(local.country, i18n.language),
       local.city,
     ]
       .filter(Boolean)
       .join(" · ") || ANY;
   const salarySummary = local.salaryBracket
-    ? salaryBracketById(local.salaryBracket)?.label ?? ANY
+    ? i18n.t(salaryBracketById(local.salaryBracket)?.label ?? "Any")
     : local.salaryMin
       ? `≥ ${local.salaryMin.toLocaleString()}`
       : ANY;
@@ -118,17 +116,17 @@ export default function JobFiltersScreen() {
 
         <FilterSection label={i18n.t("Category")} value={selectionSummary(local.categories)} active={!!local.categories?.length} expanded={open === "category"} onToggle={() => toggle("category")}>
           <MultiSelectList
-            options={categories.map((category) => ({ value: category, label: category }))}
+            options={categories.map((category) => ({ value: category, label: i18n.t(category) }))}
             selected={local.categories ?? []}
             onChange={(values) => set("categories", values)}
           />
         </FilterSection>
 
-        <FilterSection label={i18n.t("Employment type")} value={selectionSummary(local.employmentTypes)} active={!!local.employmentTypes?.length} expanded={open === "type"} onToggle={() => toggle("type")}>
+        <FilterSection label={i18n.t("Employment type")} value={selectionSummary(local.employmentTypes, EMPLOYMENT_TYPE_LABELS)} active={!!local.employmentTypes?.length} expanded={open === "type"} onToggle={() => toggle("type")}>
           <MultiSelectList
             options={EMPLOYMENT_TYPES.map((value) => ({
               value,
-              label: i18n.t(humanize(value)),
+              label: i18n.t(EMPLOYMENT_TYPE_LABELS[value]),
               description: i18n.t({
                 full_time: "Standard full-time employment",
                 part_time: "Reduced weekly working hours",
@@ -146,7 +144,7 @@ export default function JobFiltersScreen() {
             label={i18n.t("Work mode · select all that apply")}
             options={LOCATION_MODES.map((value) => ({
               value,
-              label: i18n.t(humanize(value)),
+              label: i18n.t(LOCATION_MODE_LABELS[value]),
               description: i18n.t({
                 remote: "Work away from the employer's office",
                 hybrid: "A mix of remote and office work",
@@ -156,7 +154,7 @@ export default function JobFiltersScreen() {
             selected={local.locationModes ?? []}
             onChange={(values) => set("locationModes", values)}
           />
-          <SearchSelectField label="Country" value={local.country} options={COUNTRIES.map((c) => ({ value: c.en, label: `${c.flag} ${c.en}` }))} onChange={(x) => set("country", x)} searchPlaceholder="Search country" />
+          <SearchSelectField label="Country" value={local.country} options={countryNameOptions(i18n.language)} onChange={(x) => set("country", x)} searchPlaceholder="Search country" />
           <Input label="City" value={local.city ?? ""} onChangeText={(x) => set("city", x)} />
         </FilterSection>
 
@@ -165,7 +163,7 @@ export default function JobFiltersScreen() {
               so the query never ANDs two conflicting salary constraints. */}
           <SingleSelectList
             label={i18n.t("Choose one salary range")}
-            options={SALARY_BRACKETS.map((b) => ({ value: b.id, label: b.label }))}
+            options={SALARY_BRACKETS.map((b) => ({ value: b.id, label: i18n.t(b.label) }))}
             selected={local.salaryBracket}
             onSelect={(value) => setLocal((p) => ({
               ...p,
@@ -214,8 +212,8 @@ export default function JobFiltersScreen() {
           </FilterSection>
         ) : null}
 
-        <FilterSection label={i18n.t("Nationality")} value={local.nationality || ANY} active={!!local.nationality} expanded={open === "nat"} onToggle={() => toggle("nat")}>
-          <SearchSelectField label="Nationality" value={local.nationality} options={COUNTRIES.map((c) => ({ value: c.en, label: `${c.flag} ${c.en}` }))} onChange={(x) => set("nationality", x)} searchPlaceholder="Search country" />
+        <FilterSection label={i18n.t("Nationality")} value={countryDisplayName(local.nationality, i18n.language) || ANY} active={!!local.nationality} expanded={open === "nat"} onToggle={() => toggle("nat")}>
+          <SearchSelectField label="Nationality" value={local.nationality} options={countryNameOptions(i18n.language)} onChange={(x) => set("nationality", x)} searchPlaceholder="Search country" />
         </FilterSection>
 
         <FilterSection label={i18n.t("Designation")} value={local.designation || ANY} active={!!local.designation} expanded={open === "desig"} onToggle={() => toggle("desig")}>

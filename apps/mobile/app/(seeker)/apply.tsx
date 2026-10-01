@@ -29,15 +29,17 @@ export default function Apply() {
   return (
     <Screen scroll>
       <Display style={{ fontSize: t.font.size.display }}>Apply</Display>
-      <Text style={{ color: t.color.muted }}>
-        {title ? `for ${title}` : ""} — {tr("using your profile")}{hasCv ? ` + ${tr("CV")}` : ""}.
+      <Text raw style={{ color: t.color.muted }}>
+        {title
+          ? tr(hasCv ? "for {title} — using your profile + CV" : "for {title} — using your profile", { title })
+          : tr(hasCv ? "Using your profile + CV" : "Using your profile")}
       </Text>
 
       {/* Inline CV attach — shared uploader with real progress + 4 states (#7) */}
       <CvUploadField cv={cvUpload} />
 
       <Input label="Cover letter (optional)" value={cover} onChangeText={setCover} multiline maxLength={2000} />
-      {error ? <Text raw style={{ color: t.color.danger }}>{error}</Text> : null}
+      {error ? <Text raw style={{ color: t.color.danger }}>{tr(error)}</Text> : null}
       {/* Block submission while a CV upload is in flight (#7). */}
       <Button label="Submit application" loading={submitting} disabled={cvUpload.isUploading} onPress={onSubmit} />
     </Screen>

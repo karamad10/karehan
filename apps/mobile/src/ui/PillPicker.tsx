@@ -8,7 +8,8 @@ export type PillOption = { value: string; label: string };
 
 /**
  * A labelled row of single-select pills. Tapping the active pill clears it
- * (unless `clearable={false}`). Option labels are already translated by caller.
+ * (unless `clearable={false}`). Option labels are translation keys; a label a
+ * caller already translated has no entry and passes through unchanged.
  *
  * Now renders <Chip> instead of hand-rolling its own pill. It previously
  * duplicated Chip's box exactly (6/12 padding, pill radius, 1px border) but
@@ -51,7 +52,7 @@ export function PillPicker({
           return (
             <Chip
               key={o.value}
-              label={o.label}
+              label={i18n.t(o.label)}
               selected={on}
               onPress={() => onSelect(on && clearable ? undefined : o.value)}
             />

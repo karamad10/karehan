@@ -6,7 +6,7 @@ import { Avatar } from "../ui/Avatar";
 import { Icon } from "../ui/Icon";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
-import { timeAgo } from "./timeAgo";
+import { formatTimeAgo } from "./timeAgo";
 import type { UserPost } from "./types";
 
 /** Past this, the body collapses behind a "Show more". ~6 lines at body size. */
@@ -38,7 +38,7 @@ export const PostRow = memo(function PostRow({
   onPressAuthor?: (authorId: string) => void;
 }) {
   const t = useTheme();
-  const { isRTL, t: tr } = useI18n();
+  const { isRTL, language, t: tr } = useI18n();
   const { width } = useWindowDimensions();
   const [expanded, setExpanded] = useState(false);
 
@@ -94,7 +94,7 @@ export const PostRow = memo(function PostRow({
                 numberOfLines={1}
                 style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}
               >
-                {`${tr(roleLabel)} · ${timeAgo(post.created_at)}`}
+                {`${tr(roleLabel)} · ${formatTimeAgo(post.created_at, language)}`}
               </Text>
             </View>
           </Pressable>

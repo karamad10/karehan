@@ -12,6 +12,7 @@ import { useCvUpload } from "../../src/profile/useCvUpload";
 import { uploadPublicImage } from "../../src/profile/storage";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
+import { errorText } from "../../src/lib/userError";
 
 export default function EditAbout() {
   const router = useRouter();
@@ -49,7 +50,7 @@ export default function EditAbout() {
       if (error) throw error;
       invalidate();
     } catch (e: any) {
-      Alert.alert(t("Couldn't upload the photo"), e?.message ?? t("Please try again."));
+      Alert.alert(t("Couldn't upload the photo"), errorText(e, t));
     }
   };
 
@@ -70,7 +71,7 @@ export default function EditAbout() {
       })
       .eq("profile_id", uid);
     const error = profileError ?? seekerError;
-    if (error) { Alert.alert(t("Couldn't save"), error.message); return; }
+    if (error) { Alert.alert(t("Couldn't save"), errorText(error, t)); return; }
     invalidate();
     router.back();
   });

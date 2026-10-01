@@ -16,7 +16,16 @@ export type BadgeTone = "neutral" | "brand" | "success" | "danger" | "premium";
  * is what made a card with a status, a role and a "Featured" badge look like
  * three sweets on a plate.
  */
-export function Badge({ label, tone = "neutral" }: { label: string; tone?: BadgeTone }) {
+export function Badge({
+  label,
+  tone = "neutral",
+  raw,
+}: {
+  label: string;
+  tone?: BadgeTone;
+  /** The label is already translated (or is user data): skip the lookup. */
+  raw?: boolean;
+}) {
   const t = useTheme();
   const tones: Record<BadgeTone, { bg: string; fg: string }> = {
     neutral: { bg: t.color.slateTint, fg: t.color.slate },
@@ -42,6 +51,7 @@ export function Badge({ label, tone = "neutral" }: { label: string; tone?: Badge
       }}
     >
       <Text
+        raw={raw}
         numberOfLines={1}
         style={{
           color: c.fg,

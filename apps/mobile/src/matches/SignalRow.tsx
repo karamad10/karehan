@@ -1,5 +1,6 @@
 import { useRouter } from "expo-router";
 import { StatTile, StatTileRow } from "../ui";
+import { useI18n } from "../i18n/useI18n";
 import { useSeekerProfile } from "../profile/useSeekerProfile";
 import { useMyApplications } from "../applications/useMyApplications";
 import { useAtsFunnel } from "../employer/useAtsFunnel";
@@ -16,13 +17,12 @@ import type { MatchAudience } from "@talentsouq/shared";
  */
 
 /** "3 days ago", for the age of the current digest. */
-function agoLabel(iso: string | null): string {
+function agoLabel(iso: string | null, t: (key: string, vars?: Record<string, number>) => string): string {
   if (!iso) return "—";
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
   if (!Number.isFinite(days) || days < 0) return "—";
-  if (days === 0) return "Today";
-  if (days === 1) return "1d";
-  return `${days}d`;
+  if (days === 0) return t("Today");
+  return t("{n}d", { n: days });
 }
 
 export function SignalRow({
@@ -43,6 +43,7 @@ export function SignalRow({
 
 function SeekerSignals({ items, digestAt }: { items: MatchItem[]; digestAt: string | null }) {
   const router = useRouter();
+  const i18n = useI18n();
   const { completeness } = useSeekerProfile();
   const applications = useMyApplications();
 
@@ -62,7 +63,7 @@ function SeekerSignals({ items, digestAt }: { items: MatchItem[]; digestAt: stri
         tone="primary"
         labelLines={1}
       />
-      <StatTile value={agoLabel(digestAt)} label="Last search" icon="clock" labelLines={1} />
+      <StatTile value={agoLabel(digestAt, i18n.t)} label="Last search" icon="clock" labelLines={1} />
       <StatTile
         value={`${completeness}%`}
         label="Profile strength"
@@ -83,6 +84,7 @@ function SeekerSignals({ items, digestAt }: { items: MatchItem[]; digestAt: stri
 }
 
 function EmployerSignals({ items, digestAt }: { items: MatchItem[]; digestAt: string | null }) {
+  const i18n = useI18n();
   const router = useRouter();
   const { funnel, total } = useAtsFunnel();
   const strong = items.filter((i) => i.score >= 0.5).length;
@@ -90,7 +92,7 @@ function EmployerSignals({ items, digestAt }: { items: MatchItem[]; digestAt: st
   return (
     <StatTileRow>
       <StatTile value={strong} label="Strong matches" icon="premium" tone="primary" labelLines={1} />
-      <StatTile value={agoLabel(digestAt)} label="Last search" icon="clock" labelLines={1} />
+      <StatTile value={agoLabel(digestAt, i18n.t)} label="Last search" icon="clock" labelLines={1} />
       <StatTile
         value={total}
         label="In pipeline"

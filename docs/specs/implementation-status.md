@@ -56,7 +56,7 @@ the local stack with this schema). Before production, apply to hosted and
 exercise the RLS paths — particularly the **hiring-manager narrowing**
 (`job_assignments`), which is the one policy that silently returns *fewer* rows
 rather than erroring when it is wrong. Tracked as item 7 in
-[`NEXT_STEPS.md`](../../NEXT_STEPS.md).
+[`TODO.md`](../../TODO.md).
 
 ## Notable decisions
 

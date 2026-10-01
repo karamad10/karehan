@@ -14,7 +14,8 @@ import { useWithdrawApplication } from "../../src/applications/useWithdrawApplic
 import { useApply } from "../../src/applications/useApply";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { formatExperience } from "../../src/jobs/experience";
-import { jobMatchScore } from "@talentsouq/shared";
+import { employmentTypeLabel, jobMatchScore, locationModeLabel } from "@talentsouq/shared";
+import { formatDate } from "../../src/lib/formatDate";
 
 export default function JobDetail() {
   const t = useTheme();
@@ -49,7 +50,7 @@ export default function JobDetail() {
   const descriptionIsTranslated = i18n.language === "ar" && !!j.description_ar;
   const sal = j.salary_min
     ? `${j.salary_currency ?? ""} ${j.salary_min}${j.salary_max ? `–${j.salary_max}` : ""}`.trim()
-    : "Not disclosed";
+    : i18n.t("Not disclosed");
   const similarJobs = (similar.data?.pages.flat() ?? []).filter((s: any) => s.id !== j.id).slice(0, 4);
   const seekerSkillNames = (seekerProfile.data?.skills ?? []).map((s: any) => s.name).filter(Boolean);
   const seekerLocation = seekerProfile.data?.seeker?.location ?? null;
@@ -59,9 +60,11 @@ export default function JobDetail() {
     // A real HTTPS link (not the raw custom scheme) so messaging apps linkify it
     // and it opens the app via universal/App Links, or the web fallback (#17).
     const url = jobShareUrl(j.id);
-    const where = c.company_name ? ` at ${c.company_name}` : "";
+    const heading = c.company_name
+      ? i18n.t("{title} at {company}", { title: jobTitle, company: c.company_name })
+      : jobTitle;
     try {
-      await Share.share({ message: `${jobTitle}${where}\n${url}`, url });
+      await Share.share({ message: `${heading}\n${url}`, url });
     } catch {
       /* user dismissed */
     }
@@ -80,13 +83,15 @@ export default function JobDetail() {
             {[c.company_name, j.location_text].filter(Boolean).join(" · ")}
           </Text>
         </View>
-        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+        <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
           {[
-            j.employment_type?.replace("_", " "),
-            j.location_mode,
+            j.employment_type ? i18n.t(employmentTypeLabel(j.employment_type) ?? "") : null,
+            j.location_mode ? i18n.t(locationModeLabel(j.location_mode) ?? "") : null,
             formatExperience(j.experience_min, j.experience_max, i18n.t),
             sal,
-            `closes ${j.application_deadline}`,
+            j.application_deadline
+              ? i18n.t("Closes {date}", { date: formatDate(j.application_deadline, i18n.language) })
+              : null,
           ].filter(Boolean).join(" · ")}
         </Text>
         {match > 0 ? (
@@ -129,7 +134,7 @@ export default function JobDetail() {
           </SectionCard>
         ) : null}
         {c.description ? (
-          <SectionCard label={`About ${c.company_name ?? "the company"}`} icon="company">
+          <SectionCard label={i18n.t("About {company}", { company: c.company_name ?? i18n.t("the company") })} icon="company">
             <Text raw style={{ color: t.color.ink }}>{c.description}</Text>
           </SectionCard>
         ) : null}

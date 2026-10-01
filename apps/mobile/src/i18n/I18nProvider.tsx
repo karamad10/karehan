@@ -1,7 +1,8 @@
 import { createContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { I18nManager } from "react-native";
 import * as SecureStore from "expo-secure-store";
-import { type Language, translations } from "./translations";
+import { type Language } from "./translations";
+import { interpolate, translate } from "./translate";
 
 type I18nValue = {
   language: Language;
@@ -21,22 +22,24 @@ export const I18nContext = createContext<I18nValue>(defaultValue);
 
 const storageKey = "talentsouq.language";
 
-function interpolate(value: string, vars?: Record<string, string | number>) {
-  if (!vars) return value;
-  return Object.entries(vars).reduce(
-    (acc, [key, replacement]) => acc.replaceAll(`{${key}}`, String(replacement)),
-    value,
-  );
-}
-
-export function I18nProvider({ children }: { children: ReactNode }) {
+/**
+ * `fallback` shows until the saved language is read, so an Arabic user never
+ * sees the first screen in English and then watch it flip to Arabic.
+ */
+export function I18nProvider({ children, fallback = null }: { children: ReactNode; fallback?: ReactNode }) {
   const [language, setLanguageState] = useState<Language>("en");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     I18nManager.allowRTL(true);
-    SecureStore.getItemAsync(storageKey).then((stored) => {
-      if (stored === "ar" || stored === "en") setLanguageState(stored);
-    });
+    SecureStore.getItemAsync(storageKey)
+      .then((stored) => {
+        if (stored === "ar" || stored === "en") setLanguageState(stored);
+      })
+      .catch(() => {
+        // Unreadable storage: start in English rather than never start.
+      })
+      .finally(() => setReady(true));
   }, []);
 
   const value = useMemo<I18nValue>(() => {
@@ -48,9 +51,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
         await SecureStore.setItemAsync(storageKey, nextLanguage);
         setLanguageState(nextLanguage);
       },
-      t: (key, vars) => interpolate(translations[language][key] ?? key, vars),
+      t: (key, vars) => translate(language, key, vars),
     };
   }, [language]);
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  return <I18nContext.Provider value={value}>{ready ? children : fallback}</I18nContext.Provider>;
 }

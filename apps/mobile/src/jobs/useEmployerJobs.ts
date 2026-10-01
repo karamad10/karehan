@@ -62,9 +62,11 @@ export function useEmployerJobs() {
   /**
    * Duplicate Vacancy (spec Section 2). Copies the listing's fields and its
    * skills into a new **draft** so the copy is never accidentally published,
-   * and prefixes the title so the two are distinguishable in the list.
+   * and suffixes the title so the two are distinguishable in the list. The
+   * suffix is data the employer will read, so the caller passes it in their
+   * language.
    */
-  async function duplicateJob(id: string) {
+  async function duplicateJob(id: string, copySuffix = "(copy)") {
     if (!orgId) throw new Error("You must belong to a company to duplicate a job.");
     const { data: source, error } = await supabase.from("jobs").select("*").eq("id", id).single();
     if (error) throw error;
@@ -80,7 +82,7 @@ export function useEmployerJobs() {
       .insert({
         ...fields,
         employer_id: orgId,
-        title: `${(fields as { title: string }).title} (copy)`,
+        title: `${(fields as { title: string }).title} ${copySuffix}`,
         status: "draft",
         is_featured: false,
       } as never)

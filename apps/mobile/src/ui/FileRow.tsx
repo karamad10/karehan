@@ -65,7 +65,7 @@ export function FileRow({
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${i18n.t(actionLabel)} ${name}`}
+        accessibilityLabel={`${i18n.t(actionLabel)}, ${name}`}
         hitSlop={12}
         onPress={onAction}
         style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, paddingVertical: t.spacing.sm })}

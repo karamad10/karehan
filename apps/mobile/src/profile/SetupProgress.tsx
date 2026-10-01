@@ -31,7 +31,7 @@ export function SetupProgress({
       done={done}
       caption={
         typeof leftCount === "number"
-          ? (leftCount ? `${leftCount} ${i18n.t("left")}` : `${i18n.t("All set")} ✓`)
+          ? (leftCount ? i18n.t("{count} left", { count: leftCount }) : `${i18n.t("All set")} ✓`)
           : undefined
       }
     />

@@ -6,6 +6,8 @@ import { Button, EmptyState, ErrorState, IconButton, PageTitle, SkeletonList, Te
 import { useTheme } from "../theme/useTheme";
 import { useNotifications } from "./useNotifications";
 import { useI18n } from "../i18n/useI18n";
+import { DATE_TIME, formatDate } from "../lib/formatDate";
+import { notificationBody, notificationTitle } from "./body";
 
 export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
   const t = useTheme();
@@ -67,10 +69,10 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
             }}
           />
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text raw style={{ fontSize: t.font.size.body, lineHeight: t.font.line.body, fontFamily: t.font.family.uiBold, color: t.color.ink }}>{n.title}</Text>
-            <Text raw style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>{n.body}</Text>
-            <Text style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.subtle, marginTop: t.spacing.xs }}>
-              {new Date(n.created_at).toLocaleString()}
+            <Text raw style={{ fontSize: t.font.size.body, lineHeight: t.font.line.body, fontFamily: t.font.family.uiBold, color: t.color.ink }}>{notificationTitle(n, i18n.t)}</Text>
+            <Text raw style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>{notificationBody(n, i18n.language)}</Text>
+            <Text raw style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.subtle, marginTop: t.spacing.xs }}>
+              {formatDate(n.created_at, i18n.language, DATE_TIME)}
             </Text>
           </View>
         </Pressable>

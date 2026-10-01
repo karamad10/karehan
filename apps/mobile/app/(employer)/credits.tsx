@@ -11,12 +11,14 @@ import {
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
+import { formatDate } from "../../src/lib/formatDate";
 import { useEmployerCredits } from "../../src/employer/useEmployerCredits";
 import { useSubscription } from "../../src/billing/useSubscription";
 import { useOrganization } from "../../src/employer/useOrganization";
 import { supabase } from "../../src/lib/supabase";
 import { functionErrorMessage } from "../../src/lib/functionError";
 import * as WebBrowser from "expo-web-browser";
+import { errorText } from "../../src/lib/userError";
 
 /**
  * Subscription & Credits — the spec's signature module (Section 8).
@@ -50,7 +52,7 @@ export default function Credits() {
       await WebBrowser.openAuthSessionAsync(url, "talentsouq://billing");
       invalidate();
     } catch (e) {
-      Alert.alert(i18n.t("Couldn't start checkout"), e instanceof Error ? e.message : i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't start checkout"), errorText(e, i18n.t));
     } finally {
       setBuying(null);
     }
@@ -82,7 +84,7 @@ export default function Credits() {
               the renewal is a month away while the term runs a year. */}
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, marginTop: 2 }}>
             {termEnd
-              ? `${termStart ? `${new Date(termStart).toLocaleDateString()} – ` : ""}${new Date(termEnd).toLocaleDateString()}`
+              ? `${termStart ? `${formatDate(termStart, i18n.language)} – ` : ""}${formatDate(termEnd, i18n.language)}`
               : i18n.t("Plan changes are managed by your organization.")}
           </Text>
         </SectionCard>
@@ -103,8 +105,8 @@ export default function Credits() {
           {monthlyReset || yearlyReset ? (
             <Text style={{ color: t.color.subtle, fontSize: t.font.size.micro, lineHeight: t.font.line.micro, marginTop: t.spacing.md, textAlign: "center" }}>
               {[
-                monthlyReset ? `${i18n.t("Monthly balances reset")} ${new Date(monthlyReset).toLocaleDateString()}` : null,
-                yearlyReset ? `${i18n.t("Yearly balances reset")} ${new Date(yearlyReset).toLocaleDateString()}` : null,
+                monthlyReset ? i18n.t("Monthly balances reset {date}", { date: formatDate(monthlyReset, i18n.language) }) : null,
+                yearlyReset ? i18n.t("Yearly balances reset {date}", { date: formatDate(yearlyReset, i18n.language) }) : null,
               ].filter(Boolean).join("\n")}
             </Text>
           ) : null}
@@ -122,7 +124,7 @@ export default function Credits() {
               {TOPUP_PACKS.map((pack) => (
                 <Button
                   key={pack.id}
-                  label={`Buy ${topupPackLabel(pack)}`}
+                  label={i18n.t("Buy {pack}", { pack: i18n.t(topupPackLabel(pack)) })}
                   variant="secondary"
                   loading={buying === pack.id}
                   onPress={() => buyTopup(pack.id)}

@@ -4,7 +4,7 @@ import { Text } from "../ui/Text";
 import { Icon } from "../ui/Icon";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
-import { timeAgo } from "./timeAgo";
+import { formatTimeAgo } from "./timeAgo";
 import type { JobNewsItem } from "./types";
 
 /**
@@ -18,9 +18,9 @@ import type { JobNewsItem } from "./types";
  */
 export const NewsStripe = memo(function NewsStripe({ item }: { item: JobNewsItem }) {
   const t = useTheme();
-  const { isRTL, t: tr } = useI18n();
+  const { isRTL, language, t: tr } = useI18n();
   const row = isRTL ? "row-reverse" : "row";
-  const meta = [item.source, item.publishedAt ? timeAgo(item.publishedAt) : null].filter(Boolean).join(" · ");
+  const meta = [item.source, item.publishedAt ? formatTimeAgo(item.publishedAt, language) : null].filter(Boolean).join(" · ");
 
   return (
     <Pressable

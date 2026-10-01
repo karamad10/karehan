@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
+import { useI18n } from "../i18n/useI18n";
 
 type Props = {
   title: string;
@@ -17,6 +18,7 @@ type Props = {
 /** Accessible inline feedback that keeps form context and entered values visible. */
 export function FormNotice({ title, message, tone = "success" }: Props) {
   const t = useTheme();
+  const i18n = useI18n();
   const color =
     tone === "success" ? t.color.successDeep
       : tone === "warning" ? t.color.danger
@@ -32,7 +34,7 @@ export function FormNotice({ title, message, tone = "success" }: Props) {
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
       style={{
-        flexDirection: "row",
+        flexDirection: i18n.isRTL ? "row-reverse" : "row",
         alignItems: "flex-start",
         gap: t.spacing.sm,
         padding: t.spacing.ms,
@@ -47,10 +49,10 @@ export function FormNotice({ title, message, tone = "success" }: Props) {
       </View>
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
         <Text raw style={{ color, fontFamily: t.font.family.uiBold, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>
-          {title}
+          {i18n.t(title)}
         </Text>
         <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
-          {message}
+          {i18n.t(message)}
         </Text>
       </View>
     </View>

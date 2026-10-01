@@ -4,10 +4,12 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Constants from "expo-constants";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
-import { Display, Text } from "../ui/Text";
+import { Text } from "../ui/Text";
 import { Button } from "../ui/Button";
 import { Icon, type IconName } from "../ui/Icon";
 import { SkylineArt } from "./SkylineArt";
+import { LINKS } from "../lib/links";
+import { Wordmark } from "../ui/Wordmark";
 
 // The skyline artwork lives HERE and only here.
 //
@@ -19,12 +21,6 @@ import { SkylineArt } from "./SkylineArt";
 // bitmap — see `SkylineArt`.
 const MARK_LIGHT = require("../../assets/images/ts-mark.png");
 const MARK_DARK = require("../../assets/images/ts-mark-ondark.png");
-
-const LINKS = {
-  privacy: "https://talentsouq.it.com/privacy",
-  terms: "https://talentsouq.it.com/terms",
-  contact: "mailto:hello@talentsouq.it.com",
-};
 
 /** RN's `StyleSheet.absoluteFillObject` is missing from this version's types. */
 const FILL = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 } as const;
@@ -66,7 +62,8 @@ function Value({ icon, title, body }: { icon: IconName; title: string; body: str
 
 export function AboutScreen() {
   const t = useTheme();
-  const { isRTL } = useI18n();
+  const i18n = useI18n();
+  const { isRTL } = i18n;
   // `t.mode` alone, never the OS scheme: the app has its own light/dark
   // setting, and honouring the system here while every token came from the
   // theme is what painted a dark hero behind dark text on a light page.
@@ -108,11 +105,9 @@ export function AboutScreen() {
               accessibilityIgnoresInvertColors
             />
             {/* raw: a brand name must never be run through the translation table */}
-            <Display raw style={{ color: t.color.ink }}>
-              TalentSouq
-            </Display>
+            <Wordmark size={t.font.size.display} style={{ lineHeight: t.font.line.display, letterSpacing: t.font.tracking.display }} />
             <Text style={{ color: t.color.muted, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>
-              Hiring across the Gulf, without the noise.
+              Hiring across the Gulf and Syria, without the noise.
             </Text>
           </View>
         </View>
@@ -124,7 +119,7 @@ export function AboutScreen() {
               so it should translate. */}
           <View style={{ gap: t.spacing.ms }}>
             <Text style={{ fontSize: t.font.size.body, lineHeight: t.font.line.body, color: t.color.ink }}>
-              TalentSouq connects people looking for work with the companies hiring across the UAE, Saudi Arabia and the wider Gulf.
+              TalentSouq connects people looking for work with the companies hiring across the UAE, Saudi Arabia, the wider Gulf and Syria.
             </Text>
             <Text style={{ fontSize: t.font.size.body, lineHeight: t.font.line.body, color: t.color.muted }}>
               We built it because hiring in the region still runs on scattered inboxes, forwarded CVs and messages that go nowhere. A marketplace should be clearer than that.
@@ -168,7 +163,7 @@ export function AboutScreen() {
               textAlign: isRTL ? "right" : "left",
             }}
           >
-            {`Version ${version} · By Triovate`}
+            {`${i18n.t("Version {version}", { version })} · by Triovate`}
           </Text>
         </View>
       </ScrollView>

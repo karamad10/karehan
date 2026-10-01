@@ -5,8 +5,9 @@ import {
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
+import { TIME_ONLY, formatDate } from "../../src/lib/formatDate";
 import {
-  addDays, startOfDay, useInterviews, type Interview, type InterviewMode,
+  INTERVIEW_STATUS_LABELS, addDays, startOfDay, useInterviews, type Interview, type InterviewMode,
 } from "../../src/employer/useInterviews";
 import { InterviewFeedbackForm } from "../../src/employer/InterviewFeedbackForm";
 
@@ -16,9 +17,6 @@ const MODE_ICON: Record<InterviewMode, "video" | "phone" | "location"> = {
   on_site: "location",
 };
 
-function timeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
 
 /**
  * Interview Center (spec Section 5).
@@ -109,7 +107,7 @@ export default function Interviews() {
       {interviews.map((iv) => (
         <SectionCard
           key={iv.id}
-          label={iv.status === "scheduled" ? "Scheduled" : iv.status}
+          label={INTERVIEW_STATUS_LABELS[iv.status] ?? iv.status}
           icon={MODE_ICON[iv.mode]}
           action={iv.meeting_url ? "Join" : undefined}
           onAction={iv.meeting_url ? () => openMeeting(iv) : undefined}
@@ -123,10 +121,10 @@ export default function Interviews() {
           >
             <View style={{ alignItems: "center", minWidth: 66 }}>
               <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.display, color: t.color.ink }}>
-                {timeLabel(iv.scheduled_at)}
+                {formatDate(iv.scheduled_at, i18n.language, TIME_ONLY)}
               </Text>
               <Text raw style={{ fontSize: t.font.size.micro, color: t.color.muted }}>
-                {iv.duration_minutes} {i18n.t("min")}
+                {i18n.t("{count} min", { count: iv.duration_minutes })}
               </Text>
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>

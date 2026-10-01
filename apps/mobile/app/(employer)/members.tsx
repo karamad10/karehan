@@ -9,8 +9,10 @@ import {
 } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
+import { formatDate } from "../../src/lib/formatDate";
 import { useOrganization, useOrgMembers, type OrgMember } from "../../src/employer/useOrganization";
 import { useSubscription } from "../../src/billing/useSubscription";
+import { errorText } from "../../src/lib/userError";
 
 /**
  * Users & Permissions (spec Section 9).
@@ -67,7 +69,7 @@ export default function Members() {
       const duplicate = e?.code === "23505";
       Alert.alert(
         i18n.t("Couldn't send the invitation"),
-        duplicate ? i18n.t("There's already a pending invitation for that address.") : (e?.message ?? i18n.t("Please try again.")),
+        duplicate ? i18n.t("There's already a pending invitation for that address.") : (errorText(e, i18n.t)),
       );
     } finally {
       setSending(false);
@@ -84,7 +86,7 @@ export default function Members() {
           text: i18n.t(roleLabel(r)),
           onPress: () => {
             setRole(m.user_id, r).catch((e: any) =>
-              Alert.alert(i18n.t("Couldn't change the role"), e?.message ?? i18n.t("Please try again.")));
+              Alert.alert(i18n.t("Couldn't change the role"), errorText(e, i18n.t)));
           },
         })),
         { text: i18n.t("Cancel"), style: "cancel" as const },
@@ -103,7 +105,7 @@ export default function Members() {
           style: "destructive",
           onPress: () => {
             removeMember(m.user_id).catch((e: any) =>
-              Alert.alert(i18n.t("Couldn't remove them"), e?.message ?? i18n.t("Please try again.")));
+              Alert.alert(i18n.t("Couldn't remove them"), errorText(e, i18n.t)));
           },
         },
       ],
@@ -126,10 +128,13 @@ export default function Members() {
           <Text raw style={{ color: t.color.ink, fontFamily: t.font.family.uiBold }}>
             {`${members.length} / ${seats}`}
           </Text>
-          <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+          <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
             {seatsLeft > 0
-              ? `${seatsLeft} ${seatsLeft === 1 ? "seat" : "seats"} left on ${planLabel(plan)}`
-              : `Every seat on ${planLabel(plan)} is in use`}
+              ? i18n.t(seatsLeft === 1 ? "1 seat left on {plan}" : "{count} seats left on {plan}", {
+                  count: seatsLeft,
+                  plan: i18n.t(planLabel(plan)),
+                })
+              : i18n.t("Every seat on {plan} is in use", { plan: i18n.t(planLabel(plan)) })}
           </Text>
         </View>
         {seatsLeft <= 0 && upgradesTo.length ? (
@@ -142,7 +147,7 @@ export default function Members() {
         ) : null}
       </SectionCard>
 
-      <SectionCard label={`Team · ${members.length}`} icon="people">
+      <SectionCard label="Team" count={members.length} icon="people">
         {members.length === 0 ? <EmptyState icon="people" title="No team members yet" body="Invite a colleague to share the hiring workload." /> : null}
         <View style={{ gap: 2 }}>
           {members.map((m) => (
@@ -208,7 +213,7 @@ export default function Members() {
       ) : null}
 
       {canManage && invites.length ? (
-        <SectionCard label={`Pending invitations · ${invites.length}`} icon="clock">
+        <SectionCard label="Pending invitations" count={invites.length} icon="clock">
           <View style={{ gap: 2 }}>
             {invites.map((inv) => (
               <View
@@ -218,7 +223,7 @@ export default function Members() {
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text raw numberOfLines={1} style={{ fontSize: t.font.size.meta, color: t.color.ink }}>{inv.email}</Text>
                   <Text raw style={{ fontSize: t.font.size.micro, color: t.color.muted }}>
-                    {i18n.t(roleLabel(inv.role))} · {i18n.t("expires")} {new Date(inv.expires_at).toLocaleDateString()}
+                    {i18n.t(roleLabel(inv.role))} · {i18n.t("expires {date}", { date: formatDate(inv.expires_at, i18n.language) })}
                   </Text>
                 </View>
                 <IconButton

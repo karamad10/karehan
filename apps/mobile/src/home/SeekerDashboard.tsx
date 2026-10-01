@@ -67,7 +67,7 @@ export function SeekerDashboard() {
 
       <SectionCard label="Find your next role" icon="search">
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, marginBottom: t.spacing.sm }}>
-          Browse openings across the GCC, or pick up where you left off.
+          Browse openings across the Gulf and Syria, or pick up where you left off.
         </Text>
         <Button label="Browse jobs" icon="search" onPress={() => router.push("/(seeker)/jobs")} />
         {/* The Jobs tab's Saved view, not a screen of its own. There used to be a

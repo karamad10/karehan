@@ -26,7 +26,7 @@
 
 ## 1. Introduction
 
-We, at Triovate and our affiliated companies worldwide (hereinafter collectively referred to as "Triovate"), are committed to respecting your online privacy and recognize the need for appropriate protection and management of any personally identifiable information you share with us. This Privacy Policy ("Policy") describes how Triovate collects, uses, discloses and transfers personal information of users through its websites and applications, including through www.talentsouq.com, mobile applications and online services (collectively, the "Platform").
+We, at Triovate and our affiliated companies worldwide (hereinafter collectively referred to as "Triovate"), are committed to respecting your online privacy and recognize the need for appropriate protection and management of any personally identifiable information you share with us. This Privacy Policy ("Policy") describes how Triovate collects, uses, discloses and transfers personal information of users through its websites and applications, including through talentsouq.it.com, mobile applications and online services (collectively, the "Platform").
 
 This policy applies to those who visit the Platform, or whose information Triovate otherwise receives in connection with its services (such as contact information of individuals associated with Triovate including partners) (hereinafter collectively referred to as "Users"). For the purposes of the Privacy Policy, "You" or "Your" shall mean the person who is accessing the Platform.
 
@@ -88,7 +88,7 @@ Some of our web pages utilize "cookies" and other tracking technologies. A "cook
 
 You may set most browsers to notify you if you receive a cookie, or you may choose to block cookies with your browser, but please note that if you choose to erase or block your cookies, you will need to re-enter your original user ID and password to gain access to certain parts of the Platform.
 
-Tracking technologies may record information such as Internet domain and host names; Internet protocol (IP) addresses; browser software and operating system types; clickstream patterns; and dates and times that our site is accessed. Our use of cookies and other tracking technologies allows us to improve our Platform and the overall website experience. We may also analyse information that does not contain Personal Information for trends and statistics. For more information about our use of cookies please refer to our [Cookie Policy](https://www.talentsouq.com/ni/nilinks/nkr_links.php?open=cookie_policy&flag=&con=) .
+Tracking technologies may record information such as Internet domain and host names; Internet protocol (IP) addresses; browser software and operating system types; clickstream patterns; and dates and times that our site is accessed. Our use of cookies and other tracking technologies allows us to improve our Platform and the overall website experience. We may also analyse information that does not contain Personal Information for trends and statistics. For more information about our use of cookies please refer to our [Privacy Policy](https://talentsouq.it.com/privacy) .
 
 ## 5. The Basis / Grounds we rely on for collection and processing of your Personal Information
 
@@ -187,4 +187,4 @@ In case you have any complaints and/or grievances in relation to the processing 
 Triovate
 \[Registered office address to be inserted\]
 
-Email: [privacy@talentsouq.com.](mailto:privacy@talentsouq.com)
+Email: [privacy@talentsouq.it.com](mailto:privacy@talentsouq.it.com)

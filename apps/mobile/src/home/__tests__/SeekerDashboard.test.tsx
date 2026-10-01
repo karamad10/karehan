@@ -1,5 +1,6 @@
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import { SeekerDashboard } from "../SeekerDashboard";
+import { inArabic } from "../../i18n/testing";
 
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }) }));
@@ -63,4 +64,14 @@ it("routes to the applications list and the job search", () => {
 
   fireEvent.press(screen.getByText("Browse jobs"));
   expect(mockPush).toHaveBeenCalledWith("/(seeker)/jobs");
+});
+
+// Report RPT-2026-014 §7 named this screen: "Submitted", "Not selected",
+// "Browse jobs" showed in English in the Arabic app.
+it("has no English on it in Arabic", () => {
+  render(inArabic(<SeekerDashboard />));
+  expect(screen.queryAllByText(/[A-Za-z]{2,}/)).toEqual([]);
+  expect(screen.getByText("مُرسل · 1")).toBeOnTheScreen();
+  expect(screen.getByText("لم يتم الاختيار · 1")).toBeOnTheScreen();
+  expect(screen.getByText("تصفّح الوظائف")).toBeOnTheScreen();
 });

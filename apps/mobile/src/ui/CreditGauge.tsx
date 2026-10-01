@@ -77,8 +77,8 @@ export function CreditGauge({ balance, size = 108 }: { balance: CreditBalance; s
       accessibilityRole="progressbar"
       accessibilityLabel={
         unlimited
-          ? `${label}: ${balance.used} ${i18n.t("used")}, ${i18n.t("unlimited")}`
-          : `${label}: ${balance.used} ${i18n.t("of")} ${balance.total} ${i18n.t("used")}`
+          ? `${label}: ${i18n.t("{used} used, unlimited", { used: balance.used })}`
+          : `${label}: ${i18n.t("{used} of {total} used", { used: balance.used, total: balance.total ?? 0 })}`
       }
       style={{ alignItems: "center", width: size }}
     >
@@ -130,7 +130,7 @@ export function CreditGauge({ balance, size = 108 }: { balance: CreditBalance; s
           the same kind of number and one screen-level "Resets on…" line was
           wrong for half of them. */}
       <Text raw style={{ textAlign: "center", fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.subtle }}>
-        {`${unlimited ? i18n.t("Unlimited") : `${remaining} ${i18n.t("left")}`} · ${i18n.t(creditPeriodLabelOf(balance))}`}
+        {`${unlimited ? i18n.t("Unlimited") : i18n.t("{count} left", { count: remaining })} · ${i18n.t(creditPeriodLabelOf(balance))}`}
       </Text>
     </View>
   );

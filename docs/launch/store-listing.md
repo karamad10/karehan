@@ -1,8 +1,10 @@
 # TalentSouq — Store Listing Copy And Assets
 
-Draft copy for App Store Connect and Google Play Console. Review the final text, localize it into Arabic for the GCC market, and verify store character limits at submission time.
+Copy for App Store Connect and Google Play Console, in English and Arabic. Verify store character limits at submission time.
 
-Positioning: TalentSouq is a dual-sided recruitment marketplace for the Gulf/GCC. Job seekers find and apply to roles; employers post jobs and manage applicants. Keep claims honest. Do not promise guaranteed jobs, guaranteed hires, or guaranteed income.
+Updated 2026-09-30 for report RPT-2026-014: Syria is part of the first-phase market, the listing carries the "by Triovate" signature, and plan names match the app (Free / Basic / Premium).
+
+Positioning: TalentSouq by Triovate is a dual-sided recruitment marketplace for the Gulf and Syria. Job seekers find and apply to roles; employers post jobs and manage applicants. Keep claims honest. Do not promise guaranteed jobs, guaranteed hires, or guaranteed income.
 
 ## Shared Store Basics
 
@@ -13,10 +15,11 @@ Positioning: TalentSouq is a dual-sided recruitment marketplace for the Gulf/GCC
 - Recommended localization: Arabic (`ar`)
 - Android package: `com.karehan.app`
 - iOS bundle identifier: `com.karehan.app`
-- Support URL/email: `[SUPPORT URL OR EMAIL]`
-- Marketing URL: `[MARKETING SITE, OPTIONAL]`
-- Privacy Policy URL: `[HOSTED PRIVACY POLICY URL]`
-- Terms URL: `[HOSTED TERMS URL]`
+- Support email: `hello@talentsouq.it.com` (needs MX records — see `TODO.md`)
+- Marketing URL: `https://talentsouq.it.com`
+- Privacy Policy URL: `https://talentsouq.it.com/privacy`
+- Terms URL: `https://talentsouq.it.com/terms`
+- Direct download (outside the stores): `https://talentsouq.it.com/download`
 
 The final privacy policy and terms drafts live in:
 
@@ -45,16 +48,16 @@ Find jobs. Hire talent.
 Promotional text, max 170 characters:
 
 ```text
-Your next role or your next hire, in one place. Browse Gulf jobs, apply in a tap, and track every application — or post a job and review applicants fast.
+Your next role or your next hire, by Triovate. Browse jobs across the Gulf and Syria, apply in a tap, track every application — or post a job and hire.
 ```
 
 Description:
 
 ```text
-TalentSouq is a recruitment marketplace built for the Gulf — connecting job seekers with employers in one clean, fast app.
+TalentSouq by Triovate is a recruitment marketplace built for the Gulf and Syria — connecting job seekers with employers in one clean, fast app, in Arabic and English.
 
 FOR JOB SEEKERS
-• Build a profile that stands out — headline, experience, education, skills, and a PDF CV.
+• Build a profile that stands out — headline, experience, education, skills, and your CV (PDF or Word).
 • Browse and search active jobs, filter by type and location, and save the ones you like.
 • Apply in a tap, add a cover letter, and track every application's status — from submitted to shortlisted to hired.
 • Get notified when an employer moves your application forward.
@@ -63,10 +66,10 @@ FOR EMPLOYERS
 • Post jobs in minutes and manage them from a simple dashboard.
 • Review applicants with their full profile and CV in one place.
 • Move candidates through hiring stages and keep everyone in sync.
-• Upgrade to Pro for more active listings and featured placement.
+• Move to Basic or Premium for more job postings, CV search and featured placement.
 
 WHY TALENTSOUQ
-• Built for the Gulf job market.
+• Built for hiring across the Gulf and Syria.
 • Clean, focused design.
 • Real-time updates so nothing slips through the cracks.
 • Your data is yours — manage notifications and delete your account anytime.
@@ -77,7 +80,7 @@ Download TalentSouq and take the next step — whether that's your next role or 
 Keywords, max 100 characters, comma-separated:
 
 ```text
-jobs,job search,hiring,recruitment,careers,employer,apply,CV,resume,vacancies,Gulf,GCC,hire
+jobs,job search,hiring,recruitment,careers,employer,apply,CV,resume,vacancies,Gulf,GCC,Syria
 ```
 
 What's New:
@@ -97,17 +100,17 @@ TalentSouq: Jobs & Hiring
 Short description, max 80 characters:
 
 ```text
-Find Gulf jobs and apply in a tap, or post a job and manage applicants.
+Find jobs in the Gulf and Syria and apply in a tap, or post a job and hire.
 ```
 
 Full description:
 
 ```text
-TalentSouq is a recruitment marketplace built for the Gulf — connecting job seekers with employers in one clean, fast app.
+TalentSouq by Triovate is a recruitment marketplace built for the Gulf and Syria — connecting job seekers with employers in one clean, fast app, in Arabic and English.
 
 For job seekers, TalentSouq helps you build a profile, upload your CV, browse jobs, save interesting roles, apply quickly, and track every application in one place.
 
-For employers, TalentSouq helps you post jobs, review applicants, manage hiring stages, and upgrade to Pro for more active listings and featured placement.
+For employers, TalentSouq helps you post jobs, review applicants, manage hiring stages, and move to Basic or Premium for more job postings, CV search and featured placement.
 
 Whether you're looking for your next role or your next hire, TalentSouq keeps the process focused and organized.
 ```
@@ -130,7 +133,7 @@ Recommended screenshot set:
 5. Employer post-job screen.
 6. Employer applicants pipeline.
 7. Messages or notifications.
-8. Billing/Pro, if shown during review.
+8. Plans & billing (Free / Basic / Premium), if shown during review.
 
 Use real app screens with seeded review-safe data. Avoid fake claims, fake salaries that look deceptive, or identifying real people without permission.
 
@@ -179,16 +182,16 @@ Subtitle, max 30 characters:
 Promotional text, max 170 characters:
 
 ```text
-وظيفتك القادمة أو موظفك القادم، في مكان واحد. تصفَّح وظائف الخليج، وتقدَّم بلمسة واحدة، وتابع كل طلب — أو انشر وظيفتك واستعرض المتقدمين بسرعة.
+وظيفتك القادمة أو موظفك القادم، by Triovate. تصفَّح الوظائف في الخليج وسوريا، وتقدَّم بلمسة واحدة، وتابع كل طلب — أو انشر وظيفتك ووظِّف بسرعة.
 ```
 
 Description:
 
 ```text
-تالنت سوق هو سوق توظيف مبني لمنطقة الخليج — يربط الباحثين عن عمل بأصحاب العمل في تطبيق واحد نظيف وسريع.
+تالنت سوق by Triovate هو سوق توظيف مبني للخليج وسوريا — يربط الباحثين عن عمل بأصحاب العمل في تطبيق واحد نظيف وسريع، بالعربية والإنجليزية.
 
 للباحثين عن عمل
-• أنشئ ملفًا شخصيًا مميزًا — العنوان، والخبرات، والتعليم، والمهارات، وسيرة ذاتية بصيغة PDF.
+• أنشئ ملفًا شخصيًا مميزًا — العنوان، والخبرات، والتعليم، والمهارات، وسيرتك الذاتية (PDF أو Word).
 • تصفَّح الوظائف النشطة وابحث فيها، وصفِّها حسب النوع والموقع، واحفظ ما يناسبك.
 • تقدَّم بلمسة واحدة، أضف خطاب تقديم، وتابع حالة كل طلب — من الإرسال إلى الاختيار إلى التوظيف.
 • احصل على إشعار فور تحديث صاحب العمل لحالة طلبك.
@@ -197,10 +200,10 @@ Description:
 • انشر الوظائف في دقائق وأدِرها من لوحة تحكم بسيطة.
 • راجع المتقدمين مع ملفاتهم الشخصية وسيرهم الذاتية في مكان واحد.
 • حرِّك المرشحين عبر مراحل التوظيف وابقِ الجميع على اطلاع.
-• اشترك في Pro للحصول على مزيد من الإعلانات النشطة والتمييز المميز.
+• انتقل إلى الباقة الأساسية أو المميزة لمزيد من الإعلانات والبحث في السير الذاتية والتمييز.
 
 لماذا تالنت سوق؟
-• مبني لسوق العمل في الخليج.
+• مبني للتوظيف في الخليج وسوريا.
 • تصميم نظيف ومركَّز.
 • تحديثات فورية حتى لا يفوتك شيء.
 • بياناتك ملكك — أدِر الإشعارات واحذف حسابك في أي وقت.
@@ -211,7 +214,7 @@ Description:
 Keywords, max 100 characters, comma-separated:
 
 ```text
-وظائف,بحث عمل,توظيف,مسار مهني,تقديم,سيرة ذاتية,شواغر,خليج,خليجي,عمل
+وظائف,بحث عمل,توظيف,مسار مهني,تقديم,سيرة ذاتية,شواغر,خليج,سوريا,عمل
 ```
 
 What's New:
@@ -231,17 +234,17 @@ TalentSouq: وظائف وتوظيف
 Short description, max 80 characters:
 
 ```text
-ابحث عن وظائف الخليج وتقدَّم بلمسة، أو انشر وظيفة وأدِر المتقدمين.
+ابحث عن وظائف في الخليج وسوريا وتقدَّم بلمسة، أو انشر وظيفة ووظِّف.
 ```
 
 Full description:
 
 ```text
-تالنت سوق هو سوق توظيف مبني لمنطقة الخليج — يربط الباحثين عن عمل بأصحاب العمل في تطبيق واحد نظيف وسريع.
+تالنت سوق by Triovate هو سوق توظيف مبني للخليج وسوريا — يربط الباحثين عن عمل بأصحاب العمل في تطبيق واحد نظيف وسريع، بالعربية والإنجليزية.
 
 للباحثين عن عمل: يساعدك تالنت سوق على إنشاء ملفك الشخصي، ورفع سيرتك الذاتية، وتصفح الوظائف، وحفظ الفرص المناسبة، والتقديم بسرعة، ومتابعة كل طلب في مكان واحد.
 
-لأصحاب العمل: يساعدك تالنت سوق على نشر الوظائف، ومراجعة المتقدمين، وإدارة مراحل التوظيف، والترقية إلى Pro للحصول على مزيد من الإعلانات النشطة والتمييز المميز.
+لأصحاب العمل: يساعدك تالنت سوق على نشر الوظائف، ومراجعة المتقدمين، وإدارة مراحل التوظيف، والانتقال إلى الباقة الأساسية أو المميزة لمزيد من الإعلانات والبحث في السير الذاتية والتمييز.
 
 سواء كنت تبحث عن فرصتك القادمة أو موظفك المثالي، يبقيك تالنت سوق منظمًا ومركَّزًا.
 ```
@@ -250,5 +253,6 @@ Full description:
 
 - Do not use "guaranteed job", "guaranteed hire", "official government", or similar claims.
 - Do not imply TalentSouq is the employer or recruiter of record.
-- Mention subscriptions only in language that matches the final Pro feature set and pricing.
+- Mention subscriptions only in language that matches the plans in the app (Free / Basic / Premium).
+- The package id `com.karehan.app` appears in the Play URL and cannot change after release (report §7) — accepted.
 - Arabic listing is complete — paste into ar-SA locale in both stores.

@@ -21,6 +21,7 @@ import { uploadPublicImage } from "../../src/profile/storage";
 import { addSkill, removeSkill, searchPredefined } from "../../src/profile/skills";
 import { SetupProgress } from "../../src/profile/SetupProgress";
 import { useAuth } from "../../src/auth/useAuth";
+import { errorText } from "../../src/lib/userError";
 
 const STEPS = [
   { key: "about", label: "About" },
@@ -230,7 +231,7 @@ function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { p
       await supabase.from("profiles").update({ avatar_url: url }).eq("id", uid);
       invalidate();
     } catch (e: any) {
-      Alert.alert(tr("Couldn't upload the photo"), e?.message ?? tr("Please try again."));
+      Alert.alert(tr("Couldn't upload the photo"), errorText(e, tr));
     }
   };
 
@@ -240,7 +241,7 @@ function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { p
       .from("job_seeker_profiles")
       .update({ headline: v.headline, bio: v.bio, location: v.location, country_code: v.country_code || null, phone: v.phone })
       .eq("profile_id", uid);
-    if (error) { Alert.alert(tr("Couldn't save"), error.message); return; }
+    if (error) { Alert.alert(tr("Couldn't save"), errorText(error, tr)); return; }
     invalidate();
     onNext();
   });
@@ -287,7 +288,7 @@ function ExperienceStep({ profile, onNext, onBack, isFirst, isLast }: StepProps 
       profile_id: uid, title: v.title, company: v.company, start_date: v.start_date,
       end_date: v.is_current ? null : (v.end_date || null), is_current: v.is_current, description: v.description,
     });
-    if (error) { Alert.alert(tr("Couldn't save"), error.message); return; }
+    if (error) { Alert.alert(tr("Couldn't save"), errorText(error, tr)); return; }
     reset({ title: "", company: "", start_date: "", end_date: "", is_current: false, description: "" });
     invalidate();
   });
@@ -335,7 +336,7 @@ function EducationStep({ profile, onNext, onBack, isFirst, isLast }: StepProps &
       profile_id: uid, institution: v.institution, degree: v.degree, field_of_study: v.field_of_study,
       start_year: v.start_year, end_year: v.end_year, grade_system: v.grade_system || null, grade: v.grade || null, description: v.description,
     });
-    if (error) { Alert.alert(tr("Couldn't save"), error.message); return; }
+    if (error) { Alert.alert(tr("Couldn't save"), errorText(error, tr)); return; }
     reset({ institution: "", degree: "", field_of_study: "", start_year: null, end_year: null, grade_system: "", grade: "", description: "" });
     invalidate();
   });
@@ -372,6 +373,7 @@ function EducationStep({ profile, onNext, onBack, isFirst, isLast }: StepProps &
 
 function SkillsStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { profile: Profile }) {
   const t = useTheme();
+  const i18n = useI18n();
   const { uid, data, invalidate } = profile;
   const [term, setTerm] = useState("");
   const [results, setResults] = useState<{ id: string; name: string }[]>([]);
@@ -401,7 +403,7 @@ function SkillsStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { 
         ))}
       </View>
       {term.length >= 2 && !results.some((r) => r.name.toLowerCase() === term.toLowerCase()) ? (
-        <Button label={`Add "${term.trim()}" as a custom skill`} variant="secondary" onPress={() => link(term)} />
+        <Button label={i18n.t('Add "{skill}" as a custom skill', { skill: term.trim() })} variant="secondary" onPress={() => link(term)} />
       ) : null}
     </StepShell>
   );

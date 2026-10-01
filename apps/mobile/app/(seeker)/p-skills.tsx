@@ -59,7 +59,7 @@ export default function EditSkills() {
         ))}
       </View>
       {term.length >= 2 && !results.some((r) => r.name.toLowerCase() === term.toLowerCase()) ? (
-        <Button label={`Add "${term.trim()}" as a custom skill`} onPress={() => link(term)} />
+        <Button label={i18n.t('Add "{skill}" as a custom skill', { skill: term.trim() })} onPress={() => link(term)} />
       ) : null}
     </KeyboardFormScrollView>
   );

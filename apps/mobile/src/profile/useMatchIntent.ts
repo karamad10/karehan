@@ -19,11 +19,16 @@ export function useMatchIntent(audience: MatchAudience) {
     queryKey: key,
     enabled: !!uid,
     queryFn: async () => {
-      const { data } = await supabase
-        .from(table)
-        .select("intent_parsed, intent_answers, ai_match_enabled, last_manual_match_at")
-        .eq("profile_id", uid!)
-        .single();
+      // An employer's intent is private to the company, so it comes through the
+      // members-only RPC; a seeker reads their own row.
+      const { data } =
+        audience === "employer"
+          ? ((await supabase.rpc("employer_private_profile", { p_org: uid! })) as { data: Record<string, unknown> | null })
+          : await supabase
+              .from(table)
+              .select("intent_parsed, intent_answers, ai_match_enabled, last_manual_match_at")
+              .eq("profile_id", uid!)
+              .single();
       return {
         answers: (data?.intent_answers as MatchAnswers | null) ?? null,
         parsed: (data?.intent_parsed as MatchIntent | null) ?? null,

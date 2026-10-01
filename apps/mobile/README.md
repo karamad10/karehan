@@ -199,3 +199,29 @@ iOS submission depends on App Store Connect setup, Apple team access, signing cr
 - Capture Android screenshots and Play feature graphic.
 - Complete Google Play Data safety and content-rating forms.
 - Verify push delivery and Stripe checkout on a real development or preview build.
+
+
+## Design-system ground rules (do not regress)
+
+The palette is defined once in `apps/mobile/src/theme/tokens.ts`. Light and dark
+carry **identical token keys** — enforced by `tokens.test.ts`.
+
+- **Never a raw hex in a component.** Every colour comes from a semantic token.
+- **One action colour:** `primary` (teal `#0E6E63`). Buttons, links, active tabs.
+- `accent` (orange `#EA7C20`) means *needs attention* — expiring jobs, pending
+  offers. Not decoration.
+- `success` (green `#177344`) means *positive terminal state* — hired, verified.
+  It is fixed across both role themes, which is why the ATS "Hired" bubble stays
+  green on employer screens instead of picking up the role accent.
+- `danger` is destructive only.
+- `muted` is body/secondary text; `subtle` is one step lighter, for eyebrows and
+  tertiary labels. Using the same token for both is what makes a card read flat.
+- Every button is `Button` (variant + optional icon); every icon comes from the
+  `icons` map in `src/ui/Icon.tsx`; blocks use `SectionCard`; empty lists use
+  `EmptyState`; roles use `RoleBadge`.
+- Header actions go through `HeaderActions` / `HeaderIconButton` so they share
+  one 40pt grid and one badge treatment.
+- RTL is handled **per row** (`flexDirection: isRTL ? "row-reverse" : "row"`),
+  not by `forceRTL`. Any new row needs the same treatment.
+- Every new user-facing string needs an Arabic entry in
+  `src/i18n/translations.ts`.

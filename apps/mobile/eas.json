@@ -21,6 +21,14 @@
         "SENTRY_DISABLE_NATIVE_DEBUG_UPLOAD": "true"
       }
     },
+    "apk": {
+      "extends": "production",
+      "distribution": "internal",
+      "autoIncrement": false,
+      "android": {
+        "buildType": "apk"
+      }
+    },
     "production": {
       "autoIncrement": true,
       "channel": "production",

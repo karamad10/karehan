@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { isExpired, isVisibleToSeekers } from "@talentsouq/shared";
+import { employmentTypeLabel, isExpired, isVisibleToSeekers, locationModeLabel } from "@talentsouq/shared";
 import {
   Screen, PageTitle, Text, Button, Badge, Card, Chip, EmptyState, ErrorState, Icon,
   SectionCard, Sheet, SkeletonList, type SheetAction,
@@ -11,6 +11,7 @@ import { HeaderActions } from "../../src/ui/HeaderActions";
 import { useTheme } from "../../src/theme/useTheme";
 import { useVacancySummary, EXPIRING_WINDOW_DAYS } from "../../src/employer/useVacancySummary";
 import { useI18n } from "../../src/i18n/useI18n";
+import { formatDate } from "../../src/lib/formatDate";
 
 type Filter = "all" | "active" | "draft" | "closed";
 
@@ -34,7 +35,7 @@ export default function MyJobs() {
     setStatus(id, status).catch(() => Alert.alert(i18n.t("Couldn't update the job"), i18n.t("Please try again.")));
   };
   const duplicate = (id: string) => {
-    duplicateJob(id)
+    duplicateJob(id, i18n.t("(copy)"))
       .then(() => Alert.alert(i18n.t("Duplicated"), i18n.t("The copy was saved as a draft.")))
       .catch(() => Alert.alert(i18n.t("Couldn't duplicate the job"), i18n.t("Please try again.")));
   };
@@ -135,8 +136,8 @@ export default function MyJobs() {
             ))}
           </View>
           {summary.expiring > 0 ? (
-            <Text style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
-              {`${summary.expiring} closing within ${EXPIRING_WINDOW_DAYS} days.`}
+            <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+              {i18n.t("{count} closing within {days} days.", { count: summary.expiring, days: EXPIRING_WINDOW_DAYS })}
             </Text>
           ) : null}
         </SectionCard>
@@ -215,10 +216,15 @@ export default function MyJobs() {
               </Text>
 
               <View style={{ flexDirection: row, flexWrap: "wrap", gap: t.spacing.ms }}>
-                {j.employment_type ? meta("briefcase", i18n.t(String(j.employment_type).replaceAll("_", " "))) : null}
-                {j.location_mode ? meta("location", i18n.t(String(j.location_mode).replaceAll("_", " "))) : null}
+                {j.employment_type ? meta("briefcase", i18n.t(employmentTypeLabel(j.employment_type) ?? "")) : null}
+                {j.location_mode ? meta("location", i18n.t(locationModeLabel(j.location_mode) ?? "")) : null}
                 {j.application_deadline
-                  ? meta("calendar", `${i18n.t(expired ? "Closed" : "Closes")} ${new Date(j.application_deadline).toLocaleDateString()}`)
+                  ? meta(
+                      "calendar",
+                      i18n.t(expired ? "Closed {date}" : "Closes {date}", {
+                        date: formatDate(j.application_deadline, i18n.language),
+                      }),
+                    )
                   : null}
               </View>
 

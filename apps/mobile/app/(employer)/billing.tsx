@@ -13,6 +13,8 @@ import { useOrganization } from "../../src/employer/useOrganization";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { supabase } from "../../src/lib/supabase";
 import { functionErrorMessage } from "../../src/lib/functionError";
+import { useI18n } from "../../src/i18n/useI18n";
+import { formatDate } from "../../src/lib/formatDate";
 
 /**
  * Feature lines per tier, straight from the bundle spec. Deliberately literal
@@ -76,11 +78,6 @@ const SOLO_EXCLUDES = "Posting jobs and team seats need a company account.";
 /** Where Stripe's https return page sends the customer back to. */
 const RETURN_SCHEME = "talentsouq://billing";
 
-function formatDate(iso: string | null): string | null {
-  return iso ? new Date(iso).toLocaleDateString() : null;
-}
-
-
 /**
  * What the tier costs, as a buyer reads it.
  *
@@ -91,12 +88,13 @@ function formatDate(iso: string | null): string | null {
  */
 function PriceLine({ tier, mode, solo }: { tier: Plan; mode: BillingMode; solo: boolean }) {
   const t = useTheme();
+  const i18n = useI18n();
   const amount = priceFor(tier, mode);
   if (tier === "free") {
     return (
       <View style={{ gap: 2 }}>
         <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.display, color: t.color.ink }}>
-          Free
+          {i18n.t("Free")}
         </Text>
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>No card needed</Text>
       </View>
@@ -138,7 +136,7 @@ function PriceLine({ tier, mode, solo }: { tier: Plan; mode: BillingMode; solo: 
             fontFamily: t.font.family.uiBold,
           }}
         >
-          {`Saves ${formatAed(saving)} a year`}
+          {i18n.t("Saves {amount} a year", { amount: formatAed(saving) })}
         </Text>
       ) : null}
     </View>
@@ -147,6 +145,7 @@ function PriceLine({ tier, mode, solo }: { tier: Plan; mode: BillingMode; solo: 
 
 export default function Billing() {
   const t = useTheme();
+  const i18n = useI18n();
   const params = useLocalSearchParams<{ status?: string }>();
   const {
     isLoading, plan, isPaid, isTrialing,
@@ -187,8 +186,11 @@ export default function Billing() {
     );
   }
 
-  const started = formatDate(termStart);
-  const ends = formatDate(termEnd);
+  const date = (iso: string | null) => formatDate(iso, i18n.language) || null;
+  const started = date(termStart);
+  const ends = date(termEnd);
+  const plan_ = (tier: Plan) => i18n.t(planLabel(tier));
+  const failure = (error: unknown) => (error instanceof Error ? error.message : i18n.t("Please try again."));
 
   const call = async (fn: string, body: Record<string, unknown> = {}) => {
     const { data, error } = await supabase.functions.invoke(fn, { body });
@@ -206,14 +208,14 @@ export default function Billing() {
     try {
       const data = await call("create-checkout-session", { tier, mode });
       const url = (data as { url?: string } | null)?.url;
-      if (!url) throw new Error("The checkout page could not be opened.");
+      if (!url) throw new Error(i18n.t("The checkout page could not be opened."));
       // openAuthSessionAsync, not openBrowserAsync: Stripe returns to an https
       // page that bounces back to `talentsouq://billing`, and only the auth
       // session dismisses the browser itself when that redirect fires.
       await WebBrowser.openAuthSessionAsync(url, RETURN_SCHEME);
       invalidate();
     } catch (error) {
-      Alert.alert("Couldn't start checkout", error instanceof Error ? error.message : "Please try again.");
+      Alert.alert(i18n.t("Couldn't start checkout"), failure(error));
     } finally { setBusy(false); }
   };
 
@@ -222,11 +224,11 @@ export default function Billing() {
     try {
       const data = await call("create-portal-session");
       const url = (data as { url?: string } | null)?.url;
-      if (!url) throw new Error("The billing page could not be opened.");
+      if (!url) throw new Error(i18n.t("The billing page could not be opened."));
       await WebBrowser.openAuthSessionAsync(url, RETURN_SCHEME);
       invalidate();
     } catch (error) {
-      Alert.alert("Couldn't open billing", error instanceof Error ? error.message : "Please try again.");
+      Alert.alert(i18n.t("Couldn't open billing"), failure(error));
     } finally { setBusy(false); }
   };
 
@@ -240,24 +242,26 @@ export default function Billing() {
   const changeTier = (tier: Plan) => {
     const down = downgradesTo.includes(tier);
     Alert.alert(
-      `Move to ${planLabel(tier)}`,
-      down
-        ? "Your allowances drop to the smaller package and Stripe credits the difference for the rest of this month. Anything you have already used stays used."
-        : solo
-          ? "Your new allowances apply immediately. Stripe charges the difference for the rest of this month."
-          : "Your current term keeps running and your usage so far carries over. Stripe will charge the difference for the rest of the term.",
+      i18n.t("Move to {plan}", { plan: plan_(tier) }),
+      i18n.t(
+        down
+          ? "Your allowances drop to the smaller package and Stripe credits the difference for the rest of this month. Anything you have already used stays used."
+          : solo
+            ? "Your new allowances apply immediately. Stripe charges the difference for the rest of this month."
+            : "Your current term keeps running and your usage so far carries over. Stripe will charge the difference for the rest of the term.",
+      ),
       [
-        { text: "Cancel", style: "cancel" },
+        { text: i18n.t("Cancel"), style: "cancel" },
         {
-          text: "Confirm",
+          text: i18n.t("Confirm"),
           onPress: async () => {
             setBusy(true);
             try {
               await call("upgrade-subscription", { tier });
               invalidate();
-              Alert.alert(`You're on ${planLabel(tier)}`, "Your allowances have been updated.");
+              Alert.alert(i18n.t("You're on {plan}", { plan: plan_(tier) }), i18n.t("Your allowances have been updated."));
             } catch (error) {
-              Alert.alert("Couldn't change your plan", error instanceof Error ? error.message : "Please try again.");
+              Alert.alert(i18n.t("Couldn't change your plan"), failure(error));
             } finally { setBusy(false); }
           },
         },
@@ -267,16 +271,20 @@ export default function Billing() {
 
   const cancel = () => {
     Alert.alert(
-      "End subscription",
+      i18n.t("End subscription"),
       solo
-        ? `Your plan stays active until ${formatDate(currentPeriodEnd) ?? "the end of the month"} and will not renew.`
+        ? i18n.t("Your plan stays active until {date} and will not renew.", {
+            date: date(currentPeriodEnd) ?? i18n.t("the end of the month"),
+          })
         : billingMode === "installments" && ends
-          ? `Both bundles run a fixed 12-month term. Billing continues monthly until ${ends}, and the plan ends then.`
-          : `Your plan stays active until ${ends ?? "the end of the term"} and will not renew.`,
+          ? i18n.t("Both bundles run a fixed 12-month term. Billing continues monthly until {date}, and the plan ends then.", { date: ends })
+          : i18n.t("Your plan stays active until {date} and will not renew.", {
+              date: ends ?? i18n.t("the end of the term"),
+            }),
       [
-        { text: "Keep plan", style: "cancel" },
+        { text: i18n.t("Keep plan"), style: "cancel" },
         {
-          text: "End subscription",
+          text: i18n.t("End subscription"),
           style: "destructive",
           onPress: async () => {
             setBusy(true);
@@ -284,7 +292,7 @@ export default function Billing() {
               await call("cancel-subscription");
               invalidate();
             } catch (error) {
-              Alert.alert("Couldn't cancel", error instanceof Error ? error.message : "Please try again.");
+              Alert.alert(i18n.t("Couldn't cancel"), failure(error));
             } finally { setBusy(false); }
           },
         },
@@ -300,18 +308,16 @@ export default function Billing() {
           not just the next renewal — with monthly installments those differ. */}
       <View style={{ borderRadius: t.radius.lg, padding: t.spacing.md, backgroundColor: isPaid ? t.color.primary : t.color.surface, borderWidth: isPaid ? 0 : 1, borderColor: t.color.line }}>
         <Text raw style={{ color: isPaid ? t.color.onPrimary : t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>
-          {isPaid ? `${planLabel(plan)}${isTrialing ? " · Trial" : ""}` : "Free plan"}
+          {isPaid ? `${plan_(plan)}${isTrialing ? ` · ${i18n.t("Trial")}` : ""}` : i18n.t("Free plan")}
         </Text>
-        <Text style={{ color: isPaid ? t.color.onPrimary : t.color.muted, opacity: isPaid ? 0.88 : 1, fontSize: t.font.size.meta, marginTop: 3 }}>
+        <Text raw style={{ color: isPaid ? t.color.onPrimary : t.color.muted, opacity: isPaid ? 0.88 : 1, fontSize: t.font.size.meta, marginTop: 3 }}>
           {isPaid
             ? solo
               // Monthly, so there is no 12-month term to show — what matters is
               // when it renews, or when it stops.
-              ? `${cancelAtPeriodEnd ? "Ends" : "Renews"} ${formatDate(currentPeriodEnd) ?? ""}`
-              : `${started ? `${started} – ` : ""}${ends ?? ""}${cancelAtPeriodEnd ? " · ends, will not renew" : ""}`
-            : solo
-              ? "Pick a package to start searching"
-              : "Up to 2 active jobs · no featured listings"}
+              ? i18n.t(cancelAtPeriodEnd ? "Ends {date}" : "Renews {date}", { date: date(currentPeriodEnd) ?? "" })
+              : `${started ? `${started} – ` : ""}${ends ?? ""}${cancelAtPeriodEnd ? ` · ${i18n.t("ends, will not renew")}` : ""}`
+            : i18n.t(solo ? "Pick a package to start searching" : "Up to 2 active jobs · no featured listings")}
         </Text>
         {isPaid && billingMode && !solo ? (
           <Text style={{ color: isPaid ? t.color.onPrimary : t.color.muted, opacity: isPaid ? 0.88 : 1, fontSize: t.font.size.meta, marginTop: 2 }}>
@@ -386,7 +392,7 @@ export default function Billing() {
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: t.spacing.sm }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: t.spacing.sm, flex: 1, minWidth: 0 }}>
                 <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.lg, color: t.color.ink }}>
-                  {planLabel(tier)}
+                  {plan_(tier)}
                 </Text>
                 {popular && !active ? (
                   <Text
@@ -419,7 +425,7 @@ export default function Billing() {
             {shown.map((feature) => (
               <View key={feature} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Icon name="check" size={t.icon.sm} color={t.color.success} />
-                <Text raw style={{ color: t.color.ink, flex: 1 }}>{feature}</Text>
+                <Text raw style={{ color: t.color.ink, flex: 1 }}>{i18n.t(feature)}</Text>
               </View>
             ))}
 
@@ -428,12 +434,12 @@ export default function Billing() {
             {open && missing.length > 0 ? (
               <View style={{ gap: 8, marginTop: 2 }}>
                 <Text raw style={{ color: t.color.subtle, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>
-                  {`Not included — needs ${planLabel(next!)}`}
+                  {i18n.t("Not included — needs {plan}", { plan: plan_(next!) })}
                 </Text>
                 {missing.map((feature) => (
                   <View key={feature} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                     <Icon name="lock" size={t.icon.xs} color={t.color.subtle} />
-                    <Text raw style={{ color: t.color.subtle, flex: 1 }}>{feature}</Text>
+                    <Text raw style={{ color: t.color.subtle, flex: 1 }}>{i18n.t(feature)}</Text>
                   </View>
                 ))}
               </View>
@@ -450,11 +456,10 @@ export default function Billing() {
 
             {tier !== "free" && !isPaid && canManageBilling ? (
               <Button
-                label={
-                  isSoloPlan(tier)
-                    ? `Start ${planLabel(tier)} · monthly`
-                    : `Start ${planLabel(tier)}${mode === "installments" ? " · monthly" : ""}`
-                }
+                label={i18n.t(
+                  isSoloPlan(tier) || mode === "installments" ? "Start {plan} · monthly" : "Start {plan}",
+                  { plan: plan_(tier) },
+                )}
                 loading={busy}
                 onPress={() => startCheckout(tier)}
               />
@@ -462,11 +467,11 @@ export default function Billing() {
             {/* Company bundles only move up — the term is a 12-month
                 commitment. Solo tiers bill monthly and move both ways. */}
             {isPaid && canManageBilling && upgradesTo.includes(tier) ? (
-              <Button label={`Move to ${planLabel(tier)}`} loading={busy} onPress={() => changeTier(tier)} />
+              <Button label={i18n.t("Move to {plan}", { plan: plan_(tier) })} loading={busy} onPress={() => changeTier(tier)} />
             ) : null}
             {isPaid && canManageBilling && downgradesTo.includes(tier) ? (
               <Button
-                label={`Move to ${planLabel(tier)}`}
+                label={i18n.t("Move to {plan}", { plan: plan_(tier) })}
                 variant="secondary"
                 loading={busy}
                 onPress={() => changeTier(tier)}

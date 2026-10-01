@@ -3,11 +3,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
 import { mapCompany } from "./jobRow";
+import { useI18n } from "../i18n/useI18n";
+import { errorText } from "../lib/userError";
 
 /** The shape `toggle` needs: enough of a job row to render it while the insert is in flight. */
 type BookmarkableJob = { id: string; [key: string]: any };
 
 export function useBookmarks() {
+  const i18n = useI18n();
   const { userId } = useAuth(); const uid = userId ?? undefined;
   const qc = useQueryClient();
   const queryKey = ["bookmarks", uid] as const;
@@ -58,8 +61,8 @@ export function useBookmarks() {
     if (error) {
       if (previous) qc.setQueryData(queryKey, previous);
       Alert.alert(
-        saved ? "Couldn't remove this job" : "Couldn't save this job",
-        error.message ?? "Please check your connection and try again.",
+        i18n.t(saved ? "Couldn't remove this job" : "Couldn't save this job"),
+        errorText(error, i18n.t, "Please check your connection and try again."),
       );
       return;
     }

@@ -1,5 +1,6 @@
 import { render, screen } from "@testing-library/react-native";
 import { EmployerDashboard } from "../EmployerDashboard";
+import { inArabic } from "../../i18n/testing";
 
 const mockPush = jest.fn();
 let mockSummary = { openPositions: 0, newApplications: 0, offersPending: 0, interviewsThisWeek: 0 };
@@ -81,4 +82,15 @@ it("leads the rail with a normal-sized command center card", () => {
   // The tiles themselves are not here — only the way in.
   expect(screen.queryByText("Find candidates")).not.toBeOnTheScreen();
   expect(screen.queryByText("CV folders")).not.toBeOnTheScreen();
+});
+
+// Report RPT-2026-014 §7 named "Talent search" and "Applicant tracking" among
+// the English phrases inside the Arabic app.
+it("has no English on it in Arabic, apart from the TalentSouq AI brand", () => {
+  mockPlan = "premium";
+  render(inArabic(<EmployerDashboard />));
+  const latin = screen.queryAllByText(/[A-Za-z]{2,}/).map((n) => String(n.props.children));
+  expect(latin).toEqual([]);
+  expect(screen.getByText("البحث عن المواهب")).toBeOnTheScreen();
+  expect(screen.getByText("تتبع المتقدمين")).toBeOnTheScreen();
 });

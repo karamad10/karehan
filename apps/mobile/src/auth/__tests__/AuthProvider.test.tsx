@@ -36,6 +36,7 @@ let mockCurrentSession: Session | null = null;
 const mockSignUp = jest.fn(async (_args: unknown) => ({ data: { user: { identities: [{}] }, session: null }, error: null }));
 const mockVerifyOtp = jest.fn(async (_args: { type: string }) => ({ data: { session: null }, error: null as { message: string } | null }));
 const mockSignOut = jest.fn(async () => ({ error: null }));
+const mockProfileUpdate = jest.fn((_payload: Record<string, unknown>) => {});
 
 jest.mock("../../lib/supabase", () => ({
   supabase: {
@@ -55,7 +56,10 @@ jest.mock("../../lib/supabase", () => ({
           maybeSingle: async () => mockProfileResponse,
         }),
       }),
-      update: () => ({ eq: async () => ({ error: null }) }),
+      update: (payload: Record<string, unknown>) => {
+        mockProfileUpdate(payload);
+        return { eq: async () => ({ error: null }) };
+      },
     }),
     rpc: jest.fn(),
   },
@@ -127,6 +131,16 @@ beforeEach(async () => {
     data: { role: "seeker", status: "active", onboarding_completed: true },
     error: null,
   };
+});
+
+// Report RPT-2026-014 §7: the interview notification is formatted in the
+// seeker's zone, which the server only knows because the app writes it here.
+it("records the device timezone with the session's activity touch", async () => {
+  renderProvider();
+  await waitFor(() => expect(mockProfileUpdate).toHaveBeenCalled());
+  const payload = mockProfileUpdate.mock.calls[0]![0];
+  expect(typeof payload.last_active_at).toBe("string");
+  expect(payload.timezone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
 });
 
 it("stays signed in when the token refreshes", async () => {

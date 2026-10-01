@@ -4,6 +4,7 @@ import NativeDateTimePicker from "@expo/ui/community/datetime-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
+import { TIME_ONLY, formatDate } from "../lib/formatDate";
 import { Text } from "./Text";
 import { Button } from "./Button";
 
@@ -21,7 +22,7 @@ export function DateTimeField({
 }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-  const { isRTL, t: tr } = useI18n();
+  const { isRTL, language, t: tr } = useI18n();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => value ?? new Date(Date.now() + 60 * 60 * 1000));
 
@@ -30,7 +31,7 @@ export function DateTimeField({
     setOpen(true);
   };
   const display = value
-    ? `${value.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} · ${value.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+    ? `${formatDate(value, language, { weekday: "short", month: "short", day: "numeric" })} · ${formatDate(value, language, TIME_ONLY)}`
     : tr("Select date & time");
 
   const picker = (

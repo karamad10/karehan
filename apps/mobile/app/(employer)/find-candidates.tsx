@@ -15,6 +15,7 @@ import {
 import { Avatar, Button, Chip, EmptyState, ErrorState, FormNotice, Icon, Input, PageTitle, SearchSelectField, SearchSelectModal, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
+import { countryDisplayName } from "../../src/lib/countryOptions";
 import { supabase } from "../../src/lib/supabase";
 import { useDebouncedValue } from "../../src/lib/useDebouncedValue";
 import { functionErrorMessage, isQuotaExhausted } from "../../src/lib/functionError";
@@ -25,6 +26,7 @@ import { useInvites } from "../../src/invites/useInvites";
 import { useRouter } from "expo-router";
 import { useCvFolders } from "../../src/employer/useTalentSearch";
 import { useCandidateUnlocks } from "../../src/employer/useCandidateUnlocks";
+import { errorText } from "../../src/lib/userError";
 
 export default function FindCandidates() {
   const t = useTheme();
@@ -122,7 +124,7 @@ export default function FindCandidates() {
       // charged") is worth reading, and it belongs on the card.
       setCvProblem({
         seekerId: seeker.id,
-        message: e instanceof Error ? e.message : String(e),
+        message: errorText(e, i18n.t),
       });
     } finally { setPendingAction(null); }
   };
@@ -172,7 +174,7 @@ export default function FindCandidates() {
       await folders.addCandidate(folderId, candidate.id);
       Alert.alert(i18n.t("Added to folder"), candidate.name);
     } catch (error) {
-      Alert.alert(i18n.t("Couldn't add candidate"), error instanceof Error ? error.message : i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't add candidate"), errorText(error, i18n.t));
     } finally { setPendingAction(null); }
   };
 
@@ -219,7 +221,7 @@ export default function FindCandidates() {
   const metaLine = (s: DirectorySeeker) => {
     const age = ageFromDob(s.dateOfBirth);
     const parts = [
-      s.nationality,
+      countryDisplayName(s.nationality, i18n.language),
       age != null ? i18n.t("{age} yrs", { age }) : null,
       s.totalExperienceYears != null ? i18n.t("{years}y exp", { years: s.totalExperienceYears }) : null,
       s.visaStatus ? i18n.t(VISA_STATUS_LABELS[s.visaStatus as keyof typeof VISA_STATUS_LABELS]) : null,

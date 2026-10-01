@@ -78,3 +78,43 @@ Each is safe on its own with the standard verify loop
 `src/ui/Motion.tsx` (`Appear`, `PRESS_SPRING`) is the home for shared animation
 primitives — prefer extending it over per-screen animation code. `Button` and
 `SageTabBar` already consume it.
+
+
+## Engineering follow-ups (moved from NEXT_STEPS.md, 30 Sep 2026)
+
+- **`candidate_ranking` is priced but has no generator.** It is listed in
+  `AI_FEATURES`/`AI_FEATURE_COST` at 5 credits, but `ai-recruiter-assist`
+  deliberately omits it — ranking is the TalentAi matching pipeline
+  (`ai-run-match`), reached from "Ask AI". The edge function rejects unknown
+  actions *before* charging, so nothing is billed for nothing today. Either drop
+  it from the cost table with a comment pointing at `ai-run-match`, or build a
+  real list-level ranking generator. Leaving it as-is invites the next engineer
+  to copy the working `AiAssistCard` pattern and ship a 400.
+- **Opening the candidate directory spends a CV-search credit.** The default
+  unfiltered browse is a search, and it is charged on mount (React Query's 60s
+  `staleTime` stops it repeating within a minute). If that proves too eager in
+  real use, the fix is to hold the first search until the user actually applies a
+  filter or presses search — not to make the charge client-side, which would make
+  the limit advisory.
+- **`cv_summary` meters nothing.** The allowance exists on all three tiers but
+  there is no distinct "CV summary" surface to charge from yet.
+- **Auto-send acknowledgements are not wired to a trigger.** The AI Response
+  Manager's `auto_send` mode is stored and respected by the settings UI, but
+  nothing yet fires an acknowledgement automatically when an application lands —
+  `suggest_reply` (always a draft) is the path that is live. Wiring it needs a
+  decision about retries and duplicate sends.
+- **Proration is not previewed before a mid-term upgrade.** Stripe is told to
+  prorate, and the confirm dialog says so in words, but the user is not shown the
+  amount. `invoices.createPreview` would give it; it was left out rather than
+  guessed at against an untested API version.
+- **Cursor pagination** on the feeds once data grows (currently `FlatList` +
+  windowing, which is fine at this size).
+- **Server-side unread state** for messages, so unread counts sync across
+  devices (today they live in SecureStore, per-device).
+- **Integrations** in Account Settings stays disabled until there is a provider
+  to integrate.
+- **Premium modules** (Executive Search, Emiratization Hub, Salary Benchmarking)
+  are correctly built as locked + upsell. Premium now exists, and they stay
+  locked anyway: none of the three is implemented, and the bundle spec's Premium
+  package does not include them. Unlock them in `MODULE_TIERS` when one is
+  actually built.

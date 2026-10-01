@@ -56,7 +56,7 @@ export function GradeField({
           />
           {error ? (
             <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
-              {error}
+              {tr(error)}
             </Text>
           ) : null}
         </View>

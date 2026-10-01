@@ -8,6 +8,7 @@ import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useI18n } from "../../src/i18n/useI18n";
+import { errorText } from "../../src/lib/userError";
 
 const EMPTY: ExperienceInput = { title: "", company: "", start_date: "", end_date: "", is_current: false, description: "" };
 
@@ -34,12 +35,12 @@ export default function EditExperience() {
     const { error } = editingId
       ? await supabase.from("work_experience").update(payload).eq("id", editingId)
       : await supabase.from("work_experience").insert({ profile_id: uid, ...payload });
-    if (error) { Alert.alert(i18n.t("Couldn't save"), error.message); return; }
+    if (error) { Alert.alert(i18n.t("Couldn't save"), errorText(error, i18n.t)); return; }
     cancel(); invalidate();
   });
   const remove = async (id: string) => {
     const { error } = await supabase.from("work_experience").delete().eq("id", id);
-    if (error) { Alert.alert(i18n.t("Couldn't delete"), error.message); return; }
+    if (error) { Alert.alert(i18n.t("Couldn't delete"), errorText(error, i18n.t)); return; }
     if (editingId === id) cancel();
     invalidate();
   };

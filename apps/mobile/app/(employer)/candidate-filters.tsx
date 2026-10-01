@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Pressable, Switch, View } from "react-native";
 import { useRouter } from "expo-router";
 import {
-  COUNTRIES,
   EDUCATION_LEVELS,
   EDUCATION_LEVEL_LABELS,
   GENDERS,
@@ -23,6 +22,7 @@ import { useSeekerDirectoryCount } from "../../src/invites/useSeekerDirectory";
 import { fetchCategories } from "../../src/jobs/categories";
 import { fetchLanguages } from "../../src/profile/seekerAttributes";
 import { useDebouncedValue } from "../../src/lib/useDebouncedValue";
+import { countryDisplayName, countryNameOptions } from "../../src/lib/countryOptions";
 
 const CURRENCIES = ["AED", "SAR", "QAR", "KWD", "BHD", "OMR", "USD"] as const;
 const LAST_ACTIVE_DAYS = ["7", "30", "90"] as const;
@@ -89,7 +89,7 @@ export default function CandidateFiltersScreen() {
     ? [i18n.t("Yes"), local.drivingLicenseType].filter(Boolean).join(" · ")
     : ANY;
   const languageSummary =
-    [local.language, local.languageLevel ? i18n.t(LANGUAGE_LEVEL_LABELS[local.languageLevel]) : null]
+    [local.language ? i18n.t(local.language) : null, local.languageLevel ? i18n.t(LANGUAGE_LEVEL_LABELS[local.languageLevel]) : null]
       .filter(Boolean)
       .join(" · ") || ANY;
   const salarySummary =
@@ -103,7 +103,7 @@ export default function CandidateFiltersScreen() {
     ]
       .filter(Boolean)
       .join(" · ") || ANY;
-  const countryOptions = COUNTRIES.map((c) => ({ value: c.en, label: `${c.flag} ${c.en}` }));
+  const countryOptions = countryNameOptions(i18n.language);
 
   return (
     <View style={{ flex: 1, backgroundColor: t.color.paper }}>
@@ -136,7 +136,7 @@ export default function CandidateFiltersScreen() {
           </View>
         </FilterSection>
 
-        <FilterSection label={i18n.t("Nationality")} value={local.nationality || ANY} active={!!local.nationality} expanded={open === "nat"} onToggle={() => toggle("nat")}>
+        <FilterSection label={i18n.t("Nationality")} value={countryDisplayName(local.nationality, i18n.language) || ANY} active={!!local.nationality} expanded={open === "nat"} onToggle={() => toggle("nat")}>
           <SearchSelectField label="Nationality" value={local.nationality} options={countryOptions} onChange={(x) => set("nationality", x)} searchPlaceholder="Search country" />
         </FilterSection>
 
@@ -166,8 +166,8 @@ export default function CandidateFiltersScreen() {
           </View>
         </FilterSection>
 
-        <FilterSection label={i18n.t("Industry / category")} value={local.category ?? ANY} active={!!local.category} expanded={open === "cat"} onToggle={() => toggle("cat")}>
-          <SearchSelectField label="Industry / category" value={local.category} options={categories.map((c) => ({ value: c, label: c }))} onChange={(v) => set("category", v)} searchPlaceholder="Search industries" />
+        <FilterSection label={i18n.t("Industry / category")} value={local.category ? i18n.t(local.category) : ANY} active={!!local.category} expanded={open === "cat"} onToggle={() => toggle("cat")}>
+          <SearchSelectField label="Industry / category" value={local.category} options={categories.map((c) => ({ value: c, label: i18n.t(c) }))} onChange={(v) => set("category", v)} searchPlaceholder="Search industries" />
         </FilterSection>
 
         <FilterSection label={i18n.t("Education")} value={educationSummary} active={!!(local.educationLevel || local.fieldOfStudy)} expanded={open === "edu"} onToggle={() => toggle("edu")}>
@@ -210,7 +210,7 @@ export default function CandidateFiltersScreen() {
         </FilterSection>
 
         <FilterSection label={i18n.t("Language")} value={languageSummary} active={!!(local.language || local.languageLevel)} expanded={open === "lang"} onToggle={() => toggle("lang")}>
-          <PillPicker options={languages.map((l) => ({ value: l.name, label: l.name }))} selected={local.language} onSelect={(v) => set("language", v)} />
+          <PillPicker options={languages.map((l) => ({ value: l.name, label: i18n.t(l.name) }))} selected={local.language} onSelect={(v) => set("language", v)} />
           <PillPicker label={i18n.t("Proficiency")} options={opts(LANGUAGE_LEVELS, LANGUAGE_LEVEL_LABELS)} selected={local.languageLevel} onSelect={(v) => set("languageLevel", v as never)} />
         </FilterSection>
 

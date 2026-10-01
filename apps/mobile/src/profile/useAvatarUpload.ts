@@ -3,6 +3,7 @@ import { Alert } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { useI18n } from "../i18n/useI18n";
 import { uploadPublicImage } from "./storage";
+import { errorText } from "../lib/userError";
 
 // Shared avatar/logo picker for the profile sheet (audit #10). Handles camera +
 // gallery, crop (allowsEditing) and compression (quality), then persists the URL
@@ -26,7 +27,7 @@ export function useAvatarUpload({
       const url = await uploadPublicImage(bucket, uid, result.assets[0].uri);
       await persist(url);
     } catch (e: any) {
-      Alert.alert(t("Couldn't upload the photo"), e?.message ?? t("Please try again."));
+      Alert.alert(t("Couldn't upload the photo"), errorText(e, t));
     } finally {
       setUploading(false);
     }
@@ -53,7 +54,7 @@ export function useAvatarUpload({
     try {
       await persist(null);
     } catch (e: any) {
-      Alert.alert(t("Couldn't remove the photo"), e?.message ?? t("Please try again."));
+      Alert.alert(t("Couldn't remove the photo"), errorText(e, t));
     } finally {
       setUploading(false);
     }

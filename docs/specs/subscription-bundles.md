@@ -163,7 +163,7 @@ supabase secrets set PUBLIC_WEB_URL=https://talentsouq-preview.vercel.app
 ```
 
 This means **the web app must be deployed and serving HTTPS before checkout
-works** — see the domain item in `docs/launch/launch-readiness.md`.
+works** — see the email item in `TODO.md`.
 
 ### 4.3 ⚠ Configure the Billing Portal to disable cancellation
 

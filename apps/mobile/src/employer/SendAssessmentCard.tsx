@@ -7,6 +7,7 @@ import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useOrganization } from "./useOrganization";
 import { useAssessmentTemplates, useAssessments } from "./useAssessments";
+import { errorText } from "../lib/userError";
 
 /**
  * Send an assessment to one candidate (spec Section 6).
@@ -52,7 +53,7 @@ export function SendAssessmentCard({
       }
       Linking.openURL(launchUrl).catch(() => {});
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't send the assessment"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't send the assessment"), errorText(e, i18n.t));
     } finally {
       setSendingId(null);
     }

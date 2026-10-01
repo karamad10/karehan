@@ -4,6 +4,7 @@ import { Button, DateTimeField, Input, SectionCard, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useInterviews, type InterviewMode } from "./useInterviews";
+import { errorText } from "../lib/userError";
 
 const MODES: { value: InterviewMode; label: string }[] = [
   { value: "video", label: "Video" },
@@ -80,7 +81,7 @@ export function InterviewScheduler({ applicationId }: { applicationId: string })
       setWhen(null); setMeetingUrl(""); setLocation("");
       Alert.alert(i18n.t("Interview scheduled"), i18n.t("The candidate has been notified."));
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't schedule the interview"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't schedule the interview"), errorText(e, i18n.t));
     } finally {
       setSaving(false);
     }

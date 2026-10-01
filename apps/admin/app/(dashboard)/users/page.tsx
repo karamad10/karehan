@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { EmptyState, KpiCard, PageHeader, Panel, Pill } from "@/components/ui";
 import { Pager, PAGE } from "@/components/Pager";
 import { setUserStatus } from "./actions";
+import { setTestAccount } from "../test-data/actions";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fmtDate } from "@/lib/format";
 
@@ -13,6 +14,7 @@ type UserRow = {
   status: string;
   onboarding_completed: boolean;
   created_at: string;
+  is_test_data: boolean;
 };
 
 async function metricCount(table: string, build?: (q: ReturnType<ReturnType<typeof supabaseAdmin>["from"]>) => ReturnType<ReturnType<typeof supabaseAdmin>["from"]>) {
@@ -24,19 +26,21 @@ async function metricCount(table: string, build?: (q: ReturnType<ReturnType<type
   return count ?? 0;
 }
 
-export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; role?: string; status?: string; page?: string }> }) {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ q?: string; role?: string; status?: string; test?: string; page?: string }> }) {
   await requireAdmin();
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? 1));
   const db = supabaseAdmin();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let q: any = db.from("profiles").select("id, full_name, email, role, status, onboarding_completed, created_at", { count: "exact" }).order("created_at", { ascending: false });
+  let q: any = db.from("profiles").select("id, full_name, email, role, status, onboarding_completed, created_at, is_test_data", { count: "exact" }).order("created_at", { ascending: false });
   if (sp.q) {
-    const safe = sp.q.replace(/[%,()*.]/g, "");
-    if (safe) q = q.or(`full_name.ilike.%${safe}%,email.ilike.%${safe}%`);
+    // Double-quoted values keep dots (every email has one) from breaking the filter.
+    const safe = sp.q.replace(/[%,()*"\\]/g, "").trim();
+    if (safe) q = q.or(`full_name.ilike."%${safe}%",email.ilike."%${safe}%"`);
   }
   if (sp.role) q = q.eq("role", sp.role);
   if (sp.status) q = q.eq("status", sp.status);
+  if (sp.test === "true") q = q.eq("is_test_data", true);
   q = q.range((page - 1) * PAGE, page * PAGE - 1);
   const [{ data: rawRows, count }, totalUsers, seekers, employers, admins, activeUsers, suspendedUsers] = await Promise.all([
     q,
@@ -49,7 +53,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   ]);
   const rows = (rawRows ?? []) as UserRow[];
   const filtered = count ?? 0;
-  const hasFilters = Boolean(sp.q || sp.role || sp.status);
+  const hasFilters = Boolean(sp.q || sp.role || sp.status || sp.test);
 
   return (
     <div className="space-y-5">
@@ -67,13 +71,16 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       </div>
 
       <Panel title="Directory" eyebrow={`${filtered.toLocaleString()} result${filtered === 1 ? "" : "s"}`}>
-        <form className="mb-4 grid gap-3 lg:grid-cols-[minmax(240px,1fr)_180px_180px_auto_auto]">
+        <form className="mb-4 grid gap-3 lg:grid-cols-[minmax(240px,1fr)_180px_180px_160px_auto_auto]">
           <input name="q" defaultValue={sp.q} placeholder="Search name or email" className="field" />
           <select name="role" defaultValue={sp.role ?? ""} className="field">
             <option value="">All roles</option><option value="job_seeker">Seeker</option><option value="employer">Employer</option><option value="admin">Admin</option>
           </select>
           <select name="status" defaultValue={sp.status ?? ""} className="field">
             <option value="">Any status</option><option value="active">Active</option><option value="suspended">Suspended</option>
+          </select>
+          <select name="test" defaultValue={sp.test ?? ""} className="field">
+            <option value="">All accounts</option><option value="true">Test data only</option>
           </select>
           <button className="btn-primary">Filter</button>
           {hasFilters ? <a href="/users" className="btn-secondary">Clear</a> : null}
@@ -88,13 +95,21 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <tbody>
               {rows.map((u) => (
                 <tr key={u.id}>
-                  <td className="font-semibold">{u.full_name ?? "Unnamed user"}</td>
+                  <td className="font-semibold">{u.full_name ?? "Unnamed user"}{u.is_test_data ? <span className="ml-2"><Pill tone="mut">test</Pill></span> : null}</td>
                   <td className="text-muted">{u.email}</td>
                   <td className="capitalize">{u.role.replace("_", " ")}</td>
                   <td><Pill tone={u.onboarding_completed ? "ok" : "warn"}>{u.onboarding_completed ? "complete" : "incomplete"}</Pill></td>
                   <td><Pill tone={u.status === "suspended" ? "danger" : "ok"}>{u.status}</Pill></td>
                   <td className="text-muted">{fmtDate(u.created_at)}</td>
                   <td className="text-right">
+                    <div className="flex justify-end gap-2">
+                    {u.role !== "admin" ? (
+                      <form action={setTestAccount}>
+                        <input type="hidden" name="id" value={u.id} />
+                        <input type="hidden" name="mark" value={u.is_test_data ? "false" : "true"} />
+                        <button className="btn-secondary min-h-9 px-3 py-1.5 text-xs">{u.is_test_data ? "Unmark test" : "Mark as test"}</button>
+                      </form>
+                    ) : null}
                     <form action={setUserStatus}>
                       <input type="hidden" name="id" value={u.id} />
                       <input type="hidden" name="status" value={u.status === "suspended" ? "active" : "suspended"} />
@@ -102,6 +117,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                         {u.status === "suspended" ? "Reactivate" : "Suspend"}
                       </button>
                     </form>
+                    </div>
                   </td>
                 </tr>
               ))}

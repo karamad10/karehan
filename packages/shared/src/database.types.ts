@@ -2190,6 +2190,7 @@ export type Database = {
           status: Database["public"]["Enums"]["account_status"]
           test_data_expires_at: string | null
           test_data_label: string | null
+          timezone: string | null
           updated_at: string
         }
         Insert: {
@@ -2205,6 +2206,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["account_status"]
           test_data_expires_at?: string | null
           test_data_label?: string | null
+          timezone?: string | null
           updated_at?: string
         }
         Update: {
@@ -2220,6 +2222,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["account_status"]
           test_data_expires_at?: string | null
           test_data_label?: string | null
+          timezone?: string | null
           updated_at?: string
         }
         Relationships: []
@@ -2501,9 +2504,11 @@ export type Database = {
         Args: { p_carried: number; p_purchased: number; p_total: number }
         Returns: number
       }
+      cv_on_file: { Args: { p_seeker: string }; Returns: boolean }
       delete_own_account: { Args: never; Returns: undefined }
       effective_plan: { Args: { p_employer: string }; Returns: string }
       employer_badge_for: { Args: { p_employer: string }; Returns: boolean }
+      employer_private_profile: { Args: { p_org: string }; Returns: Json }
       follow_list: {
         Args: { p_following: boolean; p_user: string }
         Returns: Json
@@ -2532,8 +2537,25 @@ export type Database = {
       html_escape: { Args: { input: string }; Returns: string }
       invoke_ai_weekly_match: { Args: never; Returns: undefined }
       is_employer: { Args: never; Returns: boolean }
+      public_career_page: { Args: { p_slug: string }; Returns: Json }
+      public_companies: { Args: never; Returns: Json }
       public_job: { Args: { p_id: string }; Returns: Json }
+      public_jobs: {
+        Args: {
+          p_category?: string
+          p_employer?: string
+          p_employment_type?: string
+          p_limit?: number
+          p_location?: string
+          p_location_mode?: string
+          p_offset?: number
+          p_q?: string
+          p_sort?: string
+        }
+        Returns: Json
+      }
       public_profile: { Args: { p_user: string }; Returns: Json }
+      purge_test_data: { Args: never; Returns: Json }
       quota_window: {
         Args: { p_period: string; p_term_end: string; p_term_start: string }
         Returns: Record<string, unknown>
@@ -2543,15 +2565,6 @@ export type Database = {
         Returns: Json[]
       }
       search_candidates_count: { Args: { p_filters?: Json }; Returns: number }
-      skill_market_sample: {
-        Args: {
-          p_audience: string
-          p_candidate_limit?: number
-          p_employer?: string | null
-          p_job_limit?: number
-        }
-        Returns: Json
-      }
       set_account_kind: {
         Args: { p_kind: string; p_trade_license?: string }
         Returns: undefined
@@ -2559,6 +2572,15 @@ export type Database = {
       set_initial_social_signup_role: {
         Args: { requested_role: Database["public"]["Enums"]["user_role"] }
         Returns: Database["public"]["Enums"]["user_role"]
+      }
+      skill_market_sample: {
+        Args: {
+          p_audience: string
+          p_candidate_limit?: number
+          p_employer?: string
+          p_job_limit?: number
+        }
+        Returns: Json
       }
       sync_employer_credits: {
         Args: never

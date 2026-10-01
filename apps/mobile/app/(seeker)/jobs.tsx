@@ -14,6 +14,7 @@ import { useJobFilters } from "../../src/jobs/JobFiltersContext";
 import { useSavedSearches, savedSearchToFilters, type SavedSearch } from "../../src/jobs/useSavedSearches";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { jobMatchScore } from "@talentsouq/shared";
+import { errorText } from "../../src/lib/userError";
 
 export default function JobsFeed() {
   const t = useTheme();
@@ -83,7 +84,7 @@ export default function JobsFeed() {
       await savedSearches.create({ label, keyword, filters });
       Alert.alert(i18n.t("Alert saved"), i18n.t("We'll notify you when matching jobs are posted."));
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't save"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't save"), errorText(e, i18n.t));
     }
   };
   const applySaved = (s: SavedSearch) => {
@@ -100,7 +101,12 @@ export default function JobsFeed() {
         onChange={setMode}
         options={[
           { value: "browse", label: "Browse" },
-          { value: "saved", label: `Saved${(bookmarks.data ?? []).length ? ` (${(bookmarks.data ?? []).length})` : ""}` },
+          {
+            value: "saved",
+            label: (bookmarks.data ?? []).length
+              ? i18n.t("Saved ({count})", { count: (bookmarks.data ?? []).length })
+              : "Saved",
+          },
         ]}
       />
       {mode === "browse" ? (

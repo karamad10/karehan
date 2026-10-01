@@ -124,7 +124,7 @@ async function checkUrl(label: string, url: string): Promise<Check> {
 }
 
 /** content-type must be application/json with no redirect, or Apple/Google
- * verification silently fails — see PUBLISHING_TODO.md item 17. */
+ * verification silently fails — see TODO.md (Play SHA-256). */
 async function checkWellKnown(label: string, url: string): Promise<Check> {
   try {
     const { ms, result } = await timed(() =>

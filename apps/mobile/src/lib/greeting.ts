@@ -1,14 +1,24 @@
-export type Greeting = "Morning" | "Afternoon" | "Evening";
+export type Greeting = "morning" | "afternoon" | "evening";
 
 /** Time-of-day aware greeting, shared by both home surfaces. */
 export function greetingFor(date = new Date()): Greeting {
   const h = date.getHours();
-  if (h < 12) return "Morning";
-  if (h < 18) return "Afternoon";
-  return "Evening";
+  if (h < 12) return "morning";
+  if (h < 18) return "afternoon";
+  return "evening";
 }
 
-/** The greeting as a full sentence-case phrase: "Good morning". */
-export function greetingLabel(date = new Date()): string {
-  return `Good ${greetingFor(date).toLowerCase()}`;
+const GREETING_LABELS: Record<Greeting, string> = {
+  morning: "Good morning",
+  afternoon: "Good afternoon",
+  evening: "Good evening",
+};
+
+/**
+ * The greeting as a full sentence-case phrase — "Good morning" — and a
+ * translation key as it stands. It used to be glued together as
+ * `Good ${part}`, which no table entry could match.
+ */
+export function greetingLabel(date: Date | Greeting = new Date()): string {
+  return GREETING_LABELS[typeof date === "string" ? date : greetingFor(date)];
 }

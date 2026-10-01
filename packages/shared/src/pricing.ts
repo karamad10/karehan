@@ -11,7 +11,7 @@ import { isSoloPlan, type BillingMode, type Plan } from "./plans";
  *
  * `provisional` marks a figure that has NOT been signed off. The solo tiers
  * come from the freelance scope document; the two company bundles are
- * placeholders — see LAUNCH.md. Keep them in step with the Stripe prices when
+ * placeholders — see TODO.md (Stripe). Keep them in step with the Stripe prices when
  * those are created.
  */
 export type PlanPrice = {

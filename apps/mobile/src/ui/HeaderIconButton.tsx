@@ -21,17 +21,17 @@ export function HeaderIconButton({
   onPress,
 }: {
   symbol: HeaderSymbol;
-  /** Announced label — already translated (and interpolated) by the caller. */
+  /** Announced label — a translation key, or a string the caller already translated. */
   label: string;
   badge?: number;
   onPress?: () => void;
 }) {
   const t = useTheme();
-  const { isRTL } = useI18n();
+  const { isRTL, t: tr } = useI18n();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={tr(label)}
       onPress={onPress}
       // 40pt is the drawn circle; the slop takes the actual touch target to
       // ~56pt so the header icons (especially back, which sits tight against

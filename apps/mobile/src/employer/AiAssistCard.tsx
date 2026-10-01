@@ -5,7 +5,9 @@ import { aiFeatureLabel, type AiFeature } from "@talentsouq/shared";
 import { Button, SectionCard, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
+import { formatDate } from "../lib/formatDate";
 import { useRecruiterAi } from "./useRecruiterAi";
+import { errorText } from "../lib/userError";
 
 /**
  * One AI Recruiter Assistant feature (spec Section 4), with its credit cost
@@ -61,7 +63,7 @@ export function AiAssistCard<T>({
     if (!canAfford(feature)) {
       Alert.alert(
         i18n.t("Not enough AI credits"),
-        `${i18n.t("This needs")} ${cost} · ${remaining} ${i18n.t("left")}`,
+        i18n.t("This needs {cost} · {remaining} left", { cost, remaining }),
       );
       return;
     }
@@ -70,7 +72,7 @@ export function AiAssistCard<T>({
       setResult(await run());
       onGenerated?.();
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't generate this"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't generate this"), errorText(e, i18n.t));
     } finally {
       setBusy(false);
     }
@@ -83,7 +85,7 @@ export function AiAssistCard<T>({
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{hint}</Text>
         ) : null}
         <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
-          {`${cost} ${cost === 1 ? i18n.t("AI credit") : i18n.t("AI credits")} · ${remaining} ${i18n.t("left")}`}
+          {i18n.t(cost === 1 ? "1 AI credit · {remaining} left" : "{cost} AI credits · {remaining} left", { cost, remaining })}
         </Text>
         <Button
           label={result ? "Regenerate" : "Generate"}
@@ -118,7 +120,7 @@ export function AiAssistCard<T>({
             ) : null}
             <Text raw style={{ color: t.color.subtle, fontSize: t.font.size.micro }}>
               {savedAt && !busy
-                ? `${i18n.t("Saved draft")} · ${new Date(savedAt).toLocaleDateString()} · ${i18n.t("review before you use it")}`
+                ? i18n.t("Saved draft · {date} · review before you use it", { date: formatDate(savedAt, i18n.language) })
                 : i18n.t("A draft — review and edit before you use it.")}
             </Text>
           </View>

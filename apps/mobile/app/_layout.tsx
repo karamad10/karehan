@@ -13,12 +13,14 @@ import { AuthProvider } from "../src/auth/AuthProvider";
 import { QueryCacheBoundary } from "../src/auth/QueryCacheBoundary";
 import { useAuth } from "../src/auth/useAuth";
 import { usePushRegistration } from "../src/notifications/usePushRegistration";
+import { PushPrompt } from "../src/notifications/PushPrompt";
 import { routeForStatus } from "../src/lib/routeForStatus";
 import { fontMap } from "../src/theme/fonts";
 import { AppLoadingScreen } from "../src/ui/AppLoadingScreen";
 import { AppErrorBoundary, ErrorFallback } from "../src/ui/AppErrorBoundary";
 import { usePendingInvite } from "../src/employer/usePendingInvite";
 import { useI18n } from "../src/i18n/useI18n";
+import { errorText } from "../src/lib/userError";
 
 Sentry.init({
   dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
@@ -73,7 +75,7 @@ function useInviteRedemption() {
       Alert.alert(t("You've joined the team"), t("You now have access to this company's hiring."));
       clear();
     } else if (outcome.state === "failed") {
-      Alert.alert(t("Couldn't accept the invitation"), outcome.message);
+      Alert.alert(t("Couldn't accept the invitation"), errorText(outcome.message, t));
       clear();
     }
   }, [outcome, clear, t]);
@@ -81,7 +83,9 @@ function useInviteRedemption() {
 
 function Guard() {
   const { status, role, onboardingCompleted, userId, retryProfileLoad } = useAuth();
-  usePushRegistration(userId);
+  // Push is explained, then asked for, only once someone is through onboarding
+  // and inside the app — never as a system dialog on first launch.
+  const push = usePushRegistration(userId, { mayAsk: status === "signedIn" && !!onboardingCompleted });
   // Redeems an organization invitation opened from an email link. Mounted here
   // rather than on a route because the redirect below fires the moment auth
   // resolves and would unmount a dedicated /invite screen first.
@@ -114,7 +118,12 @@ function Guard() {
       />
     );
   }
-  return <Slot />;
+  return (
+    <>
+      <Slot />
+      <PushPrompt visible={push.needsPrompt} onAccept={push.accept} onDismiss={push.dismiss} />
+    </>
+  );
 }
 
 /**
@@ -158,7 +167,7 @@ export default function RootLayout() {
             <QueryClientProvider client={queryClient}>
               {/* I18n wraps Theme: the resolved theme carries the font family set,
                   which must be the Arabic-capable one when the language is Arabic. */}
-              <I18nProvider>
+              <I18nProvider fallback={<AppLoadingScreen />}>
                 <ThemeProvider>
                   <AuthProvider>
                     {/* Inside AuthProvider (needs the user) and inside

@@ -4,6 +4,7 @@ import { Button, Chip, Input, SectionCard, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { useInterviewFeedback, type InterviewFeedback } from "./useInterviews";
+import { errorText } from "../lib/userError";
 
 const RECOMMENDATIONS: { value: NonNullable<InterviewFeedback["recommendation"]>; label: string }[] = [
   { value: "strong_yes", label: "Strong yes" },
@@ -38,7 +39,7 @@ export function InterviewFeedbackForm({ interviewId }: { interviewId: string }) 
       await save(value);
       Alert.alert(i18n.t("Feedback saved"), i18n.t("Only your team can see this."));
     } catch (e: any) {
-      Alert.alert(i18n.t("Couldn't save the feedback"), e?.message ?? i18n.t("Please try again."));
+      Alert.alert(i18n.t("Couldn't save the feedback"), errorText(e, i18n.t));
     } finally {
       setSaving(false);
     }

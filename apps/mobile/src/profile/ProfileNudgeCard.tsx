@@ -33,7 +33,7 @@ export function ProfileNudgeCard({ input }: { input: CompletenessInput }) {
         <CompletenessRing percent={computeCompleteness(input)} size={56} />
         <View style={{ flex: 1, gap: 2 }}>
           <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
-            {tr("{count} pending action", { count: pending.length })}
+            {tr(pending.length === 1 ? "1 pending action" : "{count} pending actions", { count: pending.length })}
           </Text>
           <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
             {tr(top.label)} · {tr("adds {points}%", { points: top.points })}
