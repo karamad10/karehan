@@ -4,6 +4,8 @@ Copy for App Store Connect and Google Play Console, in English and Arabic. Verif
 
 Updated 2026-09-30 for report RPT-2026-014: Syria is part of the first-phase market, the listing carries the "by Triovate" signature, and plan names match the app (Free / Basic / Premium).
 
+Updated 2026-10-19 after the launch review: support address is `support@`, TalentAI, messaging, interviews and verified employers are in the copy, the feature graphics exist, and the review accounts are filled in.
+
 Positioning: TalentSouq by Triovate is a dual-sided recruitment marketplace for the Gulf and Syria. Job seekers find and apply to roles; employers post jobs and manage applicants. Keep claims honest. Do not promise guaranteed jobs, guaranteed hires, or guaranteed income.
 
 ## Shared Store Basics
@@ -15,7 +17,7 @@ Positioning: TalentSouq by Triovate is a dual-sided recruitment marketplace for 
 - Recommended localization: Arabic (`ar`)
 - Android package: `com.karehan.app`
 - iOS bundle identifier: `com.karehan.app`
-- Support email: `hello@talentsouq.it.com` (needs MX records — see `TODO.md`)
+- Support email: `support@talentsouq.it.com` (the website footer shows it; needs MX records — see `TODO.md`)
 - Marketing URL: `https://talentsouq.it.com`
 - Privacy Policy URL: `https://talentsouq.it.com/privacy`
 - Terms URL: `https://talentsouq.it.com/terms`
@@ -60,16 +62,19 @@ FOR JOB SEEKERS
 • Build a profile that stands out — headline, experience, education, skills, and your CV (PDF or Word).
 • Browse and search active jobs, filter by type and location, and save the ones you like.
 • Apply in a tap, add a cover letter, and track every application's status — from submitted to shortlisted to hired.
-• Get notified when an employer moves your application forward.
+• Get notified when an employer moves your application forward, and message employers directly.
+• TalentAI watches the market for you every week and suggests roles that fit your profile.
 
 FOR EMPLOYERS
 • Post jobs in minutes and manage them from a simple dashboard.
 • Review applicants with their full profile and CV in one place.
-• Move candidates through hiring stages and keep everyone in sync.
+• Move candidates through hiring stages, schedule interviews, and message candidates.
+• TalentAI suggests candidates who fit your open roles.
 • Move to Basic or Premium for more job postings, CV search and featured placement.
 
 WHY TALENTSOUQ
-• Built for hiring across the Gulf and Syria.
+• Built for hiring across the Gulf and Syria, in Arabic and English.
+• Employers vetted by Triovate carry a Verified badge.
 • Clean, focused design.
 • Real-time updates so nothing slips through the cracks.
 • Your data is yours — manage notifications and delete your account anytime.
@@ -108,9 +113,9 @@ Full description:
 ```text
 TalentSouq by Triovate is a recruitment marketplace built for the Gulf and Syria — connecting job seekers with employers in one clean, fast app, in Arabic and English.
 
-For job seekers, TalentSouq helps you build a profile, upload your CV, browse jobs, save interesting roles, apply quickly, and track every application in one place.
+For job seekers, TalentSouq helps you build a profile, upload your CV, browse jobs, save interesting roles, apply quickly, track every application in one place, and message employers. TalentAI suggests roles that fit your profile every week.
 
-For employers, TalentSouq helps you post jobs, review applicants, manage hiring stages, and move to Basic or Premium for more job postings, CV search and featured placement.
+For employers, TalentSouq helps you post jobs, review applicants, manage hiring stages, schedule interviews, message candidates, and move to Basic or Premium for more job postings, CV search and featured placement.
 
 Whether you're looking for your next role or your next hire, TalentSouq keeps the process focused and organized.
 ```
@@ -119,7 +124,7 @@ Whether you're looking for your next role or your next hire, TalentSouq keeps th
 
 - App icon: 1024 x 1024 PNG, no alpha/transparency for Apple.
 - Android adaptive icons: already referenced in `apps/mobile/app.json`.
-- Google Play feature graphic: 1024 x 500 PNG or JPG.
+- Google Play feature graphic: 1024 x 500 PNG or JPG. ✅ `docs/launch/assets/play-feature-graphic-en.png` and `-ar.png` (ar-SA locale).
 - Android screenshots: at least 2, up to 8. Recommended 1080 x 1920 or similar phone portrait.
 - iPhone screenshots: 6.7" and 6.5" sets for broad App Store coverage.
 - Optional app preview/video.
@@ -152,13 +157,13 @@ Complete these before review:
 
 ## Review Accounts
 
-Create production-backend demo accounts before submission:
+The Rasm Studio demo accounts on production (passwords in `DEMO-ACCOUNTS.md`; they are kept out of the launch clean-up):
 
-- Seeker: `[DEMO SEEKER EMAIL]`
-- Employer: `[DEMO EMPLOYER EMAIL]`
-- Admin, only if reviewers need admin access: `[DEMO ADMIN EMAIL]`
+- Seeker: `designer.demo@talentsouq.it.com`
+- Employer: `employer.demo@talentsouq.it.com` (Rasm Studio, verified, with live jobs)
+- Admin is not needed by reviewers; do not hand it out.
 
-Seed both seeker and employer with enough data to exercise the app without reviewers needing to create real job/profile content from scratch.
+Tell the reviewers in the notes: the addresses do not receive mail, so sign in with the password rather than an email code.
 
 ## Arabic Localization — ar (ar-SA)
 
@@ -194,16 +199,19 @@ Description:
 • أنشئ ملفًا شخصيًا مميزًا — العنوان، والخبرات، والتعليم، والمهارات، وسيرتك الذاتية (PDF أو Word).
 • تصفَّح الوظائف النشطة وابحث فيها، وصفِّها حسب النوع والموقع، واحفظ ما يناسبك.
 • تقدَّم بلمسة واحدة، أضف خطاب تقديم، وتابع حالة كل طلب — من الإرسال إلى الاختيار إلى التوظيف.
-• احصل على إشعار فور تحديث صاحب العمل لحالة طلبك.
+• احصل على إشعار فور تحديث صاحب العمل لحالة طلبك، وراسل أصحاب العمل مباشرة.
+• يتابع TalentAI السوق لك كل أسبوع ويقترح وظائف تناسب ملفك.
 
 لأصحاب العمل
 • انشر الوظائف في دقائق وأدِرها من لوحة تحكم بسيطة.
 • راجع المتقدمين مع ملفاتهم الشخصية وسيرهم الذاتية في مكان واحد.
-• حرِّك المرشحين عبر مراحل التوظيف وابقِ الجميع على اطلاع.
+• حرِّك المرشحين عبر مراحل التوظيف، وحدِّد المقابلات، وراسل المرشحين.
+• يقترح TalentAI مرشحين يناسبون وظائفك المفتوحة.
 • انتقل إلى الباقة الأساسية أو المميزة لمزيد من الإعلانات والبحث في السير الذاتية والتمييز.
 
 لماذا تالنت سوق؟
-• مبني للتوظيف في الخليج وسوريا.
+• مبني للتوظيف في الخليج وسوريا، بالعربية والإنجليزية.
+• أصحاب العمل الذين تحققت منهم Triovate يحملون شارة «موثّق».
 • تصميم نظيف ومركَّز.
 • تحديثات فورية حتى لا يفوتك شيء.
 • بياناتك ملكك — أدِر الإشعارات واحذف حسابك في أي وقت.
@@ -242,9 +250,9 @@ Full description:
 ```text
 تالنت سوق by Triovate هو سوق توظيف مبني للخليج وسوريا — يربط الباحثين عن عمل بأصحاب العمل في تطبيق واحد نظيف وسريع، بالعربية والإنجليزية.
 
-للباحثين عن عمل: يساعدك تالنت سوق على إنشاء ملفك الشخصي، ورفع سيرتك الذاتية، وتصفح الوظائف، وحفظ الفرص المناسبة، والتقديم بسرعة، ومتابعة كل طلب في مكان واحد.
+للباحثين عن عمل: يساعدك تالنت سوق على إنشاء ملفك الشخصي، ورفع سيرتك الذاتية، وتصفح الوظائف، وحفظ الفرص المناسبة، والتقديم بسرعة، ومتابعة كل طلب في مكان واحد، ومراسلة أصحاب العمل. ويقترح TalentAI كل أسبوع وظائف تناسب ملفك.
 
-لأصحاب العمل: يساعدك تالنت سوق على نشر الوظائف، ومراجعة المتقدمين، وإدارة مراحل التوظيف، والانتقال إلى الباقة الأساسية أو المميزة لمزيد من الإعلانات والبحث في السير الذاتية والتمييز.
+لأصحاب العمل: يساعدك تالنت سوق على نشر الوظائف، ومراجعة المتقدمين، وإدارة مراحل التوظيف، وتحديد المقابلات، ومراسلة المرشحين، والانتقال إلى الباقة الأساسية أو المميزة لمزيد من الإعلانات والبحث في السير الذاتية والتمييز.
 
 سواء كنت تبحث عن فرصتك القادمة أو موظفك المثالي، يبقيك تالنت سوق منظمًا ومركَّزًا.
 ```
