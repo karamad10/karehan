@@ -14,7 +14,7 @@ create temp table seed_users (
   role public.user_role not null,
   full_name text not null,
   ordinal int not null
-) on commit drop;
+);
 
 insert into seed_users (id, email, role, full_name, ordinal)
 select
