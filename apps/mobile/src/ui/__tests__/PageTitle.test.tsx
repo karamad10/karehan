@@ -13,7 +13,7 @@ it("renders the title it is given", () => {
 it("ends the title with one brand stop in the accent orange", () => {
   render(<PageTitle title="Jobs" />);
   const stop = screen.getByText(".");
-  expect(stop).toHaveStyle({ color: "#EA7C20" });
+  expect(stop).toHaveStyle({ color: "#F47B20" });
 });
 
 it("renders the eyebrow when provided", () => {

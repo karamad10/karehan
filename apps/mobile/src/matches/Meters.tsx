@@ -4,7 +4,7 @@ import { useI18n } from "../i18n/useI18n";
 import { Text } from "../ui";
 
 /**
- * The measurement vocabulary of the TalentAi tab.
+ * The measurement vocabulary of the TalentAI tab.
  *
  * Every number on this screen is a proportion of something — how well a match
  * fits, how much of the market asks for a skill, how much of that asking the

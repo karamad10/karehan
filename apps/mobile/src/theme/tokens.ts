@@ -122,7 +122,7 @@ type SemanticColors = {
   onPrimary: string;
   /** The logo orange. Featured/Premium ONLY — never an action, never an icon tint. */
   accent: string;
-  /** Text on `accentTint`. Raw `accent` is 2.74:1 on paper and must never carry text. */
+  /** Text on `accentTint`. Raw `accent` is ~2.6:1 on paper and must never carry text. */
   accentDeep: string;
   /** Featured badge ground. */
   accentTint: string;
@@ -167,7 +167,7 @@ const light: SemanticColors = {
   primaryDeep: "#0B5A51",
   primaryTint: "#D3E8E3",
   onPrimary: "#FFFFFF",
-  accent: "#EA7C20",
+  accent: "#F47B20",
   accentDeep: "#8A4B0A",
   accentTint: "#F8E4D2",
   success: "#177344",
@@ -195,7 +195,7 @@ const dark: SemanticColors = {
   primaryDeep: "#48BCAB",
   primaryTint: "#1B3532",
   onPrimary: "#04211E",
-  accent: "#EA7C20",
+  accent: "#F47B20",
   accentDeep: "#EF9748",
   accentTint: "#3A2E22",
   success: "#3BAE71",

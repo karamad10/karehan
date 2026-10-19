@@ -29,8 +29,11 @@ describe("jobMatchScore", () => {
     expect(withLoc).toBe(base + 1);
   });
 
-  it("gives a neutral baseline when the job lists no skills but seeker has signal", () => {
-    expect(jobMatchScore({ jobSkillIds: [], seekerSkillIds: ["a"] })).toBe(2);
+  it("shows no match unless both the profile and the job list skills", () => {
+    expect(jobMatchScore({ jobSkillIds: [], seekerSkillIds: ["a"] })).toBe(0);
+    expect(
+      jobMatchScore({ jobSkillIds: ["a"], seekerLocation: "Riyadh", jobLocationText: "Riyadh, Saudi Arabia" }),
+    ).toBe(0);
   });
 
   it("never exceeds 5", () => {

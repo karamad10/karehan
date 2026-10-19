@@ -2,7 +2,7 @@
  * Skill supply-and-demand, computed from records both sides of the marketplace
  * already publish.
  *
- * The TalentAi tab used to show the matcher's output and nothing else, which
+ * The TalentAI tab used to show the matcher's output and nothing else, which
  * made it a list you either agreed with or didn't. This is the other half: what
  * the market is actually asking for, and how well the viewer answers it.
  *

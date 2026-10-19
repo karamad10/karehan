@@ -13,13 +13,13 @@ This gives clean anti-aliased edges instead of white fringing.
 import os, re, struct, subprocess, sys, zlib
 
 SCRATCH = os.path.dirname(os.path.abspath(__file__))
-REPO = "/Users/karam.salloum@new10.com/Library/CloudStorage/OneDrive-New10/Desktop/RepoK/karehan/apps/mobile"
+REPO = os.path.dirname(os.path.dirname(SCRATCH))           # apps/mobile
 BRAND_SRC = os.path.join(REPO, "assets", "brand")     # editable SVG sources, committed
 OUT = os.path.join(REPO, "assets", "images")          # the assets app.json points at
 
 TEAL      = "#0E6E63"   # brand, light
 TEAL_DARK = "#2FA192"   # brand, dark
-ORANGE    = "#EA7C20"   # accent — the one orange in the system
+ORANGE    = "#F47B20"   # accent — the one orange in the system (shared with Triovate)
 PAPER     = "#FAFBFC"
 WHITE     = "#FFFFFF"
 INK       = "#0B1B23"
@@ -30,13 +30,14 @@ INK       = "#0B1B23"
 # The stem must stay VISIBLE between the crossbar and the S apex — that gap is
 # what makes the T read as a T. Authored in a 512 box; translate(-28,10)
 # centres the inked bounds (x 150..418, y 70..422) on 256,256.
-def mark(mk, ac, scale=1.0):
+def mark(mk, ac, scale=1.0, dot=True):
+    dot_svg = f'      <circle cx="396" cy="92" r="22" fill="{ac}"/>' if dot else ""
     return f'''  <g transform="translate(256,256) scale({scale}) translate(-256,-256)">
     <g transform="translate(-28,10)">
       <path d="M170 108 L342 108" fill="none" stroke="{mk}" stroke-width="40" stroke-linecap="round"/>
       <path d="M256 108 L256 200" fill="none" stroke="{mk}" stroke-width="40" stroke-linecap="round"/>
       <path d="M304 258 A48 48 0 1 0 256 306 A48 48 0 1 1 208 354" fill="none" stroke="{mk}" stroke-width="40" stroke-linecap="round"/>
-      <circle cx="396" cy="92" r="22" fill="{ac}"/>
+{dot_svg}
     </g>
   </g>'''
 
@@ -162,6 +163,9 @@ built.append(build_alpha(mark(TEAL, ORANGE, 0.80), 1024, "splash-icon.png"))
 built.append(build_alpha(mark(TEAL_DARK, ORANGE, 0.80), 1024, "splash-icon-dark.png"))
 built.append(build_alpha(mark(WHITE, ORANGE, 0.70), 1024, "android-icon-foreground.png"))
 built.append(build_alpha(mark(INK, INK, 0.70), 1024, "android-icon-monochrome.png"))
+# Notifications draw the icon at 24dp from its alpha alone: there the dot is a
+# 2px smudge, so the small variant is the monogram without it, drawn larger.
+built.append(build_alpha(mark(WHITE, WHITE, 0.92, dot=False), 256, "notification-icon.png"))
 built.append(build_alpha(mark(TEAL, ORANGE, 0.95), 512, "ts-mark.png"))
 built.append(build_alpha(mark(TEAL_DARK, ORANGE, 0.95), 512, "ts-mark-ondark.png"))
 

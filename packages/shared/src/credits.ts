@@ -207,7 +207,7 @@ export function crossedThreshold(
  * pending pricing sign-off, kept in one place so they are cheap to change.
  */
 // Candidate Ranking is the fifth feature the spec lists for Section 4, and it is
-// deliberately NOT here. It is free: it is the existing TalentAi weekly-matching
+// deliberately NOT here. It is free: it is the existing TalentAI weekly-matching
 // pipeline (`ai-run-match`), reached from the dashboard's "Ask AI" CTA via
 // /(employer)/matches — not a paid on-demand generator like the four below.
 //

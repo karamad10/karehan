@@ -161,7 +161,7 @@ export default function Branding() {
               borderColor: t.color.line,
             }}
           >
-            <Text raw style={{ fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold, color: m.is_published ? t.color.muted : "#FFFFFF" }}>
+            <Text raw style={{ fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold, color: m.is_published ? t.color.muted : t.color.onPrimary }}>
               {m.is_published ? i18n.t("Unpublish") : i18n.t("Publish")}
             </Text>
           </Pressable>

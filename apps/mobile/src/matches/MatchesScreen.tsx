@@ -12,7 +12,7 @@ import { useMatchDigest, type MatchItem } from "./useMatchDigest";
 import type { MatchAudience } from "@talentsouq/shared";
 
 /**
- * The TalentAi tab.
+ * The TalentAI tab.
  *
  * It used to be three stacked cards — a setup box, a bare list of percentages,
  * and a static tips list — all wearing the same white card at the same weight,
@@ -100,7 +100,7 @@ export function MatchesScreen({ audience }: { audience: MatchAudience }) {
 
   return (
     <TabScreen
-      title="TalentAi"
+      title="TalentAI"
       eyebrow="Your AI companion"
       notifTo={`${base}/notifications`}
       messagesTo={`${base}/messages`}
