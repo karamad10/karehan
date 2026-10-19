@@ -72,7 +72,7 @@ export function SectionCard({
                 justifyContent: "center",
               }}
             >
-              <Icon name={icon} size={t.icon.md} color={t.color.primaryDeep} />
+              <Icon name={icon} size={t.icon.md} color={t.color.onPrimaryTint} />
             </View>
           ) : null}
           <View style={{ flexShrink: 1, minWidth: 0 }}>
@@ -113,7 +113,7 @@ export function SectionCard({
             <Text
               numberOfLines={1}
               style={{
-                color: t.color.primaryDeep,
+                color: t.color.onPrimaryTint,
                 backgroundColor: t.color.primaryTint,
                 overflow: "hidden",
                 borderRadius: t.radius.chip,

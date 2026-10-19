@@ -90,17 +90,18 @@ export default function EmployerProfile() {
         onFollowing={() => router.push({ pathname: "/(employer)/follows-list", params: { id: userId ?? "", kind: "following" } })}
       />
 
+      {companyLeft ? (
+        <Button
+          label={translate("Complete your company · {count} left", { count: companyLeft })}
+          icon="company"
+          onPress={() => router.push("/(employer)/company-setup")}
+        />
+      ) : null}
+
       <SegmentedControl options={TABS} value={tab} onChange={selectTab} />
 
       {tab === "company" ? (
         <>
-          {companyLeft ? (
-            <Button
-              label={translate("Complete your company · {count} left", { count: companyLeft })}
-              icon="company"
-              onPress={() => router.push("/(employer)/company-setup")}
-            />
-          ) : null}
           <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(employer)/my-posts")} />
           <SectionCard label="About" icon="company" action="Edit" onAction={() => router.push("/(employer)/c-about")}>
             <Text raw style={{ color: t.color.ink }}>{c.description ?? translate("Describe your company.")}</Text>
@@ -259,7 +260,7 @@ function SettingsRow({
         ) : null}
       </View>
       {disabled ? null : (
-        <Icon name="chevronRight" size={t.icon.xs} color={t.color.muted} />
+        <Icon name="next" size={t.icon.xs} color={t.color.muted} />
       )}
     </Pressable>
   );

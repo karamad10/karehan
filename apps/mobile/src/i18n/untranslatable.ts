@@ -5,7 +5,7 @@
  * without a translation, and fails if one stops being used.
  */
 export const UNTRANSLATABLE = [
-  "TalentAi",
+  "TalentAI",
   "Google",
   "GitHub",
   "LinkedIn",

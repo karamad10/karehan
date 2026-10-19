@@ -44,7 +44,7 @@ export function useJobFeed(filters: JobFilterInput, opts?: { enabled?: boolean }
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       const offset = pageParam as number;
-      let q = supabase.from("jobs").select("*, employer_profiles(company_name, logo_url, is_featured_employer), job_skills(skills(name))")
+      let q = supabase.from("jobs").select("*, employer_profiles(company_name, logo_url, is_featured_employer, license_verified), job_skills(skills(name))")
         .eq("status", "active").gte("application_deadline", todayISO())
         .order("is_featured", { ascending: false }).order("created_at", { ascending: false })
         .range(offset, offset + PAGE_SIZE - 1);

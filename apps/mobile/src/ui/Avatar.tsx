@@ -44,7 +44,8 @@ export function Avatar({
         width: px,
         height: px,
         borderRadius: radius,
-        backgroundColor: t.color.surface2,
+        // The brand tint, not grey: a monogram tile should look like an identity, not a missing image.
+        backgroundColor: t.color.primaryTint,
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -55,7 +56,7 @@ export function Avatar({
           fontFamily: t.font.family.uiBold,
           fontSize: Math.round(px * 0.38),
           lineHeight: Math.round(px * 0.46),
-          color: t.color.muted,
+          color: t.color.onPrimaryTint,
         }}
       >
         {monogram}

@@ -39,7 +39,7 @@ export default function JobsFeed() {
       router.setParams({ view: undefined });
     }, [view, router]),
   );
-  // `?q=` searches for a term on arrival — how the TalentAi tab's skill-demand
+  // `?q=` searches for a term on arrival — how the TalentAI tab's skill-demand
   // card sends you to "the roles asking for React". Cleared once applied, for
   // the same reason `view` is: it must not re-apply itself on every later visit
   // and overwrite whatever the user has since typed.

@@ -67,7 +67,7 @@ export function InterviewFeedbackForm({ interviewId }: { interviewId: string }) 
                   backgroundColor: selected ? t.color.primaryTint : "transparent",
                 }}
               >
-                <Text raw style={{ fontFamily: t.font.family.uiBold, color: selected ? t.color.primaryDeep : t.color.muted }}>
+                <Text raw style={{ fontFamily: t.font.family.uiBold, color: selected ? t.color.onPrimaryTint : t.color.muted }}>
                   {n}
                 </Text>
               </Pressable>

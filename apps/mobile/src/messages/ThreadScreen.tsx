@@ -147,7 +147,7 @@ export function ThreadScreen() {
               <Text raw style={{ color: t.color.ink }}>
                 {message.body}
               </Text>
-              <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
+              <Text raw style={{ color: mine ? t.color.onPrimaryTint : t.color.muted, fontSize: t.font.size.micro }}>
                 {formatDate(message.created_at, i18n.language, DATE_TIME)}
               </Text>
             </View>

@@ -135,7 +135,7 @@ it("prices every AI feature so the confirm step can always show a cost", () => {
  * They silently disagreed: `candidate_ranking` sat here priced at 5 credits and
  * labelled like a generator, while `ai-recruiter-assist` deliberately had no
  * dispatch case for it — so following the pattern would have shipped a 400.
- * Ranking is free: it is the weekly TalentAi matching pipeline (`ai-run-match`).
+ * Ranking is free: it is the weekly TalentAI matching pipeline (`ai-run-match`).
  *
  * This reads the function's own COST table rather than restating it, so the two
  * cannot drift apart again without a red test.

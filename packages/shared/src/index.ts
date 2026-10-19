@@ -5,6 +5,7 @@ export * from "./supabase";
 export type { Database } from "./database.types";
 export * from "./completeness";
 export * from "./profile-validation";
+export * from "./placeholder-text";
 export * from "./job-types";
 export * from "./job-labels";
 export * from "./taxonomy";

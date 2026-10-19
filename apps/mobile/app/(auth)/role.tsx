@@ -13,13 +13,14 @@ const TS_MARK = require("../../assets/images/ts-mark-ondark.png");
 
 function RoleCard({
   icon,
-  circleColor,
+  tone,
   title,
   body,
   onPress,
 }: {
   icon: IconName;
-  circleColor: string;
+  /** The circle's tint and its icon colour, from the token pairs (no raw white on a fill). */
+  tone: "primary" | "accent";
   title: string;
   body: string;
   onPress: () => void;
@@ -34,12 +35,12 @@ function RoleCard({
             width: 56,
             height: 56,
             borderRadius: t.radius.lg,
-            backgroundColor: circleColor,
+            backgroundColor: tone === "accent" ? t.color.accentTint : t.color.primaryTint,
             alignItems: "center",
             justifyContent: "center",
           }}
         >
-          <Icon name={icon} size={t.icon.lg} color="#FFFFFF" />
+          <Icon name={icon} size={t.icon.lg} color={tone === "accent" ? t.color.accentDeep : t.color.onPrimaryTint} />
         </View>
         <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
           <Text style={{ fontFamily: t.font.family.uiBold, fontSize: t.font.size.title, color: t.color.ink }}>
@@ -47,7 +48,7 @@ function RoleCard({
           </Text>
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: 18 }}>{body}</Text>
         </View>
-        <Icon name="chevronRight" size={t.icon.md} color={t.color.muted} />
+        <Icon name="next" size={t.icon.md} color={t.color.muted} />
       </View>
     </Card>
   );
@@ -93,14 +94,14 @@ export default function RoleScreen() {
       <View style={{ gap: 14 }}>
         <RoleCard
           icon="person"
-          circleColor={t.color.primary}
+          tone="primary"
           title="For Job Seekers"
           body="Find the right opportunity for your future."
           onPress={() => choose("job_seeker")}
         />
         <RoleCard
           icon="briefcase"
-          circleColor={t.color.accent}
+          tone="accent"
           title="For Employers"
           body="Find, hire and manage the right talent."
           onPress={() => choose("employer")}
@@ -109,7 +110,7 @@ export default function RoleScreen() {
         {SOLO_TIER_ENABLED ? (
           <RoleCard
             icon="search"
-            circleColor={t.color.primaryDeep}
+            tone="primary"
             title="For Independent Recruiters"
             body="Search and unlock candidates on a monthly plan. No company needed."
             onPress={() => choose("employer", "individual")}

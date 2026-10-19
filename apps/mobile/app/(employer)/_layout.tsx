@@ -111,7 +111,7 @@ function EmployerTabs() {
       <Tabs.Screen
         name="matches"
         options={{
-          title: t("TalentAi"),
+          title: t("TalentAI"),
           headerShown: false,
           tabBarIcon: ({ color, focused, size }) => (
             <TabIcon symbol={tabSymbols.ai} color={color} focused={focused} size={size} />

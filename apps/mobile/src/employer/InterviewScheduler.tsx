@@ -34,7 +34,7 @@ function Pill({
         raw
         style={{
           fontSize: t.font.size.meta,
-          color: selected ? t.color.primaryDeep : t.color.muted,
+          color: selected ? t.color.onPrimaryTint : t.color.muted,
           fontFamily: selected ? t.font.family.uiBold : t.font.family.ui,
         }}
       >

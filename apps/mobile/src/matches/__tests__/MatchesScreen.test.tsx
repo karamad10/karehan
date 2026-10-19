@@ -3,7 +3,7 @@ import { MatchesScreen } from "../MatchesScreen";
 import type { MatchItem } from "../useMatchDigest";
 
 /**
- * The TalentAi tab assembles six blocks from five hooks. These check that the
+ * The TalentAI tab assembles six blocks from five hooks. These check that the
  * assembly holds together and, more importantly, that each block says the right
  * thing in the states a real user hits: configured with results, configured
  * with none, and not set up at all.

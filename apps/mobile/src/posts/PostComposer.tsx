@@ -252,7 +252,7 @@ export function PostComposer({
           >
             <SymbolView
               name={{ ios: "photo", android: "image", web: "image" }}
-              tintColor={t.color.primaryDeep}
+              tintColor={t.color.onPrimaryTint}
               size={t.icon.md}
               style={{ width: t.icon.md, height: t.icon.md }}
             />

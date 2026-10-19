@@ -27,14 +27,14 @@ export default function Applicants() {
     <TabScreen title="Applicants" eyebrow="Candidates" notifTo="/(employer)/notifications" messagesTo="/(employer)/messages" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
         {isLoading ? <SkeletonList count={3} /> : null}
         {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
-        {!isLoading && !isError ? <View style={{ backgroundColor: t.color.primaryTint, borderRadius: t.radius.lg, padding: t.spacing.md }}><Text raw style={{ fontSize: t.font.size.display, fontFamily: t.font.family.display, color: t.color.primaryDeep }}>{total}</Text><Text raw style={{ color: t.color.muted }}>{i18n.t("Applicants across all jobs")}</Text></View> : null}
+        {!isLoading && !isError ? <View style={{ backgroundColor: t.color.primaryTint, borderRadius: t.radius.lg, padding: t.spacing.md }}><Text raw style={{ fontSize: t.font.size.display, fontFamily: t.font.family.display, color: t.color.onPrimaryTint }}>{total}</Text><Text raw style={{ color: t.color.onPrimaryTint }}>{i18n.t("Applicants across all jobs")}</Text></View> : null}
         <SegmentedControl options={[{ value: "active", label: "Active jobs" }, { value: "all", label: "All jobs" }]} value={tab} onChange={setTab} />
         {!isLoading && !isError && visible.length === 0 ? <EmptyState icon="people" title="No applicants yet" body="Applicants for your job posts will appear here." /> : null}
         <View style={{ backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.line, borderRadius: t.radius.lg, overflow: "hidden" }}>
           {visible.map((j: any, index: number) => (
             <Pressable key={j.id} accessibilityRole="button" onPress={() => router.push({ pathname: "/(employer)/job-applicants", params: { jobId: j.id, title: j.title } })} style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12, padding: t.spacing.md, borderTopWidth: index ? 1 : 0, borderTopColor: t.color.line }}>
               <View style={{ flex: 1 }}><Text raw numberOfLines={1} style={{ fontSize: t.font.size.body, fontFamily: t.font.family.uiBold }}>{j.title}</Text><Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{i18n.t(j.count === 1 ? "{count} applicant" : "{count} applicants", { count: j.count })}</Text></View>
-              <Icon name="chevronRight" size={t.icon.sm} color={t.color.muted} />
+              <Icon name="next" size={t.icon.sm} color={t.color.muted} />
             </Pressable>
           ))}
         </View>

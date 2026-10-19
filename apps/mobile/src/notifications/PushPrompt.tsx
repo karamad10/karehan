@@ -46,7 +46,7 @@ export function PushPrompt({
               justifyContent: "center",
             }}
           >
-            <Icon name="bell" size={t.icon.md} color={t.color.primaryDeep} />
+            <Icon name="bell" size={t.icon.md} color={t.color.onPrimaryTint} />
           </View>
           <Text style={{ fontSize: t.font.size.title, lineHeight: t.font.line.title, fontFamily: t.font.family.uiBold }}>
             Stay on top of your applications

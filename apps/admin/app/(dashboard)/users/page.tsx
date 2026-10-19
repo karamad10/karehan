@@ -1,7 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { EmptyState, KpiCard, PageHeader, Panel, Pill } from "@/components/ui";
 import { Pager, PAGE } from "@/components/Pager";
-import { setUserStatus } from "./actions";
+import { setEmployerVerified, setUserStatus } from "./actions";
 import { setTestAccount } from "../test-data/actions";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { fmtDate } from "@/lib/format";
@@ -52,6 +52,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     metricCount("profiles", (query) => query.eq("status", "suspended")),
   ]);
   const rows = (rawRows ?? []) as UserRow[];
+  // Verification lives on the employer profile; fetch it for this page's employers only.
+  const employerIds = rows.filter((u) => u.role === "employer").map((u) => u.id);
+  const { data: employerRows } = employerIds.length
+    ? await db.from("employer_profiles").select("profile_id, license_verified").in("profile_id", employerIds)
+    : { data: [] as { profile_id: string; license_verified: boolean }[] };
+  const verified = new Map((employerRows ?? []).map((e) => [e.profile_id, e.license_verified]));
   const filtered = count ?? 0;
   const hasFilters = Boolean(sp.q || sp.role || sp.status || sp.test);
 
@@ -95,7 +101,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             <tbody>
               {rows.map((u) => (
                 <tr key={u.id}>
-                  <td className="font-semibold">{u.full_name ?? "Unnamed user"}{u.is_test_data ? <span className="ml-2"><Pill tone="mut">test</Pill></span> : null}</td>
+                  <td className="font-semibold">
+                    {u.full_name ?? "Unnamed user"}
+                    {u.is_test_data ? <span className="ml-2"><Pill tone="mut">test</Pill></span> : null}
+                    {verified.get(u.id) ? <span className="ml-2"><Pill tone="ok">verified</Pill></span> : null}
+                  </td>
                   <td className="text-muted">{u.email}</td>
                   <td className="capitalize">{u.role.replace("_", " ")}</td>
                   <td><Pill tone={u.onboarding_completed ? "ok" : "warn"}>{u.onboarding_completed ? "complete" : "incomplete"}</Pill></td>
@@ -103,6 +113,15 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   <td className="text-muted">{fmtDate(u.created_at)}</td>
                   <td className="text-right">
                     <div className="flex justify-end gap-2">
+                    {u.role === "employer" && verified.has(u.id) ? (
+                      <form action={setEmployerVerified}>
+                        <input type="hidden" name="id" value={u.id} />
+                        <input type="hidden" name="verified" value={verified.get(u.id) ? "false" : "true"} />
+                        <button className="btn-secondary min-h-9 px-3 py-1.5 text-xs" title="Only for employers TRIOVATE has vetted">
+                          {verified.get(u.id) ? "Unverify" : "Verify"}
+                        </button>
+                      </form>
+                    ) : null}
                     {u.role !== "admin" ? (
                       <form action={setTestAccount}>
                         <input type="hidden" name="id" value={u.id} />

@@ -21,3 +21,14 @@ it("renders work mode and type in Arabic, never as raw enum values", () => {
   expect(screen.getByText(/في الموقع/)).toBeOnTheScreen();
   expect(screen.getByText(/دوام كامل/)).toBeOnTheScreen();
 });
+
+it("gives the salary its own untruncated line, with grouped digits", () => {
+  render(<JobCard job={job as any} company={{ name: "Careem" }} bookmarked={false} onPress={jest.fn()} onBookmark={jest.fn()} />);
+  const salary = screen.getByText("AED 25,000–35,000");
+  expect(salary.props.numberOfLines).toBeUndefined();
+});
+
+it("shows one Featured chip when both the listing and its employer are featured", () => {
+  render(<JobCard job={job as any} company={{ name: "Careem", isFeaturedEmployer: true }} bookmarked={false} onPress={jest.fn()} onBookmark={jest.fn()} />);
+  expect(screen.getAllByText("Featured")).toHaveLength(1);
+});

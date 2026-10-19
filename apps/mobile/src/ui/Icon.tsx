@@ -1,6 +1,7 @@
 import { SymbolView, type AndroidSymbol, type SFSymbol } from "expo-symbols";
 import { type ColorValue } from "react-native";
 import { useTheme } from "../theme/useTheme";
+import { useI18n } from "../i18n/useI18n";
 
 type IconSpec = { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
 
@@ -42,6 +43,8 @@ export const icons = {
   chevronDown: { ios: "chevron.down", android: "keyboard_arrow_down", web: "keyboard_arrow_down" },
   chevronRight: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
   chevronLeft: { ios: "chevron.left", android: "chevron_left", web: "chevron_left" },
+  /** "Go deeper": a disclosure chevron that points the reading direction (mirrors in Arabic). */
+  next: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
   sun: { ios: "sun.max.fill", android: "light_mode", web: "light_mode" },
   moon: { ios: "moon.fill", android: "dark_mode", web: "dark_mode" },
   eye: { ios: "eye", android: "visibility", web: "visibility" },
@@ -73,7 +76,11 @@ export function Icon({
   color?: ColorValue;
 }) {
   const t = useTheme();
-  const spec = icons[name];
+  const { isRTL } = useI18n();
+  // The app lays Arabic out by reversing rows rather than with native RTL, so
+  // system symbols never mirror on their own: `next` is flipped here.
+  // chevronLeft/chevronRight stay literal (positional controls).
+  const spec = name === "next" && isRTL ? icons.chevronLeft : icons[name];
   return (
     <SymbolView
       name={{ ios: spec.ios, android: spec.android, web: spec.web }}

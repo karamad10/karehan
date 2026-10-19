@@ -26,7 +26,7 @@ export function SkylineArt({ height = 260 }: { height?: number }) {
   const far = dark ? "#16282B" : "#CBDEDB";
   const near = dark ? "#0E6E63" : "#0E6E63";
   const nearOpacity = dark ? 0.32 : 0.18;
-  const sun = dark ? "#2FA192" : "#EA7C20";
+  const sun = dark ? "#2FA192" : t.color.accent;
 
   return (
     <Svg width="100%" height={height} viewBox="0 0 375 260" preserveAspectRatio="xMidYMax slice">

@@ -52,7 +52,7 @@ export function Chip({
   const t = useTheme();
   const i18n = useI18n();
   const box = useBox();
-  const fg = selected ? t.color.primaryDeep : t.color.ink;
+  const fg = selected ? t.color.onPrimaryTint : t.color.ink;
   const body = (
     <View
       style={{

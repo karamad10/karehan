@@ -87,7 +87,7 @@ export const NewsStripe = memo(function NewsStripe({ item }: { item: JobNewsItem
             </Text>
           ) : null}
         </View>
-        <Icon name={isRTL ? "chevronLeft" : "chevronRight"} size={t.icon.xs} color={t.color.muted} />
+        <Icon name="next" size={t.icon.xs} color={t.color.muted} />
       </View>
     </Pressable>
   );

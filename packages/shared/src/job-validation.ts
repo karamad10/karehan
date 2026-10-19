@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { placeholderIssue } from "./placeholder-text";
 import { EMPLOYMENT_TYPES, LOCATION_MODES } from "./job-types";
 import { EDUCATION_LEVELS, EXPERIENCE_LEVELS, GENDERS } from "./seeker-attributes";
 
@@ -25,7 +26,16 @@ const experienceYears = z
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
 export const postJobSchema = z.object({
-  title: z.string().trim().min(3, "Title must be at least 3 characters").max(120, "Keep the title under 120 characters"),
+  title: z
+    .string()
+    .trim()
+    .min(3, "Title must be at least 3 characters")
+    .max(120, "Keep the title under 120 characters")
+    .superRefine((v, ctx) => {
+      const issue = placeholderIssue(v);
+      if (issue === "no_letters") ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Job title needs letters" });
+      else if (issue === "placeholder") ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Enter the real job title" });
+    }),
   // Optional Arabic translations (audit #14).
   title_ar: z.string().trim().max(120, "Keep the title under 120 characters").optional().nullable().or(z.literal("")),
   category: z.string().min(1, "Pick a category"),

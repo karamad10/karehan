@@ -16,7 +16,7 @@ function daysUntil(target: number, now: number): number {
 }
 
 /**
- * The top of the TalentAi tab.
+ * The top of the TalentAI tab.
  *
  * This used to be a `SectionCard` — the same white card with the same hairline
  * as the six other blocks under it. The tab read as a settings page for a
@@ -76,8 +76,8 @@ export function CompanionHero({
 
   const subline = !configured
     ? audience === "seeker"
-      ? tr("Answer a few questions and TalentAi will watch the market for roles that fit you.")
-      : tr("Answer a few questions and TalentAi will watch for candidates who fit your roles.")
+      ? tr("Answer a few questions and TalentAI will watch the market for roles that fit you.")
+      : tr("Answer a few questions and TalentAI will watch for candidates who fit your roles.")
     : bestScore !== null
       ? tr("Best fit {percent}%", { percent: Math.round(bestScore * 100) })
       : tr("Run a search to see what's out there.");
@@ -86,7 +86,7 @@ export function CompanionHero({
     <HeroPanel>
       <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm }}>
         <Icon name="ai" size={t.icon.md} color={t.color.onPrimary} />
-        <HeroChip label={tr("TalentAi")} />
+        <HeroChip label={tr("TalentAI")} />
       </View>
 
       <View style={{ gap: 4 }}>

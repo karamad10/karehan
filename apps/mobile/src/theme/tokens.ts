@@ -34,7 +34,9 @@ const blockGap = 24;
 // and status labels moved to `chip`/`xs`: fully-round ends on a 36pt control
 // read as a toy, and a screen with three stacked rows of them (filters, status,
 // skills) had no straight edge anywhere to line up against.
-const radius = { xs: 6, chip: 9, sm: 8, md: 10, lg: 14, pill: 999 } as const;
+// The review's scale (Oct 2026): 4 · 8 · 12 · 24. `lg` stays the card radius
+// name used across the app and now equals `md`; `xl` is for large panels.
+const radius = { xs: 4, chip: 8, sm: 8, md: 12, lg: 12, xl: 24, pill: 999 } as const;
 
 // ── Type ───────────────────────────────────────────────────────────────────
 // One scale. Every style carries an explicit lineHeight — the app's two longest
@@ -116,8 +118,11 @@ type SemanticColors = {
   focusRing: string;
   /** Text/icons on `primaryTint`. */
   primaryDeep: string;
-  /** Soft brand wash: selected chips, avatar ground. */
+  /** Soft brand wash: selected chips, avatar ground. A surface, never text. */
   primaryTint: string;
+  /** Text/icons ON `primaryTint`: primaryDeep in light, ink in dark (the review's
+   *  rule: tints are surfaces; text on the dark tint #3A4A46 is ink). */
+  onPrimaryTint: string;
   /** Text/icons on a `primary` fill. */
   onPrimary: string;
   /** The logo orange. Featured/Premium ONLY — never an action, never an icon tint. */
@@ -166,6 +171,7 @@ const light: SemanticColors = {
   focusRing: "#BFE3DD",
   primaryDeep: "#0B5A51",
   primaryTint: "#D3E8E3",
+  onPrimaryTint: "#0B5A51",
   onPrimary: "#FFFFFF",
   accent: "#EA7C20",
   accentDeep: "#8A4B0A",
@@ -193,7 +199,8 @@ const dark: SemanticColors = {
   focus: "#5CD0BE",
   focusRing: "#24544E",
   primaryDeep: "#48BCAB",
-  primaryTint: "#1B3532",
+  primaryTint: "#3A4A46",
+  onPrimaryTint: "#E8EDEE",
   onPrimary: "#04211E",
   accent: "#EA7C20",
   accentDeep: "#EF9748",

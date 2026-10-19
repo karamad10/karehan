@@ -131,18 +131,20 @@ export default function SeekerProfile() {
         ]}
       />
 
+      {/* The progress nudge sits right under the identity, above both panes:
+          for a new account it is the next thing to do. */}
+      {pending.length ? (
+        <Button
+          label={translate("Complete your profile · {count} left", { count: pending.length })}
+          icon="verified"
+          onPress={() => router.push("/(seeker)/profile-setup")}
+        />
+      ) : null}
+
       <SegmentedControl options={TABS} value={tab} onChange={selectTab} />
 
       {tab === "profile" ? (
         <>
-          {pending.length ? (
-            <Button
-              label={translate("Complete your profile · {count} left", { count: pending.length })}
-              icon="verified"
-              onPress={() => router.push("/(seeker)/profile-setup")}
-            />
-          ) : null}
-
           <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(seeker)/my-posts")} />
 
           <SectionCard label="About" icon="person" action="Edit" onAction={() => router.push("/(seeker)/p-about")}>

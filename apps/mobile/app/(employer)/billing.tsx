@@ -447,7 +447,7 @@ export default function Billing() {
 
             {features.length > 4 || missing.length > 0 ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <Icon name={open ? "chevronDown" : "chevronRight"} size={t.icon.xs} color={t.color.primaryDeep} />
+                <Icon name={open ? "chevronDown" : "next"} size={t.icon.xs} color={t.color.primaryDeep} />
                 <Text style={{ color: t.color.primaryDeep, fontFamily: t.font.family.uiBold, fontSize: t.font.size.meta }}>
                   {open ? "Show less" : "See everything included"}
                 </Text>

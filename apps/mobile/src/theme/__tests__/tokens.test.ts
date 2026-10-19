@@ -51,8 +51,8 @@ it("spacing carries the 12 and 48 steps whose absence caused the magic numbers",
   expect(tokens.spacing.sm).toBe(8);
 });
 
-it("radius is five values plus the circle", () => {
-  expect(tokens.radius).toEqual({ xs: 6, chip: 9, sm: 8, md: 10, lg: 14, pill: 999 });
+it("radius follows the 4 · 8 · 12 · 24 scale plus the circle", () => {
+  expect(tokens.radius).toEqual({ xs: 4, chip: 8, sm: 8, md: 12, lg: 12, xl: 24, pill: 999 });
 });
 
 // The icon scale exists so two icons in the same row are never a pixel apart.
