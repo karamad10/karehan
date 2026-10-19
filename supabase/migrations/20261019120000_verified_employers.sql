@@ -174,3 +174,8 @@ drop trigger if exists jobs_guard_title on public.jobs;
 create trigger jobs_guard_title
   before insert or update of title on public.jobs
   for each row execute function public.guard_job_title();
+
+-- Trigger functions are not callable over the API (as in harden_trigger_function_grants).
+revoke execute on function public.guard_employer_verification() from public, anon, authenticated;
+revoke execute on function public.guard_company_name() from public, anon, authenticated;
+revoke execute on function public.guard_job_title() from public, anon, authenticated;
