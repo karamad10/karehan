@@ -9,6 +9,7 @@ import {
 import { Button, Display, FormNotice, Icon, SegmentedControl, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSubscription } from "../../src/billing/useSubscription";
+import { inAppPurchases } from "../../src/billing/purchases";
 import { useOrganization } from "../../src/employer/useOrganization";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { supabase } from "../../src/lib/supabase";
@@ -186,6 +187,8 @@ export default function Billing() {
     );
   }
 
+  // On iOS the screen is read-only: the plan and what it includes, nothing to buy (see purchases.ts).
+  const canBuy = canManageBilling && inAppPurchases();
   const date = (iso: string | null) => formatDate(iso, i18n.language) || null;
   const started = date(termStart);
   const ends = date(termEnd);
@@ -337,7 +340,15 @@ export default function Billing() {
       {/* Shown whenever there is still something to buy — including to an
           account that is already on Basic, where the cost of moving up is the
           decision being made. */}
-      {canManageBilling && !solo && (!isPaid || upgradesTo.length > 0) ? (
+      {!inAppPurchases() ? (
+        <FormNotice
+          tone="info"
+          title="Plan changes aren't available in the iPhone app"
+          message="Here you can see your company's plan and what it includes."
+        />
+      ) : null}
+
+      {canBuy && !solo && (!isPaid || upgradesTo.length > 0) ? (
         <View style={{ gap: 6 }}>
           <SegmentedControl
             value={mode}
@@ -418,7 +429,7 @@ export default function Billing() {
               ) : null}
             </View>
 
-            <PriceLine tier={tier} mode={mode} solo={solo} />
+            {inAppPurchases() ? <PriceLine tier={tier} mode={mode} solo={solo} /> : null}
 
             <View style={{ height: 1, backgroundColor: t.color.line }} />
 
@@ -454,7 +465,7 @@ export default function Billing() {
               </View>
             ) : null}
 
-            {tier !== "free" && !isPaid && canManageBilling ? (
+            {tier !== "free" && !isPaid && canBuy ? (
               <Button
                 label={i18n.t(
                   isSoloPlan(tier) || mode === "installments" ? "Start {plan} · monthly" : "Start {plan}",
@@ -466,10 +477,10 @@ export default function Billing() {
             ) : null}
             {/* Company bundles only move up — the term is a 12-month
                 commitment. Solo tiers bill monthly and move both ways. */}
-            {isPaid && canManageBilling && upgradesTo.includes(tier) ? (
+            {isPaid && canBuy && upgradesTo.includes(tier) ? (
               <Button label={i18n.t("Move to {plan}", { plan: plan_(tier) })} loading={busy} onPress={() => changeTier(tier)} />
             ) : null}
-            {isPaid && canManageBilling && downgradesTo.includes(tier) ? (
+            {isPaid && canBuy && downgradesTo.includes(tier) ? (
               <Button
                 label={i18n.t("Move to {plan}", { plan: plan_(tier) })}
                 variant="secondary"
@@ -483,7 +494,10 @@ export default function Billing() {
 
       {isPaid && canManageBilling ? (
         <>
-          <Button label="Payment method & invoices" variant="secondary" loading={busy} onPress={openPortal} />
+          {/* The Stripe portal can change the plan, so it is a purchase surface too. Ending a plan is not. */}
+          {inAppPurchases() ? (
+            <Button label="Payment method & invoices" variant="secondary" loading={busy} onPress={openPortal} />
+          ) : null}
           {!cancelAtPeriodEnd ? (
             <Button label="End subscription" variant="ghost" loading={busy} onPress={cancel} />
           ) : null}

@@ -27,6 +27,7 @@ import { useRouter } from "expo-router";
 import { useCvFolders } from "../../src/employer/useTalentSearch";
 import { useCandidateUnlocks } from "../../src/employer/useCandidateUnlocks";
 import { errorText } from "../../src/lib/userError";
+import { inAppPurchases } from "../../src/billing/purchases";
 
 export default function FindCandidates() {
   const t = useTheme();
@@ -259,7 +260,7 @@ export default function FindCandidates() {
                   title="CV searches used up"
                   body="You've used every CV search in your plan for this period."
                 />
-                <Button label="See plans" onPress={() => router.push("/(employer)/billing")} />
+                {inAppPurchases() ? <Button label="See plans" onPress={() => router.push("/(employer)/billing")} /> : null}
               </View>
             )
             : directory.isError ? <ErrorState onRetry={directory.refetch} />

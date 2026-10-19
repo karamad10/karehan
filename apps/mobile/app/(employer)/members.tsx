@@ -13,6 +13,7 @@ import { formatDate } from "../../src/lib/formatDate";
 import { useOrganization, useOrgMembers, type OrgMember } from "../../src/employer/useOrganization";
 import { useSubscription } from "../../src/billing/useSubscription";
 import { errorText } from "../../src/lib/userError";
+import { inAppPurchases } from "../../src/billing/purchases";
 
 /**
  * Users & Permissions (spec Section 9).
@@ -137,7 +138,7 @@ export default function Members() {
               : i18n.t("Every seat on {plan} is in use", { plan: i18n.t(planLabel(plan)) })}
           </Text>
         </View>
-        {seatsLeft <= 0 && upgradesTo.length ? (
+        {seatsLeft <= 0 && upgradesTo.length && inAppPurchases() ? (
           <Button
             label="See plans"
             variant="secondary"

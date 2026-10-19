@@ -18,6 +18,7 @@ import { useOrganization } from "../../src/employer/useOrganization";
 import { supabase } from "../../src/lib/supabase";
 import { functionErrorMessage } from "../../src/lib/functionError";
 import * as WebBrowser from "expo-web-browser";
+import { inAppPurchases } from "../../src/billing/purchases";
 import { errorText } from "../../src/lib/userError";
 
 /**
@@ -76,7 +77,12 @@ export default function Credits() {
       >
         <PageTitle title="Subscription & credits" eyebrow="Intelligence" />
 
-        <SectionCard label="Your package" icon="premium" action="Upgrade" onAction={() => router.push("/(employer)/billing")}>
+        <SectionCard
+          label="Your package"
+          icon="premium"
+          action={inAppPurchases() ? "Upgrade" : undefined}
+          onAction={inAppPurchases() ? () => router.push("/(employer)/billing") : undefined}
+        >
           <Text raw style={{ fontSize: t.font.size.title, lineHeight: t.font.line.title, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
             {isPaid ? `${planLabel(plan)}${isTrialing ? ` · ${i18n.t("Trial")}` : ""}` : i18n.t("Free plan")}
           </Text>
@@ -115,7 +121,7 @@ export default function Credits() {
         {/* Pay-as-you-go: "buy extra searches/unlocks without upgrading
             tiers — useful for a one-off busy month." Top-ups never expire at a
             window roll, which is the whole point of buying them. */}
-        {isPaid && allows("org.manage_billing") ? (
+        {isPaid && allows("org.manage_billing") && inAppPurchases() ? (
           <SectionCard label="Need more this month?" icon="premium">
             <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, marginBottom: t.spacing.sm }}>
               Top-ups are added straight to your balance and stay there — they do not reset at the end of the period.
@@ -160,7 +166,9 @@ export default function Credits() {
           </View>
         </SectionCard>
 
-        <Button label="Upgrade package" icon="premium" onPress={() => router.push("/(employer)/billing")} />
+        {inAppPurchases() ? (
+          <Button label="Upgrade package" icon="premium" onPress={() => router.push("/(employer)/billing")} />
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );

@@ -10,6 +10,7 @@ import {
   useResponseManager, type ResponseMode, type ResponseTone,
 } from "../../src/employer/useResponseManager";
 import { errorText } from "../../src/lib/userError";
+import { inAppPurchases } from "../../src/billing/purchases";
 
 const TONES: { value: ResponseTone; label: string }[] = [
   { value: "professional", label: "Professional" },
@@ -68,7 +69,7 @@ export default function ResponseManagerScreen() {
           title="Included with Premium"
           body="Draft replies to candidates and acknowledge new applications automatically."
         />
-        <Button label="See plans" onPress={() => router.push("/(employer)/billing")} />
+        {inAppPurchases() ? <Button label="See plans" onPress={() => router.push("/(employer)/billing")} /> : null}
       </KeyboardFormScrollView>
     );
   }
