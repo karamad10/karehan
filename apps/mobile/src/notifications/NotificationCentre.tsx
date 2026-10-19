@@ -70,8 +70,8 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
           />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text raw style={{ fontSize: t.font.size.body, lineHeight: t.font.line.body, fontFamily: t.font.family.uiBold, color: t.color.ink }}>{notificationTitle(n, i18n.t)}</Text>
-            <Text raw style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>{notificationBody(n, i18n.language)}</Text>
-            <Text raw style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.subtle, marginTop: t.spacing.xs }}>
+            <Text raw style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: n.read ? t.color.muted : t.color.onPrimaryTint }}>{notificationBody(n, i18n.language)}</Text>
+            <Text raw style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: n.read ? t.color.subtle : t.color.onPrimaryTint, marginTop: t.spacing.xs }}>
               {formatDate(n.created_at, i18n.language, DATE_TIME)}
             </Text>
           </View>

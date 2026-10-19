@@ -37,7 +37,7 @@ export function AtsFunnelRow({
         const isHired = stage === "hired";
         const isSelected = selected === stage;
         const bubbleColor = isHired ? t.color.success : t.color.primaryTint;
-        const valueColor = isHired ? t.color.onPrimary : t.color.primaryDeep;
+        const valueColor = isHired ? t.color.onPrimary : t.color.onPrimaryTint;
         const count = funnel[stage];
 
         return (

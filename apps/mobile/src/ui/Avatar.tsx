@@ -56,7 +56,7 @@ export function Avatar({
           fontFamily: t.font.family.uiBold,
           fontSize: Math.round(px * 0.38),
           lineHeight: Math.round(px * 0.46),
-          color: t.color.primaryDeep,
+          color: t.color.onPrimaryTint,
         }}
       >
         {monogram}

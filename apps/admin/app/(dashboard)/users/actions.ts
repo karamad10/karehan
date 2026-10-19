@@ -12,3 +12,17 @@ export async function setUserStatus(formData: FormData) {
   revalidatePath("/users");
   revalidatePath("/");
 }
+
+/**
+ * Mark an employer as vetted by TRIOVATE (employer_profiles.license_verified).
+ * The interim verification process at launch: manual, admin-only, no
+ * self-serve. A database trigger stops anyone but the service role from
+ * changing the flag.
+ */
+export async function setEmployerVerified(formData: FormData) {
+  await requireAdmin();
+  const id = String(formData.get("id"));
+  const verified = String(formData.get("verified")) === "true";
+  await supabaseAdmin().from("employer_profiles").update({ license_verified: verified }).eq("profile_id", id);
+  revalidatePath("/users");
+}

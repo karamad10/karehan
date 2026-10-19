@@ -18,7 +18,7 @@ export function useRecommendedJobFeed(opts?: { enabled?: boolean }) {
         supabase.from("job_seeker_skills").select("skills(name)").eq("profile_id", uid!),
         supabase
           .from("jobs")
-          .select("*, employer_profiles(company_name, logo_url, is_featured_employer), job_skills(skills(name))")
+          .select("*, employer_profiles(company_name, logo_url, is_featured_employer, license_verified), job_skills(skills(name))")
           .eq("status", "active")
           .gte("application_deadline", today)
           .order("is_featured", { ascending: false })

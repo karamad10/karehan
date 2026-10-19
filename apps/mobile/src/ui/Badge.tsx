@@ -29,7 +29,7 @@ export function Badge({
   const t = useTheme();
   const tones: Record<BadgeTone, { bg: string; fg: string }> = {
     neutral: { bg: t.color.slateTint, fg: t.color.slate },
-    brand: { bg: t.color.primaryTint, fg: t.color.primaryDeep },
+    brand: { bg: t.color.primaryTint, fg: t.color.onPrimaryTint },
     success: { bg: t.color.successTint, fg: t.color.successDeep },
     danger: { bg: t.color.dangerTint, fg: t.color.danger },
     // The ONLY place accent appears in the UI. `accent` itself is 2.74:1 on

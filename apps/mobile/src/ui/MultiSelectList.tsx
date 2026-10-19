@@ -122,7 +122,7 @@ export function MultiSelectList({
                 <Text
                   raw
                   style={{
-                    color: checked ? t.color.primaryDeep : t.color.ink,
+                    color: checked ? t.color.onPrimaryTint : t.color.ink,
                     fontSize: t.font.size.body,
                     lineHeight: t.font.line.body,
                     fontFamily: checked ? t.font.family.uiBold : t.font.family.ui,

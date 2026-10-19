@@ -118,7 +118,7 @@ export function SearchSelectModal({
                     backgroundColor: checked ? t.color.primaryTint : pressed ? t.color.surface2 : "transparent",
                   })}
                 >
-                  <Text raw style={{ flex: 1, color: checked ? t.color.primaryDeep : t.color.ink, fontSize: t.font.size.body, fontFamily: checked ? t.font.family.uiBold : t.font.family.ui, textAlign: isRTL ? "right" : "left" }}>
+                  <Text raw style={{ flex: 1, color: checked ? t.color.onPrimaryTint : t.color.ink, fontSize: t.font.size.body, fontFamily: checked ? t.font.family.uiBold : t.font.family.ui, textAlign: isRTL ? "right" : "left" }}>
                     {item.label}
                   </Text>
                   {checked ? <Icon name="check" size={t.icon.sm} color={t.color.primary} /> : null}

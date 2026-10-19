@@ -22,7 +22,7 @@ export function FormNotice({ title, message, tone = "success" }: Props) {
   const color =
     tone === "success" ? t.color.successDeep
       : tone === "warning" ? t.color.danger
-      : t.color.primaryDeep;
+      : t.color.onPrimaryTint;
   const backgroundColor =
     tone === "success" ? t.color.successTint
       : tone === "warning" ? t.color.dangerTint

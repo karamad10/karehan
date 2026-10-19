@@ -40,7 +40,7 @@ function RoleCard({
             justifyContent: "center",
           }}
         >
-          <Icon name={icon} size={t.icon.lg} color={tone === "accent" ? t.color.accentDeep : t.color.primaryDeep} />
+          <Icon name={icon} size={t.icon.lg} color={tone === "accent" ? t.color.accentDeep : t.color.onPrimaryTint} />
         </View>
         <View style={{ flex: 1, gap: 3, minWidth: 0 }}>
           <Text style={{ fontFamily: t.font.family.uiBold, fontSize: t.font.size.title, color: t.color.ink }}>
@@ -48,7 +48,7 @@ function RoleCard({
           </Text>
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: 18 }}>{body}</Text>
         </View>
-        <Icon name="chevronRight" size={t.icon.md} color={t.color.muted} />
+        <Icon name="next" size={t.icon.md} color={t.color.muted} />
       </View>
     </Card>
   );

@@ -80,7 +80,7 @@ function Tile({
           justifyContent: "center",
         }}
       >
-        <Icon name={action.icon} size={t.icon.md} color={t.color.primaryDeep} />
+        <Icon name={action.icon} size={t.icon.md} color={t.color.onPrimaryTint} />
       </View>
       <Text
         numberOfLines={2}

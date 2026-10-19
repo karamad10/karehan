@@ -118,8 +118,11 @@ type SemanticColors = {
   focusRing: string;
   /** Text/icons on `primaryTint`. */
   primaryDeep: string;
-  /** Soft brand wash: selected chips, avatar ground. */
+  /** Soft brand wash: selected chips, avatar ground. A surface, never text. */
   primaryTint: string;
+  /** Text/icons ON `primaryTint`: primaryDeep in light, ink in dark (the review's
+   *  rule: tints are surfaces; text on the dark tint #3A4A46 is ink). */
+  onPrimaryTint: string;
   /** Text/icons on a `primary` fill. */
   onPrimary: string;
   /** The logo orange. Featured/Premium ONLY — never an action, never an icon tint. */
@@ -168,6 +171,7 @@ const light: SemanticColors = {
   focusRing: "#BFE3DD",
   primaryDeep: "#0B5A51",
   primaryTint: "#D3E8E3",
+  onPrimaryTint: "#0B5A51",
   onPrimary: "#FFFFFF",
   accent: "#EA7C20",
   accentDeep: "#8A4B0A",
@@ -195,7 +199,8 @@ const dark: SemanticColors = {
   focus: "#5CD0BE",
   focusRing: "#24544E",
   primaryDeep: "#48BCAB",
-  primaryTint: "#1B3532",
+  primaryTint: "#3A4A46",
+  onPrimaryTint: "#E8EDEE",
   onPrimary: "#04211E",
   accent: "#EA7C20",
   accentDeep: "#EF9748",

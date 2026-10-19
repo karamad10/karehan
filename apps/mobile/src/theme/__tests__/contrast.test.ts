@@ -49,7 +49,7 @@ describe.each(["light", "dark"] as const)("%s theme", (mode) => {
 
   it("every tint carries a foreground that passes on it", () => {
     const pairs: [keyof SemanticColors, keyof SemanticColors][] = [
-      ["primaryDeep", "primaryTint"],
+      ["onPrimaryTint", "primaryTint"],
       ["successDeep", "successTint"],
       ["accentDeep", "accentTint"],
       ["danger", "dangerTint"],

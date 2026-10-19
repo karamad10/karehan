@@ -110,7 +110,7 @@ export default function Folders() {
                       onPress={() => confirmDeleteFolder(f.id, f.name)}
                     />
                   ) : null}
-                  <Icon name={open ? "chevronDown" : "chevronRight"} size={t.icon.xs} color={t.color.muted} />
+                  <Icon name={open ? "chevronDown" : "next"} size={t.icon.xs} color={t.color.muted} />
                 </Pressable>
 
                 {open ? (

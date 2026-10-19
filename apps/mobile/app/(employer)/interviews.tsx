@@ -86,7 +86,7 @@ export default function Interviews() {
                 style={{
                   fontSize: t.font.size.meta,
                   fontFamily: t.font.family.uiBold,
-                  color: active ? t.color.primaryDeep : t.color.muted,
+                  color: active ? t.color.onPrimaryTint : t.color.muted,
                 }}
               >
                 {r === "today" ? i18n.t("Today") : i18n.t("Next 7 days")}

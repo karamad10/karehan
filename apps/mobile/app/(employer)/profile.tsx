@@ -260,7 +260,7 @@ function SettingsRow({
         ) : null}
       </View>
       {disabled ? null : (
-        <Icon name="chevronRight" size={t.icon.xs} color={t.color.muted} />
+        <Icon name="next" size={t.icon.xs} color={t.color.muted} />
       )}
     </Pressable>
   );

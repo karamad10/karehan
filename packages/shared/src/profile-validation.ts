@@ -6,6 +6,7 @@ import {
   VISA_STATUSES,
 } from "./seeker-attributes";
 import { validateGrade } from "./grading";
+import { placeholderIssue } from "./placeholder-text";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const isRealDate = (s: string) => {
@@ -131,7 +132,15 @@ export const seekerDetailsSchema = z.object({
 export type SeekerDetailsInput = z.infer<typeof seekerDetailsSchema>;
 
 export const companyDetailsSchema = z.object({
-  company_name: z.string().min(1, "Company name is required"),
+  company_name: z
+    .string()
+    .min(1, "Company name is required")
+    .superRefine((v, ctx) => {
+      const issue = placeholderIssue(v);
+      if (issue === "short") ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Company name is too short" });
+      else if (issue === "no_letters") ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Company name needs letters" });
+      else if (issue) ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Enter your real company name" });
+    }),
   industry: z.string().optional().nullable(),
   size: z.string().optional().nullable(),
   hq_location: z.string().optional().nullable(),

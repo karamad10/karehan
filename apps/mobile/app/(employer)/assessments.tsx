@@ -169,7 +169,7 @@ export default function Assessments() {
                   {a.score != null ? ` · ${a.score}${a.max_score != null ? `/${a.max_score}` : ""}` : ""}
                 </Text>
               </View>
-              {a.result_url ? <Icon name="chevronRight" size={t.icon.xs} color={t.color.primary} /> : null}
+              {a.result_url ? <Icon name="next" size={t.icon.xs} color={t.color.primary} /> : null}
             </Pressable>
           ))}
         </View>

@@ -56,7 +56,7 @@ export function AuthNotice({
           marginTop: t.spacing.sm,
         }}
       >
-        <EnvelopeMark color={t.color.primaryDeep} />
+        <EnvelopeMark color={t.color.onPrimaryTint} />
       </View>
 
       <Display style={{ textAlign: "center", marginTop: t.spacing.xs }}>{title}</Display>

@@ -71,7 +71,7 @@ export function PremiumModules({ plan }: { plan: Plan }) {
                   </Text>
                 </View>
                 <Icon
-                  name={unlocked ? "chevronRight" : "lock"}
+                  name={unlocked ? "next" : "lock"}
                   size={t.icon.sm}
                   color={unlocked ? t.color.primary : t.color.muted}
                 />

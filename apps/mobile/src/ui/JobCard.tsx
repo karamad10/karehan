@@ -65,7 +65,7 @@ export const JobCard = memo(function JobCard({
   onBookmark,
 }: {
   job: any;
-  company?: { name?: string; logo_url?: string; isFeaturedEmployer?: boolean } | null;
+  company?: { name?: string | null; logo_url?: string | null; isFeaturedEmployer?: boolean; verified?: boolean } | null;
   bookmarked: boolean;
   match?: number;
   onPress: () => void;
@@ -115,7 +115,7 @@ export const JobCard = memo(function JobCard({
           >
             <Text
               raw
-              style={{ fontSize: t.font.size.title, color: t.color.primaryDeep, fontFamily: t.font.family.uiBold }}
+              style={{ fontSize: t.font.size.title, color: t.color.onPrimaryTint, fontFamily: t.font.family.uiBold }}
             >
               {(company?.name?.[0] ?? "?").toUpperCase()}
             </Text>
@@ -135,13 +135,21 @@ export const JobCard = memo(function JobCard({
           >
             {job.title}
           </Text>
-          <Text
-            raw
-            numberOfLines={1}
-            style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}
-          >
-            {[company?.name, job.location_text].filter(Boolean).join(" · ")}
-          </Text>
+          <View style={{ flexDirection: row, alignItems: "center", gap: 4, minWidth: 0 }}>
+            <Text
+              raw
+              numberOfLines={1}
+              style={{ flexShrink: 1, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}
+            >
+              {[company?.name, job.location_text].filter(Boolean).join(" · ")}
+            </Text>
+            {/* Only for employers a TRIOVATE admin has vetted; never self-awarded. */}
+            {company?.verified ? (
+              <View accessible accessibilityLabel={i18n.t("Verified employer")}>
+                <Icon name="verified" size={t.icon.xs} color={t.color.primary} />
+              </View>
+            ) : null}
+          </View>
           {/* Salary is the differentiator: its own line, never truncated. The
               company, location and meta lines give way instead. */}
           {salary ? (
@@ -151,7 +159,8 @@ export const JobCard = memo(function JobCard({
                 fontSize: t.font.size.meta,
                 lineHeight: t.font.line.meta,
                 fontFamily: t.font.family.uiBold,
-                color: t.color.ink,
+                // A data callout: accent-deep, the text-safe orange (the review's colour rule).
+                color: t.color.accentDeep,
               }}
             >
               {salary}
