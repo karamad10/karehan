@@ -94,7 +94,7 @@ describe.each(["light", "dark"] as const)("%s theme", (mode) => {
   });
 
   it("raw accent is never used as text — accentDeep is", () => {
-    // #F47B20 is about 2.6:1 on light paper. It is a fill and a logo colour only.
+    // #EA7C20 is 2.74:1 on light paper. It is a fill and a logo colour only.
     expect(contrast(c.accentDeep, c.accentTint)).toBeGreaterThanOrEqual(TEXT);
   });
 

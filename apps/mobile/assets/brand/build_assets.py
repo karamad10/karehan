@@ -19,7 +19,7 @@ OUT = os.path.join(REPO, "assets", "images")          # the assets app.json poin
 
 TEAL      = "#0E6E63"   # brand, light
 TEAL_DARK = "#2FA192"   # brand, dark
-ORANGE    = "#F47B20"   # accent — the one orange in the system (shared with Triovate)
+ORANGE    = "#EA7C20"   # accent — the one orange in the system (shared with Triovate)
 PAPER     = "#FAFBFC"
 WHITE     = "#FFFFFF"
 INK       = "#0B1B23"
