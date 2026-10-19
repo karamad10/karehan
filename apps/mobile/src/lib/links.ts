@@ -12,6 +12,8 @@ export const WEB_ORIGIN = "https://talentsouq.it.com";
  * mail). If the brand domain changes, this is the one place to edit.
  */
 export const CONTACT = {
+  /** The address both stores and the website footer publish. */
+  support: "support@talentsouq.it.com",
   privacy: "privacy@talentsouq.it.com",
   hello: "hello@talentsouq.it.com",
   accounts: "accounts@talentsouq.it.com",
@@ -20,7 +22,7 @@ export const CONTACT = {
 export const LINKS = {
   privacy: `${WEB_ORIGIN}/privacy`,
   terms: `${WEB_ORIGIN}/terms`,
-  contact: `mailto:${CONTACT.hello}`,
+  contact: `mailto:${CONTACT.support}`,
 } as const;
 
 /** Where a Premium account reaches its dedicated account manager. */

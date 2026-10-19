@@ -1,6 +1,11 @@
 import { render, screen } from "@testing-library/react-native";
 import Billing from "../billing";
 
+// Purchases are switched off on iOS (src/billing/purchases.ts); these tests
+// cover the selling screen, so they run as Android unless a test says otherwise.
+jest.mock("../../../src/billing/purchases", () => ({ inAppPurchases: jest.fn(() => true) }));
+import { inAppPurchases } from "../../../src/billing/purchases";
+
 let mockRole: "owner" | "recruiter" = "owner";
 let mockAccountKind: "company" | "individual" = "company";
 let mockSubscription: Record<string, unknown>;
@@ -127,4 +132,12 @@ it("tells a solo account what its plan does not include", () => {
   mockSubscription = { ...soloGrowth };
   render(<Billing />);
   expect(screen.getByText(/posting jobs and team seats need a company account/i)).toBeOnTheScreen();
+});
+
+it("on iOS shows the plan but nothing to buy", () => {
+  (inAppPurchases as jest.Mock).mockReturnValueOnce(false).mockReturnValue(false);
+  render(<Billing />);
+  expect(screen.getByText("Plan changes aren't available in the iPhone app")).toBeOnTheScreen();
+  expect(screen.queryByText(/^Start /)).toBeNull();
+  (inAppPurchases as jest.Mock).mockReturnValue(true);
 });

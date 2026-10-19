@@ -8,6 +8,7 @@ import {
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Button, Icon, SectionCard, Text } from "../ui";
+import { inAppPurchases } from "../billing/purchases";
 
 const MODULE_ICON = {
   executive_search: "premium",
@@ -134,11 +135,13 @@ function PremiumUpsellSheet({
                 {"This module isn't part of your current package. Talk to us about adding it."}
               </Text>
               <View style={{ gap: t.spacing.sm, marginTop: t.spacing.sm }}>
-                <Button
-                  label="See packages"
-                  icon="premium"
-                  onPress={() => { onClose(); router.push("/(employer)/billing"); }}
-                />
+                {inAppPurchases() ? (
+                  <Button
+                    label="See packages"
+                    icon="premium"
+                    onPress={() => { onClose(); router.push("/(employer)/billing"); }}
+                  />
+                ) : null}
                 <Button label="Not now" variant="secondary" onPress={onClose} />
               </View>
             </>
