@@ -24,6 +24,7 @@ import { setJobHidden } from "./jobs/actions";
 import { setUserStatus } from "./users/actions";
 import { setGenderPreferenceEnabled } from "./settings/actions";
 import Link from "next/link";
+import { RunningCosts } from "@/components/RunningCosts";
 
 async function count(
   table: string,
@@ -181,6 +182,8 @@ export default async function Overview() {
         <KpiCard label="Moderation queue" value={jobsHidden.toLocaleString()} sub="jobs hidden by admin" tone={jobsHidden > 0 ? "ochre" : "default"} />
         <KpiCard label="Suspended" value={suspendedUsers.toLocaleString()} sub="accounts on hold" tone={suspendedUsers > 0 ? "danger" : "default"} />
       </div>
+
+      <RunningCosts />
 
       {/* Platform settings */}
       <Panel title="Platform settings" eyebrow="Configuration">
