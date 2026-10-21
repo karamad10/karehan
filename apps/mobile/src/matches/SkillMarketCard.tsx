@@ -145,7 +145,11 @@ export function SkillMarketCard({ audience }: { audience: MatchAudience }) {
               </Text>
             ))}
           </View>
-          <Button label="Update my skills" icon="skills" variant="secondary" size="sm" onPress={openSkills} />
+          {/* Its own breathing room: the chip row above has no bottom margin, so the
+              section's 8px gap alone left the button touching the last chip. */}
+          <View style={{ marginTop: t.spacing.sm }}>
+            <Button label="Update my skills" icon="skills" variant="secondary" size="sm" onPress={openSkills} />
+          </View>
         </View>
       ) : null}
     </SectionCard>
