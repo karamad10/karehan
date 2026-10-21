@@ -8,6 +8,7 @@ node_modules/
 !.env.example
 # Holds pasted live keys while the launch checklist is being worked through.
 DEMO-ACCOUNTS.md
+EMPLOYER-ACCOUNTS.md
 
 # Expo / React Native
 .expo/
