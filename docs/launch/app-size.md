@@ -84,18 +84,26 @@ the blocked permissions, and note the result here.
 
 ## Direct-download APK
 
-`eas.json` has an `apk` profile: production channel, `buildType: "apk"`,
-internal distribution, no version bump.
+`eas.json` has an `apk` profile: production channel and EAS environment, `buildType: "apk"`,
+internal distribution, no version bump, and only the two phone ABIs
+(`armeabi-v7a`, `arm64-v8a`; x86 is for emulators), which keeps the download small.
 
 ```sh
-cd apps/mobile && pnpm dlx eas-cli build --platform android --profile apk
+cd apps/mobile && npx eas-cli build --platform android --profile apk
+cd ../.. && scripts/publish-apk.sh
 ```
 
-Host the APK (for example on the website's Vercel project or in a public storage
-bucket) and set `NEXT_PUBLIC_ANDROID_APK_URL` in Vercel. The site's `/download`
-page shows it once the variable is set.
+`publish-apk.sh` downloads the latest finished APK build, uploads it to the public
+`downloads` Storage bucket as `TalentSouq-<version>-<code>.apk`, and prints the four
+`NEXT_PUBLIC_ANDROID_APK_*` values to set in Vercel (URL, size, version, SHA-256).
+Redeploy the website and `talentsouq.it.com/android` goes live, linked from `/download`.
+Without the variables `/android` redirects to `/download`.
+
+JS-only changes reach APK installs through EAS Update like any production build. A new
+native build means a new APK: build, publish, update the Vercel values.
+
+The Supabase Free plan caps uploads at 50 MB per file; on Pro the bucket allows 200 MB.
 
 A sideloaded APK is signed with the upload key. Play re-signs store installs with
 its own key, so a store install cannot update the APK in place, and the reverse
-is also true. The download page tells people to use Google Play where it is
-available.
+is also true. The `/android` page says so.
