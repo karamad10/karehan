@@ -70,7 +70,6 @@ FOR EMPLOYERS
 • Review applicants with their full profile and CV in one place.
 • Move candidates through hiring stages, schedule interviews, and message candidates.
 • TalentAI suggests candidates who fit your open roles.
-• Move to Basic or Premium for more job postings, CV search and featured placement.
 
 WHY TALENTSOUQ
 • Built for hiring across the Gulf and Syria, in Arabic and English.
@@ -165,6 +164,16 @@ The Rasm Studio demo accounts on production (passwords in `DEMO-ACCOUNTS.md`; th
 
 Tell the reviewers in the notes: the addresses do not receive mail, so sign in with the password rather than an email code.
 
+App Store review notes, ready to paste:
+
+```text
+Sign in with email and password (the demo addresses do not receive mail):
+Job seeker: designer.demo@talentsouq.it.com / password in the credentials field
+Employer: employer.demo@talentsouq.it.com / same password
+
+The app sells nothing. Employer plans are B2B subscriptions bought by companies on talentsouq.it.com; the app shows an employer its current plan only, with no prices, purchase buttons or links to buy. Account deletion: Profile → Account → Delete account.
+```
+
 ## Arabic Localization — ar (ar-SA)
 
 Paste each block into the Arabic locale fields in App Store Connect and Google Play Console.
@@ -207,7 +216,6 @@ Description:
 • راجع المتقدمين مع ملفاتهم الشخصية وسيرهم الذاتية في مكان واحد.
 • حرِّك المرشحين عبر مراحل التوظيف، وحدِّد المقابلات، وراسل المرشحين.
 • يقترح TalentAI مرشحين يناسبون وظائفك المفتوحة.
-• انتقل إلى الباقة الأساسية أو المميزة لمزيد من الإعلانات والبحث في السير الذاتية والتمييز.
 
 لماذا تالنت سوق؟
 • مبني للتوظيف في الخليج وسوريا، بالعربية والإنجليزية.
