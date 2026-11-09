@@ -343,7 +343,7 @@ export default function Billing() {
       {!inAppPurchases() ? (
         <FormNotice
           tone="info"
-          title="Plan changes aren't available in the iPhone app"
+          title="Plan changes aren't available in the app"
           message="Here you can see your company's plan and what it includes."
         />
       ) : null}

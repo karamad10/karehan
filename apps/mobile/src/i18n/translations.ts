@@ -100,7 +100,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "We sent you a confirmation link. Open it on this device to finish signing in.": "أرسلنا لك رابط تأكيد. افتحه على هذا الجهاز لإكمال تسجيل الدخول.",
     "Easy Apply": "تقديم سريع",
     "Verified employer": "صاحب عمل موثّق",
-    "Plan changes aren't available in the iPhone app": "لا يمكن تغيير الباقة من تطبيق iPhone",
+    "Plan changes aren't available in the app": "لا يمكن تغيير الباقة من التطبيق",
     "Here you can see your company's plan and what it includes.": "يمكنك هنا رؤية باقة شركتك وما تتضمنه.",
     "Company name is too short": "اسم الشركة قصير جداً",
     "Company name needs letters": "يجب أن يحتوي اسم الشركة على أحرف",

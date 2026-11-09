@@ -137,7 +137,7 @@ it("tells a solo account what its plan does not include", () => {
 it("on iOS shows the plan but nothing to buy", () => {
   (inAppPurchases as jest.Mock).mockReturnValueOnce(false).mockReturnValue(false);
   render(<Billing />);
-  expect(screen.getByText("Plan changes aren't available in the iPhone app")).toBeOnTheScreen();
+  expect(screen.getByText("Plan changes aren't available in the app")).toBeOnTheScreen();
   expect(screen.queryByText(/^Start /)).toBeNull();
   (inAppPurchases as jest.Mock).mockReturnValue(true);
 });
