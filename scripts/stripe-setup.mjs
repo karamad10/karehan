@@ -121,6 +121,6 @@ else await stripe("POST", "billing_portal/configurations", portal);
 console.log("✓ customer portal: invoices and payment method only");
 
 console.log("\nNow run (from the karehan repo):\n");
-console.log(`npx supabase secrets set ${secrets.join(" ")}`);
+console.log(`npx supabase@2 secrets set ${secrets.join(" ")}`);
 console.log("\nThen set STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET the same way if they are not set yet,");
 console.log("and set `provisional: false` in packages/shared/src/pricing.ts once these are the final prices.");

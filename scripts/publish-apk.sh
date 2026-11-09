@@ -42,7 +42,7 @@ MB="$(node -e "console.log(Math.round($BYTES / 1048576))")"
 
 cd "$ROOT"
 echo "Uploading ${NAME} (${MB} MB)…"
-npx supabase storage cp "$TMP/$NAME" "ss:///downloads/$NAME" \
+npx supabase@2 storage cp "$TMP/$NAME" "ss:///downloads/$NAME" \
   --experimental --linked \
   --content-type application/vnd.android.package-archive \
   --cache-control "max-age=31536000"
