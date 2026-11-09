@@ -5,10 +5,13 @@ const setOS = (os: "ios" | "android") => Object.defineProperty(Platform, "OS", {
 
 afterEach(() => {
   delete process.env.EXPO_PUBLIC_IOS_PURCHASES;
+  delete process.env.EXPO_PUBLIC_ANDROID_PURCHASES;
 });
 
-it("sells on Android", () => {
+it("does not sell on Android (Play payments policy) unless switched on", () => {
   setOS("android");
+  expect(inAppPurchases()).toBe(false);
+  process.env.EXPO_PUBLIC_ANDROID_PURCHASES = "1";
   expect(inAppPurchases()).toBe(true);
 });
 
