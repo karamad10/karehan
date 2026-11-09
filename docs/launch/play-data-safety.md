@@ -19,7 +19,7 @@ Base the final submission on the live app behavior — verify before publishing.
 
 ## Do you provide a way for users to request that their data is deleted?
 
-**Yes.** Users can delete their account from **Profile → Account → Delete account** inside the app.
+**Yes.** Users can delete their account from **Profile → Account → Delete account** inside the app. Delete account URL (required by Play): `https://talentsouq.it.com/delete-account` — users can also ask by email to privacy@talentsouq.it.com without the app.
 This permanently removes their profile, applications/job postings, and associated data.
 
 ---
