@@ -32,6 +32,20 @@ export default function EditAbout() {
       country_code: data?.seeker?.country_code ?? "",
       phone: data?.seeker?.phone ?? "",
     },
+    // `values`, not only `defaultValues`: on a cold start the profile is still
+    // loading when this screen mounts, and a form filled once from `undefined`
+    // stayed blank — then Save wrote those blanks over the real data.
+    // `keepDirtyValues` keeps anything already typed when the data arrives.
+    values: data?.seeker
+      ? {
+        headline: data?.seeker?.headline ?? "",
+        bio: data?.seeker?.bio ?? "",
+        location: data?.seeker?.location ?? "",
+        country_code: data?.seeker?.country_code ?? "",
+        phone: data?.seeker?.phone ?? "",
+        }
+      : undefined,
+    resetOptions: { keepDirtyValues: true },
   });
 
   const pickPhoto = async () => {
@@ -153,6 +167,7 @@ export default function EditAbout() {
       <Button
         label="Save"
         loading={formState.isSubmitting}
+        disabled={!data?.seeker}
         onPress={onSubmit}
       />
     </Screen>

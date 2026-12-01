@@ -33,7 +33,10 @@ function ApplicantTile({ a, onPress }: { a: any; onPress: () => void }) {
       {/* `padded={false}` + explicit padding: Card's default 16 padding and
           12 gap between three stacked children made a tile ~180pt tall — two
           of them filled the screen, which is not what a grid is for. */}
-      <Card onPress={onPress} padded={false} style={{ height: "100%", gap: 0 }}>
+      {/* `flex: 1`, not `height: "100%"`: a percentage height inside a wrapping
+          row resolves against the screen, and stretched every tile to the
+          bottom of the page. */}
+      <Card onPress={onPress} padded={false} style={{ flex: 1, gap: 0 }}>
         <View style={{ padding: t.spacing.ms, gap: t.spacing.sm, flex: 1 }}>
           {/* Avatar and name on one line. Stacking them cost a whole row of
               height per tile and bought nothing — the monogram is 32pt. */}
@@ -195,8 +198,8 @@ export default function JobApplicants() {
           flexDirection: row,
           flexWrap: "wrap",
           gap: t.spacing.ms,
-          // Two tiles that wrap to a short second row must stay top-aligned;
-          // `stretch` (the default) would blow the last one up to full height.
+          // `stretch` gives the two tiles in a row the same height (the taller
+          // one's); each tile's Card fills its wrapper with `flex: 1`.
           alignItems: "stretch",
         }}
       >

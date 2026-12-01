@@ -17,6 +17,18 @@ export default function CompanyContact() {
       contact_email: c.contact_email ?? "",
       contact_phone: c.contact_phone ?? "",
     },
+    // `values`, not only `defaultValues`: on a cold start the profile is still
+    // loading when this screen mounts, and a form filled once from `undefined`
+    // stayed blank — then Save wrote those blanks over the real data.
+    // `keepDirtyValues` keeps anything already typed when the data arrives.
+    values: data
+      ? {
+        contact_name: c.contact_name ?? "",
+        contact_email: c.contact_email ?? "",
+        contact_phone: c.contact_phone ?? "",
+        }
+      : undefined,
+    resetOptions: { keepDirtyValues: true },
   });
 
   const onSubmit = handleSubmit(async (v) => {
@@ -73,7 +85,7 @@ export default function CompanyContact() {
           />
         )}
       />
-      <Button label="Save" loading={formState.isSubmitting} onPress={onSubmit} />
+      <Button label="Save" loading={formState.isSubmitting} disabled={!data} onPress={onSubmit} />
     </Screen>
   );
 }

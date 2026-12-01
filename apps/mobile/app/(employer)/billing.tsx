@@ -94,7 +94,7 @@ function PriceLine({ tier, mode, solo }: { tier: Plan; mode: BillingMode; solo: 
   if (tier === "free") {
     return (
       <View style={{ gap: 2 }}>
-        <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.display, color: t.color.ink }}>
+        <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.display, lineHeight: t.font.line.display, color: t.color.ink }}>
           {i18n.t("Free")}
         </Text>
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>No card needed</Text>
@@ -107,7 +107,7 @@ function PriceLine({ tier, mode, solo }: { tier: Plan; mode: BillingMode; solo: 
   return (
     <View style={{ gap: 2 }}>
       <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-        <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.display, color: t.color.ink }}>
+        <Text raw style={{ fontFamily: t.font.family.display, fontSize: t.font.size.display, lineHeight: t.font.line.display, color: t.color.ink }}>
           {formatAed(amount)}
         </Text>
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>

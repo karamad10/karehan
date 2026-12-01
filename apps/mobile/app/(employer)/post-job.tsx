@@ -159,14 +159,16 @@ export default function PostJob() {
 
   // Filled in enough to count as done, for the progress bar's ticks. This is
   // "has content", not "is valid" — validity is enforced on the way out of the
-  // step and again on submit.
+  // step and again on submit. A step the user has not reached yet is never
+  // done: steps 2 and 3 start with defaults, and ticking them on a fresh form
+  // made the bar look as if it filled out of order.
   const done = useMemo(() => [
     !!titleValue?.trim() && !!category,
     !!locationMode,
     true,
     !!description?.trim(),
     !!deadline,
-  ], [titleValue, category, locationMode, description, deadline]);
+  ].map((d, i) => d && i <= reached), [titleValue, category, locationMode, description, deadline, reached]);
 
   const last = step === STEPS.length - 1;
   const row = i18n.isRTL ? "row-reverse" : "row";
