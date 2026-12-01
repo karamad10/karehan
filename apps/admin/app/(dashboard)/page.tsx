@@ -23,6 +23,7 @@ import { requireAdmin } from "@/lib/requireAdmin";
 import { setJobHidden } from "./jobs/actions";
 import { setUserStatus } from "./users/actions";
 import { setGenderPreferenceEnabled } from "./settings/actions";
+import { DEFAULT_MATCH_WEIGHTS, Phase2Settings, type Phase2Values } from "./settings/Phase2Settings";
 import Link from "next/link";
 import { RunningCosts } from "@/components/RunningCosts";
 
@@ -133,13 +134,21 @@ export default async function Overview() {
     .slice(0, 6);
 
   // Moderation queue + recent activity + platform settings.
-  const [{ data: hiddenJobs }, { data: suspendedList }, { data: liveJobs }, { data: genderSetting }] = await Promise.all([
+  const [{ data: hiddenJobs }, { data: suspendedList }, { data: liveJobs }, { data: genderSetting }, { data: phase2Rows }] = await Promise.all([
     db.from("jobs").select("id, title, moderation_reason, created_at").eq("hidden_by_admin", true).order("created_at", { ascending: false }).limit(5),
     db.from("profiles").select("id, full_name, email, role, created_at").eq("status", "suspended").order("created_at", { ascending: false }).limit(5),
     db.from("jobs").select("id, title, category, location_text, created_at").eq("status", "active").eq("hidden_by_admin", false).order("created_at", { ascending: false }).limit(5),
     db.from("app_settings").select("value").eq("key", "gender_preference_enabled").maybeSingle(),
+    db.from("app_settings").select("key, value").in("key", ["cv_match_enabled", "quick_hire_enabled", "quick_hire_paid_only", "match_weights"]),
   ]);
   const genderPreferenceEnabled = genderSetting?.value === true;
+  const phase2Map = Object.fromEntries(((phase2Rows ?? []) as { key: string; value: unknown }[]).map((r) => [r.key, r.value]));
+  const phase2: Phase2Values = {
+    cvMatch: phase2Map.cv_match_enabled === true,
+    quickHire: phase2Map.quick_hire_enabled === true,
+    quickHirePaidOnly: phase2Map.quick_hire_paid_only === true,
+    weights: { ...DEFAULT_MATCH_WEIGHTS, ...((phase2Map.match_weights as Partial<Phase2Values["weights"]> | undefined) ?? {}) },
+  };
   type HiddenJob = { id: string; title: string; moderation_reason: string | null; created_at: string };
   type SuspendedUser = { id: string; full_name: string | null; email: string; role: string; created_at: string };
   type LiveJob = { id: string; title: string; category: string | null; location_text: string | null; created_at: string };
@@ -206,6 +215,7 @@ export default async function Overview() {
             <button className="btn-primary" type="submit">Save</button>
           </div>
         </form>
+        <Phase2Settings values={phase2} />
       </Panel>
 
       {/* Growth trends */}
