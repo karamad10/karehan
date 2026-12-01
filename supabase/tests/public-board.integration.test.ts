@@ -14,12 +14,12 @@ const JOB_CARD_KEYS = [
   "id", "title", "title_ar", "category", "employment_type", "location_mode", "location_text",
   "salary_min", "salary_max", "salary_currency", "salary_period", "is_featured", "external_apply",
   "created_at", "application_deadline", "summary", "company_name", "company_logo_url",
-  "company_industry", "company_career_slug",
+  "company_industry", "company_career_slug", "company_verified",
 ].sort();
 
 const COMPANY_KEYS = [
   "name", "logo_url", "industry", "size", "hq_location", "summary", "career_page_slug",
-  "is_featured_employer", "open_roles",
+  "is_featured_employer", "open_roles", "verified",
 ].sort();
 
 type Card = Record<string, unknown> & { id: string };
