@@ -28,6 +28,8 @@ import { useCvFolders } from "../../src/employer/useTalentSearch";
 import { useCandidateUnlocks } from "../../src/employer/useCandidateUnlocks";
 import { errorText } from "../../src/lib/userError";
 import { inAppPurchases } from "../../src/billing/purchases";
+import { useQuickHireSettings } from "../../src/lib/useAppSettings";
+import { useSubscription } from "../../src/billing/useSubscription";
 
 export default function FindCandidates() {
   const t = useTheme();
@@ -53,6 +55,9 @@ export default function FindCandidates() {
   // organization. Until this shipped, `cv_summary` was an allowance both specs
   // sell that metered nothing at all.
   const unlocks = useCandidateUnlocks();
+  const quickHire = useQuickHireSettings();
+  const { plan } = useSubscription();
+  const showQuickHire = quickHire.enabled && !(quickHire.paidOnly && plan === "free");
 
   const activeJobs = (jobs ?? []).filter((j: any) => j.status === "active");
   const selectedJob = jobId ?? activeJobs[0]?.id;
@@ -182,6 +187,9 @@ export default function FindCandidates() {
   const header = (
     <View style={{ gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
       <PageTitle title="Find candidates" eyebrow="Talent" />
+      {showQuickHire ? (
+        <Button label="Quick Hire: rank candidates in four answers" icon="ai" variant="secondary" size="sm" onPress={() => router.push("/(employer)/quick-hire")} />
+      ) : null}
       <Input label="Search by title, field, or location" value={term} onChangeText={setTerm} autoCapitalize="none" />
       <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
         <Icon name="filter" size={t.icon.xs} color={t.color.primary} />

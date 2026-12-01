@@ -9,6 +9,8 @@ const mockApplications = jest.fn();
 const mockInvites = jest.fn();
 jest.mock("../../applications/useMyApplications", () => ({ useMyApplications: () => mockApplications() }));
 jest.mock("../../invites/useMyInvites", () => ({ useMyInvites: () => mockInvites() }));
+let mockCvMatch = false;
+jest.mock("../../lib/useAppSettings", () => ({ useCvMatchEnabled: () => mockCvMatch }));
 
 const rows = [
   { status: "submitted" },
@@ -20,6 +22,7 @@ const rows = [
 
 beforeEach(() => {
   mockPush.mockClear();
+  mockCvMatch = false;
   mockApplications.mockReturnValue({ data: rows, isLoading: false });
   mockInvites.mockReturnValue({ pendingCount: 2 });
 });
@@ -74,4 +77,18 @@ it("has no English on it in Arabic", () => {
   expect(screen.getByText("مُرسل · 1")).toBeOnTheScreen();
   expect(screen.getByText("لم يتم الاختيار · 1")).toBeOnTheScreen();
   expect(screen.getByText("تصفّح الوظائف")).toBeOnTheScreen();
+});
+
+describe("Match my CV", () => {
+  it("is hidden while its admin switch is off", () => {
+    render(<SeekerDashboard />);
+    expect(screen.queryByText("Match my CV")).toBeNull();
+  });
+
+  it("opens CV Match when switched on", () => {
+    mockCvMatch = true;
+    render(<SeekerDashboard />);
+    fireEvent.press(screen.getAllByText("Match my CV").at(-1)!);
+    expect(mockPush).toHaveBeenCalledWith("/(seeker)/cv-match");
+  });
 });
