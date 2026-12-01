@@ -786,6 +786,33 @@ export type Database = {
           },
         ]
       }
+      cv_extractions: {
+        Row: {
+          created_at: string
+          extracted: Json
+          file_path: string
+          id: string
+          model: string
+          profile_id: string
+        }
+        Insert: {
+          created_at?: string
+          extracted: Json
+          file_path: string
+          id?: string
+          model: string
+          profile_id: string
+        }
+        Update: {
+          created_at?: string
+          extracted?: Json
+          file_path?: string
+          id?: string
+          model?: string
+          profile_id?: string
+        }
+        Relationships: []
+      }
       cv_folders: {
         Row: {
           created_at: string
@@ -1394,6 +1421,7 @@ export type Database = {
       }
       job_seeker_profiles: {
         Row: {
+          ai_cv_consent_at: string | null
           ai_match_enabled: boolean
           bio: string | null
           completeness_pct: number
@@ -1427,6 +1455,7 @@ export type Database = {
           willing_to_relocate: boolean
         }
         Insert: {
+          ai_cv_consent_at?: string | null
           ai_match_enabled?: boolean
           bio?: string | null
           completeness_pct?: number
@@ -1462,6 +1491,7 @@ export type Database = {
           willing_to_relocate?: boolean
         }
         Update: {
+          ai_cv_consent_at?: string | null
           ai_match_enabled?: boolean
           bio?: string | null
           completeness_pct?: number
