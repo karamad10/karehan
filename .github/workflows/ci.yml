@@ -16,6 +16,16 @@ jobs:
       - run: pnpm -r lint
       - run: pnpm -r test
 
+  # Pure-TypeScript modules shared by the Edge Functions (the match score). No
+  # imports, so Node runs them directly: 23.6+ strips the types itself.
+  edge-function-units:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: node --test supabase/functions/_shared/*.test.ts
+
   database-integration:
     runs-on: ubuntu-latest
     steps:
