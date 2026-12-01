@@ -16,6 +16,18 @@ export default function EditLinks() {
       website_url: data?.seeker?.website_url ?? "",
       github_url: data?.seeker?.github_url ?? "",
     },
+    // `values`, not only `defaultValues`: on a cold start the profile is still
+    // loading when this screen mounts, and a form filled once from `undefined`
+    // stayed blank — then Save wrote those blanks over the real data.
+    // `keepDirtyValues` keeps anything already typed when the data arrives.
+    values: data?.seeker
+      ? {
+        linkedin_url: data?.seeker?.linkedin_url ?? "",
+        website_url: data?.seeker?.website_url ?? "",
+        github_url: data?.seeker?.github_url ?? "",
+        }
+      : undefined,
+    resetOptions: { keepDirtyValues: true },
   });
 
   const onSubmit = handleSubmit(async (v) => {
@@ -80,6 +92,7 @@ export default function EditLinks() {
       <Button
         label="Save"
         loading={formState.isSubmitting}
+        disabled={!data?.seeker}
         onPress={onSubmit}
       />
     </Screen>

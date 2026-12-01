@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Alert } from "react-native";
 import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -22,6 +22,10 @@ export default function CompanyDetails() {
   const c: any = data ?? {};
   const [logo, setLogo] = useState<string | undefined>(c.logo_url ?? undefined);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  // Same cold-start case as the form below: pick the saved logo up once the profile lands.
+  useEffect(() => {
+    if (logo === undefined && c.logo_url) setLogo(c.logo_url);
+  }, [c.logo_url, logo]);
   const { control, handleSubmit, formState } = useForm<CompanyDetailsInput>({
     resolver: zodResolver(companyDetailsSchema) as Resolver<CompanyDetailsInput>,
     defaultValues: {
@@ -31,6 +35,20 @@ export default function CompanyDetails() {
       hq_location: c.hq_location ?? "",
       website: c.website ?? "",
     },
+    // `values`, not only `defaultValues`: on a cold start the profile is still
+    // loading when this screen mounts, and a form filled once from `undefined`
+    // stayed blank — then Save wrote those blanks over the real data.
+    // `keepDirtyValues` keeps anything already typed when the data arrives.
+    values: data
+      ? {
+        company_name: c.company_name ?? "",
+        industry: c.industry ?? "",
+        size: c.size ?? "",
+        hq_location: c.hq_location ?? "",
+        website: c.website ?? "",
+        }
+      : undefined,
+    resetOptions: { keepDirtyValues: true },
   });
 
   const pickLogo = async () => {
@@ -124,7 +142,7 @@ export default function CompanyDetails() {
           />
         )}
       />
-      <Button label="Save" loading={formState.isSubmitting} onPress={onSubmit} />
+      <Button label="Save" loading={formState.isSubmitting} disabled={!data} onPress={onSubmit} />
     </Screen>
   );
 }
