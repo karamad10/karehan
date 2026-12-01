@@ -20,6 +20,8 @@ let mockPlan = "free";
 jest.mock("../../billing/useSubscription", () => ({
   useSubscription: () => ({ plan: mockPlan, canPostJobs: mockCanPostJobs }),
 }));
+let mockQuickHire = { loading: false, enabled: false, paidOnly: false };
+jest.mock("../../lib/useAppSettings", () => ({ useQuickHireSettings: () => mockQuickHire }));
 let mockAllows = true;
 jest.mock("../useOrganization", () => ({
   useOrganization: () => ({ allows: () => mockAllows }),
@@ -30,6 +32,7 @@ beforeEach(() => {
   mockCanPostJobs = true;
   mockPlan = "free";
   mockAllows = true;
+  mockQuickHire = { loading: false, enabled: false, paidOnly: false };
   mockSummary = { openPositions: 2, newApplications: 5, offersPending: 1, interviewsThisWeek: 3 };
 });
 
@@ -93,4 +96,30 @@ it("has no English on it in Arabic, apart from the TalentSouq AI brand", () => {
   expect(latin).toEqual([]);
   expect(screen.getByText("البحث عن المواهب")).toBeOnTheScreen();
   expect(screen.getByText("تتبع المتقدمين")).toBeOnTheScreen();
+});
+
+describe("Quick Hire", () => {
+  it("is hidden while its admin switch is off", () => {
+    render(<EmployerDashboard />);
+    expect(screen.queryByText("Quick Hire")).toBeNull();
+  });
+
+  it("shows on every plan when switched on and not limited to paid plans", () => {
+    mockQuickHire = { loading: false, enabled: true, paidOnly: false };
+    render(<EmployerDashboard />);
+    expect(screen.getByText("Quick Hire")).toBeOnTheScreen();
+  });
+
+  it("stays hidden from a Free employer when limited to paid plans", () => {
+    mockQuickHire = { loading: false, enabled: true, paidOnly: true };
+    render(<EmployerDashboard />);
+    expect(screen.queryByText("Quick Hire")).toBeNull();
+  });
+
+  it("shows to a paid employer when limited to paid plans", () => {
+    mockQuickHire = { loading: false, enabled: true, paidOnly: true };
+    mockPlan = "basic";
+    render(<EmployerDashboard />);
+    expect(screen.getByText("Quick Hire")).toBeOnTheScreen();
+  });
 });

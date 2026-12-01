@@ -3,7 +3,8 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, View } from "react
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { Chip, EmptyState, ErrorState, Icon, PageTitle, SegmentedControl, SkeletonList, Text, Input, JobCard } from "../../src/ui";
+import { Button, Chip, EmptyState, ErrorState, Icon, PageTitle, SegmentedControl, SkeletonList, Text, Input, JobCard } from "../../src/ui";
+import { useCvMatchEnabled } from "../../src/lib/useAppSettings";
 import { HeaderActions } from "../../src/ui/HeaderActions";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
@@ -93,6 +94,7 @@ export default function JobsFeed() {
     setFilters(next.filters);
     setMode("browse");
   };
+  const cvMatch = useCvMatchEnabled();
   const header = (
     <View style={{ gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
       <PageTitle title="Find your next role" eyebrow="Discover" right={<HeaderActions messagesTo="/(seeker)/messages" notifTo="/(seeker)/notifications" />} />
@@ -117,6 +119,9 @@ export default function JobsFeed() {
             onChangeText={setKeyword}
             autoCapitalize="none"
           />
+          {cvMatch ? (
+            <Button label="Match my CV" icon="ai" variant="secondary" size="sm" onPress={() => router.push("/(seeker)/cv-match")} />
+          ) : null}
           <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: 5 }}>
             <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
               <Icon name="filter" size={t.icon.xs} color={t.color.primary} />

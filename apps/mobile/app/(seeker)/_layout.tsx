@@ -146,6 +146,7 @@ function SeekerTabs() {
         <Tabs.Screen name="invites" options={{ href: null, title: t("Invitations") }} />
         <Tabs.Screen name="profile-setup" options={{ href: null, title: t("Complete your profile") }} />
         <Tabs.Screen name="companion-setup" options={{ href: null, title: t("AI job companion") }} />
+        <Tabs.Screen name="cv-match" options={{ href: null, title: t("Match my CV") }} />
         <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
         <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
         <Tabs.Screen name="about" options={{ href: null, title: t("About TalentSouq") }} />

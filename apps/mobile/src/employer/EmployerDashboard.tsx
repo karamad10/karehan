@@ -12,6 +12,7 @@ import { useAtsFunnel } from "./useAtsFunnel";
 import { PremiumModules } from "./PremiumModules";
 import { CommandCenter } from "./CommandCenter";
 import { useSubscription } from "../billing/useSubscription";
+import { useQuickHireSettings } from "../lib/useAppSettings";
 
 /**
  * The employer home surface (docs/specs/employer-mobile-app.md).
@@ -38,6 +39,8 @@ export function EmployerDashboard() {
   const vacancies = useVacancySummary();
   const ats = useAtsFunnel();
   const { plan, canPostJobs } = useSubscription();
+  const quickHire = useQuickHireSettings();
+  const showQuickHire = quickHire.enabled && !(quickHire.paidOnly && plan === "free");
 
   if (isLoading) return <SkeletonList count={4} />;
   if (isError) return <ErrorState onRetry={refetch} />;
@@ -88,6 +91,9 @@ export function EmployerDashboard() {
           Search verified talent across the Gulf, Syria and international markets.
         </Text>
         <Button label="Search now" icon="search" onPress={() => router.push("/(employer)/find-candidates")} />
+        {showQuickHire ? (
+          <Button label="Quick Hire" icon="ai" variant="secondary" onPress={() => router.push("/(employer)/quick-hire")} />
+        ) : null}
         <Button label="Saved searches & CV folders" icon="folder" variant="secondary" onPress={() => router.push("/(employer)/folders")} />
       </SectionCard>
 
