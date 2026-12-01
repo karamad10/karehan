@@ -27,7 +27,7 @@ export default function Applicants() {
     <TabScreen title="Applicants" eyebrow="Candidates" notifTo="/(employer)/notifications" messagesTo="/(employer)/messages" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
         {isLoading ? <SkeletonList count={3} /> : null}
         {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
-        {!isLoading && !isError ? <View style={{ backgroundColor: t.color.primaryTint, borderRadius: t.radius.lg, padding: t.spacing.md }}><Text raw style={{ fontSize: t.font.size.display, fontFamily: t.font.family.display, color: t.color.onPrimaryTint }}>{total}</Text><Text raw style={{ color: t.color.onPrimaryTint }}>{i18n.t("Applicants across all jobs")}</Text></View> : null}
+        {!isLoading && !isError ? <View style={{ backgroundColor: t.color.primaryTint, borderRadius: t.radius.lg, padding: t.spacing.md }}><Text raw style={{ fontSize: t.font.size.display, lineHeight: t.font.line.display, fontFamily: t.font.family.display, color: t.color.onPrimaryTint }}>{total}</Text><Text raw style={{ color: t.color.onPrimaryTint }}>{i18n.t("Applicants across all jobs")}</Text></View> : null}
         <SegmentedControl options={[{ value: "active", label: "Active jobs" }, { value: "all", label: "All jobs" }]} value={tab} onChange={setTab} />
         {!isLoading && !isError && visible.length === 0 ? <EmptyState icon="people" title="No applicants yet" body="Applicants for your job posts will appear here." /> : null}
         <View style={{ backgroundColor: t.color.surface, borderWidth: 1, borderColor: t.color.line, borderRadius: t.radius.lg, overflow: "hidden" }}>
