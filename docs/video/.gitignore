@@ -1,0 +1,8 @@
+# Media for the how-to video lives on Karam's machine / shared drive, not in git
+# (hundreds of MB). Rebuild with build_video.py — see how-to-video-script.md.
+out/
+shots/
+narration/
+voice-samples/
+intro.mp4
+__pycache__/
