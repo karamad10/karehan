@@ -14,13 +14,22 @@ export const EMBEDDING_MODEL = "voyage-3"; // 1024 dims — matches the vector(1
  */
 export const TEXT_MODEL = "claude-opus-5";
 export const CHEAP_MODEL = "claude-haiku-4-5";
+/**
+ * Reads CVs (CV Match) and turns a role into skills (Quick Hire). Haiku 5.5:
+ * reads PDFs directly, and costs a tenth of Haiku 4.5 (Phase 2 report: about
+ * $0.90 per 1,000 CVs).
+ */
+export const CV_MODEL = "claude-haiku-5-5";
 
 type ClaudeParams = {
   apiKey: string;
   model: string;
   system: string;
-  content: string;
+  /** A plain user message, or content blocks (a PDF `document` block, then text). */
+  content: string | unknown[];
   maxTokens?: number;
+  /** Abort after this many milliseconds (the caller falls back). */
+  timeoutMs?: number;
   /** JSON Schema for structured output. Omit for free text. */
   schema?: Record<string, unknown>;
   /** Effort hint for the model (low keeps cost/latency down). */
@@ -73,6 +82,7 @@ export async function callClaude(p: ClaudeParams): Promise<string> {
 
   const res = await fetch(ANTHROPIC_URL, {
     method: "POST",
+    ...(p.timeoutMs ? { signal: AbortSignal.timeout(p.timeoutMs) } : {}),
     headers: { "x-api-key": p.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model: p.model,

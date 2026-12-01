@@ -22,3 +22,23 @@ export function useGenderPreferenceEnabled(): boolean {
   const settings = useAppSettings();
   return settings.data?.["gender_preference_enabled"] === true;
 }
+
+/** CV Match for job seekers (Phase 2). Off until an admin turns it on. */
+export function useCvMatchEnabled(): boolean {
+  const settings = useAppSettings();
+  return settings.data?.["cv_match_enabled"] === true;
+}
+
+/**
+ * Quick Hire for employers (Phase 2): the admin switch, and whether it is
+ * limited to paid plans. `loading` lets a screen wait rather than flash a
+ * "not available" state before the settings arrive.
+ */
+export function useQuickHireSettings(): { loading: boolean; enabled: boolean; paidOnly: boolean } {
+  const settings = useAppSettings();
+  return {
+    loading: settings.isLoading,
+    enabled: settings.data?.["quick_hire_enabled"] === true,
+    paidOnly: settings.data?.["quick_hire_paid_only"] === true,
+  };
+}
