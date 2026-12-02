@@ -266,3 +266,104 @@ pnpm dlx eas-cli@23.1.0 submit --platform android --profile production --latest 
 pnpm --filter @talentsouq/admin build
 pnpm --filter @talentsouq/admin start
 ```
+
+---
+
+## Cheat sheet — the easy version
+
+Copy, paste, press Enter. Always start from the repository folder:
+`cd ~/Desktop/karehan`
+
+### Before any release
+
+```bash
+git checkout main && git pull           # get the latest merged code
+```
+
+### Release the app (the one you'll use most)
+
+```bash
+pnpm run deploy
+```
+
+Does everything in order: checks it's pointed at production, applies new
+database changes, builds iOS + Android, and sends them to TestFlight and the
+Play internal track. Takes ~1 minute here; the builds then run on Expo's
+servers for ~20–40 minutes.
+
+Want to see what it would do first, without changing anything?
+
+```bash
+DEPLOY_DRY_RUN=1 pnpm run deploy
+```
+
+### Give closed testers the new Android build
+
+`pnpm run deploy` sends Android builds to **internal** testing only. Your closed
+testers (Play's 12 testers × 14 days) stay on the old build until you run:
+
+```bash
+pnpm run promote                        # newest internal build → closed testing
+pnpm run promote 45                     # or a specific build number
+```
+
+It prints what each track holds afterwards. Google may review it first
+(minutes to hours); then testers pull to refresh in the Play Store.
+
+### Server functions (AI features, emails, payments)
+
+`pnpm run deploy` does **not** deploy these. Run this after merging a change
+under `supabase/functions/`:
+
+```bash
+pnpm dlx supabase@2.116.0 functions deploy --project-ref mosozzwqubqrbarrpijn            # all of them
+pnpm dlx supabase@2.116.0 functions deploy cv-match quick-hire --project-ref mosozzwqubqrbarrpijn   # just some
+```
+
+### Database only (no app build)
+
+```bash
+pnpm dlx supabase@2.116.0 db push --linked
+```
+
+### Admin dashboard + website
+
+Nothing to run: Vercel deploys automatically when a pull request is merged
+into `main`.
+
+### Android APK for the website download
+
+```bash
+bash scripts/publish-apk.sh
+```
+
+### Check on builds and store submissions
+
+```bash
+cd apps/mobile && pnpm dlx eas-cli@23.1.0 build:list --limit 5 && cd ../..
+```
+
+Or open https://expo.dev/accounts/karehans-organization/projects/karehan/builds
+
+### Turn features on or off (no release needed)
+
+Admin dashboard → Overview → **Platform settings**: CV Match, Quick Hire,
+Quick Hire "paid plans only", match-score weights, gender preference.
+
+### Look something up in production
+
+```bash
+npx supabase@2 db query --linked "select count(*) from jobs where status = 'active';"
+```
+
+### Run the app locally
+
+```bash
+pnpm dev                                # local backend + app (Docker Desktop must be running)
+pnpm stop                               # stop the local backend when done
+```
+
+### Never
+
+- Never regenerate the Android keystore or change the Expo owner/slug (Play rejects the upload).
+- Never run plain `pnpm deploy` (without `run`): that's an unrelated pnpm command.
