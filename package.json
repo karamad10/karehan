@@ -4,6 +4,7 @@
   "packageManager": "pnpm@9.12.0",
   "scripts": {
     "deploy": "bash scripts/deploy.sh",
+    "promote": "node scripts/promote-android.mjs",
     "dev:setup": "bash scripts/dev-setup.sh",
     "dev": "bash scripts/dev-setup.sh && pnpm --filter @talentsouq/mobile start",
     "dev:mobile": "pnpm --filter @talentsouq/mobile start",

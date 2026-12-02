@@ -297,6 +297,19 @@ Want to see what it would do first, without changing anything?
 DEPLOY_DRY_RUN=1 pnpm run deploy
 ```
 
+### Give closed testers the new Android build
+
+`pnpm run deploy` sends Android builds to **internal** testing only. Your closed
+testers (Play's 12 testers × 14 days) stay on the old build until you run:
+
+```bash
+pnpm run promote                        # newest internal build → closed testing
+pnpm run promote 45                     # or a specific build number
+```
+
+It prints what each track holds afterwards. Google may review it first
+(minutes to hours); then testers pull to refresh in the Play Store.
+
 ### Server functions (AI features, emails, payments)
 
 `pnpm run deploy` does **not** deploy these. Run this after merging a change
