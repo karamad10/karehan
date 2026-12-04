@@ -8,6 +8,7 @@ import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { useFollowCounts } from "../../src/profile/usePublicProfile";
 import { ProfileHero } from "../../src/profile/ProfileHero";
+import { companySizeLabel } from "../../src/employer/companyOptions";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
@@ -81,8 +82,9 @@ export default function EmployerProfile() {
       <ProfileHero
         name={c.company_name ?? translate("Your company")}
         avatarUrl={c.logo_url}
+        logo
         roleLabel={translate("Employer")}
-        subtitle={[c.industry, c.size].filter(Boolean).join(" · ") || null}
+        subtitle={[c.industry ? translate(c.industry) : null, companySizeLabel(c.size, translate)].filter(Boolean).join(" · ") || null}
         location={c.hq_location}
         followers={counts.data?.followers ?? 0}
         following={counts.data?.following ?? 0}
@@ -115,7 +117,7 @@ export default function EmployerProfile() {
             <Text style={{ color: t.color.ink }}>
               {[
                 c.industry && `Industry: ${c.industry}`,
-                c.size && `Size: ${c.size}`,
+                c.size && `Size: ${companySizeLabel(c.size, translate)}`,
                 c.hq_location && `HQ: ${c.hq_location}`,
                 c.website && `Web: ${c.website}`,
               ]

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { View, Alert } from "react-native";
 import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { experienceSchema, type ExperienceInput } from "@talentsouq/shared";
+import { formatJobTitle, experienceSchema, type ExperienceInput } from "@talentsouq/shared";
 import { Display, Input, Button, TimelineItem, DateField, Checkbox, RowActions, KeyboardFormScrollView } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";
@@ -31,7 +31,7 @@ export default function EditExperience() {
 
   const submit = handleSubmit(async (v) => {
     if (!uid) return;
-    const payload = { title: v.title, company: v.company, start_date: v.start_date, end_date: v.is_current ? null : (v.end_date || null), is_current: v.is_current, description: v.description };
+    const payload = { title: formatJobTitle(v.title), company: v.company, start_date: v.start_date, end_date: v.is_current ? null : (v.end_date || null), is_current: v.is_current, description: v.description };
     const { error } = editingId
       ? await supabase.from("work_experience").update(payload).eq("id", editingId)
       : await supabase.from("work_experience").insert({ profile_id: uid, ...payload });
@@ -50,7 +50,7 @@ export default function EditExperience() {
       <Display style={{ fontSize: 22 }}>Work experience</Display>
       {(data?.experience ?? []).map((e: any) => (
         <View key={e.id} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-          <View style={{ flex: 1 }}><TimelineItem title={e.title} meta={`${e.company} · ${e.start_date?.slice(0,4)}`} /></View>
+          <View style={{ flex: 1 }}><TimelineItem title={formatJobTitle(e.title)} meta={`${e.company} · ${e.start_date?.slice(0,4)}`} /></View>
           <RowActions onEdit={() => startEdit(e)} onDelete={() => remove(e.id)} />
         </View>
       ))}

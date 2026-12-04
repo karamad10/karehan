@@ -59,7 +59,7 @@ function EmployerTabs() {
         // keeps the back action and the header actions only.
         headerTitle: "",
         headerLeft: () => <BackButton />,
-        headerRight: () => <HeaderActions messagesTo="/(employer)/messages" notifTo="/(employer)/notifications" />,
+        headerRight: () => <HeaderActions messagesTo="/(employer)/messages" notifTo="/(employer)/notifications" compact />,
         headerStyle: { backgroundColor: theme.color.paper },
         headerShadowVisible: false,
         headerTintColor: theme.color.ink,

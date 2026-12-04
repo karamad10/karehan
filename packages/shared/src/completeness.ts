@@ -22,20 +22,22 @@ export type CompletenessSectionKey =
 export type CompletenessSection = {
   key: CompletenessSectionKey;
   label: string;
+  /** The button that does it: "Add photo", not a generic "Add details". */
+  action: string;
   points: number;
   done: boolean;
 };
 
 // Single source of truth for section weights + labels + done-checks. Order here
 // is the display order; computeCompleteness and the nudge both derive from it.
-const SECTIONS: { key: CompletenessSectionKey; label: string; points: number; done: (p: CompletenessInput) => boolean }[] = [
-  { key: "experience", label: "Add work experience", points: 20, done: (p) => p.experienceCount >= 1 },
-  { key: "photo", label: "Add a profile photo", points: 15, done: (p) => p.hasPhoto },
-  { key: "bio", label: "Write a short bio", points: 15, done: (p) => p.hasBio },
-  { key: "skills", label: "Add at least 3 skills", points: 15, done: (p) => p.skillCount >= 3 },
-  { key: "cv", label: "Upload your CV", points: 15, done: (p) => p.hasCv },
-  { key: "headline", label: "Add a headline", points: 10, done: (p) => p.hasHeadline },
-  { key: "education", label: "Add education", points: 10, done: (p) => p.educationCount >= 1 },
+const SECTIONS: { key: CompletenessSectionKey; label: string; action: string; points: number; done: (p: CompletenessInput) => boolean }[] = [
+  { key: "experience", label: "Add work experience", action: "Add experience", points: 20, done: (p) => p.experienceCount >= 1 },
+  { key: "photo", label: "Add a profile photo", action: "Add photo", points: 15, done: (p) => p.hasPhoto },
+  { key: "bio", label: "Write a short bio", action: "Write bio", points: 15, done: (p) => p.hasBio },
+  { key: "skills", label: "Add at least 3 skills", action: "Add skills", points: 15, done: (p) => p.skillCount >= 3 },
+  { key: "cv", label: "Upload your CV", action: "Upload CV", points: 15, done: (p) => p.hasCv },
+  { key: "headline", label: "Add a headline", action: "Add headline", points: 10, done: (p) => p.hasHeadline },
+  { key: "education", label: "Add education", action: "Add education", points: 10, done: (p) => p.educationCount >= 1 },
 ];
 
 export function computeCompleteness(p: CompletenessInput): number {
@@ -51,6 +53,6 @@ export function missingSections(p: CompletenessInput): string[] {
 // powers the "1 pending action → adds N%" nudge. Empty when the profile is done.
 export function pendingSections(p: CompletenessInput): CompletenessSection[] {
   return SECTIONS.filter((s) => !s.done(p))
-    .map((s) => ({ key: s.key, label: s.label, points: s.points, done: false }))
+    .map((s) => ({ key: s.key, label: s.label, action: s.action, points: s.points, done: false }))
     .sort((a, b) => b.points - a.points);
 }

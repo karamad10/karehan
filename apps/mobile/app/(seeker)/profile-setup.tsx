@@ -1,23 +1,23 @@
 import { useRef, useState, type ReactNode } from "react";
-import { View, ScrollView, Pressable, useWindowDimensions, Alert } from "react-native";
+import { View, ScrollView, useWindowDimensions, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as ImagePicker from "expo-image-picker";
 import {
   aboutSchema, type AboutInput,
   experienceSchema, type ExperienceInput,
   educationSchema, type EducationInput,
-  missingSections,
+  missingSections, formatHeadline, formatJobTitle,
 } from "@talentsouq/shared";
-import { Display, Text, Input, Button, Avatar, Chip, CvUploadField, DateField, Checkbox, RowActions, CountrySelect, PhoneInput, GradeField, KeyboardFormScrollView, IconButton } from "../../src/ui";
+import { Display, Text, Input, Button, Card, Chip, CvUploadField, DateField, Checkbox, RowActions, CountrySelect, PhoneInput, GradeField, KeyboardFormScrollView, IconButton } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useCvUpload } from "../../src/profile/useCvUpload";
-import { uploadPublicImage } from "../../src/profile/storage";
+import { AvatarPicker } from "../../src/profile/AvatarPicker";
+import { CvPreview, type CvSection } from "../../src/profile/CvPreview";
 import { addSkill, removeSkill, searchPredefined } from "../../src/profile/skills";
 import { SetupProgress } from "../../src/profile/SetupProgress";
 import { useAuth } from "../../src/auth/useAuth";
@@ -29,6 +29,9 @@ const STEPS = [
   { key: "education", label: "Education" },
   { key: "skills", label: "Skills" },
   { key: "cv", label: "CV" },
+  // The whole CV before saving it: testers finished the flow with no way to see
+  // the result as a whole.
+  { key: "review", label: "Review" },
 ] as const;
 
 type StepProps = {
@@ -98,6 +101,7 @@ export default function ProfileSetup() {
     (d?.education?.length ?? 0) >= 1,
     (d?.skills?.length ?? 0) >= 3,
     !!d?.seeker?.cv_url,
+    false,
   ];
   const leftCount = d
     ? missingSections({
@@ -117,6 +121,7 @@ export default function ProfileSetup() {
     <EducationStep key="education" profile={profile} {...stepProps} />,
     <SkillsStep key="skills" profile={profile} {...stepProps} />,
     <CvStep key="cv" profile={profile} {...stepProps} />,
+    <ReviewStep key="review" profile={profile} {...stepProps} onEditSection={(section) => goTo(SECTION_STEP[section])} />,
   ];
 
   return (
@@ -208,9 +213,12 @@ function StepShell({
 
 function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { profile: Profile }) {
   const t = useTheme();
+  const router = useRouter();
   const { uid, data, invalidate } = profile;
-  const [photo, setPhoto] = useState<string | undefined>(data?.base?.avatar_url ?? undefined);
   const { t: tr } = useI18n();
+  const [fullName, setFullName] = useState<string | null>(null);
+  const nameValue = fullName ?? data?.base?.full_name ?? "";
+  const [nameError, setNameError] = useState<string>();
   const { control, handleSubmit, formState } = useForm<AboutInput>({
     resolver: zodResolver(aboutSchema),
     defaultValues: {
@@ -222,24 +230,15 @@ function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { p
     },
   });
 
-  const pickPhoto = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.6, allowsEditing: true, aspect: [1, 1] });
-    if (r.canceled || !uid) return;
-    try {
-      const url = await uploadPublicImage("avatars", uid, r.assets[0].uri);
-      setPhoto(url);
-      await supabase.from("profiles").update({ avatar_url: url }).eq("id", uid);
-      invalidate();
-    } catch (e: any) {
-      Alert.alert(tr("Couldn't upload the photo"), errorText(e, tr));
-    }
-  };
-
   const submit = handleSubmit(async (v) => {
     if (!uid) return;
+    const name = nameValue.replace(/\s+/g, " ").trim();
+    if (name.length < 2) { setNameError(tr("Enter your full name")); return; }
+    const { error: nameSaveError } = await supabase.from("profiles").update({ full_name: name.slice(0, 120) }).eq("id", uid);
+    if (nameSaveError) { Alert.alert(tr("Couldn't save"), errorText(nameSaveError, tr)); return; }
     const { error } = await supabase
       .from("job_seeker_profiles")
-      .update({ headline: v.headline, bio: v.bio, location: v.location, country_code: v.country_code || null, phone: v.phone })
+      .update({ headline: v.headline ? formatHeadline(v.headline) : v.headline, bio: v.bio, location: v.location, country_code: v.country_code || null, phone: v.phone })
       .eq("profile_id", uid);
     if (error) { Alert.alert(tr("Couldn't save"), errorText(error, tr)); return; }
     invalidate();
@@ -248,11 +247,28 @@ function AboutStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { p
 
   return (
     <StepShell onBack={onBack} onNext={submit} isFirst={isFirst} isLast={isLast} nextLabel="Save & continue" loading={formState.isSubmitting}>
+      {/* The fastest path for anyone with a CV: read it, check it, save it. */}
+      <Card>
+        <View style={{ gap: t.spacing.sm }}>
+          <Text raw style={{ color: t.color.ink, fontFamily: t.font.family.uiBold }}>{tr("Have a CV? Let us fill this in for you.")}</Text>
+          <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+            {tr("Upload it and TalentAI reads your name, contact details, summary, experience, education and skills. You check everything before it's saved.")}
+          </Text>
+          <Button label="Fill from my CV" icon="ai" variant="secondary" size="sm" onPress={() => router.push("/(seeker)/cv-import")} />
+        </View>
+      </Card>
       <Text raw style={{ color: t.color.muted }}>{tr("Tell employers who you are.")}</Text>
-      <Pressable accessibilityRole="button" onPress={pickPhoto} hitSlop={t.spacing.sm} style={{ alignSelf: "flex-start" }}>
-        <Avatar uri={photo} monogram={(data?.base?.full_name?.[0] ?? "U").toUpperCase()} />
-        <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, marginTop: t.spacing.xs }}>Change photo</Text>
-      </Pressable>
+      <AvatarPicker uid={uid} avatarUrl={data?.base?.avatar_url} name={nameValue} onSaved={invalidate} />
+      <Input
+        label="Full name"
+        value={nameValue}
+        onChangeText={(v) => { setNameError(undefined); setFullName(v); }}
+        autoCapitalize="words"
+        autoComplete="name"
+        textContentType="name"
+        maxLength={120}
+        error={nameError}
+      />
       <Controller control={control} name="headline" render={({ field, fieldState }) => (
         <Input label="Headline" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />
       )} />
@@ -285,7 +301,7 @@ function ExperienceStep({ profile, onNext, onBack, isFirst, isLast }: StepProps 
   const add = handleSubmit(async (v) => {
     if (!uid) return;
     const { error } = await supabase.from("work_experience").insert({
-      profile_id: uid, title: v.title, company: v.company, start_date: v.start_date,
+      profile_id: uid, title: formatJobTitle(v.title), company: v.company, start_date: v.start_date,
       end_date: v.is_current ? null : (v.end_date || null), is_current: v.is_current, description: v.description,
     });
     if (error) { Alert.alert(tr("Couldn't save"), errorText(error, tr)); return; }
@@ -314,6 +330,7 @@ function ExperienceStep({ profile, onNext, onBack, isFirst, isLast }: StepProps 
       {!isCurrent ? (
         <Controller control={control} name="end_date" render={({ field, fieldState }) => (<DateField mode="month" label="End date" optional value={field.value ? field.value.slice(0, 7) : ""} onChange={(ym) => field.onChange(ym ? `${ym}-01` : "")} error={fieldState.error?.message} />)} />
       ) : null}
+      <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="What did you do there?" value={field.value ?? ""} onChangeText={field.onChange} multiline maxLength={2000} error={fieldState.error?.message} />)} />
       <Button label="Add experience" variant="secondary" loading={formState.isSubmitting} onPress={add} />
     </StepShell>
   );
@@ -409,18 +426,46 @@ function SkillsStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & { 
   );
 }
 
+/** Which step of this flow edits each CV section; details and links live on their own screens. */
+const SECTION_STEP: Record<CvSection, number> = {
+  about: 0,
+  experience: 1,
+  education: 2,
+  skills: 3,
+  details: 0,
+  links: 0,
+};
+
+function ReviewStep({ profile, onNext, onBack, isFirst, isLast, onEditSection }: StepProps & { profile: Profile; onEditSection: (section: CvSection) => void }) {
+  const t = useTheme();
+  const { t: tr } = useI18n();
+  return (
+    <StepShell onBack={onBack} onNext={onNext} isFirst={isFirst} isLast={isLast} nextLabel="Save CV">
+      <Display style={{ fontSize: 18 }}>Review your CV</Display>
+      <Text raw style={{ color: t.color.muted }}>
+        {tr("This is how employers will see you. Tap Edit on any section to change it, then save.")}
+      </Text>
+      {profile.data ? <CvPreview data={profile.data} onEdit={onEditSection} /> : null}
+    </StepShell>
+  );
+}
+
 function CvStep({ onNext, onBack, isFirst, isLast }: StepProps & { profile: Profile }) {
   const t = useTheme();
+  const router = useRouter();
   const { t: tr } = useI18n();
   const cvUpload = useCvUpload();
 
   return (
-    <StepShell onBack={onBack} onNext={onNext} isFirst={isFirst} isLast={isLast} nextLabel="Finish">
+    <StepShell onBack={onBack} onNext={onNext} isFirst={isFirst} isLast={isLast}>
       <Display style={{ fontSize: 18 }}>CV / Résumé</Display>
       <Text raw style={{ color: t.color.muted }}>
-        {cvUpload.hasCv ? tr("Your CV is uploaded. You can replace it anytime.") : tr("Upload a PDF CV (max 10 MB).")}
+        {cvUpload.hasCv ? tr("Your CV is uploaded. You can replace it anytime.") : tr("Upload your CV (PDF or Word, max 10 MB).")}
       </Text>
       <CvUploadField cv={cvUpload} />
+      {cvUpload.hasCv ? (
+        <Button label="Fill my profile from my CV" icon="ai" variant="secondary" size="sm" onPress={() => router.push("/(seeker)/cv-import")} />
+      ) : null}
     </StepShell>
   );
 }

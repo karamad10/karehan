@@ -53,8 +53,24 @@ const INTENT_SCHEMA = {
 
 function systemPrompt(audience: "seeker" | "employer"): string {
   return audience === "seeker"
-    ? "You extract structured job-search intent from a job seeker's free-text description of the roles they want, for a Gulf/GCC recruitment marketplace. Only include fields the text actually supports; leave arrays empty and salaries null when unstated. Mark a skill 'must' only when the person clearly requires it."
+    ? "You extract structured job-search intent from a job seeker's free-text description of the roles they want, for a Gulf/GCC recruitment marketplace. Only include fields the text actually supports; leave arrays empty and salaries null when unstated. Mark a skill 'must' only when the person clearly requires it. When a PROFILE section is given, it is the person's own CV data: keep their job title exactly as written there or in the request (acronyms such as CHRO or CFO stay as they are, never re-worded as 'Senior HR manager'), take the seniority from that title, fix obvious typos in the requested role using the profile (e.g. 'He manager' for an HR leader means HR), and prefer their concrete profile skills over generic soft skills like teamwork. The summary must name their real title and two or three of their real skills."
     : "You extract structured candidate-search intent from an employer's free-text description of who they want to hire, for a Gulf/GCC recruitment marketplace. Interpret the fields as requirements for candidates. Only include what the text supports; leave arrays empty and salaries null when unstated. Mark a skill 'must' only when clearly required.";
+}
+
+/** Current title, recent titles and skills from the seeker's profile, as plain lines. */
+async function seekerContext(admin: ReturnType<typeof adminClient>, userId: string): Promise<string> {
+  const [{ data: seeker }, { data: jobs }, { data: skills }] = await Promise.all([
+    admin.from("job_seeker_profiles").select("headline, total_experience_years").eq("profile_id", userId).maybeSingle(),
+    admin.from("work_experience").select("title, company, is_current").eq("profile_id", userId).order("start_date", { ascending: false }).limit(3),
+    admin.from("job_seeker_skills").select("skills(name)").eq("profile_id", userId).limit(25),
+  ]);
+  const lines: string[] = [];
+  if (seeker?.headline) lines.push(`Headline: ${seeker.headline}`);
+  for (const j of jobs ?? []) lines.push(`${j.is_current ? "Current role" : "Previous role"}: ${j.title}${j.company ? ` at ${j.company}` : ""}`);
+  if (seeker?.total_experience_years != null) lines.push(`Experience: ${seeker.total_experience_years} years`);
+  const names = (skills ?? []).map((r: { skills: { name: string } | null }) => r.skills?.name).filter(Boolean);
+  if (names.length) lines.push(`Skills: ${names.join(", ")}`);
+  return lines.join("\n");
 }
 
 Deno.serve(async (req) => {
@@ -88,11 +104,14 @@ Deno.serve(async (req) => {
       return jsonResponse({ cleared: true });
     }
 
+    // A seeker's own profile goes in as context, so "Senior He manager" from a
+    // hurried questionnaire still comes out as the CHRO the CV says they are.
+    const context = audience === "seeker" ? await seekerContext(admin, userId) : "";
     const parsed = JSON.parse(await callClaude({
       apiKey: anthropicKey,
       model: CHEAP_MODEL,
       system: systemPrompt(audience),
-      content: text.slice(0, 4000),
+      content: `REQUEST:\n${text.slice(0, 4000)}${context ? `\n\nPROFILE:\n${context}` : ""}`,
       schema: INTENT_SCHEMA,
     }));
     const vector = await embed(voyageKey, parsed.summary ?? text);

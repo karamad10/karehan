@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
-import { Alert, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { employmentTypeLabel, isExpired, isVisibleToSeekers, locationModeLabel } from "@talentsouq/shared";
+import { employmentTypeLabel, formatJobTitle, formatLocation, isExpired, isVisibleToSeekers, locationModeLabel } from "@talentsouq/shared";
+import { formatSalary } from "../../src/ui/JobCard";
 import {
   Screen, PageTitle, Text, Button, Badge, Card, Chip, EmptyState, ErrorState, Icon,
   SectionCard, Sheet, SkeletonList, type SheetAction,
@@ -54,7 +55,8 @@ export default function MyJobs() {
   const metrics: { label: string; value: number; tone: "ink" | "accent" }[] = [
     { label: "Active jobs", value: summary.active, tone: "ink" },
     { label: "Draft jobs", value: summary.draft, tone: "ink" },
-    { label: "Expiring jobs", value: summary.expiring, tone: "accent" },
+    // Orange only when something is about to expire.
+    { label: "Expiring jobs", value: summary.expiring, tone: summary.expiring > 0 ? "accent" : "ink" },
     { label: "Closed jobs", value: summary.closed, tone: "ink" },
   ];
 
@@ -108,7 +110,8 @@ export default function MyJobs() {
       >
         <PageTitle title="My jobs" eyebrow="Listings" right={<HeaderActions messagesTo="/(employer)/messages" notifTo="/(employer)/notifications" />} />
 
-        <SectionCard label="Vacancy management" icon="chart">
+        {/* Same icon as the Vacancy management card on Home. */}
+        <SectionCard label="Vacancy management" icon="briefcase">
           {/* Four numbers on the bare card read as one run-on sentence. Each
               now sits in its own inset tile, so the row scans as four figures
               rather than eight alternating lines of text. */}
@@ -126,10 +129,10 @@ export default function MyJobs() {
                   paddingHorizontal: t.spacing.ms,
                 }}
               >
-                <Text raw style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg, fontFamily: t.font.family.display, color: t.color[m.tone] }}>
+                <Text raw style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg, fontFamily: t.font.family.display, color: m.value === 0 ? t.color.muted : t.color[m.tone] }}>
                   {m.value}
                 </Text>
-                <Text raw numberOfLines={1} style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>
+                <Text raw numberOfLines={2} style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>
                   {i18n.t(m.label)}
                 </Text>
               </View>
@@ -145,11 +148,13 @@ export default function MyJobs() {
         {/* Two full-width stacked buttons cost a third of the first screen and
             pushed the actual listings below the fold. */}
         <View style={{ flexDirection: row, gap: t.spacing.sm }}>
+          {/* `sm`: at the full size "Find candidates" wrapped to two lines at half
+              a phone's width. */}
           <View style={{ flex: 1 }}>
-            <Button label="Post a job" icon="add" onPress={() => router.push("/(employer)/post-job")} />
+            <Button label="Post a job" icon="add" size="sm" onPress={() => router.push("/(employer)/post-job")} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button label="Find candidates" icon="people" variant="secondary" onPress={() => router.push("/(employer)/find-candidates")} />
+            <Button label="Find candidates" icon="people" size="sm" variant="secondary" onPress={() => router.push("/(employer)/find-candidates")} />
           </View>
         </View>
 
@@ -158,13 +163,10 @@ export default function MyJobs() {
         ) : null}
 
         {/* With 125 active listings, scrolling was the only way to find the
-            three drafts. */}
+            three drafts. The chips wrap rather than scroll sideways: cut off at
+            the screen edge, "Clos…" looked like a broken label, not more chips. */}
         {jobs.length > 0 ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ flexDirection: row, gap: t.spacing.sm, paddingVertical: 2 }}
-          >
+          <View style={{ flexDirection: row, flexWrap: "wrap", gap: t.spacing.sm, paddingVertical: 2 }}>
             {filters.map((f) => (
               <Chip
                 key={f.value}
@@ -173,7 +175,7 @@ export default function MyJobs() {
                 onPress={() => setFilter(f.value)}
               />
             ))}
-          </ScrollView>
+          </View>
         ) : null}
 
         {jobs.length > 0 && visible.length === 0 ? (
@@ -200,6 +202,9 @@ export default function MyJobs() {
               <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm, flexWrap: "wrap" }}>
                 <Badge label={i18n.t(stage.label)} tone={stage.tone} />
                 {j.is_featured ? <Badge label={i18n.t("Featured")} tone="premium" /> : null}
+                {j.new_applicant_count > 0 ? (
+                  <Badge label={i18n.t("{count} new", { count: j.new_applicant_count })} tone="brand" />
+                ) : null}
               </View>
 
               <Text
@@ -212,12 +217,18 @@ export default function MyJobs() {
                   color: t.color.ink,
                 }}
               >
-                {j.title}
+                {formatJobTitle(j.title)}
               </Text>
 
               <View style={{ flexDirection: row, flexWrap: "wrap", gap: t.spacing.ms }}>
+                {j.location_text || j.location_mode
+                  ? meta("location", [formatLocation(j.location_text), j.location_mode ? i18n.t(locationModeLabel(j.location_mode) ?? "") : null].filter(Boolean).join(" · "))
+                  : null}
                 {j.employment_type ? meta("briefcase", i18n.t(employmentTypeLabel(j.employment_type) ?? "")) : null}
-                {j.location_mode ? meta("location", i18n.t(locationModeLabel(j.location_mode) ?? "")) : null}
+                {formatSalary(j.salary_min, j.salary_max, j.salary_currency, i18n.isRTL)
+                  ? meta("salary", formatSalary(j.salary_min, j.salary_max, j.salary_currency, i18n.isRTL)!)
+                  : null}
+                {j.created_at ? meta("clock", i18n.t("Posted {date}", { date: formatDate(j.created_at, i18n.language) })) : null}
                 {j.application_deadline
                   ? meta(
                       "calendar",
@@ -228,6 +239,12 @@ export default function MyJobs() {
                   : null}
               </View>
 
+              {j.latest_applied_at ? (
+                <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, lineHeight: t.font.line.micro }}>
+                  {i18n.t("Latest application {date}", { date: formatDate(j.latest_applied_at, i18n.language) })}
+                </Text>
+              ) : null}
+
               <View style={{ height: 1, backgroundColor: t.color.line }} />
 
               {/* Applicants is the destination 90% of taps on this card want,
@@ -235,42 +252,24 @@ export default function MyJobs() {
                   rather than sharing a wrapped line of 13pt links. */}
               <View style={{ flexDirection: row, gap: t.spacing.sm, alignItems: "center" }}>
                 <View style={{ flex: 1 }}>
+                  {/* Always the solid button: the grey secondary read as disabled on
+                      a job with no applicants yet, though it opens the list. */}
                   <Button
                     size="sm"
-                    variant={count > 0 ? "primary" : "secondary"}
                     icon="people"
                     label={count === 1 ? i18n.t("1 applicant") : i18n.t("{count} applicants", { count })}
                     onPress={() => router.push({ pathname: "/(employer)/job-applicants", params: { jobId: j.id, title: j.title } })}
                   />
                 </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={i18n.t("Edit")}
+                {/* Named, not bare pencil and gear glyphs testers couldn't tell apart. */}
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  icon="edit"
+                  label="Edit"
                   onPress={() => router.push({ pathname: "/(employer)/post-job", params: { id: j.id } })}
-                  style={({ pressed }) => ({
-                    width: t.tap, height: t.tap,
-                    alignItems: "center", justifyContent: "center",
-                    borderRadius: t.radius.sm,
-                    borderWidth: 1, borderColor: t.color.fieldBorder,
-                    backgroundColor: pressed ? t.color.surface2 : "transparent",
-                  })}
-                >
-                  <Icon name="edit" size={t.icon.md} color={t.color.primary} />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={i18n.t("More actions")}
-                  onPress={() => setMenuFor(j)}
-                  style={({ pressed }) => ({
-                    width: t.tap, height: t.tap,
-                    alignItems: "center", justifyContent: "center",
-                    borderRadius: t.radius.sm,
-                    borderWidth: 1, borderColor: t.color.fieldBorder,
-                    backgroundColor: pressed ? t.color.surface2 : "transparent",
-                  })}
-                >
-                  <Icon name="settings" size={t.icon.md} color={t.color.primary} />
-                </Pressable>
+                />
+                <Button size="sm" variant="secondary" icon="settings" label="More" onPress={() => setMenuFor(j)} />
               </View>
             </Card>
           );

@@ -47,7 +47,7 @@ export function EmployerDashboard() {
 
   const metric = (label: string, value: number, tone: "ink" | "accent" | "danger" = "ink") => (
     <View key={label} style={{ flexGrow: 1, flexBasis: "22%", minWidth: 0 }}>
-      <Text raw style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg, fontFamily: t.font.family.display, color: t.color[tone] }}>
+      <Text raw style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg, fontFamily: t.font.family.display, color: value === 0 ? t.color.muted : t.color[tone] }}>
         {value}
       </Text>
       <Text raw numberOfLines={2} style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>
@@ -86,7 +86,7 @@ export function EmployerDashboard() {
       </SectionCard>
 
       {/* Section 1 — Talent Search */}
-      <SectionCard label="Find — Talent search" icon="search">
+      <SectionCard label="Talent search" icon="search">
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, marginBottom: t.spacing.sm }}>
           Search verified talent across the Gulf, Syria and international markets.
         </Text>
@@ -101,18 +101,19 @@ export function EmployerDashboard() {
           post: a card whose every number is 0 and whose CTA leads to a refusal
           is worse than no card. */}
       {canPostJobs ? (
-      <SectionCard label="Find — Vacancy management" icon="briefcase" action="Manage jobs" onAction={() => router.push("/(employer)/jobs")}>
+      <SectionCard label="Vacancy management" icon="briefcase" action="Manage jobs" onAction={() => router.push("/(employer)/jobs")}>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: t.spacing.sm }}>
           {metric("Active jobs", vacancies.summary.active)}
           {metric("Draft jobs", vacancies.summary.draft)}
-          {metric("Expiring", vacancies.summary.expiring, "accent")}
+          {/* Orange only when something is actually about to expire. */}
+          {metric("Expiring", vacancies.summary.expiring, vacancies.summary.expiring > 0 ? "accent" : "ink")}
           {metric("Closed", vacancies.summary.closed)}
         </View>
       </SectionCard>
       ) : null}
 
       {/* Section 3 — ATS */}
-      <SectionCard label="Hire — Applicant tracking" icon="people" action="Open ATS" onAction={() => router.push("/(employer)/ats")}>
+      <SectionCard label="Applicant tracking" icon="people" action="Open ATS" onAction={() => router.push("/(employer)/ats")}>
         <AtsFunnelRow
           funnel={ats.funnel}
           onSelect={(stage) => router.push({ pathname: "/(employer)/ats", params: { stage } })}
@@ -120,14 +121,14 @@ export function EmployerDashboard() {
       </SectionCard>
 
       {/* Section 4 — AI Recruiter Assistant */}
-      <SectionCard label="Cross-stage — TalentSouq AI" icon="ai" action="Ask AI" onAction={() => router.push("/(employer)/matches")}>
+      <SectionCard label="TalentSouq AI" icon="ai" action="Ask AI" onAction={() => router.push("/(employer)/matches")}>
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
           Candidate matching and ranking, powered by your job descriptions.
         </Text>
       </SectionCard>
 
       {/* Section 5 — Interview Center */}
-      <SectionCard label="Interview — Interview center" icon="calendar" action="View calendar" onAction={() => router.push("/(employer)/interviews")}>
+      <SectionCard label="Interview center" icon="calendar" action="View calendar" onAction={() => router.push("/(employer)/interviews")}>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.xs }}>
           <Icon name="clock" size={t.icon.xs} color={t.color.muted} />
           <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
@@ -150,19 +151,19 @@ export function EmployerDashboard() {
         {/* Assessment center is provider-agnostic: the app records the
             assessment and hands the candidate to whatever URL the chosen
             provider gives, so no vendor is baked in. */}
-        <SectionCard label="Assess — Assessment center" icon="clipboard" action="Open" onAction={() => router.push("/(employer)/assessments")}>
+        <SectionCard label="Assessment center" icon="clipboard" action="Open" onAction={() => router.push("/(employer)/assessments")}>
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
             Psychometric, technical, English, and video screening.
           </Text>
         </SectionCard>
 
-        <SectionCard label="Find — Employer branding" icon="company" action="Open" onAction={() => router.push("/(employer)/branding")}>
+        <SectionCard label="Employer branding" icon="company" action="Open" onAction={() => router.push("/(employer)/branding")}>
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
             Your career page, employee stories, and videos.
           </Text>
         </SectionCard>
 
-        <SectionCard label="Intelligence — Subscription & credits" icon="premium" action="Open" onAction={() => router.push("/(employer)/credits")}>
+        <SectionCard label="Subscription & credits" icon="premium" action="Open" onAction={() => router.push("/(employer)/credits")}>
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
             Job, CV search, AI, and assessment credit balances.
           </Text>

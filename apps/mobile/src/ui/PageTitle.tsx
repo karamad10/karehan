@@ -21,10 +21,13 @@ export function PageTitle({
   title,
   eyebrow,
   right,
+  singleLine = false,
 }: {
   title: string;
   eyebrow?: string;
   right?: ReactNode;
+  /** Keep the title to one line, shrinking it to fit (the Home greetings). */
+  singleLine?: boolean;
 }) {
   const t = useTheme();
   const i18n = useI18n();
@@ -51,7 +54,12 @@ export function PageTitle({
             {eyebrow}
           </Text>
         ) : null}
-        <Display numberOfLines={2} style={{ color: t.color.ink }}>
+        <Display
+          numberOfLines={singleLine ? 1 : 2}
+          adjustsFontSizeToFit={singleLine}
+          minimumFontScale={0.7}
+          style={{ color: t.color.ink }}
+        >
           {title}
           {/* "The dot": the orange full stop TalentSouq shares with Triovate's
               logo (report RPT-2026-014). Decorative, like the dot on the mark —

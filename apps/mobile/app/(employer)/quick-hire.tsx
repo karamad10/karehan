@@ -160,7 +160,7 @@ export default function QuickHireScreen() {
             </Text>
             {result.target.skills.length ? (
               <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, lineHeight: t.font.line.micro }}>
-                {`${i18n.t("Matching on:")} ${result.target.skills.join(", ")}`}
+                {i18n.t("Matching on: {skills}", { skills: result.target.skills.join(", ") })}
               </Text>
             ) : null}
             {result.results.map(({ candidate: c, ...m }) => {

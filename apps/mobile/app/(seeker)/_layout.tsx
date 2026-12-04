@@ -57,7 +57,7 @@ function SeekerTabs() {
           // keeps the back action and the header actions only.
           headerTitle: "",
           headerLeft: () => <BackButton />,
-          headerRight: () => <HeaderActions messagesTo="/(seeker)/messages" notifTo="/(seeker)/notifications" />,
+          headerRight: () => <HeaderActions messagesTo="/(seeker)/messages" notifTo="/(seeker)/notifications" compact />,
           headerStyle: { backgroundColor: theme.color.paper },
           headerShadowVisible: false,
           headerTintColor: theme.color.ink,

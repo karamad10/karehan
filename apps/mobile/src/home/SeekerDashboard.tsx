@@ -7,6 +7,7 @@ import { useI18n } from "../i18n/useI18n";
 import { useMyApplications } from "../applications/useMyApplications";
 import { useMyInvites } from "../invites/useMyInvites";
 import { useCvMatchEnabled } from "../lib/useAppSettings";
+import { useSeekerProfile } from "../profile/useSeekerProfile";
 
 /**
  * The seeker home surface.
@@ -27,6 +28,7 @@ export function SeekerDashboard() {
   const applications = useMyApplications();
   const invites = useMyInvites();
   const cvMatch = useCvMatchEnabled();
+  const hasCv = !!useSeekerProfile().data?.seeker?.cv_url;
 
   if (applications.isLoading) return <SkeletonList count={2} />;
 
@@ -87,7 +89,9 @@ export function SeekerDashboard() {
       {cvMatch ? (
         <SectionCard label="Match my CV" icon="ai">
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, marginBottom: t.spacing.sm }}>
-            Upload your CV and see the jobs that fit it, best first, with the reason for each.
+            {hasCv
+              ? "See the jobs that fit your CV, best first, with the reason for each."
+              : "Upload your CV and see the jobs that fit it, best first, with the reason for each."}
           </Text>
           <Button label="Match my CV" icon="ai" onPress={() => router.push("/(seeker)/cv-match")} />
         </SectionCard>

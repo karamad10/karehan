@@ -26,14 +26,14 @@ export default function SignUpScreen() {
   const [socialProvider, setSocialProvider] = useState<"google" | "apple">();
   const { control, handleSubmit, formState } = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
-    defaultValues: { email: "", password: "", role: role ?? "job_seeker" },
+    defaultValues: { full_name: "", email: "", password: "", role: role ?? "job_seeker" },
   });
 
   const onSubmit = handleSubmit(async (values) => {
     setServerError(undefined);
     setNotice(undefined);
     const email = values.email.trim().toLowerCase();
-    const { error } = await signUpWithEmail(values.email, values.password, values.role, accountKind);
+    const { error } = await signUpWithEmail(values.email, values.password, values.role, accountKind, values.full_name);
     // The sentinel is what GoTrue's anti-enumeration response is decoded into,
     // but a project with enumeration protection off returns the real message —
     // both mean the same thing to the user and neither may be swallowed.
@@ -67,6 +67,11 @@ export default function SignUpScreen() {
         }
       />
       <LanguageSwitcher />
+      <Controller control={control} name="full_name" render={({ field, fieldState }) => (
+        <Input label="Full name" value={field.value} onChangeText={field.onChange}
+          autoCapitalize="words" autoComplete="name" textContentType="name" returnKeyType="next"
+          maxLength={120} error={fieldState.error?.message} />
+      )} />
       <Controller control={control} name="email" render={({ field, fieldState }) => (
         <Input label="Email" value={field.value} onChangeText={(value) => {
           setNotice(undefined);

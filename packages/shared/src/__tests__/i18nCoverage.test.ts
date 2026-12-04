@@ -15,7 +15,7 @@ import {
   VISA_STATUS_LABELS,
 } from "../seeker-attributes";
 import { CANDIDATE_SORT_LABELS } from "../candidate-query";
-import { missingSections } from "../completeness";
+import { missingSections, pendingSections } from "../completeness";
 import { GRADE_CLASSES, GRADE_SYSTEM_OPTIONS } from "../grading";
 import { ASSESSMENT_KINDS, ASSESSMENT_STATUSES, assessmentKindLabel, assessmentStatusLabel } from "../assessments";
 import { ATS_STAGES, stageLabel } from "../ats";
@@ -401,6 +401,11 @@ const DYNAMIC: string[] = [
     experienceCount: 0, educationCount: 0, skillCount: 0,
     hasPhoto: false, hasBio: false, hasCv: false, hasHeadline: false,
   }),
+  // The button on each pending action ("Add photo").
+  ...pendingSections({
+    experienceCount: 0, educationCount: 0, skillCount: 0,
+    hasPhoto: false, hasBio: false, hasCv: false, hasHeadline: false,
+  }).map((p) => p.action),
   ...ASSESSMENT_KINDS.map(assessmentKindLabel),
   ...ASSESSMENT_STATUSES.map(assessmentStatusLabel),
   ...ATS_STAGES.map(stageLabel),

@@ -1,5 +1,4 @@
-import { Fragment } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Icon, type IconName } from "./Icon";
@@ -44,19 +43,15 @@ export function StatStrip({ items, quietLabel }: { items: StatStripItem[]; quiet
     );
   }
 
+  // Wraps instead of scrolling sideways. In a horizontal scroll each cell was
+  // held to its minimum width, so on a narrow phone the labels were cut to
+  // "Offers p…" with nothing to say there was more.
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ flexDirection: row, alignItems: "stretch", gap: t.spacing.ms }}
-    >
-      {items.map((item, index) => (
-        <Fragment key={item.label}>
-          {index > 0 ? <View style={{ width: 1, backgroundColor: t.color.line, marginVertical: 2 }} /> : null}
-          <StripCell item={item} />
-        </Fragment>
+    <View style={{ flexDirection: row, flexWrap: "wrap", rowGap: t.spacing.ms, columnGap: t.spacing.ms }}>
+      {items.map((item) => (
+        <StripCell key={item.label} item={item} />
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -73,7 +68,8 @@ function StripCell({ item }: { item: StatStripItem }) {
           style={{
             fontSize: t.font.size.lg,
             lineHeight: t.font.line.lg,
-            color: t.color[item.tone ?? "ink"],
+            // Colour only for a number that needs attention, never for a zero.
+            color: item.value === 0 ? t.color.muted : t.color[item.tone ?? "ink"],
             fontFamily: t.font.family.display,
           }}
         >
@@ -83,7 +79,7 @@ function StripCell({ item }: { item: StatStripItem }) {
       </View>
       <Text
         raw
-        numberOfLines={1}
+        numberOfLines={2}
         style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.muted }}
       >
         {i18n.t(item.label)}
@@ -91,7 +87,8 @@ function StripCell({ item }: { item: StatStripItem }) {
     </>
   );
 
-  const cell = { minWidth: 92, paddingVertical: 2, gap: 2 } as const;
+  // Two to a row on a phone, four on a wide screen.
+  const cell = { flexGrow: 1, flexBasis: "40%", minWidth: 120, paddingVertical: 2, gap: 2 } as const;
   if (!item.onPress) {
     return (
       <View style={cell} accessible accessibilityLabel={`${i18n.t(item.label)}: ${item.value}`}>

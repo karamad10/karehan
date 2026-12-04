@@ -11,12 +11,13 @@
 // Jobs are read with the caller's own JWT, so RLS decides what they may see
 // (demo accounts stay separate). If the AI fails, the profile's own details
 // are used and the response says so.
-import JSZip from "https://esm.sh/jszip@3.10.1";
 import { jsonResponse, preflight } from "../_shared/http.ts";
 import { adminClient, userClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { callClaude, CV_MODEL } from "../_shared/ai.ts";
 import { phase2Settings } from "../_shared/settings.ts";
+import { cvContent, UnsupportedFormat } from "../_shared/cv-read.ts";
 import {
+  RELEVANT_MIN,
   scoreMatch,
   type EducationLevel,
   type ExperienceLevel,
@@ -93,55 +94,6 @@ totalExperienceYears: add up the professional roles' dates, rounded down; null w
 seniority: from the years and the titles (entry 0–2 years, mid 2–5, senior 5–10, executive 10+ or C-level).
 visaStatus, noticePeriod and expectedSalary: only when the CV says so explicitly. Convert a yearly salary to monthly.
 If the document is not a CV or résumé, set isCv to false and leave the rest empty.`;
-
-// ── reading the file ────────────────────────────────────────────────────────
-
-class UnsupportedFormat extends Error {}
-
-function base64(bytes: Uint8Array): string {
-  let s = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(s);
-}
-
-function xmlText(xml: string, paragraphClose: RegExp): string {
-  return xml
-    .replace(paragraphClose, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
-/** The CV as Claude content: a PDF goes in whole; Word, ODT, RTF and text go in as text. */
-async function cvContent(bytes: Uint8Array, ext: string): Promise<unknown[]> {
-  const ask = { type: "text", text: "Read this CV and fill in the fields." };
-  if (ext === "pdf") {
-    return [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: base64(bytes) } }, ask];
-  }
-  let text = "";
-  if (ext === "docx" || ext === "odt") {
-    const zip = await JSZip.loadAsync(bytes);
-    const xml = await zip.file(ext === "docx" ? "word/document.xml" : "content.xml")?.async("string");
-    if (!xml) throw new UnsupportedFormat("unreadable");
-    text = xmlText(xml, ext === "docx" ? /<\/w:p>/g : /<\/text:(p|h)>/g);
-  } else if (ext === "txt") {
-    text = new TextDecoder().decode(bytes);
-  } else if (ext === "rtf") {
-    text = new TextDecoder().decode(bytes)
-      .replace(/\\par[d]?/g, "\n")
-      .replace(/\{\\\*[^{}]*\}/g, "")
-      .replace(/\\'[0-9a-f]{2}/gi, "")
-      .replace(/\\[a-z]+-?\d* ?/gi, "")
-      .replace(/[{}]/g, "");
-  } else {
-    // The old binary .doc format: nothing here can read it reliably.
-    throw new UnsupportedFormat(ext);
-  }
-  text = text.trim().slice(0, 60_000);
-  if (text.length < 40) throw new UnsupportedFormat("empty");
-  return [{ type: "text", text: `CV:\n\n${text}` }, ask];
-}
 
 // ── profile ↔ match candidate ───────────────────────────────────────────────
 
@@ -303,6 +255,7 @@ async function rankJobs(req: Request, userId: string, profile: CvProfile, weight
         createdAt: j.created_at,
       },
       score: m.score,
+      relevance: m.relevance,
       reason: m.reason,
       reasonParts: m.reasonParts,
       matchedSkills: m.matchedSkills,
@@ -311,7 +264,16 @@ async function rankJobs(req: Request, userId: string, profile: CvProfile, weight
     };
   });
   scored.sort((a, b) => b.score - a.score || Date.parse(b.job.createdAt) - Date.parse(a.job.createdAt));
-  return { results: scored.slice(0, MAX_RESULTS), totalJobs: scored.length };
+  // Only jobs in the seeker's line of work. Every live job used to come back,
+  // so with few HR roles on the board an HR leader's "matches" were mostly
+  // finance and engineering jobs. Unknown relevance (no title or skills to go
+  // on) stays in: that is a sparse profile, not a different field.
+  const relevant = scored.filter((r) => r.relevance === null || r.relevance >= RELEVANT_MIN);
+  return {
+    results: relevant.slice(0, MAX_RESULTS).map(({ relevance: _relevance, ...r }) => r),
+    totalJobs: scored.length,
+    hiddenUnrelated: scored.length - relevant.length,
+  };
 }
 
 // ── handler ─────────────────────────────────────────────────────────────────

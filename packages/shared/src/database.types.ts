@@ -1447,6 +1447,8 @@ export type Database = {
           bio: string | null
           completeness_pct: number
           country_code: string | null
+          cv_file_name: string | null
+          cv_uploaded_at: string | null
           cv_url: string | null
           date_of_birth: string | null
           desired_salary: number | null
@@ -1481,6 +1483,8 @@ export type Database = {
           bio?: string | null
           completeness_pct?: number
           country_code?: string | null
+          cv_file_name?: string | null
+          cv_uploaded_at?: string | null
           cv_url?: string | null
           date_of_birth?: string | null
           desired_salary?: number | null
@@ -1517,6 +1521,8 @@ export type Database = {
           bio?: string | null
           completeness_pct?: number
           country_code?: string | null
+          cv_file_name?: string | null
+          cv_uploaded_at?: string | null
           cv_url?: string | null
           date_of_birth?: string | null
           desired_salary?: number | null

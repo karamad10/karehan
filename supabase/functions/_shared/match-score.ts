@@ -84,6 +84,12 @@ export type ReasonPart =
 
 export type MatchResult = {
   score: number;
+  /**
+   * 0..1, how much the job is in the candidate's line of work (skills and
+   * title), or null when there was nothing to judge it on. CV Match leaves out
+   * jobs below RELEVANT_MIN rather than listing them as "closest".
+   */
+  relevance: number | null;
   /** English, for logs and fallbacks. */
   reason: string;
   reasonParts: ReasonPart[];
@@ -122,6 +128,58 @@ function tokens(s: string | null | undefined): string[] {
   return normalizeSkill(s ?? "").split(" ").filter((w) => w.length >= 2 && !STOP_WORDS.has(w));
 }
 
+/**
+ * Words every line of work uses. Left in, "Senior Manager Accountant" and "HR
+ * Manager" shared "manager" and scored as the same field, which is how an HR
+ * candidate's CV Match filled with finance and engineering jobs.
+ */
+const GENERIC_ROLE_WORDS = new Set([
+  "manager", "management", "director", "officer", "chief", "executive", "specialist", "assistant",
+  "coordinator", "associate", "supervisor", "consultant", "principal", "staff", "intern", "group",
+  "general", "deputy", "vice", "president", "team", "leader", "partner", "professional", "expert",
+  "regional", "global", "mena", "gcc", "uae", "ksa",
+]);
+
+/**
+ * Acronyms and their field, so "CHRO" meets "Human Resources Director" and
+ * "People & Culture Lead" meets "HR Manager".
+ */
+const FIELD_ALIASES: Record<string, string[]> = {
+  chro: ["hr", "human", "resources", "people"],
+  hr: ["human", "resources", "people"],
+  hrbp: ["hr", "human", "resources", "people"],
+  people: ["hr", "human", "resources"],
+  talent: ["hr", "recruitment"],
+  recruiter: ["recruitment", "hr", "talent"],
+  recruitment: ["recruiter", "hr", "talent"],
+  cfo: ["finance", "financial", "accounting"],
+  accountant: ["accounting", "finance"],
+  accounting: ["accountant", "finance"],
+  finance: ["financial", "accounting"],
+  cto: ["technology", "engineering", "software"],
+  cio: ["technology", "it"],
+  cmo: ["marketing"],
+  coo: ["operations"],
+  ux: ["design", "user", "experience"],
+  ui: ["design", "interface"],
+  designer: ["design"],
+  developer: ["software", "engineering", "development"],
+  qa: ["quality"],
+  hse: ["health", "safety"],
+  mep: ["mechanical", "electrical"],
+};
+
+/** Title words that say which field a role is in: generic words out, acronyms expanded. */
+function fieldTokens(s: string | null | undefined): Set<string> {
+  const out = new Set<string>();
+  for (const w of tokens(s)) {
+    if (GENERIC_ROLE_WORDS.has(w)) continue;
+    out.add(w);
+    for (const alias of FIELD_ALIASES[w] ?? []) out.add(alias);
+  }
+  return out;
+}
+
 /** Two skills match when equal after normalising, or one is a whole-word part of the other ("react" ~ "react native"). */
 function skillMatches(a: string, b: string): boolean {
   if (a === b) return true;
@@ -131,8 +189,8 @@ function skillMatches(a: string, b: string): boolean {
 }
 
 function titleSimilarity(a: string | null | undefined, b: string | null | undefined): number | null {
-  const ta = new Set(tokens(a));
-  const tb = new Set(tokens(b));
+  const ta = fieldTokens(a);
+  const tb = fieldTokens(b);
   if (ta.size === 0 || tb.size === 0) return null;
   let shared = 0;
   for (const w of ta) if (tb.has(w)) shared++;
@@ -144,10 +202,15 @@ function skillsFactor(c: MatchCandidate, t: MatchTarget) {
   const want = [...new Set(t.skills.map((s) => s.trim()).filter(Boolean))];
   const title = titleSimilarity(c.title, t.title);
   if (want.length === 0) {
-    // No listed skills: fall back to how well the titles and skills read against the job title.
-    const bySkills = titleSimilarity([c.title, ...c.skills].join(" "), t.title);
+    // No listed skills: fall back to the titles, and to a whole skill of the
+    // candidate's named in the job title ("Recruitment" in "Recruitment
+    // Specialist"). Single words of skills used to count, so an HR leader's
+    // "Organizational Design" made every Designer job relevant.
+    const jobTitle = ` ${normalizeSkill(t.title)} `;
+    const named = have.some((h) => h.length >= 3 && jobTitle.includes(` ${h} `));
+    const bySkills = have.length ? (named ? 1 : 0) : null;
     const best = Math.max(title ?? 0, bySkills ?? 0);
-    return { value: title === null && bySkills === null ? null : best, matched: [], missing: [], title };
+    return { value: title === null && bySkills === null ? null : best, matched: [], missing: [], title, related: best };
   }
   const matched: string[] = [];
   const missing: string[] = [];
@@ -157,7 +220,11 @@ function skillsFactor(c: MatchCandidate, t: MatchTarget) {
   }
   const share = matched.length / want.length;
   const value = title === null ? share : 0.85 * share + 0.15 * title;
-  return { value, matched, missing, title };
+  // Same line of work: a related title, or at least two of the job's skills.
+  // One shared skill alone is often a generic one ("Budgeting", "Compliance")
+  // that half the board asks for, so it only counts at half weight.
+  const related = Math.max(title ?? 0, matched.length >= 2 ? share : share * 0.5);
+  return { value, matched, missing, title, related };
 }
 
 function experienceFit(years: number | null | undefined, t: MatchTarget): number | null {
@@ -297,6 +364,7 @@ export function scoreMatch(
 
   return {
     score: Math.max(0, Math.min(100, score)),
+    relevance: skills.value === null ? null : skills.related,
     ...reasonLine({ skills, exp, salary: salary.note, loc, c, t, side: opts.perspective }),
     matchedSkills: skills.matched.slice(0, 6),
     missingSkills: skills.missing.slice(0, 6),
@@ -349,6 +417,9 @@ function reasonLine(p: {
   const reasonParts = parts.slice(0, 3);
   return { reason: reasonParts.map(englishPart).join(" · ") || "partial match", reasonParts };
 }
+
+/** Below this relevance a job is a different line of work and is not shown as a match. */
+export const RELEVANT_MIN = 0.2;
 
 export function englishPart(r: ReasonPart): string {
   switch (r.code) {

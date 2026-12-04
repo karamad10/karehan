@@ -14,7 +14,7 @@ import { useWithdrawApplication } from "../../src/applications/useWithdrawApplic
 import { useApply } from "../../src/applications/useApply";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { formatExperience } from "../../src/jobs/experience";
-import { employmentTypeLabel, jobMatchScore, locationModeLabel } from "@talentsouq/shared";
+import { employmentTypeLabel, formatJobTitle, formatLocation, jobMatchScore, locationModeLabel } from "@talentsouq/shared";
 import { formatDate } from "../../src/lib/formatDate";
 
 export default function JobDetail() {
@@ -45,7 +45,7 @@ export default function JobDetail() {
   // Show Arabic content when the AR locale is active and a translation exists,
   // otherwise fall back to the base field (audit #14). Text keeps natural
   // direction so mixed AR/EN paragraphs render correctly.
-  const jobTitle = i18n.language === "ar" && j.title_ar ? j.title_ar : j.title;
+  const jobTitle = i18n.language === "ar" && j.title_ar ? j.title_ar : formatJobTitle(j.title);
   const jobDescription = i18n.language === "ar" && j.description_ar ? j.description_ar : j.description;
   const descriptionIsTranslated = i18n.language === "ar" && !!j.description_ar;
   const sal = j.salary_min
@@ -78,9 +78,9 @@ export default function JobDetail() {
       >
         <Display raw style={{ fontSize: t.font.size.display }}>{jobTitle}</Display>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12 }}>
-          <Avatar uri={c.logo_url} monogram={(c.company_name?.[0] ?? "•").toUpperCase()} size={44} />
+          <Avatar uri={c.logo_url} monogram={(c.company_name?.[0] ?? "•").toUpperCase()} size={44} logo />
           <Text raw style={{ color: t.color.muted }}>
-            {[c.company_name, j.location_text].filter(Boolean).join(" · ")}
+            {[c.company_name, formatLocation(j.location_text)].filter(Boolean).join(" · ")}
           </Text>
         </View>
         <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>

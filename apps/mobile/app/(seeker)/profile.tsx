@@ -16,7 +16,8 @@ import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
 import { LINKS, openInApp } from "../../src/lib/links";
 import { countryDisplayName } from "../../src/lib/countryOptions";
-import { COUNTRY_BY_CODE, pendingSections } from "@talentsouq/shared";
+import { COUNTRY_BY_CODE, formatHeadline, formatJobTitle, formatLocation } from "@talentsouq/shared";
+import { formatDate } from "../../src/lib/formatDate";
 
 /**
  * Two panes, not one column.
@@ -92,11 +93,17 @@ export default function SeekerProfile() {
 
   if (isLoading || !data) return <Screen><SkeletonList count={3} /></Screen>;
   const { base, seeker, experience, education, skills } = data;
-  const name = base?.full_name ?? "Your profile";
+  // The person's own name, never "Your profile": an account without one (email
+  // sign-ups were never asked) is prompted to add it instead.
+  const fullName = base?.full_name?.trim() || null;
   const country = seeker?.country_code ? COUNTRY_BY_CODE[seeker.country_code] : undefined;
-  const locationLabel = [seeker?.location, country ? (language === "ar" ? country.ar : country.en) : null].filter(Boolean).join(", ") || null;
+  const locationLabel = formatLocation([seeker?.location, country ? (language === "ar" ? country.ar : country.en) : null].filter(Boolean).join(", ")) || null;
   const completenessInput = { hasPhoto:!!base?.avatar_url, hasHeadline:!!seeker?.headline, hasBio:!!seeker?.bio, experienceCount:experience.length, educationCount:education.length, skillCount:skills.length, hasCv:!!seeker?.cv_url };
-  const pending = pendingSections(completenessInput);
+  const hasDetails = !!(seeker?.nationality || seeker?.desired_salary || (data.languages ?? []).length);
+  const hasLinks = !!(seeker?.linkedin_url || seeker?.github_url || seeker?.website_url);
+  const cvName = seeker?.cv_file_name || translate("Your CV");
+  const cvExt = (seeker?.cv_url ?? "").split(".").pop()?.toUpperCase() ?? "";
+  const cvSub = [cvExt, seeker?.cv_uploaded_at ? translate("Uploaded {date}", { date: formatDate(seeker.cv_uploaded_at, language) }) : null].filter(Boolean).join(" · ");
 
   return (
     <TabScreen
@@ -107,10 +114,12 @@ export default function SeekerProfile() {
       scrollRef={scrollRef}
     >
       <ProfileHero
-        name={name}
+        name={fullName ?? translate("Add your name")}
+        monogram={fullName?.[0] ?? base?.email?.[0] ?? undefined}
+        onName={fullName ? undefined : () => router.push("/(seeker)/p-about")}
         avatarUrl={base?.avatar_url}
         roleLabel={translate("Job seeker")}
-        subtitle={seeker?.headline ?? translate("Add a headline")}
+        subtitle={seeker?.headline ? formatHeadline(seeker.headline) : translate("Add a headline")}
         location={locationLabel}
         followers={counts.data?.followers ?? 0}
         following={counts.data?.following ?? 0}
@@ -132,28 +141,36 @@ export default function SeekerProfile() {
       />
 
       {/* The progress nudge sits right under the identity, above both panes:
-          for a new account it is the next thing to do. */}
-      {pending.length ? (
-        <Button
-          label={translate("Complete your profile · {count} left", { count: pending.length })}
-          icon="verified"
-          onPress={() => router.push("/(seeker)/profile-setup")}
-        />
-      ) : null}
+          for a new account it is the next thing to do. One card, every pending
+          action listed: the count and the list can no longer disagree. */}
+      <ProfileNudgeCard
+        input={completenessInput}
+        onAddPhoto={() => setPhotoSheet(true)}
+        onGuidedSetup={() => router.push("/(seeker)/profile-setup")}
+      />
 
       <SegmentedControl options={TABS} value={tab} onChange={selectTab} />
 
       {tab === "profile" ? (
         <>
-          <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(seeker)/my-posts")} />
+          <View style={{ flexDirection: "row", gap: t.spacing.sm }}>
+            <View style={{ flex: 1 }}>
+              <Button label="Preview CV" icon="doc" variant="secondary" onPress={() => router.push("/(seeker)/cv-preview")} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(seeker)/my-posts")} />
+            </View>
+          </View>
 
-          <SectionCard label="About" icon="person" action="Edit" onAction={() => router.push("/(seeker)/p-about")}>
-            <Text raw style={{ color: t.color.ink }}>{seeker?.bio ?? translate("Tell employers about yourself.")}</Text>
+          <SectionCard label="About" icon="person" action={seeker?.bio ? "Edit" : "+ Add"} onAction={() => router.push("/(seeker)/p-about")}>
+            {seeker?.bio
+              ? <Text raw style={{ color: t.color.ink }}>{seeker.bio}</Text>
+              : <Text style={{ color: t.color.muted }}>Tell employers about yourself.</Text>}
           </SectionCard>
 
           <SectionCard label="Experience" icon="briefcase" action="+ Add" onAction={() => router.push("/(seeker)/p-experience")}>
             {experience.length ? experience.map((e: any) => (
-              <TimelineItem key={e.id} title={e.title} meta={`${e.company} · ${e.start_date?.slice(0,4)} — ${e.is_current ? "Present" : (e.end_date?.slice(0,4) ?? "")}`} />
+              <TimelineItem key={e.id} title={formatJobTitle(e.title)} meta={`${e.company} · ${e.start_date?.slice(0,4)} — ${e.is_current ? "Present" : (e.end_date?.slice(0,4) ?? "")}`} />
             )) : <Text style={{ color: t.color.muted }}>No experience yet.</Text>}
           </SectionCard>
 
@@ -169,7 +186,7 @@ export default function SeekerProfile() {
             </View>
           </SectionCard>
 
-          <SectionCard label="Details" icon="person" action="Edit" onAction={() => router.push("/(seeker)/p-details")}>
+          <SectionCard label="Details" icon="person" action={hasDetails ? "Edit" : "+ Add"} onAction={() => router.push("/(seeker)/p-details")}>
             {(() => {
               const bits = [
                 countryDisplayName(seeker?.nationality, language),
@@ -182,13 +199,20 @@ export default function SeekerProfile() {
             })()}
           </SectionCard>
 
-          <SectionCard label="CV / Résumé" icon="doc" action={seeker?.cv_url ? "Replace" : undefined} onAction={() => router.push("/(seeker)/p-about")}>
+          <SectionCard label="CV / Résumé" icon="doc" action={seeker?.cv_url ? "Replace" : "+ Add"} onAction={() => router.push("/(seeker)/p-about")}>
             {seeker?.cv_url
-              ? <FileRow name="Your CV" sub="PDF" actionLabel="View" onAction={() => router.push("/(seeker)/cv-view")} />
-              : <Text style={{ color: t.color.muted }} onPress={() => router.push("/(seeker)/cv-view")}>Upload a PDF CV (max 5 MB).</Text>}
+              ? <FileRow name={cvName} sub={cvSub} actionLabel="View" onAction={() => router.push("/(seeker)/cv-view")} />
+              : <Text style={{ color: t.color.muted }}>Upload your CV (PDF or Word, max 10 MB).</Text>}
+            <Button
+              label={seeker?.cv_url ? "Fill my profile from my CV" : "Upload CV and fill my profile"}
+              icon="ai"
+              variant="secondary"
+              size="sm"
+              onPress={() => router.push("/(seeker)/cv-import")}
+            />
           </SectionCard>
 
-          <SectionCard label="Links" icon="link" action="Edit" onAction={() => router.push("/(seeker)/p-links")}>
+          <SectionCard label="Links" icon="link" action={hasLinks ? "Edit" : "+ Add"} onAction={() => router.push("/(seeker)/p-links")}>
             {(() => {
               const links = [
                 { label: "LinkedIn", url: seeker?.linkedin_url },
@@ -196,7 +220,7 @@ export default function SeekerProfile() {
                 { label: "Website", url: seeker?.website_url },
               ].filter((l): l is { label: string; url: string } => !!l.url);
               if (!links.length)
-                return <Text raw style={{ color: t.color.muted }}>{translate("Add LinkedIn, GitHub, or a website.")}</Text>;
+                return <Text style={{ color: t.color.muted }}>Add LinkedIn, GitHub, or a website.</Text>;
               const open = (url: string) => {
                 const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
                 Linking.openURL(href).catch(() => Alert.alert(translate("Couldn't open link")));
@@ -218,7 +242,6 @@ export default function SeekerProfile() {
             })()}
           </SectionCard>
 
-          <ProfileNudgeCard input={completenessInput} />
         </>
       ) : (
         <>

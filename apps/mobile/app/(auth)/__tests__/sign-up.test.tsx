@@ -51,6 +51,7 @@ it("shows an error for a short password and does not submit", async () => {
 
 it("keeps the form open and shows confirmation feedback after signup", async () => {
   render(<SignUpScreen />);
+  fireEvent.changeText(screen.getByLabelText("Full name"), "Sahar Kassis");
   fireEvent.changeText(screen.getByLabelText("Email"), "new@b.com");
   fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
   fireEvent.press(screen.getByText("Create account"));
@@ -65,6 +66,7 @@ it("shows an inline notice when the email already exists", async () => {
     error: "That email is already registered. Try logging in instead.",
   });
   render(<SignUpScreen />);
+  fireEvent.changeText(screen.getByLabelText("Full name"), "Sahar Kassis");
   fireEvent.changeText(screen.getByLabelText("Email"), "member@b.com");
   fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
   fireEvent.press(screen.getByText("Create account"));
@@ -95,6 +97,7 @@ it("offers a route to login when the email already exists", async () => {
     error: "That email is already registered. Try logging in instead.",
   });
   render(<SignUpScreen />);
+  fireEvent.changeText(screen.getByLabelText("Full name"), "Sahar Kassis");
   fireEvent.changeText(screen.getByLabelText("Email"), "member@b.com");
   fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
   fireEvent.press(screen.getByText("Create account"));
@@ -110,6 +113,7 @@ it("offers a route to login when the email already exists", async () => {
 it("recognises the raw 'already registered' message too", async () => {
   mockSignUpWithEmail.mockResolvedValueOnce({ error: "User already registered" });
   render(<SignUpScreen />);
+  fireEvent.changeText(screen.getByLabelText("Full name"), "Sahar Kassis");
   fireEvent.changeText(screen.getByLabelText("Email"), "member@b.com");
   fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
   fireEvent.press(screen.getByText("Create account"));
@@ -120,6 +124,7 @@ it("recognises the raw 'already registered' message too", async () => {
 it("shows a failed sign-up rather than pretending an email is on its way", async () => {
   mockSignUpWithEmail.mockResolvedValueOnce({ error: "Network error. Check your connection and try again." });
   render(<SignUpScreen />);
+  fireEvent.changeText(screen.getByLabelText("Full name"), "Sahar Kassis");
   fireEvent.changeText(screen.getByLabelText("Email"), "new@b.com");
   fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
   fireEvent.press(screen.getByText("Create account"));

@@ -11,7 +11,6 @@ export const UNTRANSLATABLE = [
   "LinkedIn",
   "TestGorilla",
   // A file format name, shown as-is in every language.
-  "PDF",
   // Developer errors: thrown for a programming mistake (a hook outside its
   // provider, a corrupted keychain entry, a cancelled upload that is caught as
   // "cancelled"), never shown to a user.

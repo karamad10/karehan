@@ -9,7 +9,7 @@ type IconSpec = { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
 export const icons = {
   company: { ios: "building.2", android: "apartment", web: "apartment" },
   briefcase: { ios: "briefcase", android: "work", web: "work" },
-  location: { ios: "mappin.and.ellipse", android: "location_on", web: "location_on" },
+  location: { ios: "mappin", android: "location_on", web: "location_on" },
   salary: { ios: "banknote", android: "payments", web: "payments" },
   clock: { ios: "clock", android: "schedule", web: "schedule" },
   calendar: { ios: "calendar", android: "calendar_month", web: "calendar_month" },

@@ -64,7 +64,9 @@ export function StatTile({
         style={{
           fontSize: t.font.size.display,
           lineHeight: t.font.line.display,
-          color: t.color[tone],
+          // A zero is not news: colour is for numbers that need a look, so a
+          // 0 sits in plain muted ink whatever the tile's tone.
+          color: value === 0 || value === "0" ? t.color.muted : t.color[tone],
           fontFamily: t.font.family.display,
         }}
       >

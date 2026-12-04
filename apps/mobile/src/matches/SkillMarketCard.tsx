@@ -96,7 +96,10 @@ export function SkillMarketCard({ audience }: { audience: MatchAudience }) {
           <SkillMeterRow
             key={skillRow.skill}
             skill={skillRow.skill}
-            share={skillRow.demandShare}
+            // The bar says what its caption says. For an employer that is supply
+            // ("0 of 36" candidates), so it must be drawn from supply: it used to
+            // be the skill's demand share, and "0 of 36" sat beside a full bar.
+            share={isSeeker ? skillRow.demandShare : market.supplySample > 0 ? skillRow.supplyCount / market.supplySample : 0}
             status={isSeeker ? (skillRow.covered ? "covered" : "gap") : "neutral"}
             caption={
               isSeeker

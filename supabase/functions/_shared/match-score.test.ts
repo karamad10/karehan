@@ -1,7 +1,7 @@
 // Run: node --test supabase/functions/_shared/match-score.test.ts (Node 22.6+ strips the types).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_WEIGHTS, normalizeSkill, resolveWeights, scoreMatch, type MatchCandidate, type MatchTarget } from "./match-score.ts";
+import { DEFAULT_WEIGHTS, RELEVANT_MIN, normalizeSkill, resolveWeights, scoreMatch, type MatchCandidate, type MatchTarget } from "./match-score.ts";
 
 const NOW = Date.parse("2026-12-01T00:00:00Z");
 const days = (n: number) => new Date(NOW - n * 864e5).toISOString();
@@ -141,4 +141,33 @@ test("scores stay within 0–100", () => {
   const r = scoreMatch({ skills: [] }, { title: "", skills: [] }, { perspective: "seeker", now: NOW });
   assert.ok(r.score >= 0 && r.score <= 100);
   assert.equal(r.reason, "partial match");
+});
+
+// The tester's case: an HR leader's CV Match listed accountant and engineer
+// roles because "manager" was shared and CHRO met no HR title.
+const hrLeader: MatchCandidate = {
+  title: "CHRO",
+  skills: ["HR Transformation", "Talent Acquisition", "Succession Planning", "Total Rewards", "Budgeting", "Compliance"],
+  years: 21,
+  educationLevel: "masters",
+  location: "Dubai",
+  visa: null,
+  expectedSalary: null,
+  lastActiveAt: days(1),
+};
+
+test("an HR leader is relevant to an HR role, by title alone", () => {
+  const hrJob: MatchTarget = { ...designJob, title: "Human Resources Director (MENA)", skills: [] };
+  const r = scoreMatch(hrLeader, hrJob, { perspective: "seeker", now: NOW });
+  assert.ok((r.relevance ?? 0) >= RELEVANT_MIN, `relevance ${r.relevance}`);
+});
+
+test("a shared 'manager' does not make an accountant job relevant to an HR manager", () => {
+  const accountant: MatchTarget = { ...designJob, title: "Senior Manager Accountant", skills: ["IFRS", "Financial Reporting", "Budgeting", "Audit", "SAP"] };
+  const engineer: MatchTarget = { ...designJob, title: "Chief Engineer", skills: [] };
+  const hrManager = { ...hrLeader, title: "HR Manager" };
+  for (const job of [accountant, engineer]) {
+    const r = scoreMatch(hrManager, job, { perspective: "seeker", now: NOW });
+    assert.ok((r.relevance ?? 0) < RELEVANT_MIN, `${job.title} relevance ${r.relevance}`);
+  }
 });
