@@ -10,7 +10,7 @@ import { useUnreadMessageCount } from "./useMessages";
  * 11px. It is a destination you enter from a notification or a profile, not one
  * you switch between, so it pairs with the bell in the header instead.
  */
-export function MessagesButton({ to }: { to: string }) {
+export function MessagesButton({ to, caption }: { to: string; caption?: boolean }) {
   const router = useRouter();
   const { t: tr } = useI18n();
   const unread = useUnreadMessageCount();
@@ -19,6 +19,7 @@ export function MessagesButton({ to }: { to: string }) {
       symbol={{ ios: "bubble.left.and.bubble.right", android: "forum", web: "forum" }}
       label={tr("Messages, {count} unread", { count: unread })}
       badge={unread}
+      caption={caption ? "Messages" : undefined}
       onPress={() => router.push(to as never)}
     />
   );

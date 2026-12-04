@@ -39,9 +39,18 @@ export function ProfileHero({
   onFollowing,
   onEditAvatar,
   avatarBusy,
+  monogram,
+  onName,
+  logo,
   children,
 }: {
   name: string;
+  /** The avatar is a company logo: shown whole, not cropped. */
+  logo?: boolean;
+  /** Initial for the avatar when it differs from `name` (a placeholder name). */
+  monogram?: string;
+  /** Makes the name a prompt ("Add your name") that opens the editor. */
+  onName?: () => void;
   avatarUrl?: string | null;
   roleLabel: string;
   subtitle?: string | null;
@@ -131,7 +140,7 @@ export function ProfileHero({
               opacity: pressed ? 0.85 : 1,
             })}
           >
-            <Avatar uri={avatarUrl} monogram={(name[0] ?? "?").toUpperCase()} size={AVATAR} />
+            <Avatar uri={avatarUrl} monogram={((monogram ?? name)[0] ?? "?").toUpperCase()} size={AVATAR} logo={logo} />
             {onEditAvatar ? (
               <View
                 style={{
@@ -185,7 +194,13 @@ export function ProfileHero({
         </View>
 
         <View style={{ gap: t.spacing.xs, alignItems: align }}>
-          <Display raw numberOfLines={2} style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg, color: t.color.ink }}>
+          <Display
+            raw
+            numberOfLines={2}
+            onPress={onName}
+            accessibilityRole={onName ? "button" : undefined}
+            style={{ fontSize: t.font.size.lg, lineHeight: t.font.line.lg, color: onName ? t.color.primary : t.color.ink }}
+          >
             {name}
           </Display>
           {subtitle ? (

@@ -89,9 +89,11 @@ export function SectionCard({
                 {eyebrow}
               </Text>
             ) : null}
+            {/* Two lines, not one: beside an action link a long title like
+                "Vacancy management" was cut to "Vacancy m…" on narrow phones. */}
             <Text
               raw
-              numberOfLines={1}
+              numberOfLines={2}
               style={{
                 fontSize: t.font.size.title,
                 lineHeight: t.font.line.title,

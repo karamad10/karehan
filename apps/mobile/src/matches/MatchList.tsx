@@ -1,3 +1,4 @@
+import { useRouter } from "expo-router";
 import { View } from "react-native";
 import { Avatar, Button, Card, EmptyState, ErrorState, FormNotice, SectionCard, SkeletonList, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
@@ -200,6 +201,7 @@ export function MatchList({
   notice?: { tone: "success" | "warning"; title: string; message: string } | null;
 }) {
   const t = useTheme();
+  const router = useRouter();
   const [top, ...rest] = items;
 
   return (
@@ -211,13 +213,24 @@ export function MatchList({
       {!isLoading && isError ? <ErrorState onRetry={onRetry} /> : null}
 
       {!isLoading && !isError && items.length === 0 ? (
+        // Its own button: "Run a search above" pointed at a search box that
+        // isn't there (the TalentAI card above shows a set-up button until the
+        // companion is configured).
         <EmptyState
           icon="premium"
           title="No matches yet"
           body={
             audience === "seeker"
-              ? "Run a search above, or turn on weekly matches — roles that fit will land here."
-              : "Run a search above, or turn on weekly matches — candidates who fit will land here."
+              ? "Matching roles will appear here. Search now, or turn on weekly matches in the TalentAI card."
+              : "Matching candidates will appear here. Search now, or turn on weekly matches in the TalentAI card."
+          }
+          action={
+            <Button
+              label={audience === "seeker" ? "Browse jobs" : "Search candidates"}
+              icon="search"
+              variant="secondary"
+              onPress={() => router.push(audience === "seeker" ? "/(seeker)/jobs" : "/(employer)/find-candidates")}
+            />
           }
         />
       ) : null}

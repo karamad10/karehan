@@ -14,7 +14,7 @@ export function useSeekerProfile() {
     enabled: !!uid,
     queryFn: async () => {
       const [{ data: base }, { data: seeker }, { data: exp }, { data: edu }, { data: skills }, { data: languages }, { data: certifications }] = await Promise.all([
-        supabase.from("profiles").select("full_name,avatar_url").eq("id", uid!).single(),
+        supabase.from("profiles").select("full_name,avatar_url,email").eq("id", uid!).single(),
         supabase.from("job_seeker_profiles").select("*").eq("profile_id", uid!).single(),
         supabase.from("work_experience").select("*").eq("profile_id", uid!).order("start_date", { ascending: false }),
         supabase.from("education").select("*").eq("profile_id", uid!).order("end_year", { ascending: false }),

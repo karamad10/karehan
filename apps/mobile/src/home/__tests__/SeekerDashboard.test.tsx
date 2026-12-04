@@ -11,6 +11,7 @@ jest.mock("../../applications/useMyApplications", () => ({ useMyApplications: ()
 jest.mock("../../invites/useMyInvites", () => ({ useMyInvites: () => mockInvites() }));
 let mockCvMatch = false;
 jest.mock("../../lib/useAppSettings", () => ({ useCvMatchEnabled: () => mockCvMatch }));
+jest.mock("../../profile/useSeekerProfile", () => ({ useSeekerProfile: () => ({ data: { seeker: { cv_url: null } } }) }));
 
 const rows = [
   { status: "submitted" },

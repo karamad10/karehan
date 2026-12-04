@@ -1,28 +1,28 @@
 import { useState } from "react";
-import { Pressable, Alert } from "react-native";
+import { Alert } from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
-import * as ImagePicker from "expo-image-picker";
-import { aboutSchema, type AboutInput } from "@talentsouq/shared";
-import { Screen, Display, Input, Button, Avatar, Text, CvUploadField, PhoneInput, CountrySelect } from "../../src/ui";
+import { aboutSchema, formatHeadline, type AboutInput } from "@talentsouq/shared";
+import { Screen, Display, Input, Button, CvUploadField, PhoneInput, CountrySelect } from "../../src/ui";
+import { AvatarPicker } from "../../src/profile/AvatarPicker";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { useCvUpload } from "../../src/profile/useCvUpload";
-import { uploadPublicImage } from "../../src/profile/storage";
 import { useI18n } from "../../src/i18n/useI18n";
-import { useTheme } from "../../src/theme/useTheme";
 import { errorText } from "../../src/lib/userError";
 
 export default function EditAbout() {
   const router = useRouter();
   const { t } = useI18n();
-  const theme = useTheme();
   const { uid, data, invalidate } = useSeekerProfile();
   const cvUpload = useCvUpload();
-  const [photo, setPhoto] = useState<string | undefined>(
-    data?.base?.avatar_url ?? undefined,
-  );
+  // The name lives on `profiles`, not in the seeker form schema. Email
+  // sign-ups were never asked for it, which is why their profile header said
+  // "Your profile" instead of their name.
+  const [fullName, setFullName] = useState<string | null>(null);
+  const nameValue = fullName ?? data?.base?.full_name ?? "";
+  const [nameError, setNameError] = useState<string>();
   const { control, handleSubmit, formState } = useForm<AboutInput>({
     resolver: zodResolver(aboutSchema),
     defaultValues: {
@@ -48,36 +48,18 @@ export default function EditAbout() {
     resetOptions: { keepDirtyValues: true },
   });
 
-  const pickPhoto = async () => {
-    const r = await ImagePicker.launchImageLibraryAsync({
-      // Use the new non-deprecated array form instead of MediaTypeOptions.Images
-      mediaTypes: ["images"],
-      quality: 0.6,
-      allowsEditing: true,
-      aspect: [1, 1],
-    });
-    if (r.canceled || !uid) return;
-    try {
-      const url = await uploadPublicImage("avatars", uid, r.assets[0].uri);
-      setPhoto(url);
-      const { error } = await supabase.from("profiles").update({ avatar_url: url }).eq("id", uid);
-      if (error) throw error;
-      invalidate();
-    } catch (e: any) {
-      Alert.alert(t("Couldn't upload the photo"), errorText(e, t));
-    }
-  };
-
   const onSubmit = handleSubmit(async (v) => {
     if (!uid) return;
+    const name = nameValue.replace(/\s+/g, " ").trim();
+    if (name.length < 2) { setNameError(t("Enter your full name")); return; }
     const { error: profileError } = await supabase
       .from("profiles")
-      .update({ avatar_url: photo ?? null })
+      .update({ full_name: name.slice(0, 120) })
       .eq("id", uid);
     const { error: seekerError } = await supabase
       .from("job_seeker_profiles")
       .update({
-        headline: v.headline,
+        headline: v.headline ? formatHeadline(v.headline) : v.headline,
         bio: v.bio,
         location: v.location,
         country_code: v.country_code || null,
@@ -93,15 +75,17 @@ export default function EditAbout() {
   return (
     <Screen scroll>
       <Display style={{ fontSize: 22 }}>Edit profile</Display>
-      <Pressable accessibilityRole="button" onPress={pickPhoto} hitSlop={theme.spacing.sm} style={{ alignSelf: "flex-start" }}>
-        <Avatar
-          uri={photo}
-          monogram={(data?.base?.full_name?.[0] ?? "U").toUpperCase()}
-        />
-        <Text style={{ color: theme.color.primary, fontSize: theme.font.size.meta, lineHeight: theme.font.line.meta, marginTop: theme.spacing.xs }}>
-          Change photo
-        </Text>
-      </Pressable>
+      <AvatarPicker uid={uid} avatarUrl={data?.base?.avatar_url} name={nameValue} onSaved={invalidate} />
+      <Input
+        label="Full name"
+        value={nameValue}
+        onChangeText={(v) => { setNameError(undefined); setFullName(v); }}
+        autoCapitalize="words"
+        autoComplete="name"
+        textContentType="name"
+        maxLength={120}
+        error={nameError}
+      />
       <Controller
         control={control}
         name="headline"

@@ -81,11 +81,32 @@ const MODE_LABELS: Record<string, string> = {
   on_site: "on-site", remote: "remote", hybrid: "hybrid",
 };
 
+/**
+ * The seniority a job title states, when it states one. Used to pre-select the
+ * companion's "What level?" from the seeker's own title, so a CHRO is not left
+ * to pick "Senior" and come out as a "Senior HR manager".
+ */
+export function inferSeniority(title: string | null | undefined): (typeof EXPERIENCE_LEVELS)[number] | undefined {
+  const t = ` ${(title ?? "").toLowerCase().replace(/[^a-z]+/g, " ")} `;
+  if (!t.trim()) return undefined;
+  if (/ (c[a-z]?o|chro|chief|head|director|vp|svp|evp|vice president|president|founder|general manager|gm|md) /.test(t)) return "executive";
+  if (/ (senior|sr|lead|principal|manager|supervisor) /.test(t)) return "senior";
+  if (/ (junior|jr|assistant|intern|trainee|graduate|entry) /.test(t)) return "entry";
+  return undefined;
+}
+
+/** True when the role already says its level, so the level is not said twice ("Senior Senior Designer", "Senior CHRO"). */
+function roleStatesLevel(role: string): boolean {
+  return inferSeniority(role) !== undefined;
+}
+
 // Turn questionnaire answers into a natural-language description the parser
 // (Claude) reads to produce structured intent + an embedding. Keeping this in
 // shared means the app assembles it exactly the way the function expects.
 export function answersToIntentText(a: MatchAnswers, audience: MatchAudience): string {
-  const seniority = (a.seniority ?? []).map((s) => SENIORITY_LABELS[s] ?? s).join(" / ");
+  const seniority = a.role && roleStatesLevel(a.role)
+    ? ""
+    : (a.seniority ?? []).map((s) => SENIORITY_LABELS[s] ?? s).join(" / ");
   const modes = (a.locationModes ?? []).map((m) => MODE_LABELS[m] ?? m).join(" or ");
   const skills = (a.skills ?? []).join(", ");
   const parts: string[] = [];

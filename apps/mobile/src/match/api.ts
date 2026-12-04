@@ -80,6 +80,8 @@ export type CvMatchResponse = {
   fallback?: string | null;
   results: CvJobResult[];
   totalJobs: number;
+  /** Live jobs left out because they are in a different line of work. */
+  hiddenUnrelated?: number;
 };
 
 /** The employer's visa answer: who fully fits. "any" = we sponsor. */
@@ -149,3 +151,38 @@ export const cvMatchExtract = (consent: boolean) =>
 export const cvMatchRank = (profile: CvProfile) => invoke<CvMatchResponse>("cv-match", { action: "rank", profile });
 
 export const quickHireSearch = (answers: QuickHireAnswers) => invoke<QuickHireResponse>("quick-hire", { ...answers });
+
+/** A CV read into a whole profile, for the seeker to check before it is saved (cv-import). */
+export type ImportDraft = {
+  fullName: string | null;
+  email: string | null;
+  phone: string | null;
+  headline: string | null;
+  summary: string | null;
+  city: string | null;
+  countryCode: string | null;
+  totalExperienceYears: number | null;
+  experience: {
+    title: string;
+    company: string;
+    /** YYYY-MM */
+    startMonth: string | null;
+    endMonth: string | null;
+    isCurrent: boolean;
+    description: string;
+  }[];
+  education: {
+    institution: string;
+    degree: string | null;
+    fieldOfStudy: string | null;
+    startYear: number | null;
+    endYear: number | null;
+  }[];
+  skills: string[];
+  languages: string[];
+  linkedinUrl: string | null;
+  websiteUrl: string | null;
+};
+
+export const cvImport = (consent: boolean) =>
+  invoke<{ draft: ImportDraft }>("cv-import", consent ? { consent: true } : {});

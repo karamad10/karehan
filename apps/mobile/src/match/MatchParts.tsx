@@ -84,7 +84,7 @@ export function SkillFit({ matched, missing }: { matched: string[]; missing: str
       ) : null}
       {missing.length ? (
         <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, lineHeight: t.font.line.micro }}>
-          {`${i18n.t("Missing:")} ${missing.slice(0, 4).join(", ")}`}
+          {i18n.t("Missing: {skills}", { skills: missing.slice(0, 4).join(", ") })}
         </Text>
       ) : null}
     </View>

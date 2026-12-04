@@ -19,8 +19,14 @@ export function HeaderIconButton({
   label,
   badge = 0,
   onPress,
+  caption,
 }: {
   symbol: HeaderSymbol;
+  /**
+   * Print the label under the glyph. The tab headers do: three bare glyphs
+   * left people guessing which one was the feed.
+   */
+  caption?: string;
   /** Announced label — a translation key, or a string the caller already translated. */
   label: string;
   badge?: number;
@@ -38,22 +44,27 @@ export function HeaderIconButton({
       // the screen edge) clear the 44pt minimum comfortably.
       hitSlop={8}
       style={({ pressed }) => ({
-        width: 40,
-        height: 40,
-        borderRadius: t.radius.pill,
+        width: caption ? 56 : 40,
+        height: caption ? 46 : 40,
+        borderRadius: caption ? t.radius.md : t.radius.pill,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: pressed ? t.color.surface2 : "transparent",
       })}
     >
       <SymbolView name={symbol} tintColor={t.color.ink} size={t.icon.md} style={{ width: t.icon.md, height: t.icon.md }} />
+      {caption ? (
+        <Text raw numberOfLines={1} style={{ color: t.color.muted, fontSize: 10, lineHeight: 13, marginTop: 2, fontFamily: t.font.family.uiBold }}>
+          {tr(caption)}
+        </Text>
+      ) : null}
       {badge > 0 ? (
         <View
           style={{
             position: "absolute",
-            top: 2,
-            right: isRTL ? undefined : 2,
-            left: isRTL ? 2 : undefined,
+            top: caption ? 0 : 2,
+            right: isRTL ? undefined : caption ? 10 : 2,
+            left: isRTL ? (caption ? 10 : 2) : undefined,
             minWidth: 18,
             height: 18,
             borderRadius: 9,

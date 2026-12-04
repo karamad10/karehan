@@ -195,7 +195,16 @@ export default function CvMatchScreen() {
       {failureCopy ? <FormNotice tone="warning" title={failureCopy.title} message={failureCopy.body} /> : null}
 
       {result.results.length === 0 ? (
-        <EmptyState icon="briefcase" title="No live jobs right now" body="Check back soon: new jobs are posted every week." />
+        (result.hiddenUnrelated ?? 0) > 0 ? (
+          <EmptyState
+            icon="briefcase"
+            title="No jobs in your field right now"
+            body={i18n.t("We only show jobs that fit your experience, and none of the {count} live jobs do yet. Turn on weekly matches and we'll tell you when one is posted.", { count: result.totalJobs })}
+            action={<Button label="Turn on weekly matches" icon="bell" variant="secondary" onPress={() => router.push("/(seeker)/matches")} />}
+          />
+        ) : (
+          <EmptyState icon="briefcase" title="No live jobs right now" body="Check back soon: new jobs are posted every week." />
+        )
       ) : (
         <>
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>

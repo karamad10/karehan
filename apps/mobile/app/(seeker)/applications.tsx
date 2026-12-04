@@ -50,6 +50,7 @@ export default function Applications() {
             icon="doc"
             title={tab === "external" ? "No external applications" : "No applications yet"}
             body={tab === "external" ? "Jobs you apply to on a company's own site will show up here." : "Jobs you apply to will show up here with their status."}
+            action={<Button label="Browse jobs" icon="search" onPress={() => router.push("/(seeker)/jobs")} />}
           />
         ) : null}
         {shown.map((a: any) => (

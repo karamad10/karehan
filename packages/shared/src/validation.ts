@@ -12,6 +12,9 @@ const signupEmail = z.string()
   );
 
 export const signUpSchema = z.object({
+  // Asked at sign-up: 16 of 35 email sign-ups had no name anywhere, so their
+  // profile said "Your profile" and employers saw "Candidate".
+  full_name: z.string().trim().min(2, "Enter your full name").max(120),
   email: signupEmail,
   password,
   role: z.enum(SIGNUP_ROLES),

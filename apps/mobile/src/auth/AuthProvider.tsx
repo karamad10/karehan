@@ -28,6 +28,7 @@ type AuthValue = {
     password: string,
     role: SignupRole,
     accountKind?: AccountKind,
+    fullName?: string,
   ) => Promise<{ error?: string }>;
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ error?: string }>;
@@ -328,7 +329,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     userId: sessionUserId,
     retryProfileLoad,
     pendingVerificationEmail,
-    signUpWithEmail: async (email, password, role, accountKind) => {
+    signUpWithEmail: async (email, password, role, accountKind, fullName) => {
       const cleanEmail = email.trim().toLowerCase();
       // emailRedirectTo deep-links the confirmation email back into the app so
       // tapping the link confirms and signs the user in on-device.
@@ -340,7 +341,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // profile, so an individual recruiter is one from their first row
         // rather than after an extra step they might never take.
         options: {
-          data: { role, ...(accountKind ? { account_kind: accountKind } : {}) },
+          // handle_new_user() copies full_name onto the profile row.
+          data: {
+            role,
+            ...(accountKind ? { account_kind: accountKind } : {}),
+            ...(fullName?.trim() ? { full_name: fullName.trim().slice(0, 120) } : {}),
+          },
           emailRedirectTo,
         },
       });

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, TextInput, View, type TextInputProps } from "react-native";
 import { useTheme } from "../theme/useTheme";
-import { Icon } from "./Icon";
+import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
 import { useI18n } from "../i18n/useI18n";
 
@@ -22,19 +22,38 @@ type Props = {
   importantForAutofill?: TextInputProps["importantForAutofill"];
   passwordRules?: TextInputProps["passwordRules"];
   autoCorrect?: boolean;
+  spellCheck?: boolean;
   returnKeyType?: TextInputProps["returnKeyType"];
+  /** A glyph inside the field, before the text ("search" for a search box). */
+  icon?: IconName;
 };
 
 /** Width of the focus halo drawn around a focused field. */
 const RING = 3;
 
-export function Input({ label, error, multiline, secureTextEntry, ...input }: Props) {
+export function Input({ label, error, multiline, secureTextEntry, icon, ...input }: Props) {
   const t = useTheme();
   const i18n = useI18n();
   const [focused, setFocused] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const translatedLabel = i18n.t(label);
   const hasPasswordToggle = Boolean(secureTextEntry);
+  // Keyboard suggestions, autocorrect and spell check on for ordinary text, and
+  // said explicitly rather than left to platform defaults: testers filling in a
+  // CV by hand got no suggestions at all. Off for addresses, codes, numbers
+  // and passwords, where a "correction" breaks the value.
+  const literal =
+    secureTextEntry ||
+    input.keyboardType === "email-address" ||
+    input.keyboardType === "url" ||
+    input.keyboardType === "number-pad" ||
+    input.autoCapitalize === "none" ||
+    input.autoCapitalize === "characters";
+  const typing = {
+    autoCorrect: input.autoCorrect ?? !literal,
+    spellCheck: input.spellCheck ?? !literal,
+    autoCapitalize: input.autoCapitalize ?? (literal ? "none" : "sentences"),
+  } as const;
   return (
     <View style={{ gap: t.spacing.xs }}>
       <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
@@ -63,6 +82,11 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
             overflow: "hidden",
           }}
         >
+        {icon ? (
+          <View style={{ paddingStart: 14, paddingTop: multiline ? 14 : 0 }}>
+            <Icon name={icon} size={t.icon.sm} color={t.color.muted} />
+          </View>
+        ) : null}
         <TextInput
           accessibilityLabel={translatedLabel}
           placeholderTextColor={t.color.subtle}
@@ -74,6 +98,7 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
             flex: 1,
             paddingVertical: 14,
             paddingHorizontal: 15,
+            ...(icon ? { paddingStart: 10 } : null),
             fontSize: t.font.size.body,
             fontFamily: t.font.family.ui,
             color: t.color.ink,
@@ -86,6 +111,7 @@ export function Input({ label, error, multiline, secureTextEntry, ...input }: Pr
             ...(multiline ? { minHeight: 120, textAlignVertical: "top" as const } : null),
           }}
           {...input}
+          {...typing}
           placeholder={input.placeholder ? i18n.t(input.placeholder) : undefined}
         />
         {hasPasswordToggle ? (

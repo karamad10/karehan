@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
-import { employmentTypeLabel, jobBadges, locationModeLabel, type JobBadgeTone } from "@talentsouq/shared";
+import { employmentTypeLabel, formatJobTitle, formatLocation, jobBadges, locationModeLabel, type JobBadgeTone } from "@talentsouq/shared";
 import { useTheme } from "../theme/useTheme";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
@@ -9,7 +9,7 @@ import { Badge, type BadgeTone } from "./Badge";
 import { Text } from "./Text";
 import { useI18n } from "../i18n/useI18n";
 import { tapLight } from "../lib/haptics";
-import { formatExperience } from "../jobs/experience";
+import { jobExperienceLabel } from "../jobs/experience";
 
 const BADGE_TONE: Record<JobBadgeTone, BadgeTone> = {
   apply: "brand",
@@ -76,7 +76,7 @@ export const JobCard = memo(function JobCard({
   const row = i18n.isRTL ? "row-reverse" : "row";
 
   const salary = formatSalary(job.salary_min, job.salary_max, job.salary_currency, i18n.isRTL);
-  const experience = formatExperience(job.experience_min, job.experience_max, i18n.t);
+  const experience = jobExperienceLabel(job, i18n.t);
 
   // One muted meta line instead of four icon+text clusters that wrapped to two rows.
   const meta = [
@@ -89,19 +89,30 @@ export const JobCard = memo(function JobCard({
 
   const badge = jobBadges(job)[0];
   const match_ = matchLabel(match);
-  // One "Featured" chip, whether the listing or its employer is featured.
-  const featured = job.is_featured || company?.isFeaturedEmployer;
+  // The listing's own Featured flag only. A Premium employer's badge used to
+  // tag every one of its jobs "Featured", so the word stopped meaning anything.
+  const featured = !!job.is_featured;
 
   return (
     <Card onPress={onPress}>
       <View style={{ flexDirection: row, gap: t.spacing.ms, alignItems: "flex-start" }}>
         {company?.logo_url ? (
-          <Image
-            source={{ uri: company.logo_url }}
-            contentFit="cover"
-            transition={150}
-            style={{ width: 44, height: 44, borderRadius: t.radius.md, backgroundColor: t.color.surface2 }}
-          />
+          // `contain` on a white tile: a wide logo (Triovate's wordmark) was
+          // cropped to its middle letters by `cover`.
+          <View
+            style={{
+              width: 44,
+              height: 44,
+              borderRadius: t.radius.md,
+              backgroundColor: "#FFFFFF",
+              borderWidth: 1,
+              borderColor: t.color.line,
+              padding: 4,
+              overflow: "hidden",
+            }}
+          >
+            <Image source={{ uri: company.logo_url }} contentFit="contain" transition={150} style={{ flex: 1 }} />
+          </View>
         ) : (
           <View
             style={{
@@ -133,7 +144,7 @@ export const JobCard = memo(function JobCard({
               color: t.color.ink,
             }}
           >
-            {job.title}
+            {formatJobTitle(job.title)}
           </Text>
           <View style={{ flexDirection: row, alignItems: "center", gap: 4, minWidth: 0 }}>
             <Text
@@ -141,7 +152,7 @@ export const JobCard = memo(function JobCard({
               numberOfLines={1}
               style={{ flexShrink: 1, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}
             >
-              {[company?.name, job.location_text].filter(Boolean).join(" · ")}
+              {[company?.name, formatLocation(job.location_text)].filter(Boolean).join(" · ")}
             </Text>
             {/* Only for employers a TRIOVATE admin has vetted; never self-awarded. */}
             {company?.verified ? (

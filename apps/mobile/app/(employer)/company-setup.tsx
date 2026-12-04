@@ -17,7 +17,7 @@ import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { uploadPublicImage } from "../../src/profile/storage";
 import { SetupProgress } from "../../src/profile/SetupProgress";
 import { useAuth } from "../../src/auth/useAuth";
-import { COMPANY_INDUSTRIES, COMPANY_SIZES } from "../../src/employer/companyOptions";
+import { COMPANY_INDUSTRIES, COMPANY_SIZES, companySizeLabel } from "../../src/employer/companyOptions";
 import { SOLO_TIER_ENABLED } from "../../src/billing/soloTier";
 import { errorText } from "../../src/lib/userError";
 
@@ -197,7 +197,7 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
           : "Tell candidates about your company.")}
       </Text>
       <Pressable accessibilityRole="button" disabled={uploadingLogo} onPress={pickLogo} hitSlop={t.spacing.sm} style={{ alignSelf: "flex-start", opacity: uploadingLogo ? 0.7 : 1 }}>
-        <Avatar uri={logo} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
+        <Avatar uri={logo} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} logo />
         {uploadingLogo ? <ActivityIndicator color={t.color.primary} style={{ marginTop: t.spacing.xs }} /> : <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, marginTop: t.spacing.xs }}>Change logo</Text>}
       </Pressable>
       <Controller control={control} name="company_name" render={({ field, fieldState }) => (<Input label={individual ? "Your name or business name" : "Company name"} value={field.value} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
@@ -207,7 +207,7 @@ function CompanyStep({ profile, onNext, onBack, isFirst, isLast }: StepProps & {
         <Input label="Trade licence number (optional)" value={license} onChangeText={setLicense} autoCapitalize="characters" />
       ) : null}
       <Controller control={control} name="industry" render={({ field }) => (<SearchSelectField label="Industry" value={field.value ?? undefined} options={COMPANY_INDUSTRIES.map((value) => ({ value, label: tr(value) }))} onChange={(value) => field.onChange(value ?? "")} searchPlaceholder="Search industries" />)} />
-      <Controller control={control} name="size" render={({ field }) => (<SearchSelectField label="Company size" value={field.value ?? undefined} options={COMPANY_SIZES.map((value) => ({ value, label: value }))} onChange={(value) => field.onChange(value ?? "")} />)} />
+      <Controller control={control} name="size" render={({ field }) => (<SearchSelectField label="Company size" value={field.value ?? undefined} options={COMPANY_SIZES.map((value) => ({ value, label: companySizeLabel(value, tr) ?? value }))} onChange={(value) => field.onChange(value ?? "")} />)} />
       <Controller control={control} name="hq_location" render={({ field }) => (<CityCountryField cityLabel="Headquarters city" countryLabel="Headquarters country" value={field.value ?? ""} onChange={field.onChange} />)} />
       <Controller control={control} name="website" render={({ field, fieldState }) => (<Input label="Website" autoCapitalize="none" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />)} />
     </StepShell>

@@ -52,6 +52,12 @@ export function useCvUpload() {
           .update({ cv_url: path })
           .eq("profile_id", uid);
         if (error) throw error;
+        // The name and date the profile's CV card shows. Separate from the
+        // write above, so a database without these columns yet still saves the CV.
+        await supabase
+          .from("job_seeker_profiles")
+          .update({ cv_file_name: name.slice(0, 200), cv_uploaded_at: new Date().toISOString() })
+          .eq("profile_id", uid);
         invalidate();
         setPct(1);
         setStatus("success");
@@ -121,6 +127,7 @@ export function useCvUpload() {
     try {
       await removeCv(uid);
       await supabase.from("job_seeker_profiles").update({ cv_url: null }).eq("profile_id", uid);
+      await supabase.from("job_seeker_profiles").update({ cv_file_name: null, cv_uploaded_at: null }).eq("profile_id", uid);
       invalidate();
       setStatus("idle");
       setFileName(undefined);

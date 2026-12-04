@@ -7,8 +7,10 @@ import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { SetupProgress } from "./SetupProgress";
 import { useMatchIntent } from "./useMatchIntent";
+import { useSeekerProfile } from "./useSeekerProfile";
 import {
   EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS, LOCATION_MODES, LOCATION_MODE_LABELS,
+  formatHeadline, formatLocation, inferSeniority, COUNTRY_BY_CODE,
   type MatchAnswers, type MatchAudience,
 } from "@talentsouq/shared";
 
@@ -90,6 +92,29 @@ export function CompanionSetupScreen({ audience }: { audience: MatchAudience }) 
   const [achievements, setAchievements] = useState(a?.achievements ?? "");
   const [salary, setSalary] = useState(a?.salaryMin ? String(a.salaryMin) : "");
 
+  // A seeker's first run starts from their own profile — current title, the
+  // level it implies, their city and their real skills — instead of a blank
+  // form with generic skills to tap. Testers typed a role from memory and
+  // picked "Teamwork" and "Problem-solving", and TalentAI matched on that.
+  const profile = useSeekerProfile();
+  // Filled once, during render when the profile first arrives (React's
+  // "adjust state on a prop change" pattern), not in an effect.
+  const [prefilled, setPrefilled] = useState(false);
+  if (seeker && !prefilled && profile.data && !a?.role) {
+    setPrefilled(true);
+    const p = profile.data;
+    const title = p.experience.find((e: any) => e.is_current)?.title ?? p.experience[0]?.title ?? p.seeker?.headline ?? "";
+    if (title && !role) setRole(formatHeadline(title));
+    const level = inferSeniority(title) ?? inferSeniority(p.seeker?.headline);
+    if (level && !seniority) setSeniority(level);
+    const country = p.seeker?.country_code ? COUNTRY_BY_CODE[p.seeker.country_code]?.en : null;
+    const place = formatLocation([p.seeker?.location, country].filter(Boolean).join(", "));
+    if (place && !locations) setLocations(place);
+    const own = p.skills.map((sk) => sk.name).filter((n): n is string => !!n);
+    if (own.length && !skills) setSkills(own.slice(0, 12).join(", "));
+  }
+  const profileSkills = seeker ? profile.data?.skills.map((sk) => sk.name).filter((n): n is string => !!n) ?? [] : [];
+
   const [skillsPickerOpen, setSkillsPickerOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const scrollRef = useRef<ScrollView>(null);
@@ -125,8 +150,9 @@ export function CompanionSetupScreen({ audience }: { audience: MatchAudience }) 
   const hasSkill = (s: string) => selectedSkills.some((x) => x.toLowerCase() === s.toLowerCase());
   const addSkill = (s: string) => { if (!hasSkill(s)) setSkills([...selectedSkills, s].join(", ")); };
   const removeSkill = (s: string) => setSkills(selectedSkills.filter((x) => x !== s).join(", "));
-  const suggestions = COMMON_SKILLS.filter((s) => !hasSkill(s)).slice(0, 4);
-  const skillOptions = COMMON_SKILLS.map((s) => ({ value: s, label: s }));
+  // The seeker's own profile skills come first, then the generic list.
+  const suggestions = [...profileSkills, ...COMMON_SKILLS].filter((s, i, all) => !hasSkill(s) && all.indexOf(s) === i).slice(0, 6);
+  const skillOptions = [...new Set([...profileSkills, ...COMMON_SKILLS])].map((s) => ({ value: s, label: s }));
 
   const goTo = (i: number) => setIndex(Math.max(0, Math.min(STEPS.length - 1, i)));
   const next = () => (index >= STEPS.length - 1 ? finish() : goTo(index + 1));
@@ -137,6 +163,9 @@ export function CompanionSetupScreen({ audience }: { audience: MatchAudience }) 
     <StepShell key="role" {...shell}>
       <StepTitle title={seeker ? "What role are you after?" : "Who are you hiring?"} subtitle="This anchors your matches." />
       <Input label="Role" value={role} onChangeText={setRole} placeholder={seeker ? "e.g. Senior Software Developer" : "e.g. React Native Engineer"} autoCapitalize="sentences" />
+      {seeker && role && profile.data?.seeker?.headline ? (
+        <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{tr("Filled in from your profile. Change it if you're after something different.")}</Text>
+      ) : null}
     </StepShell>,
     <StepShell key="level" {...shell}>
       <StepTitle title="What level?" subtitle="Pick the closest seniority." />
@@ -158,7 +187,7 @@ export function CompanionSetupScreen({ audience }: { audience: MatchAudience }) 
       ) : null}
       {suggestions.length ? (
         <View style={{ gap: 6 }}>
-          <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{tr("Top matching")}</Text>
+          <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{tr(suggestions.some((s) => profileSkills.includes(s)) ? "From your profile" : "Top matching")}</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {suggestions.map((s) => (
               <Chip key={s} label={`+ ${s}`} selected={false} onPress={() => addSkill(s)} />

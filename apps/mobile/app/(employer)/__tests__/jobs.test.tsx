@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react-native";
 import MyJobs from "../jobs";
 
 const mockPush = jest.fn();
@@ -80,7 +80,7 @@ describe("My jobs", () => {
     it("are behind one button rather than crowding the card", () => {
       render(<MyJobs />);
       expect(screen.queryByText("Duplicate")).toBeNull();
-      fireEvent.press(screen.getAllByLabelText("More actions")[0]);
+      fireEvent.press(screen.getAllByLabelText("More")[0]);
       expect(screen.getByText("Duplicate")).toBeOnTheScreen();
       expect(screen.getByText("Pause")).toBeOnTheScreen();
       expect(screen.getByText("Close listing")).toBeOnTheScreen();
@@ -88,24 +88,24 @@ describe("My jobs", () => {
 
     it("offer Publish, not Pause, for a draft", () => {
       render(<MyJobs />);
-      fireEvent.press(screen.getAllByLabelText("More actions")[1]);
+      fireEvent.press(screen.getAllByLabelText("More")[1]);
       expect(screen.getByText("Publish")).toBeOnTheScreen();
       expect(screen.queryByText("Pause")).toBeNull();
     });
 
     it("offer nothing but Duplicate once a listing is closed", () => {
       render(<MyJobs />);
-      fireEvent.press(screen.getAllByLabelText("More actions")[2]);
+      fireEvent.press(screen.getAllByLabelText("More")[2]);
       expect(screen.getByText("Duplicate")).toBeOnTheScreen();
       expect(screen.queryByText("Close listing")).toBeNull();
       expect(screen.queryByText("Publish")).toBeNull();
     });
 
-    it("run the action they name", () => {
+    it("run the action they name, once the sheet has closed", async () => {
       render(<MyJobs />);
-      fireEvent.press(screen.getAllByLabelText("More actions")[0]);
+      fireEvent.press(screen.getAllByLabelText("More")[0]);
       fireEvent.press(screen.getByText("Pause"));
-      expect(mockSetStatus).toHaveBeenCalledWith("j1", "paused");
+      await waitFor(() => expect(mockSetStatus).toHaveBeenCalledWith("j1", "paused"));
     });
   });
 });

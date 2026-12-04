@@ -1,3 +1,4 @@
+import { formatJobTitle, formatLocation } from "@talentsouq/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
@@ -19,12 +20,23 @@ export function useEmployerJobs() {
       // The applicant count comes back with the listing so the My Jobs card can
       // show "12 applicants" without a second round trip per job — it is the
       // one number an employer actually scans that list for.
+      // Status and date per application too, so each card can say how many
+      // are new (not yet looked at) and when the latest one came in.
       const { data } = await supabase
         .from("jobs")
-        .select("*, applications(count)")
+        .select("*, applications(status, created_at)")
         .eq("employer_id", orgId!)
         .order("created_at", { ascending: false });
-      return (data ?? []).map((j: any) => ({ ...j, applicant_count: j.applications?.[0]?.count ?? 0 }));
+      return (data ?? []).map((j: any) => {
+        const apps: { status: string; created_at: string }[] = j.applications ?? [];
+        const latest = apps.reduce<string | null>((max, a) => (!max || a.created_at > max ? a.created_at : max), null);
+        return {
+          ...j,
+          applicant_count: apps.length,
+          new_applicant_count: apps.filter((a) => a.status === "submitted").length,
+          latest_applied_at: latest,
+        };
+      });
     },
   });
   const invalidate = () => qc.invalidateQueries({ queryKey: ["employer-jobs", orgId] });
@@ -32,6 +44,9 @@ export function useEmployerJobs() {
   // filters (ilike) and displays never see empty strings.
   const normalizeJob = (input: PostJobInput) => ({
     ...input,
+    // "Senior manager accountant" → "Senior Manager Accountant", "chro" → "CHRO".
+    title: formatJobTitle(input.title),
+    location_text: input.location_text ? formatLocation(input.location_text) : input.location_text,
     apply_url: input.apply_url || null,
     nationality_requirement: input.nationality_requirement || null,
     designation: input.designation || null,

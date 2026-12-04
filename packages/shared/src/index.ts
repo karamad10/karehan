@@ -8,6 +8,7 @@ export * from "./profile-validation";
 export * from "./placeholder-text";
 export * from "./job-types";
 export * from "./job-labels";
+export * from "./text-format";
 export * from "./taxonomy";
 export * from "./employer-columns";
 export * from "./seeker-attributes";

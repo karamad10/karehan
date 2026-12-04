@@ -114,10 +114,13 @@ export default function JobsFeed() {
       {mode === "browse" ? (
         <>
           <Input
-            label="Search title, company, keyword"
+            label="Search jobs"
+            icon="search"
+            placeholder="Job title, company or keyword"
             value={keyword}
             onChangeText={setKeyword}
             autoCapitalize="none"
+            returnKeyType="search"
           />
           {cvMatch ? (
             <Button label="Match my CV" icon="ai" variant="secondary" size="sm" onPress={() => router.push("/(seeker)/cv-match")} />

@@ -20,14 +20,35 @@ export function Avatar({
   uri,
   monogram,
   size = "md",
+  logo = false,
 }: {
   uri?: string | null;
   monogram: string;
   size?: AvatarSize | number;
+  /** A company logo: shown whole on a white tile instead of cropped to fill. */
+  logo?: boolean;
 }) {
   const t = useTheme();
   const px = typeof size === "number" ? size : avatarSize[size];
   const radius = px >= avatarSize.lg ? t.radius.lg : t.radius.md;
+  if (uri && logo) {
+    return (
+      <View
+        style={{
+          width: px,
+          height: px,
+          borderRadius: radius,
+          backgroundColor: "#FFFFFF",
+          borderWidth: 1,
+          borderColor: t.color.line,
+          padding: Math.round(px * 0.1),
+          overflow: "hidden",
+        }}
+      >
+        <Image source={{ uri }} contentFit="contain" transition={150} style={{ flex: 1 }} />
+      </View>
+    );
+  }
   if (uri) {
     return (
       <Image

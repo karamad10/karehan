@@ -1,4 +1,4 @@
-import { answersToIntentText, matchAnswersSchema, matchIntentSchema, intentSkillSchema } from "../match-intent";
+import { answersToIntentText, inferSeniority, matchAnswersSchema, matchIntentSchema, intentSkillSchema } from "../match-intent";
 
 // answersToIntentText takes the schema's *parsed* (post-default) shape, where
 // locationModes/seniority/skills are always arrays — build fixtures through
@@ -85,5 +85,23 @@ describe("intentSkillSchema", () => {
 
   it("rejects an empty term", () => {
     expect(() => intentSkillSchema.parse({ term: "" })).toThrow();
+  });
+});
+
+describe("seniority from a title", () => {
+  it("reads the level a title states", () => {
+    expect(inferSeniority("CHRO")).toBe("executive");
+    expect(inferSeniority("Group Chief People Officer")).toBe("executive");
+    expect(inferSeniority("Head of HR")).toBe("executive");
+    expect(inferSeniority("Senior Product Designer")).toBe("senior");
+    expect(inferSeniority("HR Manager")).toBe("senior");
+    expect(inferSeniority("Junior Graphic Designer")).toBe("entry");
+    expect(inferSeniority("Accountant")).toBeUndefined();
+    expect(inferSeniority("HR Business Partner")).toBeUndefined();
+  });
+
+  it("does not repeat a level the role already states", () => {
+    const text = answersToIntentText({ role: "CHRO", seniority: ["senior"], locationModes: [], skills: [] }, "seeker");
+    expect(text.startsWith("CHRO seeking roles")).toBe(true);
   });
 });

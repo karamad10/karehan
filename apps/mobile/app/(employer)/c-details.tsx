@@ -11,7 +11,7 @@ import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { uploadPublicImage } from "../../src/profile/storage";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
-import { COMPANY_INDUSTRIES, COMPANY_SIZES } from "../../src/employer/companyOptions";
+import { COMPANY_INDUSTRIES, COMPANY_SIZES, companySizeLabel } from "../../src/employer/companyOptions";
 import { errorText } from "../../src/lib/userError";
 
 export default function CompanyDetails() {
@@ -93,7 +93,7 @@ export default function CompanyDetails() {
     <Screen scroll>
       <Display style={{ fontSize: 22 }}>Company details</Display>
       <Pressable accessibilityRole="button" disabled={uploadingLogo} onPress={pickLogo} hitSlop={theme.spacing.sm} style={{ alignSelf: "flex-start", opacity: uploadingLogo ? 0.7 : 1 }}>
-        <Avatar uri={logo} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} />
+        <Avatar uri={logo} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} logo />
         {uploadingLogo ? <ActivityIndicator color={theme.color.primary} style={{ marginTop: 4 }} /> : <Text style={{ color: theme.color.primary, fontSize: theme.font.size.meta, lineHeight: theme.font.line.meta, marginTop: theme.spacing.xs }}>Change logo</Text>}
       </Pressable>
       <Controller
@@ -119,7 +119,7 @@ export default function CompanyDetails() {
         control={control}
         name="size"
         render={({ field }) => (
-          <SearchSelectField label="Company size" value={field.value ?? undefined} options={COMPANY_SIZES.map((value) => ({ value, label: value }))} onChange={(value) => field.onChange(value ?? "")} />
+          <SearchSelectField label="Company size" value={field.value ?? undefined} options={COMPANY_SIZES.map((value) => ({ value, label: companySizeLabel(value, t) ?? value }))} onChange={(value) => field.onChange(value ?? "")} />
         )}
       />
       <Controller

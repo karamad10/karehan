@@ -1,4 +1,5 @@
-import { Modal, Pressable } from "react-native";
+import { useRef } from "react";
+import { Modal, Platform, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
@@ -14,6 +15,16 @@ export type SheetAction = {
 
 // Simple bottom-sheet action list (audit #10). Tap the scrim or an action to
 // dismiss; the action runs after close.
+//
+// "After close" matters. The action used to run in the same tick as close, and
+// iOS refuses to present a view controller while a modal is still animating
+// away: "Take photo" and "Choose from library" opened nothing at all, which is
+// the profile-photo bug testers reported. iOS now runs the action from
+// onDismiss, once the sheet is gone; Android, which has no such rule and no
+// onDismiss, after the fade.
+const ANDROID_FADE_MS = 250;
+/** iOS backstop: if onDismiss never arrives (it can be skipped when the parent unmounts the sheet), run anyway. */
+const IOS_FALLBACK_MS = 700;
 export function Sheet({
   visible,
   onClose,
@@ -28,8 +39,25 @@ export function Sheet({
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { isRTL, t: tr } = useI18n();
+  const pending = useRef<(() => void) | null>(null);
+  const runPending = () => {
+    const action = pending.current;
+    pending.current = null;
+    action?.();
+  };
+  const choose = (action: () => void) => {
+    pending.current = action;
+    onClose();
+    setTimeout(runPending, Platform.OS === "ios" ? IOS_FALLBACK_MS : ANDROID_FADE_MS);
+  };
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+      onDismiss={Platform.OS === "ios" ? runPending : undefined}
+    >
       <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
         <Pressable
           onPress={(e) => e.stopPropagation()}
@@ -65,7 +93,7 @@ export function Sheet({
             <Pressable
               key={a.label}
               accessibilityRole="button"
-              onPress={() => { onClose(); a.onPress(); }}
+              onPress={() => choose(a.onPress)}
               style={({ pressed }) => ({
                 flexDirection: isRTL ? "row-reverse" : "row",
                 alignItems: "center",
