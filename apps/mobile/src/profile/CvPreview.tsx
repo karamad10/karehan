@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { Pressable, View } from "react-native";
-import { formatHeadline, formatJobTitle, formatLocation, COUNTRY_BY_CODE } from "@talentsouq/shared";
+import { formatCityCountry, formatHeadline, formatJobTitle, COUNTRY_BY_CODE } from "@talentsouq/shared";
 import { Avatar, Card, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
@@ -59,7 +59,7 @@ export function CvPreview({ data, onEdit }: { data: ProfileData; onEdit: (sectio
   const row = i18n.isRTL ? "row-reverse" : "row";
   const { base, seeker, experience, education, skills, languages } = data;
   const country = seeker?.country_code ? COUNTRY_BY_CODE[seeker.country_code] : undefined;
-  const place = formatLocation([seeker?.location, country ? (i18n.language === "ar" ? country.ar : country.en) : null].filter(Boolean).join(", "));
+  const place = formatCityCountry(seeker?.location, country ? (i18n.language === "ar" ? country.ar : country.en) : null);
   const contact = [base?.email, seeker?.phone, place].filter(Boolean) as string[];
   const links = [seeker?.linkedin_url, seeker?.github_url, seeker?.website_url].filter(Boolean) as string[];
   const missing = (label: string) => (

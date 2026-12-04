@@ -10,7 +10,7 @@ import { useMatchIntent } from "./useMatchIntent";
 import { useSeekerProfile } from "./useSeekerProfile";
 import {
   EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS, LOCATION_MODES, LOCATION_MODE_LABELS,
-  formatHeadline, formatLocation, inferSeniority, COUNTRY_BY_CODE,
+  formatCityCountry, formatHeadline, inferSeniority, COUNTRY_BY_CODE,
   type MatchAnswers, type MatchAudience,
 } from "@talentsouq/shared";
 
@@ -108,7 +108,7 @@ export function CompanionSetupScreen({ audience }: { audience: MatchAudience }) 
     const level = inferSeniority(title) ?? inferSeniority(p.seeker?.headline);
     if (level && !seniority) setSeniority(level);
     const country = p.seeker?.country_code ? COUNTRY_BY_CODE[p.seeker.country_code]?.en : null;
-    const place = formatLocation([p.seeker?.location, country].filter(Boolean).join(", "));
+    const place = formatCityCountry(p.seeker?.location, country);
     if (place && !locations) setLocations(place);
     const own = p.skills.map((sk) => sk.name).filter((n): n is string => !!n);
     if (own.length && !skills) setSkills(own.slice(0, 12).join(", "));

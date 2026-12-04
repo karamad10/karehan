@@ -111,3 +111,17 @@ export function formatHeadline(raw: string | null | undefined): string {
   });
   return fixed.charAt(0).toUpperCase() + fixed.slice(1);
 }
+
+/**
+ * "Dubai" + "United Arab Emirates" → "Dubai, UAE", without saying the country
+ * twice when the city field already names it ("Dubai, UAE" + UAE was shown as
+ * "Dubai, UAE, UAE").
+ */
+export function formatCityCountry(city: string | null | undefined, country: string | null | undefined): string {
+  const c = formatLocation(city);
+  const k = formatLocation(country);
+  if (!k) return c;
+  if (!c) return k;
+  const parts = c.split(",").map((p) => p.trim().toLowerCase());
+  return parts.includes(k.toLowerCase()) ? c : `${c}, ${k}`;
+}

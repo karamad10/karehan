@@ -16,7 +16,14 @@ function formatSize(bytes?: number): string {
 // Presentational CV field for the four upload states. State + actions come from
 // useCvUpload() so the caller can also read `cv.isUploading` (e.g. to block form
 // submission while a CV is in flight).
-export function CvUploadField({ cv }: { cv: ReturnType<typeof useCvUpload> }) {
+export function CvUploadField({
+  cv,
+  attachedNote = "The CV on your profile.",
+}: {
+  cv: ReturnType<typeof useCvUpload>;
+  /** Shown under an attached CV whose file name is not known. Apply says it goes with the application. */
+  attachedNote?: string;
+}) {
   const t = useTheme();
   const { t: tr, isRTL } = useI18n();
   const { status, pct, fileName, fileSize, errorMessage, hasCv } = cv;
@@ -71,7 +78,7 @@ export function CvUploadField({ cv }: { cv: ReturnType<typeof useCvUpload> }) {
                 : showAttached
                   ? fileName
                     ? `${fileName}${fileSize ? ` · ${formatSize(fileSize)}` : ""}`
-                    : tr("Included with this application.")
+                    : tr(attachedNote)
                   : tr("PDF, DOC or DOCX, up to 10 MB. Optional but recommended.")}
           </Text>
         </View>

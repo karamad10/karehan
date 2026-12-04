@@ -36,7 +36,7 @@ export default function Apply() {
       </Text>
 
       {/* Inline CV attach — shared uploader with real progress + 4 states (#7) */}
-      <CvUploadField cv={cvUpload} />
+      <CvUploadField cv={cvUpload} attachedNote="Included with this application." />
 
       <Input label="Cover letter (optional)" value={cover} onChangeText={setCover} multiline maxLength={2000} />
       {error ? <Text raw style={{ color: t.color.danger }}>{tr(error)}</Text> : null}

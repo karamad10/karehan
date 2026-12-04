@@ -1,4 +1,4 @@
-import { formatHeadline, formatJobTitle, formatLocation } from "../text-format";
+import { formatCityCountry, formatHeadline, formatJobTitle, formatLocation } from "../text-format";
 
 describe("formatJobTitle", () => {
   it.each([
@@ -45,5 +45,14 @@ describe("formatHeadline", () => {
     expect(formatHeadline("operational risk manager looking for something")).toBe("Operational risk manager looking for something");
     expect(formatHeadline("hr leader, ex-ceo")).toBe("HR leader, ex-CEO");
     expect(formatHeadline("it is great")).toBe("It is great");
+  });
+});
+
+describe("formatCityCountry", () => {
+  it("does not repeat the country", () => {
+    expect(formatCityCountry("Dubai, UAE", "United Arab Emirates")).toBe("Dubai, UAE");
+    expect(formatCityCountry("Dubai", "United Arab Emirates")).toBe("Dubai, UAE");
+    expect(formatCityCountry("", "Syria")).toBe("Syria");
+    expect(formatCityCountry("Amsterdam ", null)).toBe("Amsterdam");
   });
 });

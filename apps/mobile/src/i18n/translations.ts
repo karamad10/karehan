@@ -1515,5 +1515,6 @@ export const translations: Record<Language, Record<string, string>> = {
     "Add headline": "أضف عنواناً مهنياً",
     "No summary yet.": "لا يوجد ملخص بعد.",
     "No links yet.": "لا توجد روابط بعد.",
+    "The CV on your profile.": "السيرة الذاتية المرفوعة في ملفك.",
   },
 };

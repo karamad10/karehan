@@ -16,7 +16,7 @@ import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
 import { LINKS, openInApp } from "../../src/lib/links";
 import { countryDisplayName } from "../../src/lib/countryOptions";
-import { COUNTRY_BY_CODE, formatHeadline, formatJobTitle, formatLocation } from "@talentsouq/shared";
+import { COUNTRY_BY_CODE, formatCityCountry, formatHeadline, formatJobTitle } from "@talentsouq/shared";
 import { formatDate } from "../../src/lib/formatDate";
 
 /**
@@ -97,7 +97,7 @@ export default function SeekerProfile() {
   // sign-ups were never asked) is prompted to add it instead.
   const fullName = base?.full_name?.trim() || null;
   const country = seeker?.country_code ? COUNTRY_BY_CODE[seeker.country_code] : undefined;
-  const locationLabel = formatLocation([seeker?.location, country ? (language === "ar" ? country.ar : country.en) : null].filter(Boolean).join(", ")) || null;
+  const locationLabel = formatCityCountry(seeker?.location, country ? (language === "ar" ? country.ar : country.en) : null) || null;
   const completenessInput = { hasPhoto:!!base?.avatar_url, hasHeadline:!!seeker?.headline, hasBio:!!seeker?.bio, experienceCount:experience.length, educationCount:education.length, skillCount:skills.length, hasCv:!!seeker?.cv_url };
   const hasDetails = !!(seeker?.nationality || seeker?.desired_salary || (data.languages ?? []).length);
   const hasLinks = !!(seeker?.linkedin_url || seeker?.github_url || seeker?.website_url);
