@@ -12,6 +12,7 @@ const ITEMS = [
   { href: "/content", label: "Content", kicker: "Taxonomy" },
   { href: "/broadcasts", label: "Broadcasts", kicker: "Comms" },
   { href: "/health", label: "Health", kicker: "Live" },
+  { href: "/testers", label: "Testers", kicker: "Beta" },
   { href: "/test-data", label: "Test data", kicker: "Clean-up" },
 ];
 

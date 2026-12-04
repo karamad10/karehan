@@ -198,6 +198,27 @@ export type Database = {
         }
         Relationships: []
       }
+      beta_testers: {
+        Row: {
+          added_at: string
+          email: string
+          note: string | null
+          store: string
+        }
+        Insert: {
+          added_at?: string
+          email: string
+          note?: string | null
+          store?: string
+        }
+        Update: {
+          added_at?: string
+          email?: string
+          note?: string | null
+          store?: string
+        }
+        Relationships: []
+      }
       application_notes: {
         Row: {
           application_id: string
@@ -2478,6 +2499,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_beta_testers: {
+        Args: never
+        Returns: {
+          added_at: string
+          devices: string[]
+          email: string
+          email_confirmed: boolean
+          full_name: string
+          last_sign_in_at: string
+          note: string
+          role: string
+          signed_up_at: string
+          store: string
+          user_id: string
+        }[]
+      }
       accept_organization_invite: { Args: { p_token: string }; Returns: string }
       add_or_link_certification: { Args: { p_name: string }; Returns: string }
       add_or_link_skill: { Args: { p_name: string }; Returns: string }
