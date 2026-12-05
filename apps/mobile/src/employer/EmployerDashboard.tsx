@@ -92,10 +92,17 @@ export function EmployerDashboard() {
           Search verified talent across the Gulf, Syria and international markets.
         </Text>
         <Button label="Search now" icon="search" onPress={() => router.push("/(employer)/find-candidates")} />
-        {showQuickHire ? (
-          <Button label="Quick Hire" icon="ai" variant="secondary" onPress={() => router.push("/(employer)/quick-hire")} />
-        ) : null}
-        <Button label="Saved searches & CV folders" icon="folder" variant="secondary" onPress={() => router.push("/(employer)/folders")} />
+        {/* Two secondary tools side by side instead of two full-width bars. */}
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
+          {showQuickHire ? (
+            <View style={{ flex: 1 }}>
+              <Button label="Quick Hire" icon="ai" variant="secondary" size="sm" onPress={() => router.push("/(employer)/quick-hire")} />
+            </View>
+          ) : null}
+          <View style={{ flex: 1 }}>
+            <Button label="Saved & Folders" icon="folder" variant="secondary" size="sm" onPress={() => router.push("/(employer)/folders")} />
+          </View>
+        </View>
       </SectionCard>
 
       {/* Section 2 — Vacancy Management. Absent entirely on a plan that cannot

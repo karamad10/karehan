@@ -5,7 +5,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import * as WebBrowser from "expo-web-browser";
 import {
-  ageFromDob,
   CANDIDATE_SORTS,
   CANDIDATE_SORT_LABELS,
   countCandidateFilters,
@@ -14,11 +13,9 @@ import {
   formatHeadline,
   formatLocation,
 } from "@talentsouq/shared";
-import { Avatar, Button, Chip, ChoiceRow, EmptyState, ErrorState, FormNotice, FormSection, Icon, Input, PageTitle, SearchSelectField, SearchSelectModal, SettingsRow, SkeletonList, Text } from "../../src/ui";
+import { Avatar, Button, ChoiceRow, EmptyState, ErrorState, FormNotice, FormSection, Icon, Input, PageTitle, SearchSelectModal, SettingsRow, Sheet, type SheetAction, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
-import type { IconName } from "../../src/ui/Icon";
 import { useI18n } from "../../src/i18n/useI18n";
-import { countryDisplayName } from "../../src/lib/countryOptions";
 import { supabase } from "../../src/lib/supabase";
 import { useDebouncedValue } from "../../src/lib/useDebouncedValue";
 import { functionErrorMessage, isQuotaExhausted } from "../../src/lib/functionError";
@@ -188,6 +185,7 @@ export default function FindCandidates() {
   };
 
   const [sortOpen, setSortOpen] = useState(false);
+  const [menuFor, setMenuFor] = useState<DirectorySeeker | null>(null);
   const [jobOpen, setJobOpen] = useState(false);
   const selectedJobTitle = activeJobs.find((j: any) => j.id === selectedJob)?.title as string | undefined;
   const header = (
@@ -238,16 +236,7 @@ export default function FindCandidates() {
     </View>
   );
 
-  const metaLine = (s: DirectorySeeker) => {
-    const age = ageFromDob(s.dateOfBirth);
-    const parts = [
-      countryDisplayName(s.nationality, i18n.language),
-      age != null ? i18n.t("{age} yrs", { age }) : null,
-      s.totalExperienceYears != null ? i18n.t("{years}y exp", { years: s.totalExperienceYears }) : null,
-      s.visaStatus ? i18n.t(VISA_STATUS_LABELS[s.visaStatus as keyof typeof VISA_STATUS_LABELS]) : null,
-    ].filter(Boolean);
-    return parts.join(" · ");
-  };
+
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
@@ -287,121 +276,126 @@ export default function FindCandidates() {
         }
         renderItem={({ item: s }) => {
           const invited = selectedJob ? invitedKey.has(`${selectedJob}:${s.id}`) : false;
-          const meta = metaLine(s);
+          const unlocked = unlocks.isUnlocked(s.id);
+          const facts = [
+            s.location ? formatLocation(s.location) : null,
+            s.totalExperienceYears != null ? i18n.t("{years} yrs", { years: s.totalExperienceYears }) : null,
+            s.visaStatus ? i18n.t(VISA_STATUS_LABELS[s.visaStatus as keyof typeof VISA_STATUS_LABELS]) : null,
+          ].filter(Boolean).join(" · ");
+          const skills = s.skills.slice(0, 3).join(", ") + (s.skills.length > 3 ? ` +${s.skills.length - 3}` : "");
+          const inviting = pendingAction?.type === "invite" && pendingAction.seekerId === s.id;
           return (
-            <View style={{ backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: t.card.borderWidth, borderRadius: t.radius.lg, padding: t.spacing.md, gap: t.spacing.ms, ...t.card.shadow }}>
-              <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12 }}>
+            <View>
+              {/* A candidate is a quiet card: who, what, where, then their
+                  skills as a line of text. The whole card opens the actions;
+                  the one thing done most, Invite, has its own round button. */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={s.name}
+                onPress={() => setMenuFor(s)}
+                style={({ pressed }) => ({
+                  backgroundColor: t.color.surface,
+                  borderColor: t.color.line,
+                  borderWidth: t.card.borderWidth,
+                  borderRadius: t.radius.lg,
+                  padding: t.spacing.md,
+                  flexDirection: i18n.isRTL ? "row-reverse" : "row",
+                  gap: t.spacing.ms,
+                  opacity: pressed ? 0.9 : 1,
+                  ...t.card.shadow,
+                })}
+              >
                 <Avatar uri={s.avatarUrl} monogram={(s.name[0] ?? "C").toUpperCase()} size={44} />
-                <View style={{ flex: 1 }}>
-                  <Text raw numberOfLines={1} style={{ fontSize: t.font.size.title, lineHeight: t.font.line.title, fontFamily: t.font.family.uiBold, color: t.color.ink }}>{s.name}</Text>
-                  {s.headline ? <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta }} numberOfLines={1}>{formatHeadline(s.headline)}</Text> : null}
-                  {s.location ? (
-                    <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
-                      <Icon name="location" size={12} color={t.color.muted} />
-                      <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }} numberOfLines={1}>{formatLocation(s.location)}</Text>
-                    </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+                  <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 6 }}>
+                    <Text raw numberOfLines={1} style={{ flexShrink: 1, fontSize: t.font.size.title, lineHeight: t.font.line.title, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
+                      {s.name}
+                    </Text>
+                    {!unlocked ? <Icon name="lock" size={12} color={t.color.subtle} /> : null}
+                  </View>
+                  {s.headline ? (
+                    <Text raw numberOfLines={1} style={{ color: t.color.ink, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+                      {formatHeadline(s.headline)}
+                    </Text>
+                  ) : null}
+                  {facts ? (
+                    <Text raw numberOfLines={1} style={{ color: t.color.muted, fontSize: t.font.size.micro, lineHeight: t.font.line.micro }}>
+                      {facts}
+                    </Text>
+                  ) : null}
+                  {skills ? (
+                    <Text raw numberOfLines={1} style={{ color: t.color.muted, fontSize: t.font.size.micro, lineHeight: t.font.line.micro, marginTop: 4 }}>
+                      {skills}
+                    </Text>
                   ) : null}
                 </View>
-                {sort === "most_relevant" && (s as any).match > 0 ? (
-                  <View style={{ alignItems: i18n.isRTL ? "flex-start" : "flex-end", gap: 3 }}>
-                    <Text style={{ color: t.color.muted, fontSize: t.font.size.micro, fontFamily: t.font.family.uiBold }}>{i18n.t("Match")}</Text>
-                    <View style={{ flexDirection: "row", gap: 3 }}>
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <View key={n} style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: n <= (s as any).match ? t.color.primary : t.color.line }} />
-                      ))}
+                <View style={{ alignItems: i18n.isRTL ? "flex-start" : "flex-end", justifyContent: "space-between", gap: t.spacing.sm }}>
+                  {s.desiredSalary ? (
+                    <View style={{ alignItems: i18n.isRTL ? "flex-start" : "flex-end" }}>
+                      <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta, fontFamily: t.font.family.uiMedium }}>
+                        {`${s.desiredSalary.toLocaleString("en-US")} ${s.desiredSalaryCurrency ?? ""}`.trim()}
+                      </Text>
+                      <Text style={{ color: t.color.subtle, fontSize: t.font.size.micro }}>Desired</Text>
                     </View>
-                  </View>
-                ) : s.desiredSalary ? (
-                  <View style={{ alignItems: i18n.isRTL ? "flex-start" : "flex-end" }}>
-                    <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}>
-                      {s.desiredSalary.toLocaleString()} {s.desiredSalaryCurrency ?? ""}
-                    </Text>
-                    <Text style={{ color: t.color.muted, fontSize: t.font.size.micro }}>{i18n.t("Desired")}</Text>
-                  </View>
-                ) : null}
-              </View>
-              {meta ? <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }} numberOfLines={1}>{meta}</Text> : null}
-              {s.skills.length ? (
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                  {s.skills.slice(0, 5).map((sk) => <Chip key={sk} label={sk} />)}
-                  {s.skills.length > 5 ? <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, alignSelf: "center" }}>{`+${s.skills.length - 5}`}</Text> : null}
+                  ) : (
+                    <View />
+                  )}
+                  {invited ? (
+                    <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: t.color.successTint }}>
+                      <Icon name="check" size={t.icon.sm} color={t.color.successDeep} />
+                    </View>
+                  ) : (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={selectedJobTitle ? i18n.t("Invite to {job}", { job: selectedJobTitle }) : i18n.t("Invite to apply")}
+                      disabled={!!pendingAction}
+                      onPress={() => invite(s)}
+                      hitSlop={8}
+                      style={({ pressed }) => ({
+                        width: 36,
+                        height: 36,
+                        borderRadius: 18,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: t.color.primary,
+                        opacity: pendingAction ? 0.5 : pressed ? 0.8 : 1,
+                      })}
+                    >
+                      {inviting ? <ActivityIndicator size="small" color={t.color.onPrimary} /> : <Icon name="send" size={t.icon.sm} color={t.color.onPrimary} />}
+                    </Pressable>
+                  )}
                 </View>
-              ) : null}
-              {/* One quiet footer instead of four boxed buttons: text actions
-                  on one side, a single compact Invite on the other. */}
-              <View
-                style={{
-                  flexDirection: i18n.isRTL ? "row-reverse" : "row",
-                  alignItems: "center",
-                  gap: t.spacing.md,
-                  borderTopWidth: 1,
-                  borderTopColor: t.color.line,
-                  paddingTop: t.spacing.ms,
-                }}
-              >
-                <CardAction
-                  icon={unlocks.isUnlocked(s.id) ? "person" : "lock"}
-                  label={unlocks.isUnlocked(s.id) ? "Profile" : "Unlock"}
-                  busy={unlocks.unlockingId === s.id}
-                  disabled={!!pendingAction}
-                  onPress={() => openProfile(s)}
-                />
-                {s.hasCv ? (
-                  <CardAction
-                    icon="doc"
-                    label="CV"
-                    busy={pendingAction?.type === "cv" && pendingAction.seekerId === s.id}
-                    disabled={!!pendingAction}
-                    onPress={() => openCv(s)}
-                  />
-                ) : null}
-                <CardAction
-                  icon="folder"
-                  label="Save"
-                  busy={pendingAction?.type === "folder" && pendingAction.seekerId === s.id}
-                  disabled={!!pendingAction}
-                  onPress={() => folders.folders.length ? setFolderCandidate(s) : Alert.alert(i18n.t("No folders yet"), i18n.t("Create a CV folder first."))}
-                />
-                <View style={{ flex: 1 }} />
-                {invited ? (
-                  <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
-                    <Icon name="check" size={t.icon.xs} color={t.color.successDeep} />
-                    <Text style={{ color: t.color.successDeep, fontSize: t.font.size.meta, fontFamily: t.font.family.uiMedium }}>Invited</Text>
-                  </View>
-                ) : (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={selectedJobTitle ? i18n.t("Invite to {job}", { job: selectedJobTitle }) : i18n.t("Invite to apply")}
-                    disabled={!!pendingAction}
-                    onPress={() => invite(s)}
-                    hitSlop={6}
-                    style={({ pressed }) => ({
-                      flexDirection: i18n.isRTL ? "row-reverse" : "row",
-                      alignItems: "center",
-                      gap: 6,
-                      backgroundColor: t.color.primary,
-                      borderRadius: t.radius.pill,
-                      paddingHorizontal: 14,
-                      height: 34,
-                      opacity: pendingAction ? 0.5 : pressed ? 0.85 : 1,
-                    })}
-                  >
-                    {pendingAction?.type === "invite" && pendingAction.seekerId === s.id ? (
-                      <ActivityIndicator size="small" color={t.color.onPrimary} />
-                    ) : (
-                      <Icon name="send" size={t.icon.xs} color={t.color.onPrimary} />
-                    )}
-                    <Text style={{ color: t.color.onPrimary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiMedium }}>Invite</Text>
-                  </Pressable>
-                )}
-              </View>
+              </Pressable>
               {cvProblem?.seekerId === s.id ? (
-                <FormNotice tone="warning" title={i18n.t("Couldn't open the CV")} message={cvProblem.message} />
+                <View style={{ marginTop: t.spacing.sm }}>
+                  <FormNotice tone="warning" title={i18n.t("Couldn't open the CV")} message={cvProblem.message} />
+                </View>
               ) : null}
             </View>
           );
         }}
       />
+      {menuFor ? (
+        <Sheet
+          visible
+          onClose={() => setMenuFor(null)}
+          title={menuFor.name}
+          actions={[
+            unlocks.isUnlocked(menuFor.id)
+              ? { label: "View profile", icon: "person", onPress: () => openProfile(menuFor) }
+              : { label: "Unlock profile", icon: "lock", onPress: () => openProfile(menuFor) },
+            ...(menuFor.hasCv ? [{ label: "View CV", icon: "doc", onPress: () => openCv(menuFor) } as SheetAction] : []),
+            {
+              label: "Save to folder",
+              icon: "folder",
+              onPress: () => (folders.folders.length ? setFolderCandidate(menuFor) : Alert.alert(i18n.t("No folders yet"), i18n.t("Create a CV folder first."))),
+            },
+            ...(selectedJob && !invitedKey.has(`${selectedJob}:${menuFor.id}`)
+              ? [{ label: selectedJobTitle ? i18n.t("Invite to {job}", { job: selectedJobTitle }) : "Invite to apply", icon: "send", onPress: () => invite(menuFor) } as SheetAction]
+              : []),
+          ]}
+        />
+      ) : null}
       <SearchSelectModal
         visible={!!folderCandidate}
         onClose={() => setFolderCandidate(null)}
@@ -411,37 +405,5 @@ export default function FindCandidates() {
         searchPlaceholder="Search folders"
       />
     </SafeAreaView>
-  );
-}
-
-/** A small text action in a candidate card's footer: icon and word, no box. */
-function CardAction({
-  icon, label, onPress, busy, disabled,
-}: {
-  icon: IconName;
-  label: string;
-  onPress: () => void;
-  busy?: boolean;
-  disabled?: boolean;
-}) {
-  const t = useTheme();
-  const { isRTL } = useI18n();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      disabled={disabled || busy}
-      hitSlop={10}
-      style={({ pressed }) => ({
-        flexDirection: isRTL ? "row-reverse" : "row",
-        alignItems: "center",
-        gap: 5,
-        minHeight: 34,
-        opacity: disabled ? 0.4 : pressed ? 0.6 : 1,
-      })}
-    >
-      {busy ? <ActivityIndicator size="small" color={t.color.primary} /> : <Icon name={icon} size={t.icon.sm} color={t.color.ink} />}
-      <Text style={{ color: t.color.ink, fontSize: t.font.size.meta, fontFamily: t.font.family.uiMedium }}>{label}</Text>
-    </Pressable>
   );
 }
