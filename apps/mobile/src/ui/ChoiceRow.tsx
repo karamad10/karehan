@@ -44,13 +44,13 @@ export function ChoiceRow({
           flexDirection: row,
           alignItems: "center",
           gap: t.spacing.ms,
-          minHeight: 52,
+          minHeight: 46,
           borderBottomWidth: 1,
           borderBottomColor: error ? t.color.danger : t.color.line,
           opacity: pressed ? 0.7 : 1,
         })}
       >
-        <Text raw numberOfLines={1} style={{ color: t.color.muted, fontSize: t.font.size.body, lineHeight: t.font.line.body, flexShrink: 0 }}>
+        <Text raw numberOfLines={1} style={{ color: t.color.muted, fontSize: t.font.size.meta + 1, lineHeight: t.font.line.meta, flexShrink: 0 }}>
           {tr(label)}
         </Text>
         <View style={{ flex: 1, minWidth: 0, flexDirection: row, alignItems: "center", justifyContent: "flex-end", gap: t.spacing.xs }}>
@@ -61,8 +61,8 @@ export function ChoiceRow({
             style={{
               flexShrink: 1,
               color: value ? t.color.ink : t.color.subtle,
-              fontSize: t.font.size.body,
-              lineHeight: t.font.line.body,
+              fontSize: t.font.size.meta + 1,
+              lineHeight: t.font.line.meta,
               textAlign: isRTL ? "left" : "right",
             }}
           >
@@ -74,7 +74,7 @@ export function ChoiceRow({
             <Icon name="close" size={t.icon.sm} color={t.color.subtle} />
           </Pressable>
         ) : null}
-        <Icon name={isRTL ? "chevronLeft" : "chevronRight"} size={t.icon.sm} color={t.color.muted} />
+        <Icon name={isRTL ? "chevronLeft" : "chevronRight"} size={t.icon.xs} color={t.color.muted} />
       </Pressable>
       {error ? <Text raw style={{ color: t.color.danger, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>{tr(error)}</Text> : null}
     </View>

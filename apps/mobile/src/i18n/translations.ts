@@ -1563,5 +1563,6 @@ export const translations: Record<Language, Record<string, string>> = {
     "Invite to {job}": "ادعُ إلى {job}",
     "+ Add a short bio": "+ أضف نبذة قصيرة",
     "Edit bio": "تعديل النبذة",
+    "Invite": "دعوة",
   },
 };

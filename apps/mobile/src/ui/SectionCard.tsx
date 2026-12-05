@@ -26,7 +26,10 @@ export function SectionCard({
   count,
   children,
   style,
+  accentIcon = false,
 }: {
+  /** Refresh: tint the bare icon with the warm accent (the Home dashboards). */
+  accentIcon?: boolean;
   label: string;
   /**
    * A tally shown after the title ("Folders · 3"). Passed separately so the
@@ -63,7 +66,7 @@ export function SectionCard({
               anchor per section without a second accent colour. */}
           {icon && !t.iconChip ? (
             // Refresh: the icon bare, in ink, the way a document heading carries one.
-            <Icon name={icon} size={t.icon.lg} color={t.sectionIcon} />
+            <Icon name={icon} size={t.icon.lg} color={accentIcon ? t.sectionIcon : t.color.ink} />
           ) : icon ? (
             <View
               style={{

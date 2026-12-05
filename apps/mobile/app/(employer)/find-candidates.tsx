@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Alert, View } from "react-native";
+import { ActivityIndicator, Alert, View, Pressable } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
@@ -16,6 +16,7 @@ import {
 } from "@talentsouq/shared";
 import { Avatar, Button, Chip, ChoiceRow, EmptyState, ErrorState, FormNotice, FormSection, Icon, Input, PageTitle, SearchSelectField, SearchSelectModal, SettingsRow, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
+import type { IconName } from "../../src/ui/Icon";
 import { useI18n } from "../../src/i18n/useI18n";
 import { countryDisplayName } from "../../src/lib/countryOptions";
 import { supabase } from "../../src/lib/supabase";
@@ -326,54 +327,74 @@ export default function FindCandidates() {
                   {s.skills.length > 5 ? <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, alignSelf: "center" }}>{`+${s.skills.length - 5}`}</Text> : null}
                 </View>
               ) : null}
-              {/* Short labels so the three never wrap: the main action, Invite,
-                  gets the full width underneath. No CV means no CV button. */}
-              <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label={unlocks.isUnlocked(s.id) ? "Profile" : "Unlock"}
-                    icon={unlocks.isUnlocked(s.id) ? "person" : "lock"}
-                    size="sm"
-                    variant="secondary"
-                    loading={unlocks.unlockingId === s.id}
-                    disabled={!!pendingAction}
-                    onPress={() => openProfile(s)}
-                  />
-                </View>
+              {/* One quiet footer instead of four boxed buttons: text actions
+                  on one side, a single compact Invite on the other. */}
+              <View
+                style={{
+                  flexDirection: i18n.isRTL ? "row-reverse" : "row",
+                  alignItems: "center",
+                  gap: t.spacing.md,
+                  borderTopWidth: 1,
+                  borderTopColor: t.color.line,
+                  paddingTop: t.spacing.ms,
+                }}
+              >
+                <CardAction
+                  icon={unlocks.isUnlocked(s.id) ? "person" : "lock"}
+                  label={unlocks.isUnlocked(s.id) ? "Profile" : "Unlock"}
+                  busy={unlocks.unlockingId === s.id}
+                  disabled={!!pendingAction}
+                  onPress={() => openProfile(s)}
+                />
                 {s.hasCv ? (
-                  <View style={{ flex: 1 }}>
-                    <Button
-                      label="CV"
-                      icon="doc"
-                      size="sm"
-                      variant="secondary"
-                      loading={pendingAction?.type === "cv" && pendingAction.seekerId === s.id}
-                      disabled={!!pendingAction}
-                      onPress={() => openCv(s)}
-                    />
-                  </View>
-                ) : null}
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label="Save"
-                    icon="folder"
-                    size="sm"
-                    variant="secondary"
-                    loading={pendingAction?.type === "folder" && pendingAction.seekerId === s.id}
+                  <CardAction
+                    icon="doc"
+                    label="CV"
+                    busy={pendingAction?.type === "cv" && pendingAction.seekerId === s.id}
                     disabled={!!pendingAction}
-                    onPress={() => folders.folders.length ? setFolderCandidate(s) : Alert.alert(i18n.t("No folders yet"), i18n.t("Create a CV folder first."))}
+                    onPress={() => openCv(s)}
                   />
-                </View>
+                ) : null}
+                <CardAction
+                  icon="folder"
+                  label="Save"
+                  busy={pendingAction?.type === "folder" && pendingAction.seekerId === s.id}
+                  disabled={!!pendingAction}
+                  onPress={() => folders.folders.length ? setFolderCandidate(s) : Alert.alert(i18n.t("No folders yet"), i18n.t("Create a CV folder first."))}
+                />
+                <View style={{ flex: 1 }} />
+                {invited ? (
+                  <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
+                    <Icon name="check" size={t.icon.xs} color={t.color.successDeep} />
+                    <Text style={{ color: t.color.successDeep, fontSize: t.font.size.meta, fontFamily: t.font.family.uiMedium }}>Invited</Text>
+                  </View>
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={selectedJobTitle ? i18n.t("Invite to {job}", { job: selectedJobTitle }) : i18n.t("Invite to apply")}
+                    disabled={!!pendingAction}
+                    onPress={() => invite(s)}
+                    hitSlop={6}
+                    style={({ pressed }) => ({
+                      flexDirection: i18n.isRTL ? "row-reverse" : "row",
+                      alignItems: "center",
+                      gap: 6,
+                      backgroundColor: t.color.primary,
+                      borderRadius: t.radius.pill,
+                      paddingHorizontal: 14,
+                      height: 34,
+                      opacity: pendingAction ? 0.5 : pressed ? 0.85 : 1,
+                    })}
+                  >
+                    {pendingAction?.type === "invite" && pendingAction.seekerId === s.id ? (
+                      <ActivityIndicator size="small" color={t.color.onPrimary} />
+                    ) : (
+                      <Icon name="send" size={t.icon.xs} color={t.color.onPrimary} />
+                    )}
+                    <Text style={{ color: t.color.onPrimary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiMedium }}>Invite</Text>
+                  </Pressable>
+                )}
               </View>
-              <Button
-                label={invited ? "Invited" : selectedJobTitle ? i18n.t("Invite to {job}", { job: selectedJobTitle }) : "Invite to apply"}
-                icon={invited ? "check" : "send"}
-                size="sm"
-                variant={invited ? "secondary" : "primary"}
-                loading={pendingAction?.type === "invite" && pendingAction.seekerId === s.id}
-                disabled={invited || !!pendingAction}
-                onPress={() => !invited && invite(s)}
-              />
               {cvProblem?.seekerId === s.id ? (
                 <FormNotice tone="warning" title={i18n.t("Couldn't open the CV")} message={cvProblem.message} />
               ) : null}
@@ -390,5 +411,37 @@ export default function FindCandidates() {
         searchPlaceholder="Search folders"
       />
     </SafeAreaView>
+  );
+}
+
+/** A small text action in a candidate card's footer: icon and word, no box. */
+function CardAction({
+  icon, label, onPress, busy, disabled,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  busy?: boolean;
+  disabled?: boolean;
+}) {
+  const t = useTheme();
+  const { isRTL } = useI18n();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      disabled={disabled || busy}
+      hitSlop={10}
+      style={({ pressed }) => ({
+        flexDirection: isRTL ? "row-reverse" : "row",
+        alignItems: "center",
+        gap: 5,
+        minHeight: 34,
+        opacity: disabled ? 0.4 : pressed ? 0.6 : 1,
+      })}
+    >
+      {busy ? <ActivityIndicator size="small" color={t.color.primary} /> : <Icon name={icon} size={t.icon.sm} color={t.color.ink} />}
+      <Text style={{ color: t.color.ink, fontSize: t.font.size.meta, fontFamily: t.font.family.uiMedium }}>{label}</Text>
+    </Pressable>
   );
 }
