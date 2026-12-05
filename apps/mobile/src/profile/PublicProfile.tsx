@@ -1,6 +1,6 @@
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { Screen, Text, Button, Chip, Icon, type IconName, SkeletonList, SectionCard, EmptyState, InfoRows } from "../ui";
+import { Screen, Text, Button, Chip, Icon, type IconName, SkeletonList, SectionCard, EmptyState, InfoRows, PillButton } from "../ui";
 import { AboutBlock } from "./AboutBlock";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
@@ -67,9 +67,24 @@ export function PublicProfile({ userId, base }: { userId?: string; base: Base })
         following={data.following_count}
         onFollowers={() => openList("followers")}
         onFollowing={() => openList("following")}
-      />
+        bio={t.design === "refresh" ? data.bio : undefined}
+      >
+        {/* Refresh: the two actions as small pills on the network line. */}
+        {t.design === "refresh" && !data.is_self ? (
+          <View style={{ flexDirection: isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
+            <PillButton
+              label={data.is_following ? "Following" : "Follow"}
+              icon={data.is_following ? "check" : "add"}
+              tone={data.is_following ? "outline" : "solid"}
+              loading={toggleFollow.isPending}
+              onPress={() => toggleFollow.mutate(!data.is_following)}
+            />
+            <PillButton label="Message" icon="message" onPress={openMessages} />
+          </View>
+        ) : null}
+      </ProfileHero>
 
-      {data.is_self ? (
+      {t.design !== "refresh" ? (data.is_self ? (
         <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, textAlign: "center" }}>
           {tr("This is your public profile.")}
         </Text>
@@ -85,20 +100,16 @@ export function PublicProfile({ userId, base }: { userId?: string; base: Base })
             />
           </View>
           <View style={{ flex: 1 }}>
-            <Button
-              label="Message"
-              icon="message"
-              variant="secondary"
-              onPress={openMessages}
-            />
+            <Button label="Message" icon="message" variant="secondary" onPress={openMessages} />
           </View>
         </View>
-      )}
+      )) : null}
 
       {/* One quiet line, not a card: the facts are worth a glance and nothing
           more, and everything below them says more about the person. The
           employer's "Profile type" tile is gone entirely — it repeated the
           badge already showing in the hero. */}
+      {t.design !== "refresh" ? (
       <View
         style={{
           flexDirection: isRTL ? "row-reverse" : "row",
@@ -126,8 +137,9 @@ export function PublicProfile({ userId, base }: { userId?: string; base: Base })
         )}
         {data.location ? <ProfileFact icon="location" value={data.location} label="" /> : null}
       </View>
+      ) : null}
 
-      {data.bio ? (
+      {data.bio && t.design !== "refresh" ? (
         <AboutBlock text={data.bio} emptyText="" />
       ) : null}
 

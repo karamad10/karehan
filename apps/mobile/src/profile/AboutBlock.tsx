@@ -58,7 +58,7 @@ export function AboutBlock({
         </Text>
         {onEdit ? (
           <Pressable accessibilityRole="button" onPress={onEdit} hitSlop={12}>
-            <Text style={{ color: t.color.accentDeep, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, fontFamily: t.font.family.uiMedium }}>
+            <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, fontFamily: t.font.family.uiMedium }}>
               {has ? "Edit" : "+ Add"}
             </Text>
           </Pressable>

@@ -13,7 +13,7 @@ import {
   formatHeadline,
   formatLocation,
 } from "@talentsouq/shared";
-import { Avatar, Button, ChoiceRow, EmptyState, ErrorState, FormNotice, FormSection, Icon, Input, PageTitle, SearchSelectModal, SettingsRow, Sheet, type SheetAction, SkeletonList, Text } from "../../src/ui";
+import { Avatar, Button, ChoiceRow, EmptyState, ErrorState, FormNotice, FormSection, Icon, Input, PageTitle, PillButton, SearchSelectModal, SettingsRow, Sheet, type SheetAction, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { supabase } from "../../src/lib/supabase";
@@ -311,7 +311,7 @@ export default function FindCandidates() {
                     <Text raw numberOfLines={1} style={{ flexShrink: 1, fontSize: t.font.size.title, lineHeight: t.font.line.title, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
                       {s.name}
                     </Text>
-                    {!unlocked ? <Icon name="lock" size={12} color={t.color.subtle} /> : null}
+                    {!unlocked ? <Icon name="lock" size={t.icon.xs} color={t.color.subtle} /> : null}
                   </View>
                   {s.headline ? (
                     <Text raw numberOfLines={1} style={{ color: t.color.ink, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
@@ -341,28 +341,20 @@ export default function FindCandidates() {
                     <View />
                   )}
                   {invited ? (
-                    <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: t.color.successTint }}>
-                      <Icon name="check" size={t.icon.sm} color={t.color.successDeep} />
+                    <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4, height: 32 }}>
+                      <Icon name="check" size={t.icon.xs} color={t.color.successDeep} />
+                      <Text style={{ color: t.color.successDeep, fontSize: t.font.size.meta, fontFamily: t.font.family.uiMedium }}>Invited</Text>
                     </View>
                   ) : (
-                    <Pressable
-                      accessibilityRole="button"
+                    <PillButton
+                      label="Invite"
+                      icon="send"
+                      tone="solid"
                       accessibilityLabel={selectedJobTitle ? i18n.t("Invite to {job}", { job: selectedJobTitle }) : i18n.t("Invite to apply")}
+                      loading={inviting}
                       disabled={!!pendingAction}
                       onPress={() => invite(s)}
-                      hitSlop={8}
-                      style={({ pressed }) => ({
-                        width: 36,
-                        height: 36,
-                        borderRadius: 18,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        backgroundColor: t.color.primary,
-                        opacity: pendingAction ? 0.5 : pressed ? 0.8 : 1,
-                      })}
-                    >
-                      {inviting ? <ActivityIndicator size="small" color={t.color.onPrimary} /> : <Icon name="send" size={t.icon.sm} color={t.color.onPrimary} />}
-                    </Pressable>
+                    />
                   )}
                 </View>
               </Pressable>

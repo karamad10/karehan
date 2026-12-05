@@ -22,6 +22,10 @@ let pushedHeaderRight: HeaderRight | null = null;
 export function registerPushedHeaderRight(render: HeaderRight) {
   pushedHeaderRight = render;
 }
+/** The registered header icons for a role's base path, or nothing in tests. */
+export function pushedHeaderRightFor(base: string): ReactNode {
+  return pushedHeaderRight ? pushedHeaderRight(base) : null;
+}
 
 /**
  * The screen header.

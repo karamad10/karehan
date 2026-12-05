@@ -137,15 +137,26 @@ export function EmployerDashboard() {
           <View style={{ gap: t.spacing.sm }}>
             {/* What the five boxes add up to, so the numbers never look arbitrary:
                 rejected candidates leave the funnel, so they are named here. */}
-            <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
-              {rejectedCount > 0
-                ? i18n.t("{count} candidates in your pipeline · {rejected} not progressed", { count: ats.total, rejected: rejectedCount })
-                : i18n.t("{count} candidates in your pipeline", { count: ats.total })}
+            {/* Each box is how many applicants are at that stage right now (not
+                how many ever passed through it), so the boxes plus the
+                not-progressed note add up to every application received. */}
+            <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+              {i18n.t("Where your {count} applicants are now", { count: ats.total + rejectedCount })}
             </Text>
             <AtsFunnelRow
               funnel={ats.funnel}
               onSelect={(stage) => router.push({ pathname: "/(employer)/ats", params: { stage } })}
             />
+            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: "space-between" }}>
+              <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, lineHeight: t.font.line.micro }}>
+                {i18n.t("Tap a stage to see who is there.")}
+              </Text>
+              {rejectedCount > 0 ? (
+                <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, lineHeight: t.font.line.micro }}>
+                  {i18n.t("+ {count} not progressed", { count: rejectedCount })}
+                </Text>
+              ) : null}
+            </View>
           </View>
         )}
       </SectionCard>

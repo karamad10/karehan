@@ -9,9 +9,7 @@ import { themes } from "../theme/tokens";
 // Previously this decoded a 1.2 MB skyline photograph before the app had even
 // started, and painted the spinner in #10B981 — the pre-rebrand accent,
 // hardcoded and left behind.
-const MARK_LIGHT = require("../../assets/images/ts-mark.png");
-// Design experiment branch: development builds open in Refresh, so the splash
-// mark matches it. Release builds keep the original.
+// The forest mark, matching the Refresh design every build now opens in.
 const MARK_FOREST = require("../../assets/images/ts-mark-forest.png");
 const MARK_DARK = require("../../assets/images/ts-mark-ondark.png");
 
@@ -21,7 +19,7 @@ export function AppLoadingScreen() {
   return (
     <View style={[styles.root, { backgroundColor: c.paper }]}>
       <Animated.View entering={FadeIn.duration(400)} style={styles.center}>
-        <Image source={isDark ? MARK_DARK : __DEV__ ? MARK_FOREST : MARK_LIGHT} style={styles.logo} resizeMode="contain" />
+        <Image source={isDark ? MARK_DARK : MARK_FOREST} style={styles.logo} resizeMode="contain" />
         <View style={styles.spinner}>
           <ActivityIndicator color={c.primary} />
         </View>

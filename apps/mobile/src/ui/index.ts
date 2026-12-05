@@ -65,3 +65,4 @@ export * from "./SettingsRow";
 export * from "./Form";
 export * from "./Flag";
 export * from "./ChoiceRow";
+export * from "./PillButton";

@@ -33,7 +33,7 @@ export function DesignLab() {
   return (
     <SectionCard label="Design lab" icon="premium">
       <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
-        Experimental. Only in development builds; testers always see Classic.
+        Development builds only. Release builds always use Refresh.
       </Text>
       <SegmentedControl options={DESIGNS} value={design} onChange={(v: DesignName) => void setDesign(v)} />
       <View style={{ gap: t.spacing.sm }}>

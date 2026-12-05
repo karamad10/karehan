@@ -87,7 +87,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   );
 
   const mode = preference === "system" ? (systemScheme === "dark" ? "dark" : "light") : preference;
-  const theme = buildTheme(mode, language, __DEV__ ? design : "classic", refreshFont) as Tokens;
+  // Refresh is the app's design. Release builds always get it (with the
+  // Bricolage + Instrument pair); the Design lab can still switch a
+  // development build back to Classic for comparison.
+  const theme = buildTheme(mode, language, __DEV__ ? design : "refresh", __DEV__ ? refreshFont : "bricolage") as Tokens;
 
   return (
     <ThemePreferenceContext.Provider value={preferenceValue}>

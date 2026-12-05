@@ -5,6 +5,7 @@ import { useI18n } from "../i18n/useI18n";
 import { Card } from "./Card";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
+import { PillButton } from "./PillButton";
 
 /**
  * A titled block.
@@ -111,7 +112,11 @@ export function SectionCard({
             </Text>
           </View>
         </View>
-        {action ? (
+        {action && t.design === "refresh" ? (
+          // Refresh: an outlined pill in the brand green with a small chevron,
+          // so it reads as a button, not a pale tag.
+          <PillButton label={action} onPress={onAction} trailingChevron />
+        ) : action ? (
           <Pressable
             accessibilityRole="button"
             hitSlop={12}

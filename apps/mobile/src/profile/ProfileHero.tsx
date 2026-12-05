@@ -391,10 +391,14 @@ function EditorialHero({
 
       <Bio text={bio} onEdit={onEditBio} />
 
-      <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.lg, borderTopWidth: 1, borderTopColor: t.color.line, paddingTop: t.spacing.xs }}>
-        <ProfileStat value={followers} label="Followers" onPress={onFollowers} />
-        <ProfileStat value={following} label="Following" onPress={onFollowing} />
-        {children ? <View style={{ flex: 1, alignItems: isRTL ? "flex-start" : "flex-end" }}>{children}</View> : null}
+      <View style={{ gap: t.spacing.sm, borderTopWidth: 1, borderTopColor: t.color.line, paddingTop: t.spacing.xs }}>
+        <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.lg }}>
+          <ProfileStat value={followers} label="Followers" onPress={onFollowers} />
+          <ProfileStat value={following} label="Following" onPress={onFollowing} />
+        </View>
+        {/* Actions get their own line: beside the counts they collided with
+            "Following" on narrower phones. */}
+        {children ? <View style={{ alignItems: isRTL ? "flex-end" : "flex-start" }}>{children}</View> : null}
       </View>
     </View>
   );
@@ -412,7 +416,7 @@ function Bio({ text, onEdit }: { text?: string | null; onEdit?: () => void }) {
   const [long, setLong] = useState(false);
   const has = !!text?.trim();
   if (!has && !onEdit) return null;
-  const link = { color: t.color.accentDeep, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, fontFamily: t.font.family.uiMedium } as const;
+  const link = { color: t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, fontFamily: t.font.family.uiMedium } as const;
   if (!has) {
     return (
       <Text style={{ ...link, alignSelf: isRTL ? "flex-end" : "flex-start" }} onPress={onEdit}>

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Tabs, type ErrorBoundaryProps } from "expo-router";
 import { CandidateFiltersProvider } from "../../src/invites/CandidateFiltersContext";
 import { HeaderActions } from "../../src/ui/HeaderActions";
+import { TopBar } from "../../src/ui/TopBar";
 import { BackButton } from "../../src/ui/BackButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
@@ -63,7 +64,10 @@ function EmployerTabs() {
         // Every pushed screen renders its own <PageTitle>, so a native header
         // title just repeats it one line above at a smaller size. The header
         // keeps the back action and the header actions only.
-        headerTitle: "",
+        // Pushed screens without a title of their own get the slim TopBar (Back
+          // and the header icons) instead of the taller native bar.
+          header: () => <TopBar base="/(employer)" />,
+          headerTitle: "",
         headerLeft: () => <BackButton />,
         headerRight: () => <HeaderActions messagesTo="/(employer)/messages" notifTo="/(employer)/notifications" compact />,
         headerStyle: { backgroundColor: theme.color.paper },

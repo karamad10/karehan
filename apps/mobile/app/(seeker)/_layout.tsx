@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Tabs, type ErrorBoundaryProps } from "expo-router";
 import { JobFiltersProvider } from "../../src/jobs/JobFiltersContext";
 import { HeaderActions } from "../../src/ui/HeaderActions";
+import { TopBar } from "../../src/ui/TopBar";
 import { BackButton } from "../../src/ui/BackButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
@@ -60,6 +61,9 @@ function SeekerTabs() {
           // Every pushed screen renders its own <PageTitle>, so a native header
           // title just repeats it one line above at a smaller size. The header
           // keeps the back action and the header actions only.
+          // Pushed screens without a title of their own get the slim TopBar (Back
+          // and the header icons) instead of the taller native bar.
+          header: () => <TopBar base="/(seeker)" />,
           headerTitle: "",
           headerLeft: () => <BackButton />,
           headerRight: () => <HeaderActions messagesTo="/(seeker)/messages" notifTo="/(seeker)/notifications" compact />,
