@@ -381,11 +381,11 @@ const makeTheme = (mode: ThemeMode, family: FontFamilySet, design: DesignName = 
     tap,
     elevation,
     card: refresh ? refreshCard : classicCard,
-    /** Bottom tab bar ground and the pill behind the active tab. Refresh warms both. */
+    /** Bottom tab bar ground and the pill behind the active tab. Refresh: a warm bar, no pill. */
     tabBar: refresh
       ? mode === "dark"
-        ? { bg: "#16130F", pill: refreshDark.primaryTint, line: refreshDark.line }
-        : { bg: "#FFF7F0", pill: refreshLight.primaryTint, line: "#F1E4D8" }
+        ? { bg: "#16130F", pill: "transparent", line: refreshDark.line }
+        : { bg: "#FFFAF6", pill: "transparent", line: "#F3E8DE" }
       : { bg: (mode === "dark" ? dark : light).surface, pill: (mode === "dark" ? dark : light).surface2, line: (mode === "dark" ? dark : light).line },
     /** Section headers put their icon in a tinted chip (Classic) or bare, in ink (Refresh). */
     iconChip: !refresh,
