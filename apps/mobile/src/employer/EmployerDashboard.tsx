@@ -114,10 +114,23 @@ export function EmployerDashboard() {
 
       {/* Section 3 — ATS */}
       <SectionCard label="Applicant tracking" icon="people" action="Open ATS" onAction={() => router.push("/(employer)/ats")}>
-        <AtsFunnelRow
-          funnel={ats.funnel}
-          onSelect={(stage) => router.push({ pathname: "/(employer)/ats", params: { stage } })}
-        />
+        {/* Five zeros say nothing. Until the first application arrives, say what
+            will appear here and offer the step that gets there. */}
+        {ats.total === 0 && !ats.isLoading ? (
+          <View style={{ gap: t.spacing.sm }}>
+            <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+              No applicants yet. When candidates apply, you'll follow them here from applied to hired.
+            </Text>
+            {canPostJobs ? (
+              <Button label="Post a job" icon="add" variant="secondary" size="sm" onPress={() => router.push("/(employer)/post-job")} />
+            ) : null}
+          </View>
+        ) : (
+          <AtsFunnelRow
+            funnel={ats.funnel}
+            onSelect={(stage) => router.push({ pathname: "/(employer)/ats", params: { stage } })}
+          />
+        )}
       </SectionCard>
 
       {/* Section 4 — AI Recruiter Assistant */}

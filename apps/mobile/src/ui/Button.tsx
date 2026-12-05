@@ -50,7 +50,8 @@ export function Button({
   //   correct in dark mode where `onPrimary` is a near-black.
   const colors = {
     primary: { bg: t.color.primary, fg: t.color.onPrimary, border: "transparent" },
-    secondary: { bg: t.color.surface2, fg: t.color.primaryDeep, border: t.color.primary },
+    // Refresh: an outline on whatever it sits on, no grey-blue fill.
+    secondary: { bg: t.design === "refresh" ? "transparent" : t.color.surface2, fg: t.color.primaryDeep, border: t.color.primary },
     ghost: { bg: "transparent", fg: t.color.primary, border: "transparent" },
     destructive: { bg: t.color.danger, fg: t.color.onDanger, border: "transparent" },
     onPrimary: { bg: t.color.onPrimary, fg: t.color.primary, border: "transparent" },

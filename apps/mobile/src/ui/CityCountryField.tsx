@@ -38,7 +38,12 @@ export function CityCountryField({
     return { city, countryName };
   }, [value]);
 
-  const countryCode = COUNTRIES.find((c) => c.en.toLowerCase() === parsed.countryName.toLowerCase())?.code ?? null;
+  // Short spellings people (and older data) use: "Dubai, UAE" must select the UAE.
+  const ALIASES: Record<string, string> = { uae: "AE", "u.a.e": "AE", "u.a.e.": "AE", ksa: "SA", uk: "GB", usa: "US", "u.s.": "US" };
+  const key = parsed.countryName.toLowerCase();
+  const countryCode =
+    COUNTRIES.find((c) => c.en.toLowerCase() === key)?.code ??
+    (ALIASES[key] && COUNTRIES.some((c) => c.code === ALIASES[key]) ? ALIASES[key] : null);
 
   const commit = (nextCity: string, nextCountryName: string) => {
     onChange([nextCity.trim(), nextCountryName.trim()].filter(Boolean).join(", "));

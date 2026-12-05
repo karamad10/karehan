@@ -1,14 +1,14 @@
-import { ScrollView, View, Alert, Pressable } from "react-native";
+import { ScrollView, View, Alert } from "react-native";
 import { useCallback, useRef, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
-import { Screen, Text, SectionCard, SegmentedControl, SkeletonList, Button, Icon } from "../../src/ui";
-import type { IconName } from "../../src/ui/Icon";
+import { Screen, Text, SectionCard, SegmentedControl, SkeletonList, Button, InfoRows, SettingsRow } from "../../src/ui";
 import { TabScreen } from "../../src/ui/TabScreen";
 import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { useFollowCounts } from "../../src/profile/usePublicProfile";
 import { ProfileHero } from "../../src/profile/ProfileHero";
 import { companySizeLabel } from "../../src/employer/companyOptions";
+import { formatLocation } from "@talentsouq/shared";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
@@ -105,7 +105,6 @@ export default function EmployerProfile() {
 
       {tab === "company" ? (
         <>
-          <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(employer)/my-posts")} />
           <SectionCard label="About" icon="company" action="Edit" onAction={() => router.push("/(employer)/c-about")}>
             <Text raw style={{ color: t.color.ink }}>{c.description ?? translate("Describe your company.")}</Text>
           </SectionCard>
@@ -115,22 +114,35 @@ export default function EmployerProfile() {
             action="Edit"
             onAction={() => router.push("/(employer)/c-details")}
           >
-            <Text style={{ color: t.color.ink }}>
-              {[
-                c.industry && `Industry: ${c.industry}`,
-                c.size && `Size: ${companySizeLabel(c.size, translate)}`,
-                c.hq_location && `HQ: ${c.hq_location}`,
-                c.website && `Web: ${c.website}`,
-              ]
-                .filter(Boolean)
-                .join("\n") || "Add company details."}
-            </Text>
+            {c.industry || c.size || c.hq_location || c.website ? (
+              <InfoRows
+                rows={[
+                  { label: "Industry", value: c.industry ? translate(c.industry) : null },
+                  { label: "Company size", value: companySizeLabel(c.size, translate) },
+                  { label: "Headquarters", value: c.hq_location ? formatLocation(c.hq_location) : null },
+                  {
+                    label: "Website",
+                    value: c.website ? String(c.website).replace(/^https?:\/\//i, "").replace(/\/$/, "") : null,
+                    href: c.website ? (/^https?:\/\//i.test(c.website) ? c.website : `https://${c.website}`) : undefined,
+                  },
+                ]}
+              />
+            ) : (
+              <Text style={{ color: t.color.muted }}>Add company details.</Text>
+            )}
           </SectionCard>
           <SectionCard label="Contact" icon="message" action="Edit" onAction={() => router.push("/(employer)/c-contact")}>
-            <Text style={{ color: t.color.ink }}>
-              {[c.contact_name, c.contact_email, c.contact_phone].filter(Boolean).join("\n") ||
-                "Add a contact."}
-            </Text>
+            {c.contact_name || c.contact_email || c.contact_phone ? (
+              <InfoRows
+                rows={[
+                  { icon: "person", value: c.contact_name },
+                  { icon: "mail", value: c.contact_email, href: c.contact_email ? `mailto:${c.contact_email}` : undefined },
+                  { icon: "phone", value: c.contact_phone, href: c.contact_phone ? `tel:${String(c.contact_phone).replace(/\s+/g, "")}` : undefined },
+                ]}
+              />
+            ) : (
+              <Text style={{ color: t.color.muted }}>Add a contact.</Text>
+            )}
           </SectionCard>
           <SectionCard label="Verification" icon="verified">
             <Text
@@ -179,6 +191,7 @@ export default function EmployerProfile() {
               spec and the gap is visible instead of silent. */}
           <SectionCard label="Account settings" icon="settings">
             <View style={{ gap: 2 }}>
+              <SettingsRow icon="news" label="My Posts" onPress={() => router.push("/(employer)/my-posts")} />
               <SettingsRow icon="company" label="Company Profile" onPress={() => router.push("/(employer)/company-setup")} />
               <SettingsRow icon="people" label="Users & Permissions" onPress={() => router.push("/(employer)/members")} />
               <SettingsRow icon="billing" label="Billing & Invoices" onPress={() => router.push("/(employer)/billing")} />
@@ -230,43 +243,3 @@ export default function EmployerProfile() {
 }
 
 /** One chevron-navigated row in the Account Settings list (spec Section 9). */
-function SettingsRow({
-  icon, label, onPress, note,
-}: {
-  icon: IconName;
-  label: string;
-  onPress?: () => void;
-  note?: string;
-}) {
-  const t = useTheme();
-  const { t: translate, isRTL } = useI18n();
-  const disabled = !onPress;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: isRTL ? "row-reverse" : "row",
-        alignItems: "center",
-        gap: t.spacing.ms,
-        paddingVertical: t.spacing.ms,
-        opacity: disabled ? 0.45 : pressed ? 0.7 : 1,
-      })}
-    >
-      <Icon name={icon} size={t.icon.sm} color={t.color.muted} />
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text raw style={{ fontSize: t.font.size.body, color: t.color.ink, fontFamily: t.font.family.ui }}>
-          {translate(label)}
-        </Text>
-        {note ? (
-          <Text raw style={{ fontSize: t.font.size.micro, color: t.color.muted }}>{translate(note)}</Text>
-        ) : null}
-      </View>
-      {disabled ? null : (
-        <Icon name="next" size={t.icon.xs} color={t.color.muted} />
-      )}
-    </Pressable>
-  );
-}

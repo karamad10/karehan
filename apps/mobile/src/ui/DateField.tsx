@@ -88,7 +88,7 @@ export function DateField(props: Props) {
         accessibilityRole="button"
         accessibilityLabel={tr(label)}
         onPress={openPicker}
-        style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", borderWidth: 1.5, borderColor: error ? t.color.danger : t.color.fieldBorder, borderRadius: t.radius.md, backgroundColor: t.color.surface2, paddingHorizontal: t.spacing.md, minHeight: 48 }}
+        style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", borderWidth: t.field.width, borderColor: error ? t.color.danger : t.field.border, borderRadius: t.radius.md, backgroundColor: t.field.bg, paddingHorizontal: t.spacing.md, minHeight: 48 }}
       >
         <Text raw numberOfLines={1} style={{ flex: 1, color: hasValue ? t.color.ink : t.color.subtle, fontSize: t.font.size.body, textAlign: isRTL ? "right" : "left" }}>{display}</Text>
         {optional && hasValue ? (

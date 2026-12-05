@@ -122,10 +122,11 @@ export function SectionCard({
                 backgroundColor: t.color.primaryTint,
                 overflow: "hidden",
                 borderRadius: t.radius.chip,
-                paddingHorizontal: t.spacing.ms,
+                // Refresh: a smaller, quieter chip; the hitSlop keeps the target.
+                paddingHorizontal: t.design === "refresh" ? 10 : t.spacing.ms,
                 // 9 top and bottom puts a 13pt line in a 36pt box; with the
                 // hitSlop below it clears the tap minimum in both directions.
-                paddingVertical: 9,
+                paddingVertical: t.design === "refresh" ? 5 : 9,
                 fontSize: t.font.size.meta,
                 lineHeight: t.font.line.meta,
                 fontFamily: t.font.family.uiBold,

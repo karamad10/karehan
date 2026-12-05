@@ -6,6 +6,8 @@ import { Display, Text } from "./Text";
 import { Wordmark } from "./Wordmark";
 
 const TS_MARK_LIGHT = require("../../assets/images/ts-mark.png");
+/** The mark in Refresh's forest green (design experiment). */
+const TS_MARK_FOREST = require("../../assets/images/ts-mark-forest.png");
 const TS_MARK_DARK = require("../../assets/images/ts-mark-ondark.png");
 
 /**
@@ -30,7 +32,7 @@ export function AuthHeader({
     <View style={{ gap: t.spacing.sm }}>
       <View style={{ flexDirection: rowDir, alignItems: "center", gap: t.spacing.ms, marginBottom: t.spacing.sm }}>
         <Image
-          source={t.mode === "dark" ? TS_MARK_DARK : TS_MARK_LIGHT}
+          source={t.mode === "dark" ? TS_MARK_DARK : t.design === "refresh" ? TS_MARK_FOREST : TS_MARK_LIGHT}
           contentFit="contain"
           style={{ width: 40, height: 40 }}
           accessibilityIgnoresInvertColors

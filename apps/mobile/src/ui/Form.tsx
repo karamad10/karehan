@@ -1,0 +1,91 @@
+import { type ReactNode } from "react";
+import { View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useTheme } from "../theme/useTheme";
+import { useI18n } from "../i18n/useI18n";
+import { KeyboardFormScrollView } from "./KeyboardFormScrollView";
+import { Display, Text } from "./Text";
+
+/**
+ * An edit screen: title and hint at the top, grouped sections in the middle,
+ * and the primary action pinned to the bottom so it is never a scroll away.
+ *
+ * The edit screens used to be one long column of fields with Save at the very
+ * end: on a phone the button sat below the keyboard and the fold, and nothing
+ * said which fields belonged together.
+ */
+export function FormLayout({
+  title,
+  hint,
+  children,
+  footer,
+}: {
+  title: string;
+  hint?: string;
+  children: ReactNode;
+  /** The pinned action(s), usually one Save button. */
+  footer: ReactNode;
+}) {
+  const t = useTheme();
+  return (
+    <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
+      <KeyboardFormScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md, paddingBottom: t.spacing.xl }}
+      >
+        <View style={{ gap: t.spacing.xs, marginBottom: t.spacing.xs }}>
+          <Display style={{ fontSize: t.font.size.display, lineHeight: t.font.line.display }}>{title}</Display>
+          {hint ? (
+            <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>{hint}</Text>
+          ) : null}
+        </View>
+        {children}
+      </KeyboardFormScrollView>
+      <View
+        style={{
+          padding: t.spacing.md,
+          paddingBottom: t.spacing.sm,
+          borderTopWidth: 1,
+          borderTopColor: t.color.line,
+          backgroundColor: t.color.paper,
+        }}
+      >
+        {footer}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+/** A titled group of related fields on a card. */
+export function FormSection({ title, children }: { title?: string; children: ReactNode }) {
+  const t = useTheme();
+  const { isRTL } = useI18n();
+  return (
+    <View
+      style={{
+        backgroundColor: t.color.surface,
+        borderRadius: t.radius.lg,
+        borderWidth: t.card.borderWidth,
+        borderColor: t.color.line,
+        padding: t.spacing.md,
+        gap: t.spacing.md,
+        ...t.card.shadow,
+      }}
+    >
+      {title ? (
+        <Text
+          style={{
+            color: t.color.ink,
+            fontFamily: t.font.family.uiBold,
+            fontSize: t.font.size.title,
+            lineHeight: t.font.line.title,
+            textAlign: isRTL ? "right" : "left",
+          }}
+        >
+          {title}
+        </Text>
+      ) : null}
+      {children}
+    </View>
+  );
+}

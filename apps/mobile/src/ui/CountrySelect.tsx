@@ -4,6 +4,7 @@ import { COUNTRY_BY_CODE } from "@talentsouq/shared";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Text } from "./Text";
+import { Flag } from "./Flag";
 import { Icon } from "./Icon";
 import { CountryPickerModal } from "./CountryPickerModal";
 
@@ -37,16 +38,16 @@ export function CountrySelect({
           flexDirection: isRTL ? "row-reverse" : "row",
           alignItems: "center",
           gap: t.spacing.ms,
-          borderWidth: 1.5,
+          borderWidth: t.field.width,
           // `line` is a 1.20:1 hairline and is illegal as a control boundary.
-          borderColor: error ? t.color.danger : t.color.fieldBorder,
+          borderColor: error ? t.color.danger : t.field.border,
           borderRadius: t.radius.md,
-          backgroundColor: t.color.surface2,
+          backgroundColor: t.field.bg,
           paddingHorizontal: t.spacing.md,
           minHeight: 48,
         }}
       >
-        {country ? <Text raw style={{ fontSize: t.font.size.lg }}>{country.flag}</Text> : null}
+        {country ? <Flag emoji={country.flag} size={t.font.size.lg} /> : null}
         <Text
           raw
           numberOfLines={1}

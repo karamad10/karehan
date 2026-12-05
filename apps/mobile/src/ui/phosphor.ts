@@ -20,6 +20,7 @@ import { ClipboardText } from "phosphor-react-native/src/icons/ClipboardText";
 import { Clock } from "phosphor-react-native/src/icons/Clock";
 import { Copy } from "phosphor-react-native/src/icons/Copy";
 import { CreditCard } from "phosphor-react-native/src/icons/CreditCard";
+import { Envelope } from "phosphor-react-native/src/icons/Envelope";
 import { Eye } from "phosphor-react-native/src/icons/Eye";
 import { EyeSlash } from "phosphor-react-native/src/icons/EyeSlash";
 import { FileText } from "phosphor-react-native/src/icons/FileText";
@@ -117,6 +118,7 @@ export const PHOSPHOR_BY_NAME: Record<string, PhosphorIcon> = {
   clipboard: ClipboardText,
   phone: Phone,
   info: Info,
+  mail: Envelope,
 };
 
 /** SF Symbol names used by the tab bar and header buttons (without `.fill`). */

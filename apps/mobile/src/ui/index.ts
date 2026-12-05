@@ -60,3 +60,7 @@ export * from "./ListRow";
 // AsyncStorage. Re-exporting it drags that whole native chain into every file
 // that imports from this barrel, which breaks the test environment. Deep-import
 // them instead until TabScreen takes the bell as a prop.
+export * from "./InfoRows";
+export * from "./SettingsRow";
+export * from "./Form";
+export * from "./Flag";

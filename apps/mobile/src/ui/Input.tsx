@@ -73,10 +73,10 @@ export function Input({ label, error, multiline, secureTextEntry, icon, ...input
       >
         <View
           style={{
-            borderWidth: 1.5,
-            borderColor: error ? t.color.danger : focused ? t.color.focus : t.color.fieldBorder,
+            borderWidth: t.field.width,
+            borderColor: error ? t.color.danger : focused ? t.color.focus : t.field.border,
             borderRadius: t.radius.md,
-            backgroundColor: focused ? t.color.surface : t.color.surface2,
+            backgroundColor: focused ? t.field.focusBg : t.field.bg,
             flexDirection: i18n.isRTL ? "row-reverse" : "row",
             alignItems: multiline ? "flex-start" : "center",
             overflow: "hidden",

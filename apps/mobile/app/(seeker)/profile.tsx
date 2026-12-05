@@ -1,7 +1,7 @@
 import { ScrollView, View, Alert, Linking } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Screen, Text, SectionCard, Chip, SegmentedControl, SkeletonList, TimelineItem, FileRow, Button, Sheet, type SheetAction } from "../../src/ui";
+import { Screen, Text, SectionCard, Chip, SegmentedControl, SkeletonList, TimelineItem, FileRow, Button, Sheet, type SheetAction, SettingsRow, InfoRows } from "../../src/ui";
 import { TabScreen } from "../../src/ui/TabScreen";
 import { useTheme } from "../../src/theme/useTheme";
 import { supabase } from "../../src/lib/supabase";
@@ -17,7 +17,7 @@ import { DesignLab } from "../../src/theme/DesignLab";
 import { useI18n } from "../../src/i18n/useI18n";
 import { LINKS, openInApp } from "../../src/lib/links";
 import { countryDisplayName } from "../../src/lib/countryOptions";
-import { COUNTRY_BY_CODE, formatCityCountry, formatHeadline, formatJobTitle } from "@talentsouq/shared";
+import { COUNTRY_BY_CODE, NOTICE_PERIOD_LABELS, VISA_STATUS_LABELS, formatCityCountry, formatHeadline, formatJobTitle } from "@talentsouq/shared";
 import { formatDate } from "../../src/lib/formatDate";
 
 /**
@@ -154,14 +154,6 @@ export default function SeekerProfile() {
 
       {tab === "profile" ? (
         <>
-          <View style={{ flexDirection: "row", gap: t.spacing.sm }}>
-            <View style={{ flex: 1 }}>
-              <Button label="Preview CV" icon="doc" variant="secondary" onPress={() => router.push("/(seeker)/cv-preview")} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button label="My Posts" icon="news" variant="secondary" onPress={() => router.push("/(seeker)/my-posts")} />
-            </View>
-          </View>
 
           <SectionCard label="About" icon="person" action={seeker?.bio ? "Edit" : "+ Add"} onAction={() => router.push("/(seeker)/p-about")}>
             {seeker?.bio
@@ -188,22 +180,32 @@ export default function SeekerProfile() {
           </SectionCard>
 
           <SectionCard label="Details" icon="person" action={hasDetails ? "Edit" : "+ Add"} onAction={() => router.push("/(seeker)/p-details")}>
-            {(() => {
-              const bits = [
-                countryDisplayName(seeker?.nationality, language),
-                seeker?.desired_salary ? `${seeker.desired_salary.toLocaleString()} ${seeker.desired_salary_currency ?? ""}`.trim() : null,
-                (data.languages ?? []).map((l: any) => l.name).filter(Boolean).slice(0, 3).map((n: string) => translate(n)).join(language === "ar" ? "، " : ", ") || null,
-              ].filter(Boolean);
-              return bits.length
-                ? <Text raw style={{ color: t.color.ink }}>{bits.join(" · ")}</Text>
-                : <Text style={{ color: t.color.muted }}>Add nationality, desired salary, visa, languages and more.</Text>;
-            })()}
+            {hasDetails || seeker?.visa_status || seeker?.notice_period ? (
+              <InfoRows
+                rows={[
+                  { label: "Nationality", value: countryDisplayName(seeker?.nationality, language) },
+                  { label: "Visa", value: seeker?.visa_status ? translate(VISA_STATUS_LABELS[seeker.visa_status as keyof typeof VISA_STATUS_LABELS] ?? seeker.visa_status) : null },
+                  { label: "Notice period", value: seeker?.notice_period ? translate(NOTICE_PERIOD_LABELS[seeker.notice_period as keyof typeof NOTICE_PERIOD_LABELS] ?? seeker.notice_period) : null },
+                  {
+                    label: "Expected salary",
+                    value: seeker?.desired_salary ? `${seeker.desired_salary.toLocaleString("en-US")} ${seeker.desired_salary_currency ?? ""}`.trim() : null,
+                  },
+                  {
+                    label: "Languages",
+                    value: (data.languages ?? []).map((l: any) => l.name).filter(Boolean).map((n: string) => translate(n)).join(language === "ar" ? "، " : ", ") || null,
+                  },
+                ]}
+              />
+            ) : (
+              <Text style={{ color: t.color.muted }}>Add nationality, desired salary, visa, languages and more.</Text>
+            )}
           </SectionCard>
 
           <SectionCard label="CV / Résumé" icon="doc" action={seeker?.cv_url ? "Replace" : "+ Add"} onAction={() => router.push("/(seeker)/p-about")}>
             {seeker?.cv_url
               ? <FileRow name={cvName} sub={cvSub} actionLabel="View" onAction={() => router.push("/(seeker)/cv-view")} />
               : <Text style={{ color: t.color.muted }}>Upload your CV (PDF or Word, max 10 MB).</Text>}
+            <SettingsRow icon="doc" label="Preview your full CV" onPress={() => router.push("/(seeker)/cv-preview")} />
             <Button
               label={seeker?.cv_url ? "Fill my profile from my CV" : "Upload CV and fill my profile"}
               icon="ai"
@@ -246,6 +248,10 @@ export default function SeekerProfile() {
         </>
       ) : (
         <>
+          <SectionCard label="Your activity" icon="news">
+            <SettingsRow icon="news" label="My Posts" onPress={() => router.push("/(seeker)/my-posts")} />
+          </SectionCard>
+
           <SectionCard label="Preferences" icon="settings">
             <View style={{ gap: t.spacing.ms }}>
               <LanguageSwitcher />

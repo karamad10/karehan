@@ -387,6 +387,19 @@ const makeTheme = (mode: ThemeMode, family: FontFamilySet, design: DesignName = 
         ? { bg: "#16130F", pill: "transparent", line: refreshDark.line }
         : { bg: "#FFFAF6", pill: "transparent", line: "#F3E8DE" }
       : { bg: (mode === "dark" ? dark : light).surface, pill: (mode === "dark" ? dark : light).surface2, line: (mode === "dark" ? dark : light).line },
+    /**
+     * Form fields. Classic: grey-filled with a heavy 1.5pt outline. Refresh:
+     * white fields with a fine border on the warm page, which reads lighter
+     * while the fill still marks the field.
+     */
+    field: refresh
+      ? mode === "dark"
+        ? { bg: refreshDark.surface, focusBg: refreshDark.surface, border: "#3A4A45", width: 1 }
+        : { bg: "#FFFFFF", focusBg: "#FFFFFF", border: "#C5CFCB", width: 1 }
+      : (() => {
+          const c = mode === "dark" ? dark : light;
+          return { bg: c.surface2, focusBg: c.surface, border: c.fieldBorder, width: 1.5 };
+        })(),
     /** Section headers put their icon in a tinted chip (Classic) or bare, in ink (Refresh). */
     iconChip: !refresh,
     font: { ...(refresh ? (refreshFont as unknown as typeof font) : font), family },
