@@ -38,6 +38,7 @@ export function EmployerDashboard() {
   const { summary, isLoading, isError, refetch } = useDashboardSummary();
   const vacancies = useVacancySummary();
   const ats = useAtsFunnel();
+  const rejectedCount = (ats.data ?? []).filter((a: { status: string }) => a.status === "rejected").length;
   const { plan, canPostJobs } = useSubscription();
   const quickHire = useQuickHireSettings();
   const showQuickHire = quickHire.enabled && !(quickHire.paidOnly && plan === "free");
@@ -66,19 +67,19 @@ export function EmployerDashboard() {
           quietLabel="Nothing new today — no open roles, applications, offers or interviews yet."
           items={[
             {
-              label: "Open positions", value: summary.openPositions, icon: "briefcase",
+              label: "Live jobs", value: summary.openPositions, icon: "briefcase",
               onPress: () => router.push("/(employer)/jobs"),
             },
             {
-              label: "New applications", value: summary.newApplications, icon: "people", tone: "primary",
+              label: "New this week", value: summary.newApplications, icon: "people", tone: "primary",
               onPress: () => router.push("/(employer)/ats"),
             },
             {
-              label: "Offers pending", value: summary.offersPending, icon: "doc", tone: "accent",
+              label: "Offers out", value: summary.offersPending, icon: "doc", tone: "accent",
               onPress: () => router.push({ pathname: "/(employer)/ats", params: { stage: "offer" } }),
             },
             {
-              label: "Weekly interviews", value: summary.interviewsThisWeek, icon: "calendar", tone: "success",
+              label: "Interviews this week", value: summary.interviewsThisWeek, icon: "calendar", tone: "success",
               onPress: () => router.push("/(employer)/interviews"),
             },
           ]}
@@ -126,10 +127,19 @@ export function EmployerDashboard() {
             ) : null}
           </View>
         ) : (
-          <AtsFunnelRow
-            funnel={ats.funnel}
-            onSelect={(stage) => router.push({ pathname: "/(employer)/ats", params: { stage } })}
-          />
+          <View style={{ gap: t.spacing.sm }}>
+            {/* What the five boxes add up to, so the numbers never look arbitrary:
+                rejected candidates leave the funnel, so they are named here. */}
+            <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+              {rejectedCount > 0
+                ? i18n.t("{count} candidates in your pipeline · {rejected} not progressed", { count: ats.total, rejected: rejectedCount })
+                : i18n.t("{count} candidates in your pipeline", { count: ats.total })}
+            </Text>
+            <AtsFunnelRow
+              funnel={ats.funnel}
+              onSelect={(stage) => router.push({ pathname: "/(employer)/ats", params: { stage } })}
+            />
+          </View>
         )}
       </SectionCard>
 

@@ -84,7 +84,7 @@ function EmployerTabs() {
       />
       {/* Feed is reached from Home's header icon, next to Messages — not a
           seventh tab. */}
-      <Tabs.Screen name="feed" options={{ href: null, title: t("Feed") }} />
+      <Tabs.Screen name="feed" options={{ href: null, headerShown: false, title: t("Feed") }} />
       {/* An individual-recruiter plan is search-and-unlock only, so the whole
           jobs surface is hidden rather than left to fail at the database. */}
       <Tabs.Screen
@@ -139,9 +139,9 @@ function EmployerTabs() {
           profile rather than one you switch between. It now sits beside the
           bell in the header, badge and all. Still reachable; nothing was
           deleted. */}
-      <Tabs.Screen name="messages" options={{ href: null, title: t("Messages") }} />
+      <Tabs.Screen name="messages" options={{ href: null, headerShown: false, title: t("Messages") }} />
       <Tabs.Screen name="message-thread" options={{ href: null, title: t("Conversation") }} />
-      <Tabs.Screen name="notifications" options={{ href: null, title: t("Notifications") }} />
+      <Tabs.Screen name="notifications" options={{ href: null, headerShown: false, title: t("Notifications") }} />
       <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
       <Tabs.Screen name="response-manager" options={{ href: null, title: t("AI Response Manager") }} />
       <Tabs.Screen name="quick-hire" options={{ href: null, title: t("Quick Hire") }} />

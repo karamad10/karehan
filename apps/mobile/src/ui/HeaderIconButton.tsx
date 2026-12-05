@@ -21,7 +21,10 @@ export function HeaderIconButton({
   badge = 0,
   onPress,
   caption,
+  active = false,
 }: {
+  /** The screen this icon leads to is the one showing: drawn in the brand colour. */
+  active?: boolean;
   symbol: HeaderSymbol;
   /**
    * Print the label under the glyph. The tab headers do: three bare glyphs
@@ -57,13 +60,13 @@ export function HeaderIconButton({
         // Design experiment: Refresh's thin icons in the header too.
         const Glyph = t.design === "refresh" ? phosphorForSymbol(symbol.ios) : undefined;
         return Glyph ? (
-          <Glyph size={t.icon.md + 2} color={t.color.ink} weight="regular" />
+          <Glyph size={t.icon.md + 2} color={active ? t.color.accentDeep : t.color.ink} weight={active ? "fill" : "regular"} />
         ) : (
-          <SymbolView name={symbol} tintColor={t.color.ink} size={t.icon.md} style={{ width: t.icon.md, height: t.icon.md }} />
+          <SymbolView name={symbol} tintColor={active ? t.color.primary : t.color.ink} size={t.icon.md} style={{ width: t.icon.md, height: t.icon.md }} />
         );
       })()}
       {caption ? (
-        <Text raw numberOfLines={1} style={{ color: t.color.muted, fontSize: 10, lineHeight: 13, marginTop: 2, fontFamily: t.font.family.uiBold }}>
+        <Text raw numberOfLines={1} style={{ color: active ? t.color.ink : t.color.muted, fontSize: 10, lineHeight: 13, marginTop: 2, fontFamily: t.font.family.uiBold }}>
           {tr(caption)}
         </Text>
       ) : null}

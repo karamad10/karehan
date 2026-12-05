@@ -20,10 +20,17 @@ export function InboxScreen() {
   // disagree.
   const unreadIds = useUnreadThreadIds();
   const threadPath = role === "employer" ? "/(employer)/message-thread" : "/(seeker)/message-thread";
+  const base = role === "employer" ? "/(employer)" : "/(seeker)";
   const row = i18n.isRTL ? "row-reverse" : "row";
 
   return (
-    <TabScreen title="Messages" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
+    <TabScreen
+      title="Messages"
+      back
+      activeAction="messages"
+      messagesTo={`${base}/messages`}
+      notifTo={`${base}/notifications`}
+      gap="sm" refreshing={isRefetching} onRefresh={refetch}>
         {isLoading ? <SkeletonList count={4} /> : null}
         {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
         {!isLoading && !isError && (data ?? []).length === 0 ? (

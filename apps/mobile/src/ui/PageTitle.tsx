@@ -1,8 +1,10 @@
+import { useRouter } from "expo-router";
 import { type ReactNode } from "react";
-import { View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Display, Text } from "./Text";
+import { Icon } from "./Icon";
 
 /**
  * The screen header.
@@ -22,15 +24,23 @@ export function PageTitle({
   eyebrow,
   right,
   singleLine = false,
+  back = false,
 }: {
   title: string;
   eyebrow?: string;
   right?: ReactNode;
+  /**
+   * A screen pushed from the header icons (Messages, Feed, Alerts): a "Back"
+   * link takes the eyebrow's place, so the title and the icons sit exactly
+   * where they sit on the tab it came from and the switch reads as one page.
+   */
+  back?: boolean;
   /** Keep the title to one line, shrinking it to fit (the Home greetings). */
   singleLine?: boolean;
 }) {
   const t = useTheme();
   const i18n = useI18n();
+  const router = useRouter();
   return (
     <View
       style={{
@@ -42,7 +52,18 @@ export function PageTitle({
       }}
     >
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        {eyebrow ? (
+        {back ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={i18n.t("Back")}
+            onPress={() => (router.canGoBack() ? router.back() : undefined)}
+            hitSlop={12}
+            style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 2, alignSelf: i18n.isRTL ? "flex-end" : "flex-start" }}
+          >
+            <Icon name={i18n.isRTL ? "chevronRight" : "chevronLeft"} size={t.icon.xs} color={t.color.primary} />
+            <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>Back</Text>
+          </Pressable>
+        ) : eyebrow ? (
           <Text
             numberOfLines={1}
             style={{

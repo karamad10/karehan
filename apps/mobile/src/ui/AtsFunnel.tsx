@@ -38,10 +38,13 @@ export function AtsFunnelRow({
         const isSelected = selected === stage;
         const refresh = t.design === "refresh";
         // Refresh: the outcome in forest green, every stage before it in the soft orange.
-        const bubbleColor = isHired ? (refresh ? t.color.primary : t.color.success) : t.color.primaryTint;
-        // Refresh: numbers in the main forest green on the orange stages.
-        const valueColor = isHired ? t.color.onPrimary : refresh ? t.color.primary : t.color.onPrimaryTint;
         const count = funnel[stage];
+        const empty = count === 0;
+        // An empty stage is drawn quietly (grey, muted 0) so the stages that
+        // hold people stand out instead of every box shouting the same orange.
+        const bubbleColor = empty && refresh ? t.color.surface2 : isHired ? (refresh ? t.color.primary : t.color.success) : t.color.primaryTint;
+        // Refresh: numbers in the main forest green on the orange stages.
+        const valueColor = empty && refresh ? t.color.subtle : isHired ? t.color.onPrimary : refresh ? t.color.primary : t.color.onPrimaryTint;
 
         return (
           <View key={stage} style={{ flex: 1, alignItems: "center" }}>

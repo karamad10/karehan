@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { EmptyState, ErrorState, PageTitle, SkeletonList } from "../ui";
+import { HeaderActions } from "../ui/HeaderActions";
 import { useTheme } from "../theme/useTheme";
 import { useAuth } from "../auth/useAuth";
 import { useSubscription } from "../billing/useSubscription";
@@ -61,7 +62,10 @@ const FeedHeader = memo(function FeedHeader({
   onOpenComposer,
   onOpenComposerWithPicker,
   onCloseComposer,
+  base,
 }: {
+  /** The role's route base, for the header icons. */
+  base: string;
   composer: ComposerState;
   showPremium: boolean;
   canHighlight: boolean;
@@ -75,11 +79,16 @@ const FeedHeader = memo(function FeedHeader({
       style={{
         gap: t.spacing.md,
         paddingHorizontal: t.screenPadding,
-        paddingTop: t.spacing.sm,
+        // The tab screens' top padding, so the header lands where theirs does.
+        paddingTop: t.screenPadding,
         paddingBottom: t.spacing.lg,
       }}
     >
-      <PageTitle title="Feed" eyebrow="From your network" />
+      <PageTitle
+        title="Feed"
+        back
+        right={<HeaderActions messagesTo={`${base}/messages`} notifTo={`${base}/notifications`} active="feed" />}
+      />
       {composer ? (
         <PostComposer
           showPremium={showPremium}
@@ -202,6 +211,7 @@ export function HomeFeed({ role: appRole }: { role: "seeker" | "employer" }) {
         renderItem={renderItem}
         ListHeaderComponent={
           <FeedHeader
+            base={appRole === "employer" ? "/(employer)" : "/(seeker)"}
             composer={composer}
             showPremium={showPremium}
             canHighlight={canHighlight}

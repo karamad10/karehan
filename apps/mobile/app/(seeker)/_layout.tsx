@@ -136,12 +136,12 @@ function SeekerTabs() {
             profile rather than one you switch between. It now sits beside the
             bell in the header, badge and all. Still reachable; nothing was
             deleted. */}
-        <Tabs.Screen name="messages" options={{ href: null, title: t("Messages") }} />
+        <Tabs.Screen name="messages" options={{ href: null, headerShown: false, title: t("Messages") }} />
         {/* Feed is reached from Home's header icon, next to Messages — not a
             seventh tab. */}
-        <Tabs.Screen name="feed" options={{ href: null, title: t("Feed") }} />
+        <Tabs.Screen name="feed" options={{ href: null, headerShown: false, title: t("Feed") }} />
         <Tabs.Screen name="message-thread" options={{ href: null, title: t("Conversation") }} />
-        <Tabs.Screen name="notifications" options={{ href: null, title: t("Notifications") }} />
+        <Tabs.Screen name="notifications" options={{ href: null, headerShown: false, title: t("Notifications") }} />
         <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
         <Tabs.Screen name="invites" options={{ href: null, title: t("Invitations") }} />
         <Tabs.Screen name="profile-setup" options={{ href: null, title: t("Complete your profile") }} />
