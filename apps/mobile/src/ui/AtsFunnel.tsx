@@ -39,7 +39,8 @@ export function AtsFunnelRow({
         const refresh = t.design === "refresh";
         // Refresh: the outcome in forest green, every stage before it in the soft orange.
         const bubbleColor = isHired ? (refresh ? t.color.primary : t.color.success) : t.color.primaryTint;
-        const valueColor = isHired ? t.color.onPrimary : t.color.onPrimaryTint;
+        // Refresh: numbers in the main forest green on the orange stages.
+        const valueColor = isHired ? t.color.onPrimary : refresh ? t.color.primary : t.color.onPrimaryTint;
         const count = funnel[stage];
 
         return (
@@ -49,7 +50,7 @@ export function AtsFunnelRow({
               <View
                 style={{
                   flex: 1, height: 2,
-                  backgroundColor: index === 0 ? "transparent" : t.design === "refresh" ? t.color.accentTint : t.color.line,
+                  backgroundColor: index === 0 ? "transparent" : t.design === "refresh" ? t.color.primary : t.color.line,
                 }}
               />
               <Pressable
@@ -73,7 +74,7 @@ export function AtsFunnelRow({
               <View
                 style={{
                   flex: 1, height: 2,
-                  backgroundColor: index === ATS_STAGES.length - 1 ? "transparent" : t.design === "refresh" ? t.color.accentTint : t.color.line,
+                  backgroundColor: index === ATS_STAGES.length - 1 ? "transparent" : t.design === "refresh" ? t.color.primary : t.color.line,
                 }}
               />
             </View>
