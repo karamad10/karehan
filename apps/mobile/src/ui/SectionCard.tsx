@@ -61,7 +61,10 @@ export function SectionCard({
           {/* The icon carries the card's only colour. Grey-on-white gave every
               card the same weightless header; a tinted chip gives the eye an
               anchor per section without a second accent colour. */}
-          {icon ? (
+          {icon && !t.iconChip ? (
+            // Refresh: the icon bare, in ink, the way a document heading carries one.
+            <Icon name={icon} size={t.icon.lg} color={t.color.ink} />
+          ) : icon ? (
             <View
               style={{
                 width: 36,

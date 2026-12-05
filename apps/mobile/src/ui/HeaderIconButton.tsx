@@ -3,6 +3,7 @@ import { SymbolView, type AndroidSymbol, type SFSymbol } from "expo-symbols";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Text } from "./Text";
+import { phosphorForSymbol } from "./phosphor";
 
 export type HeaderSymbol = { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
 
@@ -52,7 +53,15 @@ export function HeaderIconButton({
         backgroundColor: pressed ? t.color.surface2 : "transparent",
       })}
     >
-      <SymbolView name={symbol} tintColor={t.color.ink} size={t.icon.md} style={{ width: t.icon.md, height: t.icon.md }} />
+      {(() => {
+        // Design experiment: Refresh's thin icons in the header too.
+        const Glyph = t.design === "refresh" ? phosphorForSymbol(symbol.ios) : undefined;
+        return Glyph ? (
+          <Glyph size={t.icon.md + 2} color={t.color.ink} weight="regular" />
+        ) : (
+          <SymbolView name={symbol} tintColor={t.color.ink} size={t.icon.md} style={{ width: t.icon.md, height: t.icon.md }} />
+        );
+      })()}
       {caption ? (
         <Text raw numberOfLines={1} style={{ color: t.color.muted, fontSize: 10, lineHeight: 13, marginTop: 2, fontFamily: t.font.family.uiBold }}>
           {tr(caption)}

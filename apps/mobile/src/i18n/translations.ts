@@ -1516,5 +1516,9 @@ export const translations: Record<Language, Record<string, string>> = {
     "No summary yet.": "لا يوجد ملخص بعد.",
     "No links yet.": "لا توجد روابط بعد.",
     "The CV on your profile.": "السيرة الذاتية المرفوعة في ملفك.",
+    "Classic": "الكلاسيكي",
+    "Design lab": "مختبر التصميم",
+    "Experimental. Only in development builds; testers always see Classic.": "تجريبي. يظهر في نسخ التطوير فقط؛ يرى المختبرون التصميم الكلاسيكي دائماً.",
+    "Refresh": "التصميم الجديد",
   },
 };

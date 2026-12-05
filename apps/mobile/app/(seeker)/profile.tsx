@@ -13,6 +13,7 @@ import { ProfileNudgeCard } from "../../src/profile/ProfileNudgeCard";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
+import { DesignLab } from "../../src/theme/DesignLab";
 import { useI18n } from "../../src/i18n/useI18n";
 import { LINKS, openInApp } from "../../src/lib/links";
 import { countryDisplayName } from "../../src/lib/countryOptions";
@@ -251,6 +252,8 @@ export default function SeekerProfile() {
               <ThemeSwitcher />
             </View>
           </SectionCard>
+
+          <DesignLab />
 
           <SectionCard label="Legal" icon="doc">
             <View style={{ gap: t.spacing.sm }}>

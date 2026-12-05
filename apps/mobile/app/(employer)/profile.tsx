@@ -12,6 +12,7 @@ import { companySizeLabel } from "../../src/employer/companyOptions";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
+import { DesignLab } from "../../src/theme/DesignLab";
 import { useI18n } from "../../src/i18n/useI18n";
 import { accountManagerMailto, ACCOUNT_MANAGER_EMAIL, LINKS, openInApp, openMail } from "../../src/lib/links";
 import { useSubscription } from "../../src/billing/useSubscription";
@@ -196,6 +197,8 @@ export default function EmployerProfile() {
               <ThemeSwitcher />
             </View>
           </SectionCard>
+
+          <DesignLab />
 
           <SectionCard label="Legal" icon="doc">
             <View style={{ gap: t.spacing.sm }}>

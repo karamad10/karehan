@@ -251,18 +251,139 @@ const elevation = {
   overlay: { shadowOpacity: 0.18, shadowRadius: 24, shadowOffset: { width: 0, height: -4 }, elevation: 16 },
 } as const;
 
-const makeTheme = (mode: ThemeMode, family: FontFamilySet) => ({
-  mode,
-  color: mode === "dark" ? dark : light,
-  spacing,
-  screenPadding,
-  blockGap,
-  radius,
-  icon,
-  tap,
-  elevation,
-  font: { ...font, family },
-});
+// ── Design experiment: "Refresh" ──────────────────────────────────────────
+// A second look, switchable at runtime from the Design lab (dev builds only),
+// so the two can be compared on the same screens. Calmer and more editorial:
+// large regular-weight headlines with tight tracking, medium (not bold)
+// titles, deep forest-green ink instead of near-black, flat white cards on a
+// warm light grey, near-square corners and thin outline icons.
+export type DesignName = "classic" | "refresh";
+export type RefreshFont = "bricolage" | "schibsted" | "instrument";
+
+/** Display + text pairs for the Refresh look. All four slots are real loaded weights. */
+export const refreshFamilies: Record<RefreshFont, FontFamilySet> = {
+  // Characterful display over a clean text face.
+  bricolage: {
+    display: "BricolageGrotesque_500Medium",
+    ui: "InstrumentSans_400Regular",
+    uiMedium: "InstrumentSans_500Medium",
+    uiBold: "InstrumentSans_500Medium",
+  },
+  schibsted: {
+    display: "SchibstedGrotesk_500Medium",
+    ui: "SchibstedGrotesk_400Regular",
+    uiMedium: "SchibstedGrotesk_500Medium",
+    uiBold: "SchibstedGrotesk_500Medium",
+  },
+  instrument: {
+    display: "InstrumentSans_500Medium",
+    ui: "InstrumentSans_400Regular",
+    uiMedium: "InstrumentSans_500Medium",
+    uiBold: "InstrumentSans_500Medium",
+  },
+};
+
+/** Arabic under Refresh: the same Plex family, with the lighter weight hierarchy. */
+const refreshArabic: FontFamilySet = {
+  display: "IBMPlexSansArabic_500Medium",
+  ui: "IBMPlexSansArabic_400Regular",
+  uiMedium: "IBMPlexSansArabic_500Medium",
+  uiBold: "IBMPlexSansArabic_500Medium",
+};
+
+const refreshFont = {
+  size: { display: 32, lg: 22, title: 17, body: 15, meta: 13, micro: 11 },
+  line: { display: 38, lg: 28, title: 23, body: 23, meta: 19, micro: 15 },
+  tracking: { display: -0.9, lg: -0.4 },
+} as const;
+
+const refreshRadius = { xs: 2, chip: 4, sm: 4, md: 6, lg: 6, xl: 12, pill: 999 } as const;
+
+const refreshLight: SemanticColors = {
+  paper: "#F3F3F1",
+  surface: "#FFFFFF",
+  surface2: "#EFF3F6",
+  ink: "#0F3D35",
+  muted: "#46605A",
+  subtle: "#566C67",
+  line: "#E2E6E4",
+  fieldBorder: "#7E8E8A",
+  primary: "#0F3D35",
+  focus: "#1D7F69",
+  focusRing: "#CDE7DF",
+  primaryDeep: "#0A2C26",
+  primaryTint: "#E2EEEA",
+  onPrimaryTint: "#0F3D35",
+  onPrimary: "#FFFFFF",
+  accent: "#EA7C20",
+  accentDeep: "#8A4B0A",
+  accentTint: "#F8E4D2",
+  success: "#177344",
+  successDeep: "#14663D",
+  successTint: "#DCEDE3",
+  slate: "#46605A",
+  slateTint: "#E7ECEA",
+  danger: "#B42318",
+  onDanger: "#FFFFFF",
+  dangerTint: "#F8DED9",
+};
+
+const refreshDark: SemanticColors = {
+  paper: "#08110F",
+  surface: "#111C19",
+  surface2: "#1B2925",
+  ink: "#E7F0EC",
+  muted: "#A2B3AD",
+  subtle: "#8FA19B",
+  line: "#26342F",
+  fieldBorder: "#7D8F89",
+  primary: "#5CC3A5",
+  focus: "#7FDCC0",
+  focusRing: "#1F4A3F",
+  primaryDeep: "#72CFB3",
+  primaryTint: "#22372F",
+  onPrimaryTint: "#E7F0EC",
+  onPrimary: "#05201A",
+  accent: "#EA7C20",
+  accentDeep: "#EF9748",
+  accentTint: "#3A2E22",
+  success: "#3BAE71",
+  successDeep: "#55C68C",
+  successTint: "#17321F",
+  slate: "#A2B3AD",
+  slateTint: "#1B2925",
+  danger: "#F0706A",
+  onDanger: "#2A0F0D",
+  dangerTint: "#351814",
+};
+
+/** Cards: Classic draws a hairline; Refresh lifts flat white cards with the faintest shadow. */
+type CardStyle = { borderWidth: number; shadow: object };
+const classicCard: CardStyle = { borderWidth: 1, shadow: {} };
+const refreshCard: CardStyle = {
+  borderWidth: 0,
+  shadow: { shadowColor: "#0F3D35", shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+};
+
+const makeTheme = (mode: ThemeMode, family: FontFamilySet, design: DesignName = "classic") => {
+  const refresh = design === "refresh";
+  return {
+    mode,
+    design,
+    color: refresh ? (mode === "dark" ? refreshDark : refreshLight) : mode === "dark" ? dark : light,
+    spacing,
+    screenPadding,
+    blockGap,
+    radius: refresh ? (refreshRadius as unknown as typeof radius) : radius,
+    icon,
+    tap,
+    elevation,
+    card: refresh ? refreshCard : classicCard,
+    /** Section headers put their icon in a tinted chip (Classic) or bare, in ink (Refresh). */
+    iconChip: !refresh,
+    font: { ...(refresh ? (refreshFont as unknown as typeof font) : font), family },
+  };
+};
 
 export const themes = {
   light: makeTheme("light", families.latin),
@@ -274,6 +395,14 @@ export const themesArabic = {
   light: makeTheme("light", families.arabic),
   dark: makeTheme("dark", families.arabic),
 };
+
+/** The theme for every combination the Design lab can pick. */
+export function buildTheme(mode: ThemeMode, language: "en" | "ar", design: DesignName, refreshFontName: RefreshFont) {
+  if (design === "classic") return (language === "ar" ? themesArabic : themes)[mode];
+  return makeTheme(mode, language === "ar" ? refreshArabic : refreshFamilies[refreshFontName], "refresh");
+}
+
+export const refreshPalettes = { light: refreshLight, dark: refreshDark };
 
 /** Light is the default. */
 export const tokens = themes.light;
