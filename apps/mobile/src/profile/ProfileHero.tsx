@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { Avatar, Display, Text, Icon } from "../ui";
 import { useTheme } from "../theme/useTheme";
@@ -42,9 +42,15 @@ export function ProfileHero({
   monogram,
   onName,
   logo,
+  bio,
+  onEditBio,
   children,
 }: {
   name: string;
+  /** Refresh: the About text, set under the name as a bio. */
+  bio?: string | null;
+  /** Own profile: an Edit link beside the bio (or an Add prompt when empty). */
+  onEditBio?: () => void;
   /** The avatar is a company logo: shown whole, not cropped. */
   logo?: boolean;
   /** Initial for the avatar when it differs from `name` (a placeholder name). */
@@ -71,7 +77,7 @@ export function ProfileHero({
   if (t.design === "refresh") {
     return (
       <EditorialHero
-        {...{ name, avatarUrl, roleLabel, subtitle, location, followers, following, onFollowers, onFollowing, onEditAvatar, avatarBusy, monogram, onName, logo, children }}
+        {...{ name, avatarUrl, roleLabel, subtitle, location, followers, following, onFollowers, onFollowing, onEditAvatar, avatarBusy, monogram, onName, logo, bio, onEditBio, children }}
       />
     );
   }
@@ -283,8 +289,10 @@ function ProfileStat({ value, label, onPress }: { value: number; label: string; 
  */
 function EditorialHero({
   name, avatarUrl, roleLabel, subtitle, location, followers, following,
-  onFollowers, onFollowing, onEditAvatar, avatarBusy, monogram, onName, logo, children,
+  onFollowers, onFollowing, onEditAvatar, avatarBusy, monogram, onName, logo, bio, onEditBio, children,
 }: {
+  bio?: string | null;
+  onEditBio?: () => void;
   name: string;
   avatarUrl?: string | null;
   roleLabel: string;
@@ -381,10 +389,50 @@ function EditorialHero({
         </View>
       ) : null}
 
+      <Bio text={bio} onEdit={onEditBio} />
+
       <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.lg, borderTopWidth: 1, borderTopColor: t.color.line, paddingTop: t.spacing.xs }}>
         <ProfileStat value={followers} label="Followers" onPress={onFollowers} />
         <ProfileStat value={following} label="Following" onPress={onFollowing} />
         {children ? <View style={{ flex: 1, alignItems: isRTL ? "flex-start" : "flex-end" }}>{children}</View> : null}
+      </View>
+    </View>
+  );
+}
+
+/**
+ * The About text as a bio under the name (Refresh): part of who this is, not
+ * a separate block. Four lines, then "Read more"; an Edit link on your own
+ * profile, and an Add prompt when there is nothing yet.
+ */
+function Bio({ text, onEdit }: { text?: string | null; onEdit?: () => void }) {
+  const t = useTheme();
+  const { isRTL, t: tr } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  const has = !!text?.trim();
+  if (!has && !onEdit) return null;
+  const link = { color: t.color.accentDeep, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, fontFamily: t.font.family.uiMedium } as const;
+  if (!has) {
+    return (
+      <Text style={{ ...link, alignSelf: isRTL ? "flex-end" : "flex-start" }} onPress={onEdit}>
+        + Add a short bio
+      </Text>
+    );
+  }
+  return (
+    <View style={{ gap: 6 }}>
+      <Text
+        raw
+        numberOfLines={open ? undefined : 4}
+        onTextLayout={(e) => { if (!open && e.nativeEvent.lines.length >= 4) setLong(true); }}
+        style={{ color: t.color.ink, fontSize: t.font.size.body, lineHeight: 23, textAlign: isRTL ? "right" : "left" }}
+      >
+        {text}
+      </Text>
+      <View style={{ flexDirection: isRTL ? "row-reverse" : "row", gap: t.spacing.md }}>
+        {long ? <Text style={link} onPress={() => setOpen((v) => !v)}>{open ? tr("Show less") : tr("Read more")}</Text> : null}
+        {onEdit ? <Text style={link} onPress={onEdit}>Edit bio</Text> : null}
       </View>
     </View>
   );

@@ -89,6 +89,8 @@ export default function EmployerProfile() {
         name={c.company_name ?? translate("Your company")}
         avatarUrl={c.logo_url}
         logo
+        bio={c.description}
+        onEditBio={() => router.push("/(employer)/c-about")}
         roleLabel={translate("Employer")}
         subtitle={[c.industry ? translate(c.industry) : null, companySizeLabel(c.size, translate)].filter(Boolean).join(" · ") || null}
         location={c.hq_location}
@@ -110,7 +112,9 @@ export default function EmployerProfile() {
 
       {tab === "company" ? (
         <>
-          <AboutBlock icon="company" text={c.description} emptyText="Describe your company." onEdit={() => router.push("/(employer)/c-about")} />
+          {t.design !== "refresh" ? (
+            <AboutBlock icon="company" text={c.description} emptyText="Describe your company." onEdit={() => router.push("/(employer)/c-about")} />
+          ) : null}
           <SectionCard
             label="Company details"
             icon="doc"

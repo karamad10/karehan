@@ -125,6 +125,8 @@ export default function SeekerProfile() {
         avatarUrl={base?.avatar_url}
         roleLabel={translate("Job seeker")}
         subtitle={seeker?.headline ? formatHeadline(seeker.headline) : translate("Add a headline")}
+        bio={seeker?.bio}
+        onEditBio={() => router.push("/(seeker)/p-about")}
         location={locationLabel}
         followers={counts.data?.followers ?? 0}
         following={counts.data?.following ?? 0}
@@ -159,7 +161,9 @@ export default function SeekerProfile() {
       {tab === "profile" ? (
         <>
 
-          <AboutBlock text={seeker?.bio} emptyText="Tell employers about yourself." onEdit={() => router.push("/(seeker)/p-about")} />
+          {t.design !== "refresh" ? (
+            <AboutBlock text={seeker?.bio} emptyText="Tell employers about yourself." onEdit={() => router.push("/(seeker)/p-about")} />
+          ) : null}
 
           <SectionCard label="Experience" icon="briefcase" action="+ Add" onAction={() => router.push("/(seeker)/p-experience")}>
             {experience.length ? experience.map((e: any) => (

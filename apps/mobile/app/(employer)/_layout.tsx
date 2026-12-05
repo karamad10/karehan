@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
 import { Tabs, type ErrorBoundaryProps } from "expo-router";
 import { CandidateFiltersProvider } from "../../src/invites/CandidateFiltersContext";
@@ -32,6 +33,11 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 function EmployerTabs() {
   const { t } = useI18n();
   const theme = useTheme();
+  // Screens that draw their own header (PageTitle / FormLayout) hide the
+  // native one, so their title sits exactly where a tab's title sits.
+  const insets = useSafeAreaInsets();
+  const ownHeader = { href: null, headerShown: false } as const;
+  const ownHeaderInset = { href: null, headerShown: false, sceneStyle: { paddingTop: insets.top, backgroundColor: theme.color.paper } } as const;
   const { canPostJobs } = useSubscription();
   useMessagesRealtime();
   return (
@@ -128,9 +134,9 @@ function EmployerTabs() {
           ),
         }}
       />
-      <Tabs.Screen name="c-about" options={{ href: null, title: t("About company") }} />
-      <Tabs.Screen name="c-details" options={{ href: null, title: t("Company details") }} />
-      <Tabs.Screen name="c-contact" options={{ href: null, title: t("Contact") }} />
+      <Tabs.Screen name="c-about" options={{ ...ownHeader, title: t("About company") }} />
+      <Tabs.Screen name="c-details" options={{ ...ownHeader, title: t("Company details") }} />
+      <Tabs.Screen name="c-contact" options={{ ...ownHeader, title: t("Contact") }} />
       <Tabs.Screen name="post-job" options={{ href: null, title: t("Post a job") }} />
       <Tabs.Screen name="job-applicants" options={{ href: null, title: t("Applicants") }} />
       <Tabs.Screen name="applicant" options={{ href: null, title: t("Applicant") }} />
@@ -143,24 +149,24 @@ function EmployerTabs() {
       <Tabs.Screen name="message-thread" options={{ href: null, title: t("Conversation") }} />
       <Tabs.Screen name="notifications" options={{ href: null, headerShown: false, title: t("Notifications") }} />
       <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
-      <Tabs.Screen name="response-manager" options={{ href: null, title: t("AI Response Manager") }} />
-      <Tabs.Screen name="quick-hire" options={{ href: null, title: t("Quick Hire") }} />
+      <Tabs.Screen name="response-manager" options={{ ...ownHeaderInset, title: t("AI Response Manager") }} />
+      <Tabs.Screen name="quick-hire" options={{ ...ownHeader, title: t("Quick Hire") }} />
       <Tabs.Screen name="billing" options={{ href: null, title: t("Billing") }} />
-      <Tabs.Screen name="credits" options={{ href: null, title: t("Subscription & credits") }} />
-      <Tabs.Screen name="ats" options={{ href: null, title: t("Pipeline") }} />
-      <Tabs.Screen name="interviews" options={{ href: null, title: t("Interview center") }} />
-      <Tabs.Screen name="members" options={{ href: null, title: t("Users & permissions") }} />
-      <Tabs.Screen name="assessments" options={{ href: null, title: t("Assessment center") }} />
-      <Tabs.Screen name="branding" options={{ href: null, title: t("Employer branding") }} />
-      <Tabs.Screen name="folders" options={{ href: null, title: t("CV folders") }} />
-      <Tabs.Screen name="find-candidates" options={{ href: null, title: t("Find candidates") }} />
+      <Tabs.Screen name="credits" options={{ ...ownHeader, title: t("Subscription & credits") }} />
+      <Tabs.Screen name="ats" options={{ ...ownHeaderInset, title: t("Pipeline") }} />
+      <Tabs.Screen name="interviews" options={{ ...ownHeaderInset, title: t("Interview center") }} />
+      <Tabs.Screen name="members" options={{ ...ownHeaderInset, title: t("Users & permissions") }} />
+      <Tabs.Screen name="assessments" options={{ ...ownHeaderInset, title: t("Assessment center") }} />
+      <Tabs.Screen name="branding" options={{ ...ownHeaderInset, title: t("Employer branding") }} />
+      <Tabs.Screen name="folders" options={{ ...ownHeaderInset, title: t("CV folders") }} />
+      <Tabs.Screen name="find-candidates" options={{ ...ownHeader, title: t("Find candidates") }} />
       <Tabs.Screen name="candidate-filters" options={{ href: null, title: t("Candidate filters") }} />
       <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
       <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
       <Tabs.Screen name="company-setup" options={{ href: null, title: t("Complete your company") }} />
       <Tabs.Screen name="companion-setup" options={{ href: null, title: t("AI job companion") }} />
-      <Tabs.Screen name="my-posts" options={{ href: null, title: t("My Posts") }} />
-      <Tabs.Screen name="command-center" options={{ href: null, title: t("Command center") }} />
+      <Tabs.Screen name="my-posts" options={{ ...ownHeader, title: t("My Posts") }} />
+      <Tabs.Screen name="command-center" options={{ ...ownHeader, title: t("Command center") }} />
       <Tabs.Screen name="about" options={{ href: null, title: t("About TalentSouq") }} />
     </Tabs>
     </CandidateFiltersProvider>

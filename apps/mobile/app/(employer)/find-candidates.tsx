@@ -11,8 +11,10 @@ import {
   countCandidateFilters,
   VISA_STATUS_LABELS,
   type CandidateSort,
+  formatHeadline,
+  formatLocation,
 } from "@talentsouq/shared";
-import { Avatar, Button, Chip, EmptyState, ErrorState, FormNotice, Icon, Input, PageTitle, SearchSelectField, SearchSelectModal, SkeletonList, Text } from "../../src/ui";
+import { Avatar, Button, Chip, ChoiceRow, EmptyState, ErrorState, FormNotice, FormSection, Icon, Input, PageTitle, SearchSelectField, SearchSelectModal, SettingsRow, SkeletonList, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { countryDisplayName } from "../../src/lib/countryOptions";
@@ -184,46 +186,54 @@ export default function FindCandidates() {
     } finally { setPendingAction(null); }
   };
 
+  const [sortOpen, setSortOpen] = useState(false);
+  const [jobOpen, setJobOpen] = useState(false);
+  const selectedJobTitle = activeJobs.find((j: any) => j.id === selectedJob)?.title as string | undefined;
   const header = (
-    <View style={{ gap: t.spacing.sm, marginBottom: t.spacing.sm }}>
+    <View style={{ gap: t.spacing.md, marginBottom: t.spacing.sm }}>
       <PageTitle title="Find candidates" eyebrow="Talent" />
-      {showQuickHire ? (
-        <Button label="Quick Hire: rank candidates in four answers" icon="ai" variant="secondary" size="sm" onPress={() => router.push("/(employer)/quick-hire")} />
-      ) : null}
-      <Input label="Search by title, field, or location" value={term} onChangeText={setTerm} autoCapitalize="none" />
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 5 }}>
-        <Icon name="filter" size={t.icon.xs} color={t.color.primary} />
-        <Text
+      <Input label="Search candidates" icon="search" placeholder="Title, field or location" value={term} onChangeText={setTerm} autoCapitalize="none" returnKeyType="search" />
+      {/* Sorting, the job to invite to and the filters, as three summary rows
+          on one card instead of two walls of outlined chips. */}
+      <FormSection>
+        <ChoiceRow label="Sort by" value={i18n.t(CANDIDATE_SORT_LABELS[sort])} onPress={() => setSortOpen(true)} />
+        {activeJobs.length ? (
+          <ChoiceRow label="Invite to" value={selectedJobTitle} placeholder="Choose a job" onPress={() => setJobOpen(true)} />
+        ) : (
+          <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{i18n.t("Post an active job to start inviting candidates.")}</Text>
+        )}
+        <ChoiceRow
+          label="Filters"
+          value={filterCount ? i18n.t(filterCount === 1 ? "1 active" : "{count} active", { count: filterCount }) : null}
+          placeholder="None"
           onPress={() => router.push("/(employer)/candidate-filters")}
-          style={{ color: t.color.primary, fontSize: t.font.size.meta, fontFamily: t.font.family.uiBold }}
-        >
-          Filters{filterCount ? ` (${filterCount})` : ""}
+        />
+      </FormSection>
+      {showQuickHire ? (
+        <SettingsRow icon="ai" label="Quick Hire" note="Rank candidates for a role in four answers" onPress={() => router.push("/(employer)/quick-hire")} />
+      ) : null}
+      {results.length ? (
+        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+          {i18n.t(results.length === 1 ? "1 candidate" : "{count} candidates", { count: results.length })}
         </Text>
-      </View>
-      <View style={{ gap: t.spacing.sm }}>
-        <Text style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
-          {i18n.t("Sort by")}
-        </Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.spacing.xs }}>
-          {CANDIDATE_SORTS.map((s) => (
-            <Chip key={s} label={i18n.t(CANDIDATE_SORT_LABELS[s])} selected={sort === s} onPress={() => setFilters({ ...filters, sort: s })} />
-          ))}
-        </View>
-      </View>
-      <Text style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>
-        {i18n.t("Invite to")}
-      </Text>
-      {activeJobs.length > 7 ? (
-        <SearchSelectField label="Job" value={selectedJob} options={activeJobs.map((j: any) => ({ value: j.id, label: j.title }))} onChange={setJobId} searchPlaceholder="Search jobs" />
-      ) : activeJobs.length ? (
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: t.spacing.xs }}>
-          {activeJobs.map((j: any) => (
-            <Chip key={j.id} label={j.title} selected={selectedJob === j.id} onPress={() => setJobId(j.id)} />
-          ))}
-        </View>
-      ) : (
-        <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{i18n.t("Post an active job to start inviting candidates.")}</Text>
-      )}
+      ) : null}
+      <SearchSelectModal
+        visible={sortOpen}
+        onClose={() => setSortOpen(false)}
+        title={i18n.t("Sort by")}
+        options={CANDIDATE_SORTS.map((x) => ({ value: x, label: i18n.t(CANDIDATE_SORT_LABELS[x]) }))}
+        selected={[sort]}
+        onSelect={(v) => setFilters({ ...filters, sort: v as typeof sort })}
+      />
+      <SearchSelectModal
+        visible={jobOpen}
+        onClose={() => setJobOpen(false)}
+        title={i18n.t("Invite to")}
+        options={activeJobs.map((j: any) => ({ value: j.id, label: j.title }))}
+        selected={selectedJob ? [selectedJob] : []}
+        onSelect={setJobId}
+        searchPlaceholder="Search jobs"
+      />
     </View>
   );
 
@@ -243,7 +253,7 @@ export default function FindCandidates() {
       <Animated.FlatList
         itemLayoutAnimation={LinearTransition.springify().mass(0.5).damping(18).stiffness(160)}
         style={{ backgroundColor: t.color.paper }}
-        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}
+        contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md, paddingBottom: t.spacing.xxl }}
         data={results}
         keyExtractor={(s) => s.id}
         ListHeaderComponent={header}
@@ -278,13 +288,18 @@ export default function FindCandidates() {
           const invited = selectedJob ? invitedKey.has(`${selectedJob}:${s.id}`) : false;
           const meta = metaLine(s);
           return (
-            <View style={{ backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.lg, padding: t.spacing.md, gap: 10 }}>
+            <View style={{ backgroundColor: t.color.surface, borderColor: t.color.line, borderWidth: t.card.borderWidth, borderRadius: t.radius.lg, padding: t.spacing.md, gap: t.spacing.ms, ...t.card.shadow }}>
               <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12 }}>
                 <Avatar uri={s.avatarUrl} monogram={(s.name[0] ?? "C").toUpperCase()} size={44} />
                 <View style={{ flex: 1 }}>
-                  <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold }}>{s.name}</Text>
-                  {s.headline ? <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }} numberOfLines={1}>{s.headline}</Text> : null}
-                  {s.location ? <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }} numberOfLines={1}>{s.location}</Text> : null}
+                  <Text raw numberOfLines={1} style={{ fontSize: t.font.size.title, lineHeight: t.font.line.title, fontFamily: t.font.family.uiBold, color: t.color.ink }}>{s.name}</Text>
+                  {s.headline ? <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta }} numberOfLines={1}>{formatHeadline(s.headline)}</Text> : null}
+                  {s.location ? (
+                    <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 4 }}>
+                      <Icon name="location" size={12} color={t.color.muted} />
+                      <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }} numberOfLines={1}>{formatLocation(s.location)}</Text>
+                    </View>
+                  ) : null}
                 </View>
                 {sort === "most_relevant" && (s as any).match > 0 ? (
                   <View style={{ alignItems: i18n.isRTL ? "flex-start" : "flex-end", gap: 3 }}>
@@ -307,39 +322,58 @@ export default function FindCandidates() {
               {meta ? <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro }} numberOfLines={1}>{meta}</Text> : null}
               {s.skills.length ? (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-                  {s.skills.slice(0, 6).map((sk) => <Chip key={sk} label={sk} />)}
+                  {s.skills.slice(0, 5).map((sk) => <Chip key={sk} label={sk} />)}
+                  {s.skills.length > 5 ? <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, alignSelf: "center" }}>{`+${s.skills.length - 5}`}</Text> : null}
                 </View>
               ) : null}
-              <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 8 }}>
+              {/* Short labels so the three never wrap: the main action, Invite,
+                  gets the full width underneath. No CV means no CV button. */}
+              <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
                 <View style={{ flex: 1 }}>
                   <Button
-                    label={unlocks.isUnlocked(s.id) ? "View profile" : "Unlock profile"}
+                    label={unlocks.isUnlocked(s.id) ? "Profile" : "Unlock"}
                     icon={unlocks.isUnlocked(s.id) ? "person" : "lock"}
                     size="sm"
+                    variant="secondary"
                     loading={unlocks.unlockingId === s.id}
                     disabled={!!pendingAction}
                     onPress={() => openProfile(s)}
                   />
                 </View>
-                {/* Offered only when there is a file to open. A CV view costs a
-                    credit, and the old button spent one discovering what the
-                    list already knew. */}
+                {s.hasCv ? (
+                  <View style={{ flex: 1 }}>
+                    <Button
+                      label="CV"
+                      icon="doc"
+                      size="sm"
+                      variant="secondary"
+                      loading={pendingAction?.type === "cv" && pendingAction.seekerId === s.id}
+                      disabled={!!pendingAction}
+                      onPress={() => openCv(s)}
+                    />
+                  </View>
+                ) : null}
                 <View style={{ flex: 1 }}>
                   <Button
-                    label={s.hasCv ? "View CV" : "No CV"}
-                    icon="doc"
+                    label="Save"
+                    icon="folder"
                     size="sm"
                     variant="secondary"
-                    loading={pendingAction?.type === "cv" && pendingAction.seekerId === s.id}
-                    disabled={!s.hasCv || !!pendingAction}
-                    onPress={() => openCv(s)}
+                    loading={pendingAction?.type === "folder" && pendingAction.seekerId === s.id}
+                    disabled={!!pendingAction}
+                    onPress={() => folders.folders.length ? setFolderCandidate(s) : Alert.alert(i18n.t("No folders yet"), i18n.t("Create a CV folder first."))}
                   />
                 </View>
-                <View style={{ flex: 1 }}><Button label="Add to folder" icon="folder" size="sm" variant="secondary" loading={pendingAction?.type === "folder" && pendingAction.seekerId === s.id} disabled={!!pendingAction} onPress={() => folders.folders.length ? setFolderCandidate(s) : Alert.alert(i18n.t("No folders yet"), i18n.t("Create a CV folder first."))} /></View>
               </View>
-              <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: 8 }}>
-                <View style={{ flex: 1 }}><Button label={invited ? "Invited" : "Invite to apply"} icon="send" size="sm" variant={invited ? "secondary" : "primary"} loading={pendingAction?.type === "invite" && pendingAction.seekerId === s.id} disabled={invited || !!pendingAction} onPress={() => !invited && invite(s)} /></View>
-              </View>
+              <Button
+                label={invited ? "Invited" : selectedJobTitle ? i18n.t("Invite to {job}", { job: selectedJobTitle }) : "Invite to apply"}
+                icon={invited ? "check" : "send"}
+                size="sm"
+                variant={invited ? "secondary" : "primary"}
+                loading={pendingAction?.type === "invite" && pendingAction.seekerId === s.id}
+                disabled={invited || !!pendingAction}
+                onPress={() => !invited && invite(s)}
+              />
               {cvProblem?.seekerId === s.id ? (
                 <FormNotice tone="warning" title={i18n.t("Couldn't open the CV")} message={cvProblem.message} />
               ) : null}

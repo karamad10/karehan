@@ -1,10 +1,27 @@
-import { useRouter } from "expo-router";
+import { useRouter, useSegments } from "expo-router";
 import { type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Display, Text } from "./Text";
 import { Icon } from "./Icon";
+
+/** The tab screens; any other route is pushed on top of one and gets a Back link. */
+const TAB_ROUTES = new Set(["home", "jobs", "applications", "matches", "profile", "applicants"]);
+
+/** Test doubles of expo-router often leave this out; a screen there is simply not "pushed". */
+const useRouteSegments: () => string[] = typeof useSegments === "function" ? (useSegments as () => string[]) : () => [];
+
+type HeaderRight = (base: string) => ReactNode;
+let pushedHeaderRight: HeaderRight | null = null;
+/**
+ * The header icons a pushed screen shows by default (messages, feed, alerts).
+ * Registered once by the app root rather than imported here, because the
+ * icons read live counts through data hooks and the UI kit stays free of them.
+ */
+export function registerPushedHeaderRight(render: HeaderRight) {
+  pushedHeaderRight = render;
+}
 
 /**
  * The screen header.
@@ -41,6 +58,15 @@ export function PageTitle({
   const t = useTheme();
   const i18n = useI18n();
   const router = useRouter();
+  // A pushed screen (not one of the tabs) gets the same header as the tab it
+  // came from: Back where the eyebrow sits, the icons where they always are,
+  // so the title never moves when a screen opens.
+  const segments = useRouteSegments();
+  const leaf = segments[segments.length - 1] ?? "";
+  const group = segments.find((s) => s.startsWith("(")) ?? "";
+  const pushed = !!leaf && !TAB_ROUTES.has(leaf) && (group === "(seeker)" || group === "(employer)");
+  const showBack = back || pushed;
+  const rightNode = right ?? (pushed && pushedHeaderRight ? pushedHeaderRight(`/${group}`) : null);
   return (
     <View
       style={{
@@ -52,7 +78,7 @@ export function PageTitle({
       }}
     >
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        {back ? (
+        {showBack ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={i18n.t("Back")}
@@ -75,10 +101,13 @@ export function PageTitle({
             {eyebrow}
           </Text>
         ) : null}
+        {/* Never broken mid-word: a one-word title ("Notifications") stays on
+            one line and shrinks to fit the width it has; longer ones get two
+            lines and shrink too before a word would split. */}
         <Display
-          numberOfLines={singleLine ? 1 : 2}
-          adjustsFontSizeToFit={singleLine}
-          minimumFontScale={0.7}
+          numberOfLines={singleLine || !/\s/.test(title.trim()) ? 1 : 2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
           style={{ color: t.color.ink }}
         >
           {title}
@@ -94,7 +123,7 @@ export function PageTitle({
       {/* -4 re-centres the 40pt header action against the title block. The
           old +2 was tuned for a 28pt glyph; without this the larger tap
           target would visibly drop every header icon in the app. */}
-      {right ? <View style={{ marginTop: -4 }}>{right}</View> : null}
+      {rightNode ? <View style={{ marginTop: -4 }}>{rightNode}</View> : null}
     </View>
   );
 }

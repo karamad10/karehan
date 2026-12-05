@@ -38,10 +38,22 @@ export function AboutBlock({
     );
   }
 
+  // Refresh: a plain white card like the sections around it, the text a touch
+  // larger; no icon chip and no decorative rule.
   return (
-    <View style={{ gap: t.spacing.sm, paddingVertical: t.spacing.xs }}>
+    <View
+      style={{
+        backgroundColor: t.color.surface,
+        borderRadius: t.radius.lg,
+        padding: t.spacing.md,
+        gap: t.spacing.sm,
+        borderWidth: t.card.borderWidth,
+        borderColor: t.color.line,
+        ...t.card.shadow,
+      }}
+    >
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, fontFamily: t.font.family.uiMedium }}>
+        <Text style={{ color: t.color.ink, fontSize: t.font.size.title, lineHeight: t.font.line.title, fontFamily: t.font.family.uiBold }}>
           {label}
         </Text>
         {onEdit ? (
@@ -52,27 +64,9 @@ export function AboutBlock({
           </Pressable>
         ) : null}
       </View>
-      <View
-        style={{
-          borderLeftWidth: isRTL ? 0 : 2,
-          borderRightWidth: isRTL ? 2 : 0,
-          borderColor: t.color.accent,
-          paddingLeft: isRTL ? 0 : 14,
-          paddingRight: isRTL ? 14 : 0,
-        }}
-      >
-        <Text
-          raw
-          style={{
-            color: has ? t.color.ink : t.color.muted,
-            fontSize: 16.5,
-            lineHeight: 26,
-            textAlign: isRTL ? "right" : "left",
-          }}
-        >
-          {has ? text : tr(emptyText)}
-        </Text>
-      </View>
+      <Text raw style={{ color: has ? t.color.ink : t.color.muted, fontSize: t.font.size.body, lineHeight: 23, textAlign: isRTL ? "right" : "left" }}>
+        {has ? text : tr(emptyText)}
+      </Text>
     </View>
   );
 }

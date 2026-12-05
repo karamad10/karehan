@@ -4,7 +4,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { KeyboardFormScrollView } from "./KeyboardFormScrollView";
-import { Display, Text } from "./Text";
+import { Text } from "./Text";
+import { PageTitle } from "./PageTitle";
 import { Button } from "./Button";
 
 /**
@@ -29,13 +30,14 @@ export function FormLayout({
 }) {
   const t = useTheme();
   return (
-    <SafeAreaView edges={["bottom"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
+    <SafeAreaView edges={["top", "bottom"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
       <KeyboardFormScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md, paddingBottom: t.spacing.xl }}
       >
         <View style={{ gap: t.spacing.xs, marginBottom: t.spacing.xs }}>
-          <Display style={{ fontSize: t.font.size.display, lineHeight: t.font.line.display }}>{title}</Display>
+          {/* The shared header: Back and the header icons come with it on a pushed screen. */}
+          <PageTitle title={title} />
           {hint ? (
             <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>{hint}</Text>
           ) : null}

@@ -63,7 +63,7 @@ export function SectionCard({
               anchor per section without a second accent colour. */}
           {icon && !t.iconChip ? (
             // Refresh: the icon bare, in ink, the way a document heading carries one.
-            <Icon name={icon} size={t.icon.lg} color={t.color.ink} />
+            <Icon name={icon} size={t.icon.lg} color={t.sectionIcon} />
           ) : icon ? (
             <View
               style={{

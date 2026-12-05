@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
 import { Tabs, type ErrorBoundaryProps } from "expo-router";
 import { JobFiltersProvider } from "../../src/jobs/JobFiltersContext";
@@ -31,6 +32,10 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 function SeekerTabs() {
   const { t } = useI18n();
   const theme = useTheme();
+  // Screens that draw their own header (PageTitle / FormLayout) hide the
+  // native one, so their title sits exactly where a tab's title sits.
+  const insets = useSafeAreaInsets();
+  const ownHeader = { href: null, headerShown: false } as const;
   useMessagesRealtime();
   return (
     <JobFiltersProvider>
@@ -120,13 +125,13 @@ function SeekerTabs() {
             ),
           }}
         />
-        <Tabs.Screen name="p-about" options={{ href: null, title: t("About you") }} />
-        <Tabs.Screen name="p-experience" options={{ href: null, title: t("Experience") }} />
-        <Tabs.Screen name="p-education" options={{ href: null, title: t("Education") }} />
-        <Tabs.Screen name="p-skills" options={{ href: null, title: t("Skills") }} />
-        <Tabs.Screen name="p-details" options={{ href: null, title: t("Details") }} />
-        <Tabs.Screen name="p-links" options={{ href: null, title: t("Links") }} />
-        <Tabs.Screen name="my-posts" options={{ href: null, title: t("My Posts") }} />
+        <Tabs.Screen name="p-about" options={{ ...ownHeader, title: t("About you") }} />
+        <Tabs.Screen name="p-experience" options={{ ...ownHeader, title: t("Experience") }} />
+        <Tabs.Screen name="p-education" options={{ ...ownHeader, title: t("Education") }} />
+        <Tabs.Screen name="p-skills" options={{ ...ownHeader, title: t("Skills") }} />
+        <Tabs.Screen name="p-details" options={{ ...ownHeader, title: t("Details") }} />
+        <Tabs.Screen name="p-links" options={{ ...ownHeader, title: t("Links") }} />
+        <Tabs.Screen name="my-posts" options={{ ...ownHeader, title: t("My Posts") }} />
         <Tabs.Screen name="cv-view" options={{ href: null, title: t("CV") }} />
         <Tabs.Screen name="job-filters" options={{ href: null, title: t("Filters") }} />
         <Tabs.Screen name="job-detail" options={{ href: null, title: t("Job") }} />
@@ -143,12 +148,12 @@ function SeekerTabs() {
         <Tabs.Screen name="message-thread" options={{ href: null, title: t("Conversation") }} />
         <Tabs.Screen name="notifications" options={{ href: null, headerShown: false, title: t("Notifications") }} />
         <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
-        <Tabs.Screen name="invites" options={{ href: null, title: t("Invitations") }} />
+        <Tabs.Screen name="invites" options={{ ...ownHeader, title: t("Invitations") }} />
         <Tabs.Screen name="profile-setup" options={{ href: null, title: t("Complete your profile") }} />
         <Tabs.Screen name="companion-setup" options={{ href: null, title: t("AI job companion") }} />
-        <Tabs.Screen name="cv-match" options={{ href: null, title: t("Match my CV") }} />
-        <Tabs.Screen name="cv-import" options={{ href: null, title: t("Fill your profile from your CV") }} />
-        <Tabs.Screen name="cv-preview" options={{ href: null, title: t("Your CV") }} />
+        <Tabs.Screen name="cv-match" options={{ ...ownHeader, title: t("Match my CV") }} />
+        <Tabs.Screen name="cv-import" options={{ ...ownHeader, title: t("Fill your profile from your CV") }} />
+        <Tabs.Screen name="cv-preview" options={{ ...ownHeader, title: t("Your CV") }} />
         <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
         <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
         <Tabs.Screen name="about" options={{ href: null, title: t("About TalentSouq") }} />
