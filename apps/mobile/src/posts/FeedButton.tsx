@@ -7,7 +7,7 @@ import { useI18n } from "../i18n/useI18n";
  * at the top of Home. Pulled out for the same reason Messages was: it is a
  * destination, not part of the dashboard you land on.
  */
-export function FeedButton({ to, caption }: { to: string; caption?: boolean }) {
+export function FeedButton({ to, caption, active }: { to: string; caption?: boolean; active?: boolean }) {
   const router = useRouter();
   const { t } = useI18n();
   return (
@@ -17,6 +17,7 @@ export function FeedButton({ to, caption }: { to: string; caption?: boolean }) {
       symbol={{ ios: "text.bubble", android: "dynamic_feed", web: "dynamic_feed" }}
       label={t("Feed")}
       caption={caption ? "Feed" : undefined}
+      active={active}
       onPress={() => router.push(to as never)}
     />
   );

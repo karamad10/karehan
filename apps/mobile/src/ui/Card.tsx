@@ -30,11 +30,14 @@ export function Card({ children, onPress, padded = true, highlighted, inset, sty
   const shell: ViewStyle = {
     backgroundColor: inset ? t.color.surface2 : t.color.surface,
     borderColor: highlighted ? t.color.accent : t.color.line,
-    borderWidth: inset ? 0 : 1,
+    // Classic: a hairline. Refresh (design experiment): flat, with a faint lift.
+    borderWidth: inset ? 0 : highlighted ? 1 : t.card.borderWidth,
+    ...(inset ? null : t.card.shadow),
     borderRadius: inset ? t.radius.md : t.radius.lg,
     padding: padded ? (inset ? t.spacing.ms : t.spacing.md) : 0,
     gap: t.spacing.ms,
-    overflow: "hidden",
+    // A shadow needs the box unclipped; Classic cards have none to clip.
+    overflow: !inset && t.design === "refresh" ? "visible" : "hidden",
   };
   if (onPress) {
     return (

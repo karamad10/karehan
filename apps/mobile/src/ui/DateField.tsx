@@ -8,6 +8,7 @@ import { formatDate } from "../lib/formatDate";
 import { Text } from "./Text";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
+import { ChoiceRow } from "./ChoiceRow";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -81,6 +82,28 @@ export function DateField(props: Props) {
     />
   );
 
+  const iosSheet = Platform.OS === "ios" ? (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+      <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
+        <Pressable onPress={(event) => event.stopPropagation()} style={{ backgroundColor: t.color.paper, borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg, padding: t.spacing.md, paddingBottom: t.spacing.md + insets.bottom, gap: t.spacing.md }}>
+          <Text raw style={{ color: t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>{tr(label)}</Text>
+          {picker}
+          <Button label="Done" onPress={() => { commit(draft); setOpen(false); }} />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  ) : null;
+  // Refresh: a summary row (see ChoiceRow) that opens the same picker.
+  if (t.design === "refresh") {
+    return (
+      <>
+        <ChoiceRow label={label} value={hasValue ? display : null} placeholder={display} onPress={openPicker} onClear={optional ? clear : undefined} error={error} />
+        {open && Platform.OS === "android" ? picker : null}
+        {iosSheet}
+      </>
+    );
+  }
+
   return (
     <View style={{ gap: t.spacing.xs }}>
       <Text raw style={{ fontSize: t.font.size.meta, color: t.color.muted, fontFamily: t.font.family.uiBold }}>{tr(label)}</Text>
@@ -88,7 +111,7 @@ export function DateField(props: Props) {
         accessibilityRole="button"
         accessibilityLabel={tr(label)}
         onPress={openPicker}
-        style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", borderWidth: 1.5, borderColor: error ? t.color.danger : t.color.fieldBorder, borderRadius: t.radius.md, backgroundColor: t.color.surface2, paddingHorizontal: t.spacing.md, minHeight: 48 }}
+        style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", borderWidth: t.field.width, borderColor: error ? t.color.danger : t.field.border, borderRadius: t.radius.md, backgroundColor: t.field.bg, paddingHorizontal: t.spacing.md, minHeight: 48 }}
       >
         <Text raw numberOfLines={1} style={{ flex: 1, color: hasValue ? t.color.ink : t.color.subtle, fontSize: t.font.size.body, textAlign: isRTL ? "right" : "left" }}>{display}</Text>
         {optional && hasValue ? (

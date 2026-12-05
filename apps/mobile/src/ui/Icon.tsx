@@ -2,6 +2,7 @@ import { SymbolView, type AndroidSymbol, type SFSymbol } from "expo-symbols";
 import { type ColorValue } from "react-native";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
+import { PHOSPHOR_BY_NAME } from "./phosphor";
 
 type IconSpec = { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
 
@@ -62,6 +63,7 @@ export const icons = {
   clipboard: { ios: "list.clipboard", android: "assignment", web: "assignment" },
   phone: { ios: "phone", android: "call", web: "call" },
   info: { ios: "info.circle", android: "info", web: "info" },
+  mail: { ios: "envelope", android: "mail", web: "mail" },
 } satisfies Record<string, IconSpec>;
 
 export type IconName = keyof typeof icons;
@@ -81,6 +83,11 @@ export function Icon({
   // system symbols never mirror on their own: `next` is flipped here.
   // chevronLeft/chevronRight stay literal (positional controls).
   const spec = name === "next" && isRTL ? icons.chevronLeft : icons[name];
+  // Design experiment: thin outline icons in the Refresh look.
+  if (t.design === "refresh") {
+    const Glyph = PHOSPHOR_BY_NAME[name === "next" && isRTL ? "chevronLeft" : name];
+    if (Glyph) return <Glyph size={size} color={String(color ?? t.color.muted)} weight="regular" />;
+  }
   return (
     <SymbolView
       name={{ ios: spec.ios, android: spec.android, web: spec.web }}

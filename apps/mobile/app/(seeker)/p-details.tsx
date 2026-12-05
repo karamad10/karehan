@@ -14,7 +14,7 @@ import {
   VISA_STATUS_LABELS,
   seekerDetailsSchema,
 } from "@talentsouq/shared";
-import { Button, Chip, DateField, Display, Input, PillPicker, SearchSelectField, Text, KeyboardFormScrollView } from "../../src/ui";
+import { Button, Chip, DateField, Input, PillPicker, SearchSelectField, Text, FormLayout, FormSection, SaveBar } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { errorText } from "../../src/lib/userError";
@@ -73,7 +73,7 @@ export default function EditDetails() {
     desired_salary: s?.desired_salary != null ? String(s.desired_salary) : "",
     desired_salary_currency: s?.desired_salary_currency ?? undefined,
   });
-  const [saving, setSaving] = useState(false);
+  const [, setSaving] = useState(false);
   const [allLanguages, setAllLanguages] = useState<{ id: string; name: string }[]>([]);
   const [certTerm, setCertTerm] = useState("");
 
@@ -81,7 +81,13 @@ export default function EditDetails() {
     fetchLanguages().then(setAllLanguages);
   }, []);
 
-  const set = <K extends keyof ScalarState>(k: K, v: ScalarState[K]) => setForm((p) => ({ ...p, [k]: v }));
+  // Save is offered only once something here has changed (languages and
+  // certifications save the moment they are added, so they never make it dirty).
+  const [dirty, setDirty] = useState(false);
+  const set = <K extends keyof ScalarState>(k: K, v: ScalarState[K]) => {
+    setDirty(true);
+    setForm((p) => ({ ...p, [k]: v }));
+  };
   const opts = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
     values.map((v) => ({ value: v, label: i18n.t(labels[v]) }));
 
@@ -126,8 +132,8 @@ export default function EditDetails() {
     invalidate();
   };
 
-  const onSave = async () => {
-    if (!uid) return;
+  const onSave = async (): Promise<boolean> => {
+    if (!uid) return false;
     const parsed = seekerDetailsSchema.safeParse({
       date_of_birth: form.date_of_birth,
       gender: form.gender ?? "",
@@ -145,110 +151,111 @@ export default function EditDetails() {
     });
     if (!parsed.success) {
       Alert.alert(i18n.t("Check your details"), i18n.t(parsed.error.issues[0]?.message ?? "Please review the form."));
-      return;
+      return false;
     }
     setSaving(true);
     const { error } = await supabase.from("job_seeker_profiles").update(parsed.data).eq("profile_id", uid);
     setSaving(false);
     if (error) {
       Alert.alert(i18n.t("Couldn't save"), errorText(error, i18n.t));
-      return;
+      return false;
     }
     invalidate();
-    router.back();
+    setDirty(false);
+    return true;
   };
 
   return (
-    <KeyboardFormScrollView
-      style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}
+    <FormLayout
+      title="Details"
+      hint="What employers filter by. Only add what you're happy to share."
+      footer={<SaveBar dirty={dirty} onSave={onSave} onDone={() => router.back()} />}
     >
-      <Display style={{ fontSize: 22 }}>Details</Display>
-
-      <DateField mode="date" label="Date of birth" value={form.date_of_birth} onChange={(value) => set("date_of_birth", value)} maxYear={MAX_BIRTH_YEAR} optional />
-      <PillPicker label={i18n.t("Gender")} options={opts(GENDERS, GENDER_LABELS)} selected={form.gender} onSelect={(v) => set("gender", v)} />
-      <SearchSelectField label="Nationality" value={form.nationality || undefined} options={countryNameOptions(i18n.language)} onChange={(x) => set("nationality", x ?? "")} searchPlaceholder="Search country" />
-
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text style={{ fontSize: t.font.size.meta, color: t.color.ink }}>{i18n.t("Willing to relocate")}</Text>
-        <Switch value={form.willing_to_relocate} onValueChange={(v) => set("willing_to_relocate", v)} />
-      </View>
-
-      <PillPicker label={i18n.t("Visa / residency status")} options={opts(VISA_STATUSES, VISA_STATUS_LABELS)} selected={form.visa_status} onSelect={(v) => set("visa_status", v)} />
-      <PillPicker label={i18n.t("Notice period")} options={opts(NOTICE_PERIODS, NOTICE_PERIOD_LABELS)} selected={form.notice_period} onSelect={(v) => set("notice_period", v)} />
-
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Text style={{ fontSize: t.font.size.meta, color: t.color.ink }}>{i18n.t("Has driving license")}</Text>
-        <Switch value={form.has_driving_license} onValueChange={(v) => set("has_driving_license", v)} />
-      </View>
-      {form.has_driving_license ? (
-        <Input label="Driving license type" value={form.driving_license_type} onChangeText={(x) => set("driving_license_type", x)} />
-      ) : null}
-
-      <PillPicker label={i18n.t("Education level")} options={opts(EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS)} selected={form.education_level} onSelect={(v) => set("education_level", v)} />
-      <Input label="Field of study" value={form.field_of_study} onChangeText={(x) => set("field_of_study", x)} />
-      <Input
-        label="Total years of experience"
-        value={form.total_experience_years}
-        onChangeText={(x) => set("total_experience_years", digits(x, 2))}
-        keyboardType="number-pad"
-      />
-
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm, alignItems: "flex-end" }}>
-        <View style={{ flex: 1 }}>
-          <Input
-            label="Desired salary (monthly)"
-            value={form.desired_salary}
-            onChangeText={(x) => set("desired_salary", digits(x))}
-            keyboardType="number-pad"
-            placeholder="8000"
-          />
+      <FormSection title="Personal">
+        <DateField mode="date" label="Date of birth" value={form.date_of_birth} onChange={(value) => set("date_of_birth", value)} maxYear={MAX_BIRTH_YEAR} optional />
+        <PillPicker label={i18n.t("Gender")} options={opts(GENDERS, GENDER_LABELS)} selected={form.gender} onSelect={(v) => set("gender", v)} />
+        <SearchSelectField label="Nationality" value={form.nationality || undefined} options={countryNameOptions(i18n.language)} onChange={(x) => set("nationality", x ?? "")} searchPlaceholder="Search country" />
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Text style={{ fontSize: t.font.size.meta, color: t.color.ink }}>{i18n.t("Willing to relocate")}</Text>
+          <Switch value={form.willing_to_relocate} onValueChange={(v) => set("willing_to_relocate", v)} />
         </View>
-      </View>
-      <PillPicker label={i18n.t("Currency")} options={CURRENCIES.map((c) => ({ value: c, label: c }))} selected={form.desired_salary_currency} onSelect={(v) => set("desired_salary_currency", v)} />
-
-      {/* Languages */}
-      <View style={{ gap: 8 }}>
-        <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{i18n.t("Languages")}</Text>
-        {seekerLanguages.map((l) => (
-          <View key={l.id} style={{ gap: 6, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.md, padding: t.spacing.sm }}>
-            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text raw style={{ fontFamily: t.font.family.uiBold, color: t.color.ink }}>{i18n.t(l.name)}</Text>
-              <Text onPress={() => onRemoveLanguage(l.id)} style={{ color: t.color.danger, fontSize: t.font.size.meta }}>Remove</Text>
-            </View>
-            <PillPicker
-              options={opts(LANGUAGE_LEVELS, LANGUAGE_LEVEL_LABELS)}
-              selected={l.level}
-              clearable={false}
-              onSelect={(v) => v && onSetLevel(l.id, v as LanguageLevel)}
+      </FormSection>
+      <FormSection title="Work status">
+        <PillPicker label={i18n.t("Visa / residency status")} options={opts(VISA_STATUSES, VISA_STATUS_LABELS)} selected={form.visa_status} onSelect={(v) => set("visa_status", v)} />
+        <PillPicker label={i18n.t("Notice period")} options={opts(NOTICE_PERIODS, NOTICE_PERIOD_LABELS)} selected={form.notice_period} onSelect={(v) => set("notice_period", v)} />
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Text style={{ fontSize: t.font.size.meta, color: t.color.ink }}>{i18n.t("Has driving license")}</Text>
+          <Switch value={form.has_driving_license} onValueChange={(v) => set("has_driving_license", v)} />
+        </View>
+        {form.has_driving_license ? (
+          <Input label="Driving license type" value={form.driving_license_type} onChangeText={(x) => set("driving_license_type", x)} />
+        ) : null}
+      </FormSection>
+      <FormSection title="Education & experience">
+        <PillPicker label={i18n.t("Education level")} options={opts(EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS)} selected={form.education_level} onSelect={(v) => set("education_level", v)} />
+        <Input label="Field of study" value={form.field_of_study} onChangeText={(x) => set("field_of_study", x)} />
+        <Input
+          label="Total years of experience"
+          value={form.total_experience_years}
+          onChangeText={(x) => set("total_experience_years", digits(x, 2))}
+          keyboardType="number-pad"
+        />
+      </FormSection>
+      <FormSection title="Pay">
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm, alignItems: "flex-end" }}>
+          <View style={{ flex: 1 }}>
+            <Input
+              label="Desired salary (monthly)"
+              value={form.desired_salary}
+              onChangeText={(x) => set("desired_salary", digits(x))}
+              keyboardType="number-pad"
+              placeholder="8000"
             />
           </View>
-        ))}
-        {availableLanguages.length ? (
-          <PillPicker
-            label={i18n.t("Add a language")}
-            options={availableLanguages.map((l) => ({ value: l.id, label: i18n.t(l.name) }))}
-            selected={undefined}
-            onSelect={onAddLanguage}
-          />
-        ) : null}
-      </View>
-
-      {/* Certifications */}
-      <View style={{ gap: 8 }}>
-        <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>{i18n.t("Certifications / licenses")}</Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
-          {seekerCerts.length ? seekerCerts.map((c) => (
-            <Chip key={c.id} label={c.name} onRemove={() => onRemoveCert(c.id)} />
-          )) : <Text style={{ color: t.color.muted }}>{i18n.t("None yet.")}</Text>}
         </View>
-        <Input label="Add a certification / license" value={certTerm} onChangeText={setCertTerm} />
-        {certTerm.trim().length >= 2 ? (
-          <Button label={i18n.t('Add "{name}"', { name: certTerm.trim() })} variant="secondary" onPress={() => onAddCert(certTerm)} />
-        ) : null}
-      </View>
-
-      <Button label="Save" loading={saving} onPress={onSave} />
-    </KeyboardFormScrollView>
+        <PillPicker label={i18n.t("Currency")} options={CURRENCIES.map((c) => ({ value: c, label: c }))} selected={form.desired_salary_currency} onSelect={(v) => set("desired_salary_currency", v)} />
+      </FormSection>
+      <FormSection title="Languages">
+        {/* Languages */}
+        <View style={{ gap: 8 }}>
+          {seekerLanguages.map((l) => (
+            <View key={l.id} style={{ gap: 6, borderColor: t.color.line, borderWidth: 1, borderRadius: t.radius.md, padding: t.spacing.sm }}>
+              <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
+                <Text raw style={{ fontFamily: t.font.family.uiBold, color: t.color.ink }}>{i18n.t(l.name)}</Text>
+                <Text onPress={() => onRemoveLanguage(l.id)} style={{ color: t.color.danger, fontSize: t.font.size.meta }}>Remove</Text>
+              </View>
+              <PillPicker
+                options={opts(LANGUAGE_LEVELS, LANGUAGE_LEVEL_LABELS)}
+                selected={l.level}
+                clearable={false}
+                onSelect={(v) => v && onSetLevel(l.id, v as LanguageLevel)}
+              />
+            </View>
+          ))}
+          {availableLanguages.length ? (
+            <PillPicker
+              label={i18n.t("Add a language")}
+              options={availableLanguages.map((l) => ({ value: l.id, label: i18n.t(l.name) }))}
+              selected={undefined}
+              onSelect={onAddLanguage}
+            />
+          ) : null}
+        </View>
+      </FormSection>
+      <FormSection title="Certifications / licenses">
+        {/* Certifications */}
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+            {seekerCerts.length ? seekerCerts.map((c) => (
+              <Chip key={c.id} label={c.name} onRemove={() => onRemoveCert(c.id)} />
+            )) : <Text style={{ color: t.color.muted }}>{i18n.t("None yet.")}</Text>}
+          </View>
+          <Input label="Add a certification / license" value={certTerm} onChangeText={setCertTerm} />
+          {certTerm.trim().length >= 2 ? (
+            <Button label={i18n.t('Add "{name}"', { name: certTerm.trim() })} variant="secondary" onPress={() => onAddCert(certTerm)} />
+          ) : null}
+        </View>
+      </FormSection>
+    </FormLayout>
   );
 }

@@ -5,6 +5,7 @@ import { useI18n } from "../i18n/useI18n";
 import { Card } from "./Card";
 import { Icon, type IconName } from "./Icon";
 import { Text } from "./Text";
+import { PillButton } from "./PillButton";
 
 /**
  * A titled block.
@@ -26,7 +27,10 @@ export function SectionCard({
   count,
   children,
   style,
+  accentIcon = false,
 }: {
+  /** Refresh: tint the bare icon with the warm accent (the Home dashboards). */
+  accentIcon?: boolean;
   label: string;
   /**
    * A tally shown after the title ("Folders · 3"). Passed separately so the
@@ -61,7 +65,10 @@ export function SectionCard({
           {/* The icon carries the card's only colour. Grey-on-white gave every
               card the same weightless header; a tinted chip gives the eye an
               anchor per section without a second accent colour. */}
-          {icon ? (
+          {icon && !t.iconChip ? (
+            // Refresh: the icon bare, in ink, the way a document heading carries one.
+            <Icon name={icon} size={t.icon.lg} color={accentIcon ? t.sectionIcon : t.color.ink} />
+          ) : icon ? (
             <View
               style={{
                 width: 36,
@@ -105,7 +112,11 @@ export function SectionCard({
             </Text>
           </View>
         </View>
-        {action ? (
+        {action && t.design === "refresh" ? (
+          // Refresh: an outlined pill in the brand green with a small chevron,
+          // so it reads as a button, not a pale tag.
+          <PillButton label={action} onPress={onAction} trailingChevron />
+        ) : action ? (
           <Pressable
             accessibilityRole="button"
             hitSlop={12}
@@ -119,10 +130,11 @@ export function SectionCard({
                 backgroundColor: t.color.primaryTint,
                 overflow: "hidden",
                 borderRadius: t.radius.chip,
-                paddingHorizontal: t.spacing.ms,
+                // Refresh: a smaller, quieter chip; the hitSlop keeps the target.
+                paddingHorizontal: t.design === "refresh" ? 10 : t.spacing.ms,
                 // 9 top and bottom puts a 13pt line in a 36pt box; with the
                 // hitSlop below it clears the tap minimum in both directions.
-                paddingVertical: 9,
+                paddingVertical: t.design === "refresh" ? 5 : 9,
                 fontSize: t.font.size.meta,
                 lineHeight: t.font.line.meta,
                 fontFamily: t.font.family.uiBold,

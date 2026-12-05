@@ -36,9 +36,15 @@ export function AtsFunnelRow({
       {ATS_STAGES.map((stage, index) => {
         const isHired = stage === "hired";
         const isSelected = selected === stage;
-        const bubbleColor = isHired ? t.color.success : t.color.primaryTint;
-        const valueColor = isHired ? t.color.onPrimary : t.color.onPrimaryTint;
+        const refresh = t.design === "refresh";
+        // Refresh: the outcome in forest green, every stage before it in the soft orange.
         const count = funnel[stage];
+        const empty = count === 0;
+        // An empty stage is drawn quietly (grey, muted 0) so the stages that
+        // hold people stand out instead of every box shouting the same orange.
+        const bubbleColor = empty && refresh ? t.color.surface2 : isHired ? (refresh ? t.color.primary : t.color.success) : t.color.primaryTint;
+        // Refresh: numbers in the main forest green on the orange stages.
+        const valueColor = empty && refresh ? t.color.subtle : isHired ? t.color.onPrimary : refresh ? t.color.primary : t.color.onPrimaryTint;
 
         return (
           <View key={stage} style={{ flex: 1, alignItems: "center" }}>
@@ -47,7 +53,7 @@ export function AtsFunnelRow({
               <View
                 style={{
                   flex: 1, height: 2,
-                  backgroundColor: index === 0 ? "transparent" : t.color.line,
+                  backgroundColor: index === 0 ? "transparent" : t.design === "refresh" ? t.color.primary : t.color.line,
                 }}
               />
               <Pressable
@@ -56,7 +62,7 @@ export function AtsFunnelRow({
                 accessibilityLabel={`${i18n.t(stageLabel(stage))}: ${count}`}
                 onPress={onSelect ? () => onSelect(stage) : undefined}
                 style={({ pressed }) => ({
-                  width: 46, height: 46, borderRadius: 23,
+                  width: 46, height: 46, borderRadius: t.design === "refresh" ? t.radius.md : 23,
                   backgroundColor: bubbleColor,
                   borderWidth: isSelected ? 2 : 0,
                   borderColor: t.color.ink,
@@ -71,7 +77,7 @@ export function AtsFunnelRow({
               <View
                 style={{
                   flex: 1, height: 2,
-                  backgroundColor: index === ATS_STAGES.length - 1 ? "transparent" : t.color.line,
+                  backgroundColor: index === ATS_STAGES.length - 1 ? "transparent" : t.design === "refresh" ? t.color.primary : t.color.line,
                 }}
               />
             </View>

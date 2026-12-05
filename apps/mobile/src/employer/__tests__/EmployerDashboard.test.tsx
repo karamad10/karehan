@@ -38,10 +38,10 @@ beforeEach(() => {
 
 it("shows the day's numbers as one strip, not a 2x2 grid of tiles", () => {
   render(<EmployerDashboard />);
-  expect(screen.getByLabelText("Open positions: 2")).toBeOnTheScreen();
-  expect(screen.getByLabelText("New applications: 5")).toBeOnTheScreen();
-  expect(screen.getByLabelText("Offers pending: 1")).toBeOnTheScreen();
-  expect(screen.getByLabelText("Weekly interviews: 3")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Live jobs: 2")).toBeOnTheScreen();
+  expect(screen.getByLabelText("New this week: 5")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Offers out: 1")).toBeOnTheScreen();
+  expect(screen.getByLabelText("Interviews this week: 3")).toBeOnTheScreen();
 });
 
 it("says so in one line on a day with nothing on it", () => {

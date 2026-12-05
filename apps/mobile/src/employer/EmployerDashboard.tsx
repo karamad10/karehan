@@ -38,6 +38,7 @@ export function EmployerDashboard() {
   const { summary, isLoading, isError, refetch } = useDashboardSummary();
   const vacancies = useVacancySummary();
   const ats = useAtsFunnel();
+  const rejectedCount = (ats.data ?? []).filter((a: { status: string }) => a.status === "rejected").length;
   const { plan, canPostJobs } = useSubscription();
   const quickHire = useQuickHireSettings();
   const showQuickHire = quickHire.enabled && !(quickHire.paidOnly && plan === "free");
@@ -61,24 +62,24 @@ export function EmployerDashboard() {
       {/* Welcome — dashboard summary. One compact strip rather than a 2x2 grid
           of tiles: same four numbers, same taps, a quarter of the height, and a
           single quiet line on a day with nothing on it. */}
-      <SectionCard label="Today at a glance" icon="chart">
+      <SectionCard accentIcon label="Today at a glance" icon="chart">
         <StatStrip
           quietLabel="Nothing new today — no open roles, applications, offers or interviews yet."
           items={[
             {
-              label: "Open positions", value: summary.openPositions, icon: "briefcase",
+              label: "Live jobs", value: summary.openPositions, icon: "briefcase",
               onPress: () => router.push("/(employer)/jobs"),
             },
             {
-              label: "New applications", value: summary.newApplications, icon: "people", tone: "primary",
+              label: "New this week", value: summary.newApplications, icon: "people", tone: "primary",
               onPress: () => router.push("/(employer)/ats"),
             },
             {
-              label: "Offers pending", value: summary.offersPending, icon: "doc", tone: "accent",
+              label: "Offers out", value: summary.offersPending, icon: "doc", tone: "accent",
               onPress: () => router.push({ pathname: "/(employer)/ats", params: { stage: "offer" } }),
             },
             {
-              label: "Weekly interviews", value: summary.interviewsThisWeek, icon: "calendar", tone: "success",
+              label: "Interviews this week", value: summary.interviewsThisWeek, icon: "calendar", tone: "success",
               onPress: () => router.push("/(employer)/interviews"),
             },
           ]}
@@ -91,10 +92,17 @@ export function EmployerDashboard() {
           Search verified talent across the Gulf, Syria and international markets.
         </Text>
         <Button label="Search now" icon="search" onPress={() => router.push("/(employer)/find-candidates")} />
-        {showQuickHire ? (
-          <Button label="Quick Hire" icon="ai" variant="secondary" onPress={() => router.push("/(employer)/quick-hire")} />
-        ) : null}
-        <Button label="Saved searches & CV folders" icon="folder" variant="secondary" onPress={() => router.push("/(employer)/folders")} />
+        {/* Two secondary tools side by side instead of two full-width bars. */}
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", gap: t.spacing.sm }}>
+          {showQuickHire ? (
+            <View style={{ flex: 1 }}>
+              <Button label="Quick Hire" icon="ai" variant="secondary" size="sm" onPress={() => router.push("/(employer)/quick-hire")} />
+            </View>
+          ) : null}
+          <View style={{ flex: 1 }}>
+            <Button label="Saved & Folders" icon="folder" variant="secondary" size="sm" onPress={() => router.push("/(employer)/folders")} />
+          </View>
+        </View>
       </SectionCard>
 
       {/* Section 2 — Vacancy Management. Absent entirely on a plan that cannot
@@ -114,10 +122,43 @@ export function EmployerDashboard() {
 
       {/* Section 3 — ATS */}
       <SectionCard label="Applicant tracking" icon="people" action="Open ATS" onAction={() => router.push("/(employer)/ats")}>
-        <AtsFunnelRow
-          funnel={ats.funnel}
-          onSelect={(stage) => router.push({ pathname: "/(employer)/ats", params: { stage } })}
-        />
+        {/* Five zeros say nothing. Until the first application arrives, say what
+            will appear here and offer the step that gets there. */}
+        {ats.total === 0 && !ats.isLoading ? (
+          <View style={{ gap: t.spacing.sm }}>
+            <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+              {"No applicants yet. When candidates apply, you'll follow them here from applied to hired."}
+            </Text>
+            {canPostJobs ? (
+              <Button label="Post a job" icon="add" variant="secondary" size="sm" onPress={() => router.push("/(employer)/post-job")} />
+            ) : null}
+          </View>
+        ) : (
+          <View style={{ gap: t.spacing.sm }}>
+            {/* What the five boxes add up to, so the numbers never look arbitrary:
+                rejected candidates leave the funnel, so they are named here. */}
+            {/* Each box is how many applicants are at that stage right now (not
+                how many ever passed through it), so the boxes plus the
+                not-progressed note add up to every application received. */}
+            <Text raw style={{ color: t.color.ink, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
+              {i18n.t("Where your {count} applicants are now", { count: ats.total + rejectedCount })}
+            </Text>
+            <AtsFunnelRow
+              funnel={ats.funnel}
+              onSelect={(stage) => router.push({ pathname: "/(employer)/ats", params: { stage } })}
+            />
+            <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", justifyContent: "space-between" }}>
+              <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, lineHeight: t.font.line.micro }}>
+                {i18n.t("Tap a stage to see who is there.")}
+              </Text>
+              {rejectedCount > 0 ? (
+                <Text raw style={{ color: t.color.muted, fontSize: t.font.size.micro, lineHeight: t.font.line.micro }}>
+                  {i18n.t("+ {count} not progressed", { count: rejectedCount })}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        )}
       </SectionCard>
 
       {/* Section 4 — AI Recruiter Assistant */}

@@ -26,6 +26,9 @@ type TabButtonProps = {
 // fades in a soft pill behind it; every tap gives a quick press dip.
 function TabButton({ focused, label, color, badge, renderIcon, onPress }: TabButtonProps) {
   const t = useTheme();
+  // Refresh is flat: the active tab is marked by its pill and filled icon, with
+  // no lift or grow that reads as a shadow.
+  const lift = t.design === "refresh" ? 0 : 1;
   const active = useSharedValue(focused ? 1 : 0);
   const pressed = useSharedValue(0);
 
@@ -35,8 +38,8 @@ function TabButton({ focused, label, color, badge, renderIcon, onPress }: TabBut
 
   const iconStyle = useAnimatedStyle(() => ({
     transform: [
-      { scale: withSpring((1 + active.value * 0.12) * (1 - pressed.value * 0.12), PRESS_SPRING) },
-      { translateY: -active.value * 2 },
+      { scale: withSpring((1 + active.value * 0.12 * lift) * (1 - pressed.value * 0.12), PRESS_SPRING) },
+      { translateY: -active.value * 2 * lift },
     ],
   }));
   const pillStyle = useAnimatedStyle(() => ({
@@ -68,7 +71,7 @@ function TabButton({ focused, label, color, badge, renderIcon, onPress }: TabBut
                 // The unread dot below stays a circle; this one is a selection
                 // ground behind an icon, so it follows the chips.
                 borderRadius: t.radius.sm,
-                backgroundColor: t.color.surface2,
+                backgroundColor: t.tabBar.pill,
               },
               pillStyle,
             ]}
@@ -155,9 +158,9 @@ export function TabBar({ state, descriptors, navigation, insets }: BottomTabBarP
       style={{
         flexDirection: i18n.isRTL ? "row-reverse" : "row",
         alignItems: "stretch",
-        backgroundColor: t.color.surface,
+        backgroundColor: t.tabBar.bg,
         borderTopWidth: 1,
-        borderTopColor: t.color.line,
+        borderTopColor: t.tabBar.line,
         paddingTop: t.spacing.sm,
         paddingBottom: Math.max(insets.bottom, 10),
         paddingHorizontal: 6,

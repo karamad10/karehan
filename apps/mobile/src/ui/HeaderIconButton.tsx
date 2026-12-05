@@ -1,8 +1,10 @@
+import { createElement } from "react";
 import { Pressable, View } from "react-native";
 import { SymbolView, type AndroidSymbol, type SFSymbol } from "expo-symbols";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Text } from "./Text";
+import { phosphorForSymbol } from "./phosphor";
 
 export type HeaderSymbol = { ios: SFSymbol; android: AndroidSymbol; web: AndroidSymbol };
 
@@ -20,7 +22,10 @@ export function HeaderIconButton({
   badge = 0,
   onPress,
   caption,
+  active = false,
 }: {
+  /** The screen this icon leads to is the one showing: drawn in the brand colour. */
+  active?: boolean;
   symbol: HeaderSymbol;
   /**
    * Print the label under the glyph. The tab headers do: three bare glyphs
@@ -52,9 +57,17 @@ export function HeaderIconButton({
         backgroundColor: pressed ? t.color.surface2 : "transparent",
       })}
     >
-      <SymbolView name={symbol} tintColor={t.color.ink} size={t.icon.md} style={{ width: t.icon.md, height: t.icon.md }} />
+      {(() => {
+        // Design experiment: Refresh's thin icons in the header too.
+        const glyph = t.design === "refresh" ? phosphorForSymbol(symbol.ios) : undefined;
+        return glyph ? (
+          createElement(glyph, { size: t.icon.md + 2, color: active ? t.color.accentDeep : t.color.ink, weight: active ? "fill" : "regular" })
+        ) : (
+          <SymbolView name={symbol} tintColor={active ? t.color.primary : t.color.ink} size={t.icon.md} style={{ width: t.icon.md, height: t.icon.md }} />
+        );
+      })()}
       {caption ? (
-        <Text raw numberOfLines={1} style={{ color: t.color.muted, fontSize: 10, lineHeight: 13, marginTop: 2, fontFamily: t.font.family.uiBold }}>
+        <Text raw numberOfLines={1} style={{ color: active ? t.color.ink : t.color.muted, fontSize: 10, lineHeight: 13, marginTop: 2, fontFamily: t.font.family.uiBold }}>
           {tr(caption)}
         </Text>
       ) : null}

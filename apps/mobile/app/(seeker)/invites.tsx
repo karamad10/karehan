@@ -37,7 +37,7 @@ export default function Invites() {
   };
 
   return (
-    <TabScreen title="Invitations" eyebrow="Invites" notifTo="/(seeker)/notifications" messagesTo="/(seeker)/messages" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
+    <TabScreen title="Invitations" eyebrow="Invites" gap="sm" refreshing={isRefetching} onRefresh={refetch}>
         {isLoading ? <SkeletonList count={3} /> : null}
         {!isLoading && isError ? <ErrorState onRetry={refetch} /> : null}
         {!isLoading && !isError && (data ?? []).length === 0 ? (

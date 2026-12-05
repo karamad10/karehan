@@ -20,6 +20,7 @@ import { Wordmark } from "../ui/Wordmark";
 // through type and colour instead. It is drawn now rather than shipped as a
 // bitmap — see `SkylineArt`.
 const MARK_LIGHT = require("../../assets/images/ts-mark.png");
+const MARK_FOREST = require("../../assets/images/ts-mark-forest.png");
 const MARK_DARK = require("../../assets/images/ts-mark-ondark.png");
 
 /** RN's `StyleSheet.absoluteFillObject` is missing from this version's types. */
@@ -99,7 +100,7 @@ export function AboutScreen() {
             }}
           >
             <Image
-              source={isDark ? MARK_DARK : MARK_LIGHT}
+              source={isDark ? MARK_DARK : t.design === "refresh" ? MARK_FOREST : MARK_LIGHT}
               contentFit="contain"
               style={{ width: 56, height: 56 }}
               accessibilityIgnoresInvertColors

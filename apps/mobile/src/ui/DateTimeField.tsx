@@ -64,10 +64,10 @@ export function DateTimeField({
         style={{
           flexDirection: isRTL ? "row-reverse" : "row",
           alignItems: "center",
-          borderWidth: 1.5,
-          borderColor: t.color.fieldBorder,
+          borderWidth: t.field.width,
+          borderColor: t.field.border,
           borderRadius: t.radius.md,
-          backgroundColor: t.color.surface2,
+          backgroundColor: t.field.bg,
           paddingHorizontal: t.spacing.md,
           minHeight: 48,
         }}

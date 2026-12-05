@@ -1,3 +1,6 @@
+import { createElement } from "react";
+import { useTheme } from "../theme/useTheme";
+import { phosphorForSymbol } from "./phosphor";
 import { SymbolView, type AndroidSymbol, type SFSymbol } from "expo-symbols";
 import type { ColorValue } from "react-native";
 
@@ -21,7 +24,11 @@ type TabIconProps = {
 };
 
 export function TabIcon({ symbol, color, focused, size = 24 }: TabIconProps) {
+  const t = useTheme();
   const s = size + (symbol.sizeAdjust ?? 0);
+  // Design experiment: Refresh draws the tabs with Phosphor, filled when active.
+  const glyph = t.design === "refresh" ? phosphorForSymbol(symbol.ios.inactive) : undefined;
+  if (glyph) return createElement(glyph, { size, color: String(color), weight: focused ? "fill" : "regular" });
   return (
     <SymbolView
       name={{

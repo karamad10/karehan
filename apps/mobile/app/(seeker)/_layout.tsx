@@ -1,7 +1,9 @@
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { ReactNode } from "react";
 import { Tabs, type ErrorBoundaryProps } from "expo-router";
 import { JobFiltersProvider } from "../../src/jobs/JobFiltersContext";
 import { HeaderActions } from "../../src/ui/HeaderActions";
+import { TopBar } from "../../src/ui/TopBar";
 import { BackButton } from "../../src/ui/BackButton";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useTheme } from "../../src/theme/useTheme";
@@ -31,6 +33,10 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
 function SeekerTabs() {
   const { t } = useI18n();
   const theme = useTheme();
+  // Screens that draw their own header (PageTitle / FormLayout) hide the
+  // native one, so their title sits exactly where a tab's title sits.
+  const insets = useSafeAreaInsets();
+  const ownHeader = { href: null, headerShown: false } as const;
   useMessagesRealtime();
   return (
     <JobFiltersProvider>
@@ -55,6 +61,9 @@ function SeekerTabs() {
           // Every pushed screen renders its own <PageTitle>, so a native header
           // title just repeats it one line above at a smaller size. The header
           // keeps the back action and the header actions only.
+          // Pushed screens without a title of their own get the slim TopBar (Back
+          // and the header icons) instead of the taller native bar.
+          header: () => <TopBar base="/(seeker)" />,
           headerTitle: "",
           headerLeft: () => <BackButton />,
           headerRight: () => <HeaderActions messagesTo="/(seeker)/messages" notifTo="/(seeker)/notifications" compact />,
@@ -65,7 +74,7 @@ function SeekerTabs() {
           tabBarActiveTintColor: theme.color.primary,
           tabBarInactiveTintColor: theme.color.muted,
           tabBarLabelStyle: { fontFamily: theme.font.family.uiBold, fontSize: 11 },
-          tabBarStyle: { backgroundColor: theme.color.surface, borderTopColor: theme.color.line },
+          tabBarStyle: { backgroundColor: theme.tabBar.bg, borderTopColor: theme.tabBar.line },
           tabBarHideOnKeyboard: true,
           tabBarBadgeStyle: { backgroundColor: theme.color.primary, color: theme.color.onPrimary, fontFamily: theme.font.family.uiBold },
         }}
@@ -120,13 +129,13 @@ function SeekerTabs() {
             ),
           }}
         />
-        <Tabs.Screen name="p-about" options={{ href: null, title: t("About you") }} />
-        <Tabs.Screen name="p-experience" options={{ href: null, title: t("Experience") }} />
-        <Tabs.Screen name="p-education" options={{ href: null, title: t("Education") }} />
-        <Tabs.Screen name="p-skills" options={{ href: null, title: t("Skills") }} />
-        <Tabs.Screen name="p-details" options={{ href: null, title: t("Details") }} />
-        <Tabs.Screen name="p-links" options={{ href: null, title: t("Links") }} />
-        <Tabs.Screen name="my-posts" options={{ href: null, title: t("My Posts") }} />
+        <Tabs.Screen name="p-about" options={{ ...ownHeader, title: t("About you") }} />
+        <Tabs.Screen name="p-experience" options={{ ...ownHeader, title: t("Experience") }} />
+        <Tabs.Screen name="p-education" options={{ ...ownHeader, title: t("Education") }} />
+        <Tabs.Screen name="p-skills" options={{ ...ownHeader, title: t("Skills") }} />
+        <Tabs.Screen name="p-details" options={{ ...ownHeader, title: t("Details") }} />
+        <Tabs.Screen name="p-links" options={{ ...ownHeader, title: t("Links") }} />
+        <Tabs.Screen name="my-posts" options={{ ...ownHeader, title: t("My Posts") }} />
         <Tabs.Screen name="cv-view" options={{ href: null, title: t("CV") }} />
         <Tabs.Screen name="job-filters" options={{ href: null, title: t("Filters") }} />
         <Tabs.Screen name="job-detail" options={{ href: null, title: t("Job") }} />
@@ -136,19 +145,19 @@ function SeekerTabs() {
             profile rather than one you switch between. It now sits beside the
             bell in the header, badge and all. Still reachable; nothing was
             deleted. */}
-        <Tabs.Screen name="messages" options={{ href: null, title: t("Messages") }} />
+        <Tabs.Screen name="messages" options={{ href: null, headerShown: false, title: t("Messages") }} />
         {/* Feed is reached from Home's header icon, next to Messages — not a
             seventh tab. */}
-        <Tabs.Screen name="feed" options={{ href: null, title: t("Feed") }} />
+        <Tabs.Screen name="feed" options={{ href: null, headerShown: false, title: t("Feed") }} />
         <Tabs.Screen name="message-thread" options={{ href: null, title: t("Conversation") }} />
-        <Tabs.Screen name="notifications" options={{ href: null, title: t("Notifications") }} />
+        <Tabs.Screen name="notifications" options={{ href: null, headerShown: false, title: t("Notifications") }} />
         <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
-        <Tabs.Screen name="invites" options={{ href: null, title: t("Invitations") }} />
+        <Tabs.Screen name="invites" options={{ ...ownHeader, title: t("Invitations") }} />
         <Tabs.Screen name="profile-setup" options={{ href: null, title: t("Complete your profile") }} />
         <Tabs.Screen name="companion-setup" options={{ href: null, title: t("AI job companion") }} />
-        <Tabs.Screen name="cv-match" options={{ href: null, title: t("Match my CV") }} />
-        <Tabs.Screen name="cv-import" options={{ href: null, title: t("Fill your profile from your CV") }} />
-        <Tabs.Screen name="cv-preview" options={{ href: null, title: t("Your CV") }} />
+        <Tabs.Screen name="cv-match" options={{ ...ownHeader, title: t("Match my CV") }} />
+        <Tabs.Screen name="cv-import" options={{ ...ownHeader, title: t("Fill your profile from your CV") }} />
+        <Tabs.Screen name="cv-preview" options={{ ...ownHeader, title: t("Your CV") }} />
         <Tabs.Screen name="user" options={{ href: null, title: t("Profile") }} />
         <Tabs.Screen name="follows-list" options={{ href: null, title: t("Connections") }} />
         <Tabs.Screen name="about" options={{ href: null, title: t("About TalentSouq") }} />

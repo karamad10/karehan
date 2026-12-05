@@ -22,7 +22,10 @@ export function HeaderActions({
   feedTo,
   notifTo,
   compact = false,
+  active,
 }: {
+  /** Which of the three is the screen showing (Messages, Feed or Alerts). */
+  active?: "messages" | "feed" | "notifications";
   messagesTo?: string;
   feedTo?: string | null;
   notifTo?: string;
@@ -35,9 +38,9 @@ export function HeaderActions({
   if (!messagesTo && !feed && !notifTo) return null;
   return (
     <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 0 }}>
-      {messagesTo ? <MessagesButton to={messagesTo} caption={caption} /> : null}
-      {feed ? <FeedButton to={feed} caption={caption} /> : null}
-      {notifTo ? <NotificationBellButton to={notifTo} caption={caption} /> : null}
+      {messagesTo ? <MessagesButton to={messagesTo} caption={caption} active={active === "messages"} /> : null}
+      {feed ? <FeedButton to={feed} caption={caption} active={active === "feed"} /> : null}
+      {notifTo ? <NotificationBellButton to={notifTo} caption={caption} active={active === "notifications"} /> : null}
     </View>
   );
 }

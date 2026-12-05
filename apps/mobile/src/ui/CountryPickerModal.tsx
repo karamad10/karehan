@@ -5,6 +5,7 @@ import { COUNTRIES } from "@talentsouq/shared";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Text } from "./Text";
+import { Flag } from "./Flag";
 
 // Searchable country list shared by CountrySelect (#1) and PhoneInput (#3).
 // Type-to-filter so a 248-item list is usable on mobile.
@@ -51,10 +52,10 @@ export function CountryPickerModal({
               onChangeText={setQ}
               autoCorrect={false}
               style={{
-                borderWidth: 1.5,
-                borderColor: t.color.fieldBorder,
+                borderWidth: t.field.width,
+                borderColor: t.field.border,
                 borderRadius: t.radius.md,
-                backgroundColor: t.color.surface2,
+                backgroundColor: t.field.bg,
                 paddingVertical: t.spacing.ms,
                 paddingHorizontal: t.spacing.md,
                 minHeight: 48,
@@ -84,7 +85,7 @@ export function CountryPickerModal({
                   opacity: pressed ? 0.6 : 1,
                 })}
               >
-                <Text raw style={{ fontSize: t.font.size.lg }}>{item.flag}</Text>
+                <Flag emoji={item.flag} code={item.code} size={t.font.size.lg} />
                 <Text raw style={{ flex: 1, color: t.color.ink, fontSize: t.font.size.body, textAlign: isRTL ? "right" : "left" }}>
                   {language === "ar" ? item.ar : item.en}
                 </Text>

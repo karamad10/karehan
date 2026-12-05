@@ -16,6 +16,9 @@ import { usePushRegistration } from "../src/notifications/usePushRegistration";
 import { PushPrompt } from "../src/notifications/PushPrompt";
 import { routeForStatus } from "../src/lib/routeForStatus";
 import { fontMap } from "../src/theme/fonts";
+import { registerPushedHeaderRight } from "../src/ui/PageTitle";
+import { HeaderActions } from "../src/ui/HeaderActions";
+
 import { AppLoadingScreen } from "../src/ui/AppLoadingScreen";
 import { AppErrorBoundary, ErrorFallback } from "../src/ui/AppErrorBoundary";
 import { usePendingInvite } from "../src/employer/usePendingInvite";
@@ -140,6 +143,10 @@ export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   }, []);
   return <ErrorFallback title="Something went wrong" error={error} onRetry={retry} />;
 }
+
+
+// Pushed screens show the same header icons as the tabs (see PageTitle).
+registerPushedHeaderRight((base) => <HeaderActions messagesTo={`${base}/messages`} notifTo={`${base}/notifications`} />);
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(fontMap);

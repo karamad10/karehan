@@ -6,6 +6,7 @@ import { useI18n } from "../i18n/useI18n";
 import { Button } from "./Button";
 import { Text } from "./Text";
 import { Icon } from "./Icon";
+import { ChoiceRow } from "./ChoiceRow";
 
 export type SearchSelectOption = { value: string; label: string };
 
@@ -72,10 +73,10 @@ export function SearchSelectModal({
               onChangeText={setQ}
               autoCorrect={false}
               style={{
-                borderWidth: 1.5,
-                borderColor: t.color.fieldBorder,
+                borderWidth: t.field.width,
+                borderColor: t.field.border,
                 borderRadius: t.radius.md,
-                backgroundColor: t.color.surface2,
+                backgroundColor: t.field.bg,
                 paddingVertical: t.spacing.ms,
                 paddingHorizontal: t.spacing.md,
                 minHeight: 48,
@@ -158,7 +159,30 @@ export function SearchSelectField({
   const t = useTheme();
   const { isRTL, t: tr } = useI18n();
   const [open, setOpen] = useState(false);
-  const current = options.find((o) => o.value === value);
+  // A saved value that is no longer (or never was) in the list still shows,
+  // instead of the field claiming nothing is set: "Design & Creative" read as
+  // "Select" on the company form and a save would have kept it unseen.
+  const current = options.find((o) => o.value === value) ?? (value ? { value, label: tr(value) } : undefined);
+
+  const modal = (
+    <SearchSelectModal
+      visible={open}
+      onClose={() => setOpen(false)}
+      title={label}
+      options={options}
+      onSelect={(v) => onChange(v)}
+      searchPlaceholder={searchPlaceholder}
+    />
+  );
+  // Refresh: a summary row (see ChoiceRow) instead of a dropdown box.
+  if (t.design === "refresh") {
+    return (
+      <>
+        <ChoiceRow label={label} value={current?.label} placeholder={placeholder} onPress={() => setOpen(true)} onClear={() => onChange(undefined)} />
+        {modal}
+      </>
+    );
+  }
 
   return (
     <View style={{ gap: t.spacing.xs }}>
@@ -172,10 +196,10 @@ export function SearchSelectField({
           flexDirection: isRTL ? "row-reverse" : "row",
           alignItems: "center",
           gap: t.spacing.ms,
-          borderWidth: 1.5,
-          borderColor: t.color.fieldBorder,
+          borderWidth: t.field.width,
+          borderColor: t.field.border,
           borderRadius: t.radius.md,
-          backgroundColor: t.color.surface2,
+          backgroundColor: t.field.bg,
           paddingHorizontal: t.spacing.md,
           minHeight: 48,
         }}

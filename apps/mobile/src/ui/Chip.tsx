@@ -52,19 +52,24 @@ export function Chip({
   const t = useTheme();
   const i18n = useI18n();
   const box = useBox();
-  const fg = selected ? t.color.onPrimaryTint : t.color.ink;
+  // Refresh: no outlines. A soft neutral fill at rest, solid forest when
+  // selected; the selected state still reads in greyscale (dark vs light).
+  const refresh = t.design === "refresh";
+  const fg = refresh ? (selected ? t.color.onPrimary : t.color.ink) : selected ? t.color.onPrimaryTint : t.color.ink;
   const body = (
     <View
       style={{
         ...box,
+        // A read-only tag in Refresh is compact: nothing here is aimed at.
+        ...(refresh && !onPress && !onRemove ? { minHeight: 30, paddingHorizontal: 10 } : null),
         flexDirection: i18n.isRTL ? "row-reverse" : "row",
         alignItems: "center",
         gap: 6,
-        backgroundColor: selected ? t.color.primaryTint : t.color.surface,
+        backgroundColor: refresh ? (selected ? t.color.primary : t.color.slateTint) : selected ? t.color.primaryTint : t.color.surface,
         borderColor: selected ? t.color.primary : t.color.fieldBorder,
         // A selected chip carries its state on the fill AND the border weight,
         // so it still reads as selected in greyscale and at a glance.
-        borderWidth: selected ? 1.5 : 1,
+        borderWidth: refresh ? 0 : selected ? 1.5 : 1,
         maxWidth: 220,
       }}
     >
@@ -77,7 +82,7 @@ export function Chip({
           color: fg,
           fontSize: t.font.size.meta,
           lineHeight: t.font.line.meta,
-          fontFamily: t.font.family.uiBold,
+          fontFamily: refresh ? t.font.family.uiMedium : t.font.family.uiBold,
         }}
       >
         {label}

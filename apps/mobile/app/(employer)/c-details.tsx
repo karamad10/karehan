@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Alert } from "react-native";
+import { useState } from "react";
+import { ActivityIndicator, Alert, View } from "react-native";
 import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { companyDetailsSchema, type CompanyDetailsInput } from "@talentsouq/shared";
-import { Screen, Display, Input, Button, Avatar, CityCountryField, SearchSelectField, Text } from "../../src/ui";
+import { Input, Button, Avatar, CityCountryField, SearchSelectField, Text, FormLayout, FormSection, SaveBar } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { uploadPublicImage } from "../../src/profile/storage";
@@ -16,16 +16,15 @@ import { errorText } from "../../src/lib/userError";
 
 export default function CompanyDetails() {
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, isRTL } = useI18n();
   const theme = useTheme();
   const { uid, data, invalidate } = useEmployerProfile();
   const c: any = data ?? {};
-  const [logo, setLogo] = useState<string | undefined>(c.logo_url ?? undefined);
+  // A freshly uploaded logo, else the saved one (derived, so a cold start that
+  // loads the profile after mount still shows it).
+  const [uploadedLogo, setLogo] = useState<string | undefined>(undefined);
+  const logo = uploadedLogo ?? (c.logo_url as string | undefined) ?? undefined;
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  // Same cold-start case as the form below: pick the saved logo up once the profile lands.
-  useEffect(() => {
-    if (logo === undefined && c.logo_url) setLogo(c.logo_url);
-  }, [c.logo_url, logo]);
   const { control, handleSubmit, formState } = useForm<CompanyDetailsInput>({
     resolver: zodResolver(companyDetailsSchema) as Resolver<CompanyDetailsInput>,
     defaultValues: {
@@ -71,78 +70,96 @@ export default function CompanyDetails() {
     } finally { setUploadingLogo(false); }
   };
 
-  const onSubmit = handleSubmit(async (v) => {
-    if (!uid) return;
-    const { error } = await supabase
-      .from("employer_profiles")
-      .update({
-        logo_url: logo ?? null,
-        company_name: v.company_name,
-        industry: v.industry,
-        size: v.size,
-        hq_location: v.hq_location,
-        website: v.website || null,
-      })
-      .eq("profile_id", uid);
-    if (error) { Alert.alert(t("Couldn't save"), errorText(error, t)); return; }
-    invalidate();
-    router.back();
-  });
+  const save = () =>
+    new Promise<boolean>((resolve) => {
+      void handleSubmit(
+        async (v) => {
+          if (!uid) return resolve(false);
+          const { error } = await supabase
+            .from("employer_profiles")
+            .update({
+              company_name: v.company_name,
+              industry: v.industry,
+              size: v.size,
+              hq_location: v.hq_location,
+              website: v.website || null,
+            })
+            .eq("profile_id", uid);
+          if (error) { Alert.alert(t("Couldn't save"), errorText(error, t)); return resolve(false); }
+          invalidate();
+          resolve(true);
+        },
+        () => resolve(false),
+      )();
+    });
 
   return (
-    <Screen scroll>
-      <Display style={{ fontSize: 22 }}>Company details</Display>
-      <Pressable accessibilityRole="button" disabled={uploadingLogo} onPress={pickLogo} hitSlop={theme.spacing.sm} style={{ alignSelf: "flex-start", opacity: uploadingLogo ? 0.7 : 1 }}>
-        <Avatar uri={logo} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} logo />
-        {uploadingLogo ? <ActivityIndicator color={theme.color.primary} style={{ marginTop: 4 }} /> : <Text style={{ color: theme.color.primary, fontSize: theme.font.size.meta, lineHeight: theme.font.line.meta, marginTop: theme.spacing.xs }}>Change logo</Text>}
-      </Pressable>
-      <Controller
-        control={control}
-        name="company_name"
-        render={({ field, fieldState }) => (
-          <Input
-            label="Company name"
-            value={field.value}
-            onChangeText={field.onChange}
-            error={fieldState.error?.message}
-          />
-        )}
-      />
-      <Controller
-        control={control}
-        name="industry"
-        render={({ field }) => (
-          <SearchSelectField label="Industry" value={field.value ?? undefined} options={COMPANY_INDUSTRIES.map((value) => ({ value, label: t(value) }))} onChange={(value) => field.onChange(value ?? "")} searchPlaceholder="Search industries" />
-        )}
-      />
-      <Controller
-        control={control}
-        name="size"
-        render={({ field }) => (
-          <SearchSelectField label="Company size" value={field.value ?? undefined} options={COMPANY_SIZES.map((value) => ({ value, label: companySizeLabel(value, t) ?? value }))} onChange={(value) => field.onChange(value ?? "")} />
-        )}
-      />
-      <Controller
-        control={control}
-        name="hq_location"
-        render={({ field }) => (
-          <CityCountryField cityLabel="Headquarters city" countryLabel="Headquarters country" value={field.value ?? ""} onChange={field.onChange} />
-        )}
-      />
-      <Controller
-        control={control}
-        name="website"
-        render={({ field, fieldState }) => (
-          <Input
-            label="Website"
-            autoCapitalize="none"
-            value={field.value ?? ""}
-            onChangeText={field.onChange}
-            error={fieldState.error?.message}
-          />
-        )}
-      />
-      <Button label="Save" loading={formState.isSubmitting} disabled={!data} onPress={onSubmit} />
-    </Screen>
+    <FormLayout
+      title="Company details"
+      hint="How your company appears on job posts and your career page."
+      footer={<SaveBar dirty={formState.isDirty} onSave={save} onDone={() => router.back()} />}
+    >
+      {/* The logo leads, large enough to judge, with a real button beside it
+          instead of a small "Change logo" caption under a thumbnail. */}
+      <FormSection>
+        <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: theme.spacing.md }}>
+          <Avatar uri={logo} monogram={(c.company_name?.[0] ?? "C").toUpperCase()} size={72} logo />
+          <View style={{ flex: 1, gap: theme.spacing.sm, alignItems: isRTL ? "flex-end" : "flex-start" }}>
+            <Text style={{ color: theme.color.muted, fontSize: theme.font.size.meta, lineHeight: theme.font.line.meta }}>
+              Square logo, at least 256 × 256.
+            </Text>
+            {uploadingLogo ? (
+              <ActivityIndicator color={theme.color.primary} />
+            ) : (
+              <Button label={logo ? "Change logo" : "Upload logo"} icon="image" variant="secondary" size="sm" onPress={pickLogo} />
+            )}
+          </View>
+        </View>
+      </FormSection>
+
+      <FormSection title="Company">
+        <Controller
+          control={control}
+          name="company_name"
+          render={({ field, fieldState }) => (
+            <Input label="Company name" value={field.value} onChangeText={field.onChange} autoCapitalize="words" error={fieldState.error?.message} />
+          )}
+        />
+        <Controller
+          control={control}
+          name="industry"
+          render={({ field }) => (
+            <SearchSelectField label="Industry" value={field.value ?? undefined} options={COMPANY_INDUSTRIES.map((value) => ({ value, label: t(value) }))} onChange={(value) => field.onChange(value ?? "")} searchPlaceholder="Search industries" />
+          )}
+        />
+        <Controller
+          control={control}
+          name="size"
+          render={({ field }) => (
+            <SearchSelectField label="Company size" value={field.value ?? undefined} options={COMPANY_SIZES.map((value) => ({ value, label: companySizeLabel(value, t) ?? value }))} onChange={(value) => field.onChange(value ?? "")} />
+          )}
+        />
+      </FormSection>
+
+      <FormSection title="Location">
+        <Controller
+          control={control}
+          name="hq_location"
+          render={({ field }) => (
+            <CityCountryField cityLabel="Headquarters city" countryLabel="Headquarters country" value={field.value ?? ""} onChange={field.onChange} />
+          )}
+        />
+      </FormSection>
+
+      <FormSection title="Online">
+        <Controller
+          control={control}
+          name="website"
+          render={({ field, fieldState }) => (
+            <Input label="Website" keyboardType="url" autoCapitalize="none" placeholder="https://yourcompany.com" value={field.value ?? ""} onChangeText={field.onChange} error={fieldState.error?.message} />
+          )}
+        />
+      </FormSection>
+    </FormLayout>
   );
 }

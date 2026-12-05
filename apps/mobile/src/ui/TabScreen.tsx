@@ -20,8 +20,11 @@ export function TabScreen({
   onRefresh,
   gap = "md",
   scrollRef,
+  back = false,
+  activeAction,
   children,
 }: {
+  activeAction?: "messages" | "feed" | "notifications";
   title: string;
   eyebrow?: string;
   notifTo?: string;
@@ -31,11 +34,13 @@ export function TabScreen({
   onRefresh?: () => void;
   gap?: "sm" | "md";
   scrollRef?: RefObject<ScrollView | null>;
+  /** Pushed from a header icon: a Back link in place of the eyebrow (see PageTitle). */
+  back?: boolean;
   children: ReactNode;
 }) {
   const t = useTheme();
   const right =
-    headerRight ?? (notifTo || messagesTo ? <HeaderActions messagesTo={messagesTo} notifTo={notifTo} /> : undefined);
+    headerRight ?? (notifTo || messagesTo ? <HeaderActions messagesTo={messagesTo} notifTo={notifTo} active={activeAction} /> : undefined);
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
       <ScrollView
@@ -48,7 +53,7 @@ export function TabScreen({
         // to gain. Windowing belongs on the feed's FlatList, where it applies.
         scrollEventThrottle={16}
       >
-        <PageTitle title={title} eyebrow={eyebrow} right={right} />
+        <PageTitle title={title} eyebrow={eyebrow} right={right} back={back} />
         {children}
       </ScrollView>
     </SafeAreaView>

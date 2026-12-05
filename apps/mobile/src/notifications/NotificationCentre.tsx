@@ -2,6 +2,8 @@ import { Pressable, RefreshControl, ScrollView, View } from "react-native";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import { notificationRoute } from "@talentsouq/shared";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { HeaderActions } from "../ui/HeaderActions";
 import { Button, EmptyState, ErrorState, IconButton, PageTitle, SkeletonList, Text } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useNotifications } from "./useNotifications";
@@ -28,7 +30,11 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
     if (r) router.push(r as never);
   };
 
+  // Same header as the tabs (see PageTitle `back`): the role's base from the settings route.
+  const base = settingsHref.startsWith("/(employer)") ? "/(employer)" : "/(seeker)";
+
   return (
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
     <ScrollView
       style={{ backgroundColor: t.color.paper }}
       contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.sm }}
@@ -36,9 +42,11 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
     >
       <PageTitle
         title="Notifications"
-        right={<IconButton icon="settings" label="Notification settings" onPress={() => router.push(settingsHref as never)} />}
+        back
+        right={<HeaderActions messagesTo={`${base}/messages`} notifTo={`${base}/notifications`} active="notifications" />}
       />
-      <View style={{ alignItems: i18n.isRTL ? "flex-start" : "flex-end" }}>
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between" }}>
+        <IconButton icon="settings" label="Notification settings" onPress={() => router.push(settingsHref as never)} />
         <Button label="Mark all read" variant="ghost" size="sm" onPress={markAllRead} />
       </View>
       {isLoading ? <SkeletonList count={4} /> : null}
@@ -78,5 +86,6 @@ export function NotificationCentre({ settingsHref }: { settingsHref: string }) {
         </Pressable>
       ))}
     </ScrollView>
+    </SafeAreaView>
   );
 }

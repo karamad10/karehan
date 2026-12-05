@@ -31,8 +31,12 @@ export function SegmentedControl<T extends string>({
   const { isRTL, t: tr } = useI18n();
   const [trackWidth, setTrackWidth] = useState(0);
 
+  // Refresh: underlined text tabs on a hairline instead of a filled track with
+  // a raised thumb, the quieter way a document switches between its parts.
+  const refresh = t.design === "refresh";
+  const pad = refresh ? 0 : PAD;
   const index = Math.max(0, options.findIndex((o) => o.value === value));
-  const segmentWidth = trackWidth > 0 ? (trackWidth - PAD * 2) / options.length : 0;
+  const segmentWidth = trackWidth > 0 ? (trackWidth - pad * 2) / options.length : 0;
 
   const thumb = useAnimatedStyle(() => ({
     width: segmentWidth,
@@ -46,28 +50,39 @@ export function SegmentedControl<T extends string>({
       onLayout={(e) => setTrackWidth(e.nativeEvent.layout.width)}
       style={{
         flexDirection: isRTL ? "row-reverse" : "row",
-        backgroundColor: t.color.surface2,
-        borderRadius: t.radius.md,
-        padding: PAD,
+        backgroundColor: refresh ? "transparent" : t.color.surface2,
+        borderRadius: refresh ? 0 : t.radius.md,
+        padding: pad,
+        ...(refresh ? { borderBottomWidth: 1, borderBottomColor: t.color.line } : null),
       }}
     >
       {segmentWidth > 0 ? (
         <Animated.View
           pointerEvents="none"
           style={[
-            {
-              position: "absolute",
-              top: PAD,
-              bottom: PAD,
-              left: isRTL ? undefined : PAD,
-              right: isRTL ? PAD : undefined,
-              // One step tighter than the track, so the thumb sits concentric
-              // inside it instead of bulging at the corners.
-              borderRadius: t.radius.sm,
-              backgroundColor: t.color.surface,
-              borderWidth: 1,
-              borderColor: t.color.line,
-            },
+            refresh
+              ? {
+                  // A 2pt underline in the brand colour, sitting on the hairline.
+                  position: "absolute",
+                  bottom: -1,
+                  height: 2,
+                  left: isRTL ? undefined : 0,
+                  right: isRTL ? 0 : undefined,
+                  backgroundColor: t.color.primary,
+                }
+              : {
+                  position: "absolute",
+                  top: PAD,
+                  bottom: PAD,
+                  left: isRTL ? undefined : PAD,
+                  right: isRTL ? PAD : undefined,
+                  // One step tighter than the track, so the thumb sits concentric
+                  // inside it instead of bulging at the corners.
+                  borderRadius: t.radius.sm,
+                  backgroundColor: t.color.surface,
+                  borderWidth: 1,
+                  borderColor: t.color.line,
+                },
             thumb,
           ]}
         />
@@ -87,8 +102,8 @@ export function SegmentedControl<T extends string>({
               numberOfLines={1}
               style={{
                 color: selected ? t.color.ink : t.color.muted,
-                fontSize: t.font.size.meta,
-                lineHeight: t.font.line.meta,
+                fontSize: refresh ? t.font.size.body : t.font.size.meta,
+                lineHeight: refresh ? t.font.line.body : t.font.line.meta,
                 fontFamily: selected ? t.font.family.uiBold : t.font.family.ui,
               }}
             >

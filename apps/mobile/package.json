@@ -16,8 +16,11 @@
     "test": "jest --runInBand"
   },
   "dependencies": {
+    "@expo-google-fonts/bricolage-grotesque": "^0.4.1",
     "@expo-google-fonts/ibm-plex-sans-arabic": "^0.4.2",
+    "@expo-google-fonts/instrument-sans": "^0.4.2",
     "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/schibsted-grotesk": "^0.4.2",
     "@expo/metro-runtime": "~56.0.21",
     "@expo/ui": "~56.0.26",
     "@hookform/resolvers": "^5.4.0",
@@ -52,6 +55,7 @@
     "expo-system-ui": "~56.0.5",
     "expo-updates": "~56.0.26",
     "expo-web-browser": "~56.0.6",
+    "phosphor-react-native": "^3.0.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-hook-form": "^7.77.0",
