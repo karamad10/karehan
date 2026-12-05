@@ -401,7 +401,8 @@ const makeTheme = (mode: ThemeMode, family: FontFamilySet, design: DesignName = 
           return { bg: c.surface2, focusBg: c.surface, border: c.fieldBorder, width: 1.5 };
         })(),
     /** Refresh: the bare section icon carries a very slight warm accent against the forest text. */
-    sectionIcon: refresh ? (mode === "dark" ? "#E39A66" : "#B8683A") : (mode === "dark" ? dark : light).onPrimaryTint,
+    // The same orange as the accent numbers it sits beside (e.g. "Offers out").
+    sectionIcon: refresh ? (mode === "dark" ? refreshDark.accent : refreshLight.accent) : (mode === "dark" ? dark : light).onPrimaryTint,
     /** Section headers put their icon in a tinted chip (Classic) or bare, in ink (Refresh). */
     iconChip: !refresh,
     font: { ...(refresh ? (refreshFont as unknown as typeof font) : font), family },

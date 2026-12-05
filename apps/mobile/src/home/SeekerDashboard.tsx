@@ -44,7 +44,7 @@ export function SeekerDashboard() {
 
   return (
     <>
-      <SectionCard accentIcon label="Your applications" icon="clipboard" action="View all" onAction={openApplications}>
+      <SectionCard label="Your applications" icon="clipboard" action="View all" onAction={openApplications}>
         <StatTileRow>
           <StatTile label="Applications" value={total} icon="clipboard" onPress={openApplications} />
           <StatTile label="In progress" value={active} icon="clock" tone="primary" onPress={openApplications} />
@@ -69,7 +69,7 @@ export function SeekerDashboard() {
         )}
       </SectionCard>
 
-      <SectionCard accentIcon label="Find your next role" icon="search">
+      <SectionCard label="Find your next role" icon="search">
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, marginBottom: t.spacing.sm }}>
           Browse openings across the Gulf and Syria, or pick up where you left off.
         </Text>
@@ -87,7 +87,7 @@ export function SeekerDashboard() {
       </SectionCard>
 
       {cvMatch ? (
-        <SectionCard accentIcon label="Match my CV" icon="ai">
+        <SectionCard label="Match my CV" icon="ai">
           <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, marginBottom: t.spacing.sm }}>
             {hasCv
               ? "See the jobs that fit your CV, best first, with the reason for each."
