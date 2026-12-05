@@ -67,7 +67,7 @@ function EmployerTabs() {
         tabBarActiveTintColor: theme.color.primary,
         tabBarInactiveTintColor: theme.color.muted,
         tabBarLabelStyle: { fontFamily: theme.font.family.uiBold, fontSize: 11 },
-        tabBarStyle: { backgroundColor: theme.color.surface, borderTopColor: theme.color.line },
+        tabBarStyle: { backgroundColor: theme.tabBar.bg, borderTopColor: theme.tabBar.line },
         tabBarHideOnKeyboard: true,
         tabBarBadgeStyle: { backgroundColor: theme.color.primary, color: theme.color.onPrimary, fontFamily: theme.font.family.uiBold },
       }}

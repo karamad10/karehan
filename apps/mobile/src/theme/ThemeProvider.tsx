@@ -21,7 +21,7 @@ export const ThemeContext = createContext<Tokens>(themes.light);
 export const ThemePreferenceContext = createContext<ThemePreferenceValue>({
   preference: "system",
   setPreference: async () => {},
-  design: "classic",
+  design: "refresh",
   setDesign: async () => {},
   refreshFont: "bricolage",
   setRefreshFont: async () => {},
@@ -44,7 +44,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
   const { language } = useI18n();
   const [preference, setPreferenceState] = useState<ThemePreference>("system");
-  const [design, setDesignState] = useState<DesignName>("classic");
+  // Design experiment branch: Refresh by default in development builds.
+  const [design, setDesignState] = useState<DesignName>("refresh");
   const [refreshFont, setRefreshFontState] = useState<RefreshFont>("bricolage");
 
   useEffect(() => {

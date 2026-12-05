@@ -312,12 +312,14 @@ const refreshLight: SemanticColors = {
   focus: "#1D7F69",
   focusRing: "#CDE7DF",
   primaryDeep: "#0A2C26",
-  primaryTint: "#E2EEEA",
-  onPrimaryTint: "#0F3D35",
+  // Pale orange, not pale green: the soft accent (tinted buttons, selected
+  // chips, funnel stages) carries the logo orange while actions stay forest.
+  primaryTint: "#FCE8D6",
+  onPrimaryTint: "#8A4508",
   onPrimary: "#FFFFFF",
   accent: "#EA7C20",
   accentDeep: "#8A4B0A",
-  accentTint: "#F8E4D2",
+  accentTint: "#FBE1CB",
   success: "#177344",
   successDeep: "#14663D",
   successTint: "#DCEDE3",
@@ -341,8 +343,8 @@ const refreshDark: SemanticColors = {
   focus: "#7FDCC0",
   focusRing: "#1F4A3F",
   primaryDeep: "#72CFB3",
-  primaryTint: "#22372F",
-  onPrimaryTint: "#E7F0EC",
+  primaryTint: "#3A2A1C",
+  onPrimaryTint: "#F5C49A",
   onPrimary: "#05201A",
   accent: "#EA7C20",
   accentDeep: "#EF9748",
@@ -379,6 +381,12 @@ const makeTheme = (mode: ThemeMode, family: FontFamilySet, design: DesignName = 
     tap,
     elevation,
     card: refresh ? refreshCard : classicCard,
+    /** Bottom tab bar ground and the pill behind the active tab. Refresh warms both. */
+    tabBar: refresh
+      ? mode === "dark"
+        ? { bg: "#16130F", pill: refreshDark.primaryTint, line: refreshDark.line }
+        : { bg: "#FFF7F0", pill: refreshLight.primaryTint, line: "#F1E4D8" }
+      : { bg: (mode === "dark" ? dark : light).surface, pill: (mode === "dark" ? dark : light).surface2, line: (mode === "dark" ? dark : light).line },
     /** Section headers put their icon in a tinted chip (Classic) or bare, in ink (Refresh). */
     iconChip: !refresh,
     font: { ...(refresh ? (refreshFont as unknown as typeof font) : font), family },

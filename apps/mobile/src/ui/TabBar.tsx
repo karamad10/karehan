@@ -68,7 +68,7 @@ function TabButton({ focused, label, color, badge, renderIcon, onPress }: TabBut
                 // The unread dot below stays a circle; this one is a selection
                 // ground behind an icon, so it follows the chips.
                 borderRadius: t.radius.sm,
-                backgroundColor: t.color.surface2,
+                backgroundColor: t.tabBar.pill,
               },
               pillStyle,
             ]}
@@ -155,9 +155,9 @@ export function TabBar({ state, descriptors, navigation, insets }: BottomTabBarP
       style={{
         flexDirection: i18n.isRTL ? "row-reverse" : "row",
         alignItems: "stretch",
-        backgroundColor: t.color.surface,
+        backgroundColor: t.tabBar.bg,
         borderTopWidth: 1,
-        borderTopColor: t.color.line,
+        borderTopColor: t.tabBar.line,
         paddingTop: t.spacing.sm,
         paddingBottom: Math.max(insets.bottom, 10),
         paddingHorizontal: 6,
