@@ -68,7 +68,7 @@ export function PhoneInput({
             minHeight: 48,
           }}
         >
-          <Flag emoji={country?.flag ?? "🏳️"} size={t.font.size.lg} />
+          <Flag emoji={country?.flag ?? "🏳️"} code={country?.code} size={t.font.size.lg} />
           <Text raw style={{ color: t.color.ink, fontSize: t.font.size.body, lineHeight: t.font.line.body }}>
             {country?.dial ?? ""}
           </Text>

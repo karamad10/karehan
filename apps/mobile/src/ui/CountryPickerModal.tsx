@@ -85,7 +85,7 @@ export function CountryPickerModal({
                   opacity: pressed ? 0.6 : 1,
                 })}
               >
-                <Flag emoji={item.flag} size={t.font.size.lg} />
+                <Flag emoji={item.flag} code={item.code} size={t.font.size.lg} />
                 <Text raw style={{ flex: 1, color: t.color.ink, fontSize: t.font.size.body, textAlign: isRTL ? "right" : "left" }}>
                   {language === "ar" ? item.ar : item.en}
                 </Text>

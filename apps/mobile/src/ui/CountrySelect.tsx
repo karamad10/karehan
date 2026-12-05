@@ -34,7 +34,7 @@ export function CountrySelect({
           label={label}
           value={country ? (language === "ar" ? country.ar : country.en) : null}
           placeholder="Select country"
-          leading={country ? <Flag emoji={country.flag} size={t.font.size.body} /> : null}
+          leading={country ? <Flag emoji={country.flag} code={country.code} size={t.font.size.body} /> : null}
           onPress={() => setOpen(true)}
           error={error}
         />
@@ -64,7 +64,7 @@ export function CountrySelect({
           minHeight: 48,
         }}
       >
-        {country ? <Flag emoji={country.flag} size={t.font.size.lg} /> : null}
+        {country ? <Flag emoji={country.flag} code={country.code} size={t.font.size.lg} /> : null}
         <Text
           raw
           numberOfLines={1}
