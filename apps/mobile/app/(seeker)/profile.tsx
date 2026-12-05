@@ -10,6 +10,7 @@ import { useAvatarUpload } from "../../src/profile/useAvatarUpload";
 import { useFollowCounts } from "../../src/profile/usePublicProfile";
 import { ProfileHero } from "../../src/profile/ProfileHero";
 import { ProfileNudgeCard } from "../../src/profile/ProfileNudgeCard";
+import { AboutBlock } from "../../src/profile/AboutBlock";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
@@ -155,11 +156,7 @@ export default function SeekerProfile() {
       {tab === "profile" ? (
         <>
 
-          <SectionCard label="About" icon="person" action={seeker?.bio ? "Edit" : "+ Add"} onAction={() => router.push("/(seeker)/p-about")}>
-            {seeker?.bio
-              ? <Text raw style={{ color: t.color.ink }}>{seeker.bio}</Text>
-              : <Text style={{ color: t.color.muted }}>Tell employers about yourself.</Text>}
-          </SectionCard>
+          <AboutBlock text={seeker?.bio} emptyText="Tell employers about yourself." onEdit={() => router.push("/(seeker)/p-about")} />
 
           <SectionCard label="Experience" icon="briefcase" action="+ Add" onAction={() => router.push("/(seeker)/p-experience")}>
             {experience.length ? experience.map((e: any) => (

@@ -68,6 +68,13 @@ export function ProfileHero({
   const { isRTL, t: tr } = useI18n();
   const row = isRTL ? "row-reverse" : "row";
   const align = isRTL ? "flex-end" : "flex-start";
+  if (t.design === "refresh") {
+    return (
+      <EditorialHero
+        {...{ name, avatarUrl, roleLabel, subtitle, location, followers, following, onFollowers, onFollowing, onEditAvatar, avatarBusy, monogram, onName, logo, children }}
+      />
+    );
+  }
   // Role identity lives in the tint (see RoleBadge). Every caller passes an
   // already-translated label, so matching against the translated constants is
   // language-safe; an unrecognised label just falls through to the seeker tint,
@@ -265,5 +272,120 @@ function ProfileStat({ value, label, onPress }: { value: number; label: string; 
     >
       {body}
     </Pressable>
+  );
+}
+
+/**
+ * The Refresh identity header (design experiment): no cover band and no card.
+ * The person or company sits on the page like the top of a document: the
+ * picture, a small role label, the name in the display face, one line on what
+ * they do and where, and the network counts as a quiet line under a hairline.
+ */
+function EditorialHero({
+  name, avatarUrl, roleLabel, subtitle, location, followers, following,
+  onFollowers, onFollowing, onEditAvatar, avatarBusy, monogram, onName, logo, children,
+}: {
+  name: string;
+  avatarUrl?: string | null;
+  roleLabel: string;
+  subtitle?: string | null;
+  location?: string | null;
+  followers: number;
+  following: number;
+  onFollowers?: () => void;
+  onFollowing?: () => void;
+  onEditAvatar?: () => void;
+  avatarBusy?: boolean;
+  monogram?: string;
+  onName?: () => void;
+  logo?: boolean;
+  children?: ReactNode;
+}) {
+  const t = useTheme();
+  const { isRTL, t: tr } = useI18n();
+  const row = isRTL ? "row-reverse" : "row";
+  const align = isRTL ? "flex-end" : "flex-start";
+  const textAlign = isRTL ? "right" : "left";
+
+  return (
+    <View style={{ gap: t.spacing.md, paddingTop: t.spacing.xs }}>
+      <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.md }}>
+        <Pressable
+          accessibilityRole={onEditAvatar ? "button" : undefined}
+          accessibilityLabel={onEditAvatar ? tr("Edit photo") : undefined}
+          disabled={!onEditAvatar}
+          onPress={onEditAvatar}
+          style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+        >
+          <Avatar uri={avatarUrl} monogram={((monogram ?? name)[0] ?? "?").toUpperCase()} size={76} logo={logo} />
+          {onEditAvatar ? (
+            <View
+              style={{
+                position: "absolute",
+                bottom: -4,
+                right: isRTL ? undefined : -4,
+                left: isRTL ? -4 : undefined,
+                width: 28,
+                height: 28,
+                borderRadius: t.radius.pill,
+                backgroundColor: t.color.surface,
+                borderWidth: 1,
+                borderColor: t.color.line,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {avatarBusy ? <ActivityIndicator size="small" color={t.color.primary} /> : <Icon name="camera" size={t.icon.xs} color={t.color.ink} />}
+            </View>
+          ) : null}
+        </Pressable>
+
+        <View style={{ flex: 1, minWidth: 0, gap: 2, alignItems: align }}>
+          <Text
+            raw
+            style={{ color: t.color.accentDeep, fontSize: t.font.size.micro, lineHeight: t.font.line.micro, fontFamily: t.font.family.uiMedium, letterSpacing: 0.4 }}
+          >
+            {roleLabel}
+          </Text>
+          <Display
+            raw
+            numberOfLines={2}
+            onPress={onName}
+            accessibilityRole={onName ? "button" : undefined}
+            style={{
+              fontSize: 26,
+              lineHeight: 31,
+              letterSpacing: -0.6,
+              color: onName ? t.color.accentDeep : t.color.ink,
+              textAlign,
+            }}
+          >
+            {name}
+          </Display>
+        </View>
+      </View>
+
+      {subtitle || location ? (
+        <View style={{ gap: 4, alignItems: align }}>
+          {subtitle ? (
+            <Text raw style={{ color: t.color.ink, fontSize: t.font.size.body, lineHeight: t.font.line.body, textAlign }}>
+              {subtitle}
+            </Text>
+          ) : null}
+          {location ? (
+            <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.xs }}>
+              <Icon name="location" size={t.icon.xs} color={t.color.muted} />
+              <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>{location}</Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.lg, borderTopWidth: 1, borderTopColor: t.color.line, paddingTop: t.spacing.xs }}>
+        <ProfileStat value={followers} label="Followers" onPress={onFollowers} />
+        <ProfileStat value={following} label="Following" onPress={onFollowing} />
+        {children ? <View style={{ flex: 1, alignItems: isRTL ? "flex-start" : "flex-end" }}>{children}</View> : null}
+      </View>
+    </View>
   );
 }

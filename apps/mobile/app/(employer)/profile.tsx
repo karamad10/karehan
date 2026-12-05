@@ -8,6 +8,7 @@ import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { useFollowCounts } from "../../src/profile/usePublicProfile";
 import { ProfileHero } from "../../src/profile/ProfileHero";
 import { companySizeLabel } from "../../src/employer/companyOptions";
+import { AboutBlock } from "../../src/profile/AboutBlock";
 import { formatLocation } from "@talentsouq/shared";
 import { useAuth } from "../../src/auth/useAuth";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
@@ -105,9 +106,7 @@ export default function EmployerProfile() {
 
       {tab === "company" ? (
         <>
-          <SectionCard label="About" icon="company" action="Edit" onAction={() => router.push("/(employer)/c-about")}>
-            <Text raw style={{ color: t.color.ink }}>{c.description ?? translate("Describe your company.")}</Text>
-          </SectionCard>
+          <AboutBlock icon="company" text={c.description} emptyText="Describe your company." onEdit={() => router.push("/(employer)/c-about")} />
           <SectionCard
             label="Company details"
             icon="doc"
