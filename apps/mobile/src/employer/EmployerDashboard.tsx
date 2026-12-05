@@ -120,7 +120,7 @@ export function EmployerDashboard() {
         {ats.total === 0 && !ats.isLoading ? (
           <View style={{ gap: t.spacing.sm }}>
             <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
-              No applicants yet. When candidates apply, you'll follow them here from applied to hired.
+              {"No applicants yet. When candidates apply, you'll follow them here from applied to hired."}
             </Text>
             {canPostJobs ? (
               <Button label="Post a job" icon="add" variant="secondary" size="sm" onPress={() => router.push("/(employer)/post-job")} />

@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { Alert, ScrollView, View, Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Display, Text, Input, SectionCard, Chip, Avatar, SkeletonList, TimelineItem, StatusPill, Button, KeyboardFormScrollView } from "../../src/ui";
+import { Display, Text, Input, SectionCard, Chip, Avatar, SkeletonList, TimelineItem, StatusPill, Button, KeyboardFormScrollView, InfoRows } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
+import { AboutBlock } from "../../src/profile/AboutBlock";
+import { countryDisplayName } from "../../src/lib/countryOptions";
 import { useI18n } from "../../src/i18n/useI18n";
 import { errorText } from "../../src/lib/userError";
 import { useApplicant } from "../../src/applications/useApplicant";
 import { useApplicantProfile } from "../../src/applications/useApplicantProfile";
 import { useApplicantNote } from "../../src/applications/useApplicantNote";
-import { ASSIGNABLE_STATUSES, statusMeta, type ApplicationStatus } from "@talentsouq/shared";
+import { ASSIGNABLE_STATUSES, statusMeta, type ApplicationStatus, COUNTRY_BY_CODE, NOTICE_PERIOD_LABELS, VISA_STATUS_LABELS, formatCityCountry, formatJobTitle } from "@talentsouq/shared";
 import { InterviewScheduler } from "../../src/employer/InterviewScheduler";
 import { AiAssistCard, Bullets, Paragraph } from "../../src/employer/AiAssistCard";
 import { useAiDrafts } from "../../src/employer/useAiDrafts";
@@ -146,8 +148,23 @@ export default function ApplicantScreen() {
       </SectionCard>
       {appData.cvUrl ? <Button label="Open CV" icon="doc" onPress={() => Linking.openURL(appData.cvUrl!)} /> : <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>No CV provided.</Text>}
       {appData.app.cover_letter ? <SectionCard label="Cover letter" icon="doc"><Text raw style={{ color: t.color.ink }}>{appData.app.cover_letter}</Text></SectionCard> : null}
-      {prof?.seeker?.bio ? <SectionCard label="About" icon="person"><Text raw style={{ color: t.color.ink }}>{prof.seeker.bio}</Text></SectionCard> : null}
-      {(prof?.experience ?? []).length ? <SectionCard label="Experience" icon="briefcase">{prof!.experience.map((e: any) => <TimelineItem key={e.id} title={e.title} meta={`${e.company} · ${e.start_date?.slice(0,4)}`} />)}</SectionCard> : null}
+      {prof?.seeker?.bio ? <AboutBlock text={prof.seeker.bio} emptyText="" /> : null}
+      {/* The facts an employer screens on, as label/value rows. */}
+      {prof?.seeker ? (
+        <SectionCard label="Candidate details" icon="person">
+          <InfoRows
+            rows={[
+              { label: "Location", value: formatCityCountry(prof.seeker.location, prof.seeker.country_code ? COUNTRY_BY_CODE[prof.seeker.country_code]?.en : null) || null },
+              { label: "Nationality", value: countryDisplayName(prof.seeker.nationality, i18n.language) },
+              { label: "Visa", value: prof.seeker.visa_status ? i18n.t(VISA_STATUS_LABELS[prof.seeker.visa_status as keyof typeof VISA_STATUS_LABELS] ?? prof.seeker.visa_status) : null },
+              { label: "Notice period", value: prof.seeker.notice_period ? i18n.t(NOTICE_PERIOD_LABELS[prof.seeker.notice_period as keyof typeof NOTICE_PERIOD_LABELS] ?? prof.seeker.notice_period) : null },
+              { label: "Experience", value: prof.seeker.total_experience_years != null ? i18n.t("{years} yrs experience", { years: prof.seeker.total_experience_years }) : null },
+              { label: "Expected salary", value: prof.seeker.desired_salary ? `${Number(prof.seeker.desired_salary).toLocaleString("en-US")} ${prof.seeker.desired_salary_currency ?? ""}`.trim() : null },
+            ]}
+          />
+        </SectionCard>
+      ) : null}
+      {(prof?.experience ?? []).length ? <SectionCard label="Experience" icon="briefcase">{prof!.experience.map((e: any) => <TimelineItem key={e.id} title={formatJobTitle(e.title)} meta={`${e.company} · ${e.start_date?.slice(0,4)}`} />)}</SectionCard> : null}
       {(prof?.education ?? []).length ? <SectionCard label="Education" icon="education">{prof!.education.map((e: any) => <TimelineItem key={e.id} title={e.degree || e.institution} meta={`${e.institution} · ${e.end_year ?? ""}`} />)}</SectionCard> : null}
       {(prof?.skills ?? []).length ? <SectionCard label="Skills" icon="skills"><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{prof!.skills.map((s: any) => <Chip key={s.id} label={s.name} />)}</View></SectionCard> : null}
     </KeyboardFormScrollView>

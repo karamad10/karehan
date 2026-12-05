@@ -5,6 +5,7 @@ import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Text } from "./Text";
 import { Flag } from "./Flag";
+import { ChoiceRow } from "./ChoiceRow";
 import { Icon } from "./Icon";
 import { CountryPickerModal } from "./CountryPickerModal";
 
@@ -25,6 +26,22 @@ export function CountrySelect({
   const { language, isRTL, t: tr } = useI18n();
   const [open, setOpen] = useState(false);
   const country = value ? COUNTRY_BY_CODE[value] : undefined;
+
+  if (t.design === "refresh") {
+    return (
+      <>
+        <ChoiceRow
+          label={label}
+          value={country ? (language === "ar" ? country.ar : country.en) : null}
+          placeholder="Select country"
+          leading={country ? <Flag emoji={country.flag} size={t.font.size.body} /> : null}
+          onPress={() => setOpen(true)}
+          error={error}
+        />
+        <CountryPickerModal visible={open} onClose={() => setOpen(false)} onSelect={onChange} />
+      </>
+    );
+  }
 
   return (
     <View style={{ gap: t.spacing.xs }}>

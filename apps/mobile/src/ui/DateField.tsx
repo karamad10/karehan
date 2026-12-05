@@ -8,6 +8,7 @@ import { formatDate } from "../lib/formatDate";
 import { Text } from "./Text";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
+import { ChoiceRow } from "./ChoiceRow";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -80,6 +81,28 @@ export function DateField(props: Props) {
       onDismiss={() => setOpen(false)}
     />
   );
+
+  const iosSheet = Platform.OS === "ios" ? (
+    <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
+      <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
+        <Pressable onPress={(event) => event.stopPropagation()} style={{ backgroundColor: t.color.paper, borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg, padding: t.spacing.md, paddingBottom: t.spacing.md + insets.bottom, gap: t.spacing.md }}>
+          <Text raw style={{ color: t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>{tr(label)}</Text>
+          {picker}
+          <Button label="Done" onPress={() => { commit(draft); setOpen(false); }} />
+        </Pressable>
+      </Pressable>
+    </Modal>
+  ) : null;
+  // Refresh: a summary row (see ChoiceRow) that opens the same picker.
+  if (t.design === "refresh") {
+    return (
+      <>
+        <ChoiceRow label={label} value={hasValue ? display : null} placeholder={display} onPress={openPicker} onClear={optional ? clear : undefined} error={error} />
+        {open && Platform.OS === "android" ? picker : null}
+        {iosSheet}
+      </>
+    );
+  }
 
   return (
     <View style={{ gap: t.spacing.xs }}>

@@ -7,7 +7,9 @@ import { useTheme } from "../../src/theme/useTheme";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { useFollowCounts } from "../../src/profile/usePublicProfile";
 import { ProfileHero } from "../../src/profile/ProfileHero";
-import { companySizeLabel } from "../../src/employer/companyOptions";
+import { COMPANY_INDUSTRIES, COMPANY_SIZES, companySizeLabel } from "../../src/employer/companyOptions";
+import { useQuickPick } from "../../src/profile/useQuickPick";
+import { supabase } from "../../src/lib/supabase";
 import { AboutBlock } from "../../src/profile/AboutBlock";
 import { formatLocation } from "@talentsouq/shared";
 import { useAuth } from "../../src/auth/useAuth";
@@ -31,7 +33,8 @@ export default function EmployerProfile() {
   const router = useRouter();
   const { signOut, deleteAccount, userId } = useAuth();
   const { t: translate } = useI18n();
-  const { data, isLoading } = useEmployerProfile();
+  const { data, isLoading, invalidate, uid: orgId } = useEmployerProfile();
+  const quick = useQuickPick(() => invalidate());
   const counts = useFollowCounts(userId ?? undefined);
   const [tab, setTab] = useState<Tab>("company");
   // Premium sells a "dedicated account manager" (bundle spec 2.5). It was a
@@ -81,6 +84,7 @@ export default function EmployerProfile() {
       messagesTo="/(employer)/messages"
       scrollRef={scrollRef}
     >
+      {quick.sheet}
       <ProfileHero
         name={c.company_name ?? translate("Your company")}
         avatarUrl={c.logo_url}
@@ -116,8 +120,30 @@ export default function EmployerProfile() {
             {c.industry || c.size || c.hq_location || c.website ? (
               <InfoRows
                 rows={[
-                  { label: "Industry", value: c.industry ? translate(c.industry) : null },
-                  { label: "Company size", value: companySizeLabel(c.size, translate) },
+                  {
+                    label: "Industry",
+                    value: c.industry ? translate(c.industry) : null,
+                    emptyText: "Add",
+                    onPress: () =>
+                      quick.open({
+                        title: translate("Industry"),
+                        selected: c.industry,
+                        options: COMPANY_INDUSTRIES.map((v) => ({ value: v, label: translate(v) })),
+                        save: (v) => supabase.from("employer_profiles").update({ industry: v }).eq("profile_id", orgId!).then((r) => ({ error: r.error })),
+                      }),
+                  },
+                  {
+                    label: "Company size",
+                    value: companySizeLabel(c.size, translate),
+                    emptyText: "Add",
+                    onPress: () =>
+                      quick.open({
+                        title: translate("Company size"),
+                        selected: c.size,
+                        options: COMPANY_SIZES.map((v) => ({ value: v, label: companySizeLabel(v, translate) ?? v })),
+                        save: (v) => supabase.from("employer_profiles").update({ size: v }).eq("profile_id", orgId!).then((r) => ({ error: r.error })),
+                      }),
+                  },
                   { label: "Headquarters", value: c.hq_location ? formatLocation(c.hq_location) : null },
                   {
                     label: "Website",

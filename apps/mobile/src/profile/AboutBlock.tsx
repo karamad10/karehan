@@ -21,7 +21,8 @@ export function AboutBlock({
 }: {
   text?: string | null;
   emptyText: string;
-  onEdit: () => void;
+  /** Omit on someone else's profile: the block is then read-only. */
+  onEdit?: () => void;
   icon?: IconName;
   label?: string;
 }) {
@@ -31,7 +32,7 @@ export function AboutBlock({
 
   if (t.design !== "refresh") {
     return (
-      <SectionCard label={label} icon={icon} action={has ? "Edit" : "+ Add"} onAction={onEdit}>
+      <SectionCard label={label} icon={icon} action={onEdit ? (has ? "Edit" : "+ Add") : undefined} onAction={onEdit}>
         {has ? <Text raw style={{ color: t.color.ink }}>{text}</Text> : <Text style={{ color: t.color.muted }}>{emptyText}</Text>}
       </SectionCard>
     );
@@ -43,11 +44,13 @@ export function AboutBlock({
         <Text style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, fontFamily: t.font.family.uiMedium }}>
           {label}
         </Text>
-        <Pressable accessibilityRole="button" onPress={onEdit} hitSlop={12}>
-          <Text style={{ color: t.color.accentDeep, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, fontFamily: t.font.family.uiMedium }}>
-            {has ? "Edit" : "+ Add"}
-          </Text>
-        </Pressable>
+        {onEdit ? (
+          <Pressable accessibilityRole="button" onPress={onEdit} hitSlop={12}>
+            <Text style={{ color: t.color.accentDeep, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, fontFamily: t.font.family.uiMedium }}>
+              {has ? "Edit" : "+ Add"}
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
       <View
         style={{

@@ -2,7 +2,7 @@ import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import { linksSchema, type LinksInput } from "@talentsouq/shared";
-import { Screen, Display, Input, Button } from "../../src/ui";
+import { FormLayout, FormSection, Input, SaveBar } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 
@@ -30,23 +30,33 @@ export default function EditLinks() {
     resetOptions: { keepDirtyValues: true },
   });
 
-  const onSubmit = handleSubmit(async (v) => {
-    if (!uid) return;
-    await supabase
-      .from("job_seeker_profiles")
-      .update({
-        linkedin_url: v.linkedin_url || null,
-        website_url: v.website_url || null,
-        github_url: v.github_url || null,
-      })
-      .eq("profile_id", uid);
-    invalidate();
-    router.back();
-  });
+  const onSubmit = () =>
+    new Promise<boolean>((resolve) => {
+      void handleSubmit(
+        async (v) => {
+        if (!uid) return resolve(false);
+        await supabase
+          .from("job_seeker_profiles")
+          .update({
+            linkedin_url: v.linkedin_url || null,
+            website_url: v.website_url || null,
+            github_url: v.github_url || null,
+          })
+          .eq("profile_id", uid);
+        invalidate();
+        resolve(true);
+        },
+        () => resolve(false),
+      )();
+    });
 
   return (
-    <Screen scroll>
-      <Display style={{ fontSize: 22 }}>Links</Display>
+    <FormLayout
+      title="Links"
+      hint="Where employers can see more of your work."
+      footer={<SaveBar dirty={formState.isDirty} onSave={onSubmit} onDone={() => router.back()} />}
+    >
+      <FormSection>
       <Controller
         control={control}
         name="linkedin_url"
@@ -89,12 +99,7 @@ export default function EditLinks() {
           />
         )}
       />
-      <Button
-        label="Save"
-        loading={formState.isSubmitting}
-        disabled={!data?.seeker}
-        onPress={onSubmit}
-      />
-    </Screen>
+      </FormSection>
+    </FormLayout>
   );
 }

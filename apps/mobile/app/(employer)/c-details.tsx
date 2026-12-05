@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ActivityIndicator, Alert, View } from "react-native";
 import { useForm, Controller, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { companyDetailsSchema, type CompanyDetailsInput } from "@talentsouq/shared";
-import { Input, Button, Avatar, CityCountryField, SearchSelectField, Text, FormLayout, FormSection } from "../../src/ui";
+import { Input, Button, Avatar, CityCountryField, SearchSelectField, Text, FormLayout, FormSection, SaveBar } from "../../src/ui";
 import { supabase } from "../../src/lib/supabase";
 import { useEmployerProfile } from "../../src/profile/useEmployerProfile";
 import { uploadPublicImage } from "../../src/profile/storage";
@@ -20,12 +20,11 @@ export default function CompanyDetails() {
   const theme = useTheme();
   const { uid, data, invalidate } = useEmployerProfile();
   const c: any = data ?? {};
-  const [logo, setLogo] = useState<string | undefined>(c.logo_url ?? undefined);
+  // A freshly uploaded logo, else the saved one (derived, so a cold start that
+  // loads the profile after mount still shows it).
+  const [uploadedLogo, setLogo] = useState<string | undefined>(undefined);
+  const logo = uploadedLogo ?? (c.logo_url as string | undefined) ?? undefined;
   const [uploadingLogo, setUploadingLogo] = useState(false);
-  // Same cold-start case as the form below: pick the saved logo up once the profile lands.
-  useEffect(() => {
-    if (logo === undefined && c.logo_url) setLogo(c.logo_url);
-  }, [c.logo_url, logo]);
   const { control, handleSubmit, formState } = useForm<CompanyDetailsInput>({
     resolver: zodResolver(companyDetailsSchema) as Resolver<CompanyDetailsInput>,
     defaultValues: {
@@ -71,29 +70,34 @@ export default function CompanyDetails() {
     } finally { setUploadingLogo(false); }
   };
 
-  const onSubmit = handleSubmit(async (v) => {
-    if (!uid) return;
-    const { error } = await supabase
-      .from("employer_profiles")
-      .update({
-        logo_url: logo ?? null,
-        company_name: v.company_name,
-        industry: v.industry,
-        size: v.size,
-        hq_location: v.hq_location,
-        website: v.website || null,
-      })
-      .eq("profile_id", uid);
-    if (error) { Alert.alert(t("Couldn't save"), errorText(error, t)); return; }
-    invalidate();
-    router.back();
-  });
+  const save = () =>
+    new Promise<boolean>((resolve) => {
+      void handleSubmit(
+        async (v) => {
+          if (!uid) return resolve(false);
+          const { error } = await supabase
+            .from("employer_profiles")
+            .update({
+              company_name: v.company_name,
+              industry: v.industry,
+              size: v.size,
+              hq_location: v.hq_location,
+              website: v.website || null,
+            })
+            .eq("profile_id", uid);
+          if (error) { Alert.alert(t("Couldn't save"), errorText(error, t)); return resolve(false); }
+          invalidate();
+          resolve(true);
+        },
+        () => resolve(false),
+      )();
+    });
 
   return (
     <FormLayout
       title="Company details"
       hint="How your company appears on job posts and your career page."
-      footer={<Button label="Save changes" loading={formState.isSubmitting} disabled={!data} onPress={onSubmit} />}
+      footer={<SaveBar dirty={formState.isDirty} onSave={save} onDone={() => router.back()} />}
     >
       {/* The logo leads, large enough to judge, with a real button beside it
           instead of a small "Change logo" caption under a thumbnail. */}

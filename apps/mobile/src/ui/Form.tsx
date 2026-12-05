@@ -1,10 +1,11 @@
-import { type ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { KeyboardFormScrollView } from "./KeyboardFormScrollView";
 import { Display, Text } from "./Text";
+import { Button } from "./Button";
 
 /**
  * An edit screen: title and hint at the top, grouped sections in the middle,
@@ -87,5 +88,58 @@ export function FormSection({ title, children }: { title?: string; children: Rea
       ) : null}
       {children}
     </View>
+  );
+}
+
+/**
+ * The pinned save action for an edit screen.
+ *
+ * Disabled until something has changed, so "Save" never means "go back"; after
+ * a successful save it says so ("Saved ✓") for a moment before `onDone` runs,
+ * instead of the screen vanishing with no sign the change took.
+ *
+ * `onSave` resolves true on success; anything else keeps the screen open
+ * (the caller shows its own error).
+ */
+export function SaveBar({
+  dirty,
+  saving,
+  onSave,
+  onDone,
+  label = "Save changes",
+  idleLabel = "No changes yet",
+}: {
+  /** Shown while nothing has changed (an add form: "Fill in the job to add it"). */
+  idleLabel?: string;
+  dirty: boolean;
+  saving?: boolean;
+  onSave: () => Promise<boolean | void>;
+  onDone?: () => void;
+  label?: string;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const press = async () => {
+    setBusy(true);
+    try {
+      const ok = await onSave();
+      if (ok === false) return;
+      setSaved(true);
+      setTimeout(() => {
+        setSaved(false);
+        onDone?.();
+      }, 900);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Button
+      label={saved ? "Saved ✓" : dirty ? label : idleLabel}
+      icon={saved ? undefined : dirty ? "check" : undefined}
+      loading={busy || saving}
+      disabled={!dirty || saved}
+      onPress={press}
+    />
   );
 }

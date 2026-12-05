@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { Pressable, View } from "react-native";
 import { SymbolView, type AndroidSymbol, type SFSymbol } from "expo-symbols";
 import { useTheme } from "../theme/useTheme";
@@ -58,9 +59,9 @@ export function HeaderIconButton({
     >
       {(() => {
         // Design experiment: Refresh's thin icons in the header too.
-        const Glyph = t.design === "refresh" ? phosphorForSymbol(symbol.ios) : undefined;
-        return Glyph ? (
-          <Glyph size={t.icon.md + 2} color={active ? t.color.accentDeep : t.color.ink} weight={active ? "fill" : "regular"} />
+        const glyph = t.design === "refresh" ? phosphorForSymbol(symbol.ios) : undefined;
+        return glyph ? (
+          createElement(glyph, { size: t.icon.md + 2, color: active ? t.color.accentDeep : t.color.ink, weight: active ? "fill" : "regular" })
         ) : (
           <SymbolView name={symbol} tintColor={active ? t.color.primary : t.color.ink} size={t.icon.md} style={{ width: t.icon.md, height: t.icon.md }} />
         );

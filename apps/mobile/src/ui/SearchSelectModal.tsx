@@ -6,6 +6,7 @@ import { useI18n } from "../i18n/useI18n";
 import { Button } from "./Button";
 import { Text } from "./Text";
 import { Icon } from "./Icon";
+import { ChoiceRow } from "./ChoiceRow";
 
 export type SearchSelectOption = { value: string; label: string };
 
@@ -162,6 +163,26 @@ export function SearchSelectField({
   // instead of the field claiming nothing is set: "Design & Creative" read as
   // "Select" on the company form and a save would have kept it unseen.
   const current = options.find((o) => o.value === value) ?? (value ? { value, label: tr(value) } : undefined);
+
+  const modal = (
+    <SearchSelectModal
+      visible={open}
+      onClose={() => setOpen(false)}
+      title={label}
+      options={options}
+      onSelect={(v) => onChange(v)}
+      searchPlaceholder={searchPlaceholder}
+    />
+  );
+  // Refresh: a summary row (see ChoiceRow) instead of a dropdown box.
+  if (t.design === "refresh") {
+    return (
+      <>
+        <ChoiceRow label={label} value={current?.label} placeholder={placeholder} onPress={() => setOpen(true)} onClear={() => onChange(undefined)} />
+        {modal}
+      </>
+    );
+  }
 
   return (
     <View style={{ gap: t.spacing.xs }}>

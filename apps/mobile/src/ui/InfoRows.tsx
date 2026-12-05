@@ -11,6 +11,10 @@ export type InfoRow = {
   value: string | null | undefined;
   /** Makes the value a link: mailto:, tel: or https:. */
   href?: string;
+  /** Edit in place: the row opens a picker (shown with a chevron). */
+  onPress?: () => void;
+  /** Shown instead of the row being skipped when there is no value yet. */
+  emptyText?: string;
 };
 
 /**
@@ -25,7 +29,7 @@ export function InfoRows({ rows }: { rows: InfoRow[] }) {
   const t = useTheme();
   const i18n = useI18n();
   const row = i18n.isRTL ? "row-reverse" : "row";
-  const shown = rows.filter((r) => r.value && String(r.value).trim());
+  const shown = rows.filter((r) => (r.value && String(r.value).trim()) || (r.onPress && r.emptyText));
   if (!shown.length) return null;
 
   return (
@@ -35,13 +39,13 @@ export function InfoRows({ rows }: { rows: InfoRow[] }) {
           <Text
             raw
             style={{
-              color: r.href ? t.color.primary : t.color.ink,
+              color: r.href ? t.color.primary : r.value ? t.color.ink : t.color.subtle,
               fontSize: t.font.size.body,
               lineHeight: t.font.line.body,
               textAlign: i18n.isRTL ? "right" : "left",
             }}
           >
-            {r.value}
+            {r.value || i18n.t(r.emptyText ?? "")}
           </Text>
         );
         return (
@@ -71,7 +75,18 @@ export function InfoRows({ rows }: { rows: InfoRow[] }) {
               </Text>
             ) : null}
             <View style={{ flex: 1, minWidth: 0 }}>
-              {r.href ? (
+              {r.onPress ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`${r.label ? i18n.t(r.label) : ""} ${r.value ?? ""}`.trim()}
+                  onPress={r.onPress}
+                  hitSlop={8}
+                  style={({ pressed }) => ({ flexDirection: row, alignItems: "center", gap: t.spacing.xs, opacity: pressed ? 0.6 : 1 })}
+                >
+                  <View style={{ flex: 1, minWidth: 0 }}>{value}</View>
+                  <Icon name={i18n.isRTL ? "chevronLeft" : "chevronRight"} size={t.icon.xs} color={t.color.subtle} />
+                </Pressable>
+              ) : r.href ? (
                 <Pressable accessibilityRole="link" onPress={() => Linking.openURL(r.href!).catch(() => undefined)} hitSlop={6}>
                   {value}
                 </Pressable>

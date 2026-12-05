@@ -1,6 +1,7 @@
 import { View } from "react-native";
 import { useRouter } from "expo-router";
-import { Screen, Text, Button, Chip, Icon, type IconName, SkeletonList, SectionCard, EmptyState } from "../ui";
+import { Screen, Text, Button, Chip, Icon, type IconName, SkeletonList, SectionCard, EmptyState, InfoRows } from "../ui";
+import { AboutBlock } from "./AboutBlock";
 import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { usePublicProfile } from "./usePublicProfile";
@@ -127,15 +128,12 @@ export function PublicProfile({ userId, base }: { userId?: string; base: Base })
       </View>
 
       {data.bio ? (
-        <SectionCard label="About" icon="person">
-          <Text raw style={{ color: t.color.ink, lineHeight: 22 }}>{data.bio}</Text>
-        </SectionCard>
+        <AboutBlock text={data.bio} emptyText="" />
       ) : null}
 
       {isEmployer && data.company_name ? (
         <SectionCard label="Company" icon="briefcase">
-          <Text raw style={{ color: t.color.ink, fontFamily: t.font.family.uiBold }}>{data.company_name}</Text>
-          {data.industry ? <Text raw style={{ color: t.color.muted, fontSize: 12, marginTop: 2 }}>{data.industry}</Text> : null}
+          <InfoRows rows={[{ label: "Company", value: data.company_name }, { label: "Industry", value: data.industry ? tr(data.industry) : null }]} />
         </SectionCard>
       ) : null}
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { useRouter } from "expo-router";
 import { View } from "react-native";
-import { Display, Input, Button, Chip, KeyboardFormScrollView } from "../../src/ui";
+import { Button, Chip, FormLayout, FormSection, Input, Text } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
@@ -8,6 +9,7 @@ import { addSkill, removeSkill, searchPredefined } from "../../src/profile/skill
 
 export default function EditSkills() {
   const t = useTheme();
+  const router = useRouter();
   const i18n = useI18n();
   const { uid, data, invalidate } = useSeekerProfile();
   const [term, setTerm] = useState("");
@@ -35,32 +37,32 @@ export default function EditSkills() {
   };
 
   return (
-    <KeyboardFormScrollView
-      style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}
+    <FormLayout
+      title="Skills"
+      hint="Changes save as you go. The skills employers search for most are worth adding first."
+      footer={<Button label="Done" onPress={() => router.back()} />}
     >
-      <Display style={{ fontSize: 22 }}>Skills</Display>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
-        {(data?.skills ?? []).map((s: any) => (
-          <Chip key={s.id} label={s.name} onRemove={() => unlink(s.id)} />
-        ))}
-      </View>
-      <Input
-        label="Search or add a skill"
-        value={term}
-        onChangeText={onSearch}
-        autoCapitalize="none"
-      />
-      {/* Search results were <Text onPress> — no accessibility role, no tap
-          target. They are selectable options, so they are Chips. */}
-      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: t.spacing.sm }}>
-        {results.map((r) => (
-          <Chip key={r.id} label={r.name} onPress={() => link(r.name)} />
-        ))}
-      </View>
-      {term.length >= 2 && !results.some((r) => r.name.toLowerCase() === term.toLowerCase()) ? (
-        <Button label={i18n.t('Add "{skill}" as a custom skill', { skill: term.trim() })} onPress={() => link(term)} />
-      ) : null}
-    </KeyboardFormScrollView>
+      <FormSection title={i18n.t("Your skills · {count}", { count: (data?.skills ?? []).length })}>
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: 7 }}>
+          {(data?.skills ?? []).length ? (
+            (data?.skills ?? []).map((s: any) => <Chip key={s.id} label={s.name} onRemove={() => unlink(s.id)} />)
+          ) : (
+            <Text style={{ color: t.color.muted }}>No skills yet.</Text>
+          )}
+        </View>
+      </FormSection>
+      <FormSection title="Add a skill">
+        <Input label="Search or add a skill" icon="search" value={term} onChangeText={onSearch} autoCapitalize="none" />
+        {/* Search results are selectable options, so they are Chips. */}
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: t.spacing.sm }}>
+          {results.map((r) => (
+            <Chip key={r.id} label={`+ ${r.name}`} onPress={() => link(r.name)} />
+          ))}
+        </View>
+        {term.length >= 2 && !results.some((r) => r.name.toLowerCase() === term.toLowerCase()) ? (
+          <Button label={i18n.t('Add "{skill}" as a custom skill', { skill: term.trim() })} variant="secondary" onPress={() => link(term)} />
+        ) : null}
+      </FormSection>
+    </FormLayout>
   );
 }
