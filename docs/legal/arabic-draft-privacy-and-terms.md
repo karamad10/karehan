@@ -1,0 +1,152 @@
+# TalentSouq — Arabic draft of the Privacy Policy and Terms of Service
+
+**Status:** draft translation for legal review. Not published.
+**Source:** the live English pages at talentsouq.it.com/privacy and /terms (both last updated 11 Aug 2026), translated 1 Dec 2026.
+**For the reviewer:** each section gives the English first, then the proposed Arabic. Please check both languages. Syria is now a market alongside the UAE, so please also confirm the governing-law, age and data-transfer wording covers it. Product and company names stay in Latin script (TalentSouq, Triovate, Supabase, Stripe, Expo, Sentry), as on the rest of the site.
+
+---
+
+# Privacy Policy — سياسة الخصوصية
+
+**Summary.** Triovate Management Consultancies L.L.C operates the TalentSouq recruitment platform for job seekers and employers. This policy explains what data we collect, why we use it, and the choices available to you.
+
+> تُشغّل شركة Triovate Management Consultancies L.L.C منصّة التوظيف TalentSouq للباحثين عن عمل ولأصحاب العمل. توضّح هذه السياسة البيانات التي نجمعها، وأسباب استخدامها، والخيارات المتاحة لك.
+
+## 1. Data we collect — البيانات التي نجمعها
+
+- Account and contact information, including name, email address, optional phone number, role, and authentication records.
+- Profile and recruitment content, including photos, company details, CVs, job posts, applications, cover letters, skills, and messages.
+- Subscription records, including Stripe customer identifiers, plan, status, and billing cycle. TalentSouq does not receive or store full payment-card details.
+- Technical data needed to operate and secure the service, including push tokens, app interactions, crash reports, diagnostics, and security logs.
+
+> - بيانات الحساب والتواصل، ومنها الاسم وعنوان البريد الإلكتروني ورقم الهاتف (اختياري) ونوع الحساب وسجلات تسجيل الدخول.
+> - محتوى الملف الشخصي والتوظيف، ومنه الصور وبيانات الشركة والسير الذاتية والوظائف المنشورة وطلبات التوظيف وخطابات التقديم والمهارات والرسائل.
+> - سجلات الاشتراك، ومنها معرّفات العميل لدى Stripe والباقة وحالتها ودورة الفوترة. لا تتلقّى TalentSouq بيانات بطاقات الدفع كاملةً ولا تحتفظ بها.
+> - البيانات التقنية اللازمة لتشغيل الخدمة وحمايتها، ومنها رموز الإشعارات الفورية والتفاعلات داخل التطبيق وتقارير الأعطال وبيانات التشخيص وسجلات الأمان.
+
+## 2. How we use data — كيف نستخدم البيانات
+
+- Provide accounts, profiles, job discovery, applications, messaging, notifications, and employer features.
+- Authenticate users, prevent abuse, secure the service, provide support, and diagnose reliability issues.
+- Process employer subscriptions, maintain plan entitlements, comply with law, and enforce our Terms.
+
+> - تقديم الحسابات والملفات الشخصية والبحث عن الوظائف والتقديم عليها والمراسلة والإشعارات وخصائص أصحاب العمل.
+> - التحقق من هوية المستخدمين، ومنع إساءة الاستخدام، وحماية الخدمة، وتقديم الدعم، وتشخيص مشكلات الأداء.
+> - معالجة اشتراكات أصحاب العمل، وإدارة المزايا المرتبطة بكل باقة، والالتزام بالقانون، وتطبيق شروطنا.
+
+## 3. When data is shared — متى نشارك البيانات
+
+Recruitment content is shared with other users only as the service requires—for example, an employer can see information a seeker submits with an application, and seekers can see published employer and job information. We use Supabase for authentication, database, and file storage; Stripe for payment processing; Expo for push delivery; and Sentry for crash diagnostics. We do not sell personal data or share it for third-party advertising.
+
+> لا نشارك محتوى التوظيف مع المستخدمين الآخرين إلا بالقدر الذي تتطلّبه الخدمة؛ فمثلًا يطّلع صاحب العمل على المعلومات التي يرسلها الباحث عن عمل مع طلبه، ويطّلع الباحثون عن عمل على بيانات أصحاب العمل والوظائف المنشورة. نستخدم Supabase لتسجيل الدخول وقاعدة البيانات وتخزين الملفات، وStripe لمعالجة المدفوعات، وExpo لإرسال الإشعارات الفورية، وSentry لتشخيص الأعطال. لا نبيع البيانات الشخصية ولا نشاركها لأغراض إعلانات أطراف أخرى.
+
+## 4. Legal bases and international transfers — الأسس القانونية ونقل البيانات خارج الدولة
+
+Depending on where you live, we process data to perform our contract with you, pursue legitimate interests such as security and service improvement, comply with legal obligations, and act on consent where required. Service providers may process data outside your country. Where applicable, we use contractual and other safeguards required for international transfers.
+
+> بحسب مكان إقامتك، نعالج البيانات لتنفيذ العقد المبرم معك، ولتحقيق مصالح مشروعة مثل الأمان وتحسين الخدمة، وللوفاء بالتزاماتنا القانونية، وبناءً على موافقتك حيث يُشترط ذلك. وقد يعالج مزوّدو الخدمة البيانات خارج دولتك، وفي هذه الحالة نعتمد الضمانات التعاقدية وغيرها من الضمانات المطلوبة لنقل البيانات دوليًا، حيثما ينطبق ذلك.
+
+## 5. Retention and security — الاحتفاظ بالبيانات وأمنها
+
+We retain information while your account is active and as needed for the purposes above. After deletion, limited records may be retained where legally required or necessary to resolve disputes and prevent fraud. We use access controls, encryption in transit, row-level database policies, and other reasonable safeguards, but no system can guarantee absolute security.
+
+> نحتفظ بالمعلومات طوال مدة نشاط حسابك وبالقدر اللازم للأغراض المذكورة أعلاه. وبعد حذف الحساب، قد نحتفظ بسجلات محدودة إذا اقتضى القانون ذلك أو لزم الأمر لتسوية النزاعات ومنع الاحتيال. نطبّق ضوابط للوصول، ونشفّر البيانات أثناء نقلها، ونطبّق سياسات حماية على مستوى سجلات قاعدة البيانات، إلى جانب ضمانات معقولة أخرى، غير أنه لا يوجد نظام يضمن الأمان المطلق.
+
+## 6. Your choices and rights — خياراتك وحقوقك
+
+You can update profile information and notification preferences in the app. You can delete your account from Profile → Account → Delete account. Depending on your location, you may also request access, correction, deletion, restriction, portability, or object to processing, and may complain to your local data-protection authority.
+
+> يمكنك تحديث بيانات ملفك الشخصي وتفضيلات الإشعارات من داخل التطبيق، ويمكنك حذف حسابك من: الملف الشخصي ← الحساب ← حذف الحساب. وبحسب مكان إقامتك، يحق لك أيضًا طلب الاطلاع على بياناتك أو تصحيحها أو حذفها أو تقييد معالجتها أو نقلها، أو الاعتراض على معالجتها، كما يحق لك تقديم شكوى إلى الجهة المختصة بحماية البيانات في بلدك.
+
+## 7. Children — الأطفال
+
+TalentSouq is not intended for children under 16. We do not knowingly collect personal data from children under 16.
+
+> TalentSouq غير موجّهة لمن هم دون السادسة عشرة، ولا نجمع عن علمٍ بياناتٍ شخصية من أطفال دون هذا العمر.
+
+## 8. Changes and contact — التعديلات والتواصل
+
+We may update this policy and will post the revised date here. Questions or privacy requests can be sent to privacy@talentsouq.it.com. The responsible entity is Triovate Management Consultancies L.L.C, Dubai, United Arab Emirates.
+
+> قد نُحدّث هذه السياسة، وسننشر تاريخ التحديث في هذه الصفحة. يمكنك إرسال أسئلتك أو طلباتك المتعلقة بالخصوصية إلى privacy@talentsouq.it.com. الجهة المسؤولة عن البيانات هي Triovate Management Consultancies L.L.C، دبي، الإمارات العربية المتحدة.
+
+---
+
+# Terms of Service — شروط الخدمة
+
+**Summary.** These Terms govern your use of TalentSouq. By creating an account or using the service, you agree to them. If you use TalentSouq for an organization, you confirm that you are authorized to bind that organization.
+
+> تحكم هذه الشروط استخدامك لـ TalentSouq، وبإنشائك حسابًا أو استخدامك للخدمة فإنك توافق عليها. وإذا كنت تستخدم TalentSouq نيابةً عن جهة ما، فإنك تؤكد أنك مخوَّل بإلزام تلك الجهة بهذه الشروط.
+
+## 1. Eligibility and accounts — الأهلية والحسابات
+
+You must be at least 16 and legally able to enter this agreement. Keep account details accurate and credentials secure. You are responsible for activity under your account and must promptly report suspected unauthorized access.
+
+> يجب ألا يقل عمرك عن 16 عامًا وأن تكون مؤهلًا قانونيًا لإبرام هذه الاتفاقية. احرص على دقة بيانات حسابك وعلى سرية بيانات الدخول. أنت مسؤول عن كل نشاط يتم عبر حسابك، وعليك الإبلاغ فورًا عن أي اشتباه في دخول غير مصرّح به.
+
+## 2. The service — الخدمة
+
+TalentSouq helps seekers discover and apply for jobs and helps employers publish roles and manage applicants. We are not an employer, recruitment agency, or party to agreements between users. We do not guarantee interviews, hires, candidates, job availability, or the accuracy of user content.
+
+> تساعد TalentSouq الباحثين عن عمل على اكتشاف الوظائف والتقديم عليها، وتساعد أصحاب العمل على نشر الوظائف وإدارة المتقدمين. لسنا صاحب عمل ولا وكالة توظيف، ولسنا طرفًا في أي اتفاق بين المستخدمين. ولا نضمن الحصول على مقابلات أو توظيف أو مرشحين أو توفّر الوظائف أو دقة المحتوى الذي ينشره المستخدمون.
+
+## 3. User responsibilities — مسؤوليات المستخدم
+
+- Provide lawful, accurate, and non-misleading content and only upload information you have the right to use.
+- Do not discriminate unlawfully, impersonate others, scrape the service, send spam, introduce malware, evade access controls, or use TalentSouq for fraud or illegal activity.
+- Employers are responsible for job-posting legality, hiring decisions, and all employment-related obligations.
+
+> - قدّم محتوى قانونيًا ودقيقًا وغير مضلِّل، ولا ترفع إلا المعلومات التي يحق لك استخدامها.
+> - لا تمارس تمييزًا مخالفًا للقانون، ولا تنتحل شخصية غيرك، ولا تستخرج بيانات الخدمة آليًا، ولا ترسل رسائل مزعجة، ولا تنشر برمجيات ضارة، ولا تتحايل على ضوابط الوصول، ولا تستخدم TalentSouq في الاحتيال أو أي نشاط غير قانوني.
+> - يتحمّل أصحاب العمل مسؤولية قانونية إعلانات الوظائف وقرارات التوظيف وجميع الالتزامات المتعلقة بالعمل.
+
+## 4. Content and privacy — المحتوى والخصوصية
+
+You retain ownership of your content and grant TalentSouq a limited, worldwide licence to host, process, reproduce, and display it only as needed to provide, secure, and improve the service. Our Privacy Policy explains how personal data is handled.
+
+> تحتفظ بملكية المحتوى الخاص بك، وتمنح TalentSouq ترخيصًا محدودًا وعالميًا لاستضافته ومعالجته ونسخه وعرضه، وذلك فقط بالقدر اللازم لتقديم الخدمة وحمايتها وتحسينها. وتوضّح سياسة الخصوصية الخاصة بنا كيفية التعامل مع البيانات الشخصية.
+
+## 5. Organization plans — باقات الجهات
+
+Certain employer features may require an eligible paid organization plan. Purchases and plan changes are not offered inside the mobile app. If your organization has acquired a plan through an authorized channel, its features become available when the entitlement is active. Applicable order terms control price, renewal, cancellation, taxes, and refunds.
+
+> قد تتطلّب بعض خصائص أصحاب العمل باقة مدفوعة مؤهلة للجهة. لا يتيح تطبيق الهاتف شراء الباقات أو تغييرها. وإذا حصلت جهتك على باقة عبر قناة معتمدة، تصبح مزاياها متاحة فور تفعيل الاشتراك. وتسري شروط الطلب المعمول بها على السعر والتجديد والإلغاء والضرائب والمبالغ المستردة.
+
+## 6. Moderation and termination — الإشراف وإنهاء الحسابات
+
+We may review, restrict, hide, or remove content and may suspend or terminate accounts that violate these Terms, create risk, or are required to be restricted by law. You may stop using the service and delete your account in the app.
+
+> يحق لنا مراجعة المحتوى أو تقييده أو إخفاؤه أو حذفه، وتعليق الحسابات أو إنهاؤها إذا خالفت هذه الشروط أو شكّلت خطرًا أو أوجب القانون تقييدها. ويمكنك التوقف عن استخدام الخدمة وحذف حسابك من داخل التطبيق.
+
+## 7. Third-party services — خدمات الأطراف الأخرى
+
+The service relies on providers including Supabase, Stripe, Expo, and Sentry and may link to third-party services. Their own terms and privacy practices apply. We are not responsible for third-party services outside our control.
+
+> تعتمد الخدمة على مزوّدين منهم Supabase وStripe وExpo وSentry، وقد تتضمن روابط إلى خدمات أطراف أخرى تسري عليها شروطها وممارساتها الخاصة بالخصوصية. ولسنا مسؤولين عن خدمات الأطراف الأخرى الخارجة عن سيطرتنا.
+
+## 8. Disclaimers and liability — إخلاء المسؤولية وحدودها
+
+To the maximum extent permitted by law, TalentSouq is provided as is and as available without implied warranties. TalentSouq is not liable for indirect, incidental, special, consequential, or punitive loss, lost profits, lost opportunities, or user conduct. Our aggregate liability is limited to the greater of AED 500 or the fees you paid us in the 12 months before the claim. These limits do not apply where prohibited by law.
+
+> إلى أقصى حد يسمح به القانون، تُقدَّم TalentSouq «كما هي» و«حسب توفّرها» دون أي ضمانات ضمنية. ولا تتحمّل TalentSouq المسؤولية عن أي خسائر غير مباشرة أو عَرَضية أو خاصة أو تبعية أو عقابية، أو عن الأرباح أو الفرص الفائتة، أو عن تصرفات المستخدمين. وتقتصر مسؤوليتنا الإجمالية على 500 درهم إماراتي أو قيمة الرسوم التي دفعتها لنا خلال الاثني عشر شهرًا السابقة للمطالبة، أيهما أكبر. ولا تسري هذه الحدود حيث يحظرها القانون.
+
+## 9. Governing law and changes — القانون الواجب التطبيق والتعديلات
+
+These Terms are governed by the laws of the United Arab Emirates, without regard to conflict-of-law rules, subject to mandatory consumer protections that apply where you live. We may update these Terms and will post the revised date. Material changes may also be communicated in the service.
+
+> تخضع هذه الشروط لقوانين دولة الإمارات العربية المتحدة، دون اعتبار لقواعد تنازع القوانين، ومع مراعاة أحكام حماية المستهلك الإلزامية المعمول بها في مكان إقامتك. وقد نُحدّث هذه الشروط وسننشر تاريخ التحديث، كما قد نُعلن عن التعديلات الجوهرية داخل الخدمة.
+
+## 10. Contact — التواصل
+
+Questions can be sent to privacy@talentsouq.it.com. Triovate Management Consultancies L.L.C, Dubai, United Arab Emirates.
+
+> يمكنك إرسال أسئلتك إلى privacy@talentsouq.it.com. Triovate Management Consultancies L.L.C، دبي، الإمارات العربية المتحدة.
+
+---
+
+## Notes for the reviewer
+
+1. **Syria.** The English text was written for the UAE. Please advise whether Syrian users need different wording on governing law, consumer protection, or data transfers.
+2. **Age.** Both documents use 16 as the minimum age. Please confirm that suits the UAE and Syria.
+3. **"Organization plans".** Purchases happen on the website only, never in the app. The text reflects that.
+4. **Once approved,** Claude adds the Arabic to the website's /privacy and /terms pages, which already switch language with the site.
