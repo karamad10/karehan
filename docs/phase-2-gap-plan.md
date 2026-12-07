@@ -1,6 +1,6 @@
 # Phase 2 — gap plan
 
-**Source:** "Talentsouq Phase 2 – Developer Requirements" (Sherihan, 4 Nov 2026).
+**Source:** [Talentsouq Phase 2 – Developer Requirements](requirements/Talentsouq%20Phase%202%20%E2%80%93%20Developer%20Requirements.docx) (Sherihan, 4 Nov 2026).
 **Checked against:** `main` at 7 Dec 2026.
 **Sizes:** S = days, M = 1–2 weeks, L = 3+ weeks. These are rough, for ordering only.
 
