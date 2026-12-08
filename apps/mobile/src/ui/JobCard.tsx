@@ -60,7 +60,7 @@ export function formatSalaryShort(
 }
 
 /** A 1–5 bucket, stated qualitatively. Rendering it as "83%" would fake precision the data doesn't have. */
-function matchLabel(match: number): string | null {
+export function matchLabel(match: number): string | null {
   if (match >= 5) return "Excellent match";
   if (match === 4) return "Strong match";
   if (match === 3) return "Good match";

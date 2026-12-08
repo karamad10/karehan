@@ -3,7 +3,7 @@ import { Share, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as Linking from "expo-linking";
-import { Screen, Display, Text, Button, Chip, JobCard, SectionCard, SkeletonList, Avatar, StatusPill } from "../../src/ui";
+import { Screen, Display, Text, Button, Chip, JobCard, SectionCard, SkeletonList, Avatar, StatusPill, formatSalaryShort, matchLabel } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { jobShareUrl } from "../../src/lib/links";
@@ -19,6 +19,7 @@ import { formatExperience } from "../../src/jobs/experience";
 import { employmentTypeLabel, formatJobTitle, formatLocation, jobCompanyLabel, jobMatchScore, locationModeLabel } from "@talentsouq/shared";
 import { formatDate } from "../../src/lib/formatDate";
 import { SafetyMenu } from "../../src/safety/SafetyMenu";
+import { JobDetailRefresh, Section, ageLabel } from "../../src/jobs/JobDetailRefresh";
 
 export default function JobDetail() {
   const t = useTheme();
@@ -81,6 +82,95 @@ export default function JobDetail() {
       /* user dismissed */
     }
   };
+
+  const safety = j.employer_id ? (
+    <SafetyMenu variant="link" target={{ type: "job", id: j.id }} user={{ id: j.employer_id, name: c.company_name }} />
+  ) : null;
+  const similarList = similarJobs.map((s: any) => (
+    <JobCard
+      key={s.id}
+      job={s}
+      company={s.company}
+      bookmarked={isBookmarked(s.id)}
+      match={jobMatchScore({ jobSkillIds: s.skillNames, seekerSkillIds: seekerSkillNames, jobLocationText: s.location_text, seekerLocation })}
+      onPress={() => router.push({ pathname: "/(seeker)/job-detail", params: { id: s.id } })}
+      onBookmark={() => { void toggle(s); }}
+    />
+  ));
+  const goApply = () =>
+    router.push({ pathname: "/(seeker)/apply", params: { jobId: j.id, title: j.title, ...(fromEmail ? { src: "email" } : {}) } });
+
+  if (t.design === "refresh") {
+    // The period goes in the label ("Per month") so the value stays short.
+    const shortSal = formatSalaryShort(j.salary_min, j.salary_max, j.salary_currency, null, i18n.isRTL, i18n.t);
+    const salaryLabel = j.salary_period === "month" ? "Per month" : j.salary_period === "year" ? "Per year" : j.salary_period === "hour" ? "Per hour" : "Salary";
+    const experience = formatExperience(j.experience_min, j.experience_max, i18n.t);
+    const matchText = matchLabel(match);
+    const posted = ageLabel(j.created_at, i18n.t);
+    // Up to three facts; match when there is one, otherwise experience.
+    const stats = [
+      { value: shortSal ?? i18n.t("Not disclosed"), label: salaryLabel },
+      matchText ? { value: i18n.t(matchText.replace(/ match$/, "")), label: "Match" } : experience ? { value: experience, label: "Experience" } : null,
+      posted ? { value: posted, label: "Posted" } : null,
+    ].filter(Boolean) as { value: string; label: string }[];
+    const meta = [
+      j.employment_type ? i18n.t(employmentTypeLabel(j.employment_type) ?? "") : null,
+      j.location_mode ? i18n.t(locationModeLabel(j.location_mode) ?? "") : null,
+      matchText && experience ? experience : null,
+      j.application_deadline ? i18n.t("Closes {date}", { date: formatDate(j.application_deadline, i18n.language) }) : null,
+    ].filter(Boolean).join(" · ");
+    const apply = myApp ? (
+      myApp.status === "submitted" ? (
+        <Button label="Withdraw" variant="secondary" fill loading={pendingId === myApp.id} onPress={() => confirmWithdraw(myApp.id)} />
+      ) : (
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.sm, minHeight: 48 }}>
+          <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>{i18n.t("Applied")}</Text>
+          <StatusPill status={myApp.status} />
+        </View>
+      )
+    ) : j.apply_url ? (
+      <Button
+        label="Apply on company site"
+        icon="globe"
+        fill
+        onPress={async () => {
+          await applyExternal(j.id, fromEmail ? "email" : null);
+          Linking.openURL(j.apply_url).catch(() => {});
+        }}
+      />
+    ) : (
+      <Button label="Apply now" fill onPress={goApply} />
+    );
+    return (
+      <JobDetailRefresh
+        title={jobTitle}
+        companyName={c.company_name}
+        companyLogo={c.logo_url}
+        where={[companyLine, formatLocation(j.location_text)].filter(Boolean).join(" · ")}
+        meta={meta}
+        stats={stats}
+        description={jobDescription}
+        descriptionNote={i18n.language === "ar" && !descriptionIsTranslated ? i18n.t("Shown in the original language") : null}
+        skills={data.skills}
+        companyAbout={c.description}
+        companyAboutLabel={i18n.t("About {company}", { company: c.company_name ?? i18n.t("the company") })}
+        bookmarked={isBookmarked(j.id)}
+        onBookmark={() => { void toggle(j); }}
+        onShare={onShare}
+        apply={apply}
+        footer={
+          <>
+            {safety ? <View style={{ alignItems: "center" }}>{safety}</View> : null}
+            {similarJobs.length ? (
+              <Section label="Similar jobs">
+                <View style={{ gap: t.spacing.ms }}>{similarList}</View>
+              </Section>
+            ) : null}
+          </>
+        }
+      />
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: t.color.paper }}>
