@@ -34,3 +34,4 @@ export * from "./countries";
 export * from "./grading";
 export * from "./skill-market";
 export * from "./pricing";
+export * from "./job-company";

@@ -438,3 +438,11 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 # webhook is refused with 401.
 [functions.stripe-webhook]
 verify_jwt = false
+
+# Token in the link is the credential; mail apps POST here with no JWT (RFC 8058).
+[functions.email-unsubscribe]
+verify_jwt = false
+
+# Resend authenticates with its Svix signature, not a Supabase JWT.
+[functions.resend-webhook]
+verify_jwt = false
