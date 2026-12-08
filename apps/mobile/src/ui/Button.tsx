@@ -6,6 +6,7 @@ import { Text } from "./Text";
 import { useI18n } from "../i18n/useI18n";
 import { tapLight } from "../lib/haptics";
 import { PRESS_SPRING } from "./Motion";
+import { AccentEdge } from "./AccentEdge";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -62,6 +63,10 @@ export function Button({
   const bg = disabled ? disabledBg : colors.bg;
   const fg = disabled ? (v === "onPrimary" ? t.color.primary : t.color.muted) : colors.fg;
   const borderColor = disabled ? t.color.line : colors.border;
+  // Refresh: primary and secondary buttons are near-square with a thin orange
+  // edge on the leading side (see AccentEdge); it replaces the border there.
+  const edged = t.design === "refresh" && !disabled && (v === "primary" || v === "secondary");
+  const borderWidth = v === "secondary" ? (edged ? 1 : 1.5) : 0;
 
   // Springy press feedback on the UI thread.
   const pressed = useSharedValue(0);
@@ -88,8 +93,9 @@ export function Button({
           // below it everywhere it was used.
           minHeight: size === "sm" ? 44 : 48,
           paddingHorizontal: size === "sm" ? t.spacing.md : t.spacing.lg,
-          borderRadius: t.radius.md,
-          borderWidth: v === "secondary" ? 1.5 : 0,
+          borderRadius: edged ? t.radius.xs : t.radius.md,
+          borderWidth,
+          ...(edged ? { [i18n.isRTL ? "borderRightWidth" : "borderLeftWidth"]: 0, overflow: "hidden" as const } : null),
           borderColor,
           alignItems: "center",
           justifyContent: "center",
@@ -99,6 +105,7 @@ export function Button({
         animatedStyle,
       ]}
     >
+      {edged ? <AccentEdge isRTL={i18n.isRTL} inset={borderWidth} /> : null}
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
