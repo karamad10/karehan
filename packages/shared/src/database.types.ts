@@ -698,6 +698,63 @@ export type Database = {
           },
         ]
       }
+      content_reports: {
+        Row: {
+          admin_note: string | null
+          created_at: string
+          details: string | null
+          id: string
+          reason: string
+          reporter_id: string
+          resolved_at: string | null
+          status: string
+          target_id: string
+          target_type: string
+          target_user_id: string | null
+        }
+        Insert: {
+          admin_note?: string | null
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason: string
+          reporter_id: string
+          resolved_at?: string | null
+          status?: string
+          target_id: string
+          target_type: string
+          target_user_id?: string | null
+        }
+        Update: {
+          admin_note?: string | null
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason?: string
+          reporter_id?: string
+          resolved_at?: string | null
+          status?: string
+          target_id?: string
+          target_type?: string
+          target_user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "content_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "content_reports_target_user_id_fkey"
+            columns: ["target_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       credit_plan_allowances: {
         Row: {
           credit_type: string
@@ -1626,7 +1683,8 @@ export type Database = {
           desired_salary_currency?: string | null
           driving_license_type?: string | null
           education_level?:
-            Database["public"]["Enums"]["education_level"] | null
+            | Database["public"]["Enums"]["education_level"]
+            | null
           field_of_study?: string | null
           gender?: Database["public"]["Enums"]["gender"] | null
           github_url?: string | null
@@ -1665,7 +1723,8 @@ export type Database = {
           desired_salary_currency?: string | null
           driving_license_type?: string | null
           education_level?:
-            Database["public"]["Enums"]["education_level"] | null
+            | Database["public"]["Enums"]["education_level"]
+            | null
           field_of_study?: string | null
           gender?: Database["public"]["Enums"]["gender"] | null
           github_url?: string | null
@@ -1771,13 +1830,15 @@ export type Database = {
           description_ar: string | null
           designation: string | null
           education_level_required:
-            Database["public"]["Enums"]["education_level"] | null
+            | Database["public"]["Enums"]["education_level"]
+            | null
           embedding: string | null
           embedding_updated_at: string | null
           employer_id: string
           employment_type: Database["public"]["Enums"]["employment_type"]
           experience_level:
-            Database["public"]["Enums"]["experience_level"] | null
+            | Database["public"]["Enums"]["experience_level"]
+            | null
           experience_max: number | null
           experience_min: number | null
           gender_preference: Database["public"]["Enums"]["gender"] | null
@@ -1811,13 +1872,15 @@ export type Database = {
           description_ar?: string | null
           designation?: string | null
           education_level_required?:
-            Database["public"]["Enums"]["education_level"] | null
+            | Database["public"]["Enums"]["education_level"]
+            | null
           embedding?: string | null
           embedding_updated_at?: string | null
           employer_id: string
           employment_type: Database["public"]["Enums"]["employment_type"]
           experience_level?:
-            Database["public"]["Enums"]["experience_level"] | null
+            | Database["public"]["Enums"]["experience_level"]
+            | null
           experience_max?: number | null
           experience_min?: number | null
           gender_preference?: Database["public"]["Enums"]["gender"] | null
@@ -1851,13 +1914,15 @@ export type Database = {
           description_ar?: string | null
           designation?: string | null
           education_level_required?:
-            Database["public"]["Enums"]["education_level"] | null
+            | Database["public"]["Enums"]["education_level"]
+            | null
           embedding?: string | null
           embedding_updated_at?: string | null
           employer_id?: string
           employment_type?: Database["public"]["Enums"]["employment_type"]
           experience_level?:
-            Database["public"]["Enums"]["experience_level"] | null
+            | Database["public"]["Enums"]["experience_level"]
+            | null
           experience_max?: number | null
           experience_min?: number | null
           gender_preference?: Database["public"]["Enums"]["gender"] | null
@@ -2325,10 +2390,12 @@ export type Database = {
           author_role: Database["public"]["Enums"]["user_role"]
           body: string
           created_at: string
+          hidden_by_admin: boolean
           id: string
           image_layout: string
           image_url: string | null
           is_highlighted: boolean
+          moderation_reason: string | null
           updated_at: string
         }
         Insert: {
@@ -2338,10 +2405,12 @@ export type Database = {
           author_role: Database["public"]["Enums"]["user_role"]
           body: string
           created_at?: string
+          hidden_by_admin?: boolean
           id?: string
           image_layout?: string
           image_url?: string | null
           is_highlighted?: boolean
+          moderation_reason?: string | null
           updated_at?: string
         }
         Update: {
@@ -2351,10 +2420,12 @@ export type Database = {
           author_role?: Database["public"]["Enums"]["user_role"]
           body?: string
           created_at?: string
+          hidden_by_admin?: boolean
           id?: string
           image_layout?: string
           image_url?: string | null
           is_highlighted?: boolean
+          moderation_reason?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -2596,6 +2667,39 @@ export type Database = {
           },
         ]
       }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       work_experience: {
         Row: {
           company: string
@@ -2653,7 +2757,7 @@ export type Database = {
         Returns: string
       }
       admin_beta_testers: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           added_at: string
           devices: string[]
@@ -2688,10 +2792,7 @@ export type Database = {
       }
       app_setting: { Args: { setting_name: string }; Returns: string }
       branding_included: { Args: { p_org: string }; Returns: boolean }
-      cleanup_expired_test_data: {
-        Args: Record<PropertyKey, never>
-        Returns: Json
-      }
+      cleanup_expired_test_data: { Args: never; Returns: Json }
       consume_credit: {
         Args: { p_amount?: number; p_credit_type: string }
         Returns: {
@@ -2721,10 +2822,7 @@ export type Database = {
         Returns: number
       }
       cv_on_file: { Args: { p_seeker: string }; Returns: boolean }
-      delete_own_account: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
+      delete_own_account: { Args: never; Returns: undefined }
       effective_plan: { Args: { p_employer: string }; Returns: string }
       email_prefs_by_token: {
         Args: { p_token: string }
@@ -2766,15 +2864,12 @@ export type Database = {
         Returns: boolean
       }
       html_escape: { Args: { input: string }; Returns: string }
-      invoke_ai_weekly_match: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
+      invoke_ai_weekly_match: { Args: never; Returns: undefined }
       invoke_job_match_email: {
-        Args: Record<PropertyKey, never>
+        Args: { p_offset?: number }
         Returns: undefined
       }
-      is_employer: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_employer: { Args: never; Returns: boolean }
       job_match_email_stats: {
         Args: { p_weeks?: number }
         Returns: {
@@ -2789,8 +2884,18 @@ export type Database = {
         Args: { p_job_id: string; p_send_id: string }
         Returns: undefined
       }
+      my_blocked_users: {
+        Args: never
+        Returns: {
+          avatar_url: string
+          blocked_at: string
+          id: string
+          name: string
+          role: Database["public"]["Enums"]["user_role"]
+        }[]
+      }
       public_career_page: { Args: { p_slug: string }; Returns: Json }
-      public_companies: { Args: Record<PropertyKey, never>; Returns: Json }
+      public_companies: { Args: never; Returns: Json }
       public_job: { Args: { p_id: string }; Returns: Json }
       public_jobs: {
         Args: {
@@ -2807,10 +2912,19 @@ export type Database = {
         Returns: Json
       }
       public_profile: { Args: { p_user: string }; Returns: Json }
-      purge_test_data: { Args: Record<PropertyKey, never>; Returns: Json }
+      purge_test_data: { Args: never; Returns: Json }
       quota_window: {
         Args: { p_period: string; p_term_end: string; p_term_start: string }
         Returns: Record<string, unknown>
+      }
+      report_content: {
+        Args: {
+          p_details?: string
+          p_reason: string
+          p_target_id: string
+          p_target_type: string
+        }
+        Returns: string
       }
       search_candidates: {
         Args: { p_filters?: Json; p_limit?: number; p_offset?: number }
@@ -2839,7 +2953,7 @@ export type Database = {
         Returns: Json
       }
       sync_employer_credits: {
-        Args: Record<PropertyKey, never>
+        Args: never
         Returns: {
           carried: number
           credit_type: string
@@ -2891,7 +3005,11 @@ export type Database = {
         | "rejected"
         | "hired"
       education_level:
-        "high_school" | "diploma" | "bachelors" | "masters" | "phd"
+        | "high_school"
+        | "diploma"
+        | "bachelors"
+        | "masters"
+        | "phd"
       employment_type: "full_time" | "part_time" | "contract" | "freelance"
       experience_level: "entry" | "mid" | "senior" | "executive"
       gender: "male" | "female" | "other" | "prefer_not_to_say"
@@ -2899,7 +3017,11 @@ export type Database = {
       language_level: "basic" | "conversational" | "fluent" | "native"
       location_mode: "on_site" | "remote" | "hybrid"
       notice_period:
-        "immediate" | "15_days" | "1_month" | "2_months" | "3_months"
+        | "immediate"
+        | "15_days"
+        | "1_month"
+        | "2_months"
+        | "3_months"
       notification_type:
         | "application_received"
         | "status_update"
@@ -2916,7 +3038,10 @@ export type Database = {
       org_role: "owner" | "admin" | "recruiter" | "hiring_manager" | "viewer"
       user_role: "job_seeker" | "employer" | "admin"
       visa_status:
-        "own_visa" | "needs_sponsorship" | "transferable" | "visit_visa"
+        | "own_visa"
+        | "needs_sponsorship"
+        | "transferable"
+        | "visit_visa"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -2932,12 +3057,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2959,12 +3084,13 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -2983,12 +3109,13 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3007,12 +3134,13 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3025,11 +3153,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -3099,3 +3227,4 @@ export const Constants = {
     },
   },
 } as const
+

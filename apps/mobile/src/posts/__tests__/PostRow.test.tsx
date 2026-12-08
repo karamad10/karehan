@@ -2,6 +2,13 @@ import { render, screen, fireEvent } from "@testing-library/react-native";
 import { PostRow } from "../PostRow";
 import type { UserPost } from "../types";
 
+jest.mock("../../auth/useAuth", () => ({ useAuth: () => ({ userId: "viewer" }) }));
+// The real menu talks to the database; here it only needs to show up or not.
+jest.mock("../../safety/SafetyMenu", () => {
+  const { Text } = require("react-native");
+  return { SafetyMenu: ({ target }: { target: { id: string } }) => <Text>{`safety:${target.id}`}</Text> };
+});
+
 const post = (over: Partial<UserPost> = {}): UserPost => ({
   id: "p1",
   author_id: "u1",
@@ -61,4 +68,11 @@ it("leaves a short body uncollapsed and offers no toggle", () => {
 it("marks a highlighted post as Premium", () => {
   render(<PostRow post={post({ is_highlighted: true })} />);
   expect(screen.getByText("Premium")).toBeOnTheScreen();
+});
+
+it("offers report and block on someone else's post, not on your own", () => {
+  const { rerender } = render(<PostRow post={post()} />);
+  expect(screen.getByText("safety:p1")).toBeOnTheScreen();
+  rerender(<PostRow post={post({ author_id: "viewer" })} />);
+  expect(screen.queryByText("safety:p1")).toBeNull();
 });

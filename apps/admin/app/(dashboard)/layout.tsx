@@ -7,6 +7,7 @@ const MOBILE_LINKS = [
   { href: "/analytics", label: "Analytics" },
   { href: "/users", label: "Users" },
   { href: "/jobs", label: "Jobs" },
+  { href: "/reports", label: "Reports" },
   { href: "/content", label: "Content" },
   { href: "/broadcasts", label: "Broadcasts" },
   { href: "/health", label: "Health" },

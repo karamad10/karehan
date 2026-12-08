@@ -153,6 +153,7 @@ function EmployerTabs() {
       <Tabs.Screen name="message-thread" options={{ href: null, title: t("Conversation") }} />
       <Tabs.Screen name="notifications" options={{ href: null, headerShown: false, title: t("Notifications") }} />
       <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
+      <Tabs.Screen name="blocked-users" options={{ href: null, title: t("Blocked users") }} />
       <Tabs.Screen name="response-manager" options={{ ...ownHeaderInset, title: t("AI Response Manager") }} />
       <Tabs.Screen name="quick-hire" options={{ ...ownHeader, title: t("Quick Hire") }} />
       <Tabs.Screen name="billing" options={{ href: null, title: t("Billing") }} />

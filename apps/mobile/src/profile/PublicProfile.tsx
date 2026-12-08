@@ -6,6 +6,7 @@ import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { usePublicProfile } from "./usePublicProfile";
 import { ProfileHero } from "./ProfileHero";
+import { SafetyMenu } from "../safety/SafetyMenu";
 
 type Base = "/(seeker)" | "/(employer)";
 
@@ -173,6 +174,16 @@ export function PublicProfile({ userId, base }: { userId?: string; base: Base })
             {data.skills.map((s) => <Chip key={s} label={s} />)}
           </View>
         </SectionCard>
+      ) : null}
+
+      {/* Report the profile or block the person (guideline 1.2). */}
+      {!data.is_self ? (
+        <SafetyMenu
+          variant="link"
+          target={{ type: "profile", id: data.id }}
+          user={{ id: data.id, name }}
+          onBlocked={() => (router.canGoBack() ? router.back() : undefined)}
+        />
       ) : null}
     </Screen>
   );

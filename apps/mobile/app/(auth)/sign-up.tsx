@@ -12,6 +12,7 @@ import {
 import { Screen, Input, Button, ServerError, FormNotice, AuthHeader, AuthDivider } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { SocialSignInButtons } from "../../src/auth/SocialSignInButtons";
+import { TermsAgreement } from "../../src/auth/TermsAgreement";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
 
@@ -24,12 +25,20 @@ export default function SignUpScreen() {
   const [serverError, setServerError] = useState<string>();
   const [notice, setNotice] = useState<{ kind: "sent" | "exists"; email: string }>();
   const [socialProvider, setSocialProvider] = useState<"google" | "apple">();
+  const [agreed, setAgreed] = useState(false);
+  const [needsAgreement, setNeedsAgreement] = useState(false);
+  /** Every way to create an account goes through the Terms first. */
+  const requireAgreement = () => {
+    if (agreed) return true;
+    setNeedsAgreement(true);
+    return false;
+  };
   const { control, handleSubmit, formState } = useForm<SignUpInput>({
     resolver: zodResolver(signUpSchema),
     defaultValues: { full_name: "", email: "", password: "", role: role ?? "job_seeker" },
   });
 
-  const onSubmit = handleSubmit(async (values) => {
+  const submitForm = handleSubmit(async (values) => {
     setServerError(undefined);
     setNotice(undefined);
     const email = values.email.trim().toLowerCase();
@@ -45,7 +54,12 @@ export default function SignUpScreen() {
     setNotice({ kind: "sent", email });
   });
 
+  const onSubmit = () => {
+    if (requireAgreement()) void submitForm();
+  };
+
   const onSocialSignUp = async (provider: "google" | "apple") => {
+    if (!requireAgreement()) return;
     setServerError(undefined);
     setSocialProvider(provider);
     const { error } = await signInWithOAuth(provider, role ?? "job_seeker");
@@ -112,6 +126,15 @@ export default function SignUpScreen() {
           />
         </>
       ) : null}
+      <TermsAgreement
+        checkbox
+        value={agreed}
+        onValueChange={(v) => {
+          setAgreed(v);
+          if (v) setNeedsAgreement(false);
+        }}
+        error={needsAgreement}
+      />
       {serverError ? <ServerError message={serverError} /> : null}
       <Button label="Create account" loading={formState.isSubmitting} onPress={onSubmit} />
       <Button label="I already have an account" variant="ghost" onPress={() => router.push("/(auth)/login")} />

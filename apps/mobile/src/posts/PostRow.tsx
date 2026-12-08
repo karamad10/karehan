@@ -8,6 +8,8 @@ import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { formatTimeAgo } from "./timeAgo";
 import type { UserPost } from "./types";
+import { useAuth } from "../auth/useAuth";
+import { SafetyMenu } from "../safety/SafetyMenu";
 
 /** Past this, the body collapses behind a "Show more". ~6 lines at body size. */
 const COLLAPSE_AT = 260;
@@ -41,6 +43,8 @@ export const PostRow = memo(function PostRow({
   const { isRTL, language, t: tr } = useI18n();
   const { width } = useWindowDimensions();
   const [expanded, setExpanded] = useState(false);
+  const { userId } = useAuth();
+  const isMine = post.author_id === userId;
 
   const name = post.author_name || (post.author_role === "employer" ? "Employer" : "Job seeker");
   const roleLabel = post.author_role === "employer" ? "Employer" : post.author_role === "admin" ? "Admin" : "Job seeker";
@@ -112,6 +116,10 @@ export const PostRow = memo(function PostRow({
                 Premium
               </Text>
             </View>
+          ) : null}
+          {/* Report the post or block its author (guideline 1.2). */}
+          {!isMine ? (
+            <SafetyMenu target={{ type: "post", id: post.id }} user={{ id: post.author_id, name: post.author_name }} />
           ) : null}
         </View>
 

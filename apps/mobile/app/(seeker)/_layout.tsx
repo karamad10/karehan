@@ -152,6 +152,7 @@ function SeekerTabs() {
         <Tabs.Screen name="message-thread" options={{ href: null, title: t("Conversation") }} />
         <Tabs.Screen name="notifications" options={{ href: null, headerShown: false, title: t("Notifications") }} />
         <Tabs.Screen name="notification-settings" options={{ href: null, title: t("Notification settings") }} />
+        <Tabs.Screen name="blocked-users" options={{ href: null, title: t("Blocked users") }} />
         <Tabs.Screen name="invites" options={{ ...ownHeader, title: t("Invitations") }} />
         <Tabs.Screen name="profile-setup" options={{ href: null, title: t("Complete your profile") }} />
         <Tabs.Screen name="companion-setup" options={{ href: null, title: t("AI job companion") }} />

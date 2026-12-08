@@ -18,6 +18,7 @@ import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { formatExperience } from "../../src/jobs/experience";
 import { employmentTypeLabel, formatJobTitle, formatLocation, jobCompanyLabel, jobMatchScore, locationModeLabel } from "@talentsouq/shared";
 import { formatDate } from "../../src/lib/formatDate";
+import { SafetyMenu } from "../../src/safety/SafetyMenu";
 
 export default function JobDetail() {
   const t = useTheme();
@@ -148,6 +149,14 @@ export default function JobDetail() {
           <SectionCard label={i18n.t("About {company}", { company: c.company_name ?? i18n.t("the company") })} icon="company">
             <Text raw style={{ color: t.color.ink }}>{c.description}</Text>
           </SectionCard>
+        ) : null}
+        {/* Report the listing or block the employer (guideline 1.2). */}
+        {j.employer_id ? (
+          <SafetyMenu
+            variant="link"
+            target={{ type: "job", id: j.id }}
+            user={{ id: j.employer_id, name: c.company_name }}
+          />
         ) : null}
         {similarJobs.length ? (
           <View style={{ gap: t.spacing.sm }}>

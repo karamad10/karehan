@@ -19,11 +19,13 @@ import { Check } from "phosphor-react-native/src/icons/Check";
 import { ClipboardText } from "phosphor-react-native/src/icons/ClipboardText";
 import { Clock } from "phosphor-react-native/src/icons/Clock";
 import { Copy } from "phosphor-react-native/src/icons/Copy";
+import { DotsThree } from "phosphor-react-native/src/icons/DotsThree";
 import { CreditCard } from "phosphor-react-native/src/icons/CreditCard";
 import { Envelope } from "phosphor-react-native/src/icons/Envelope";
 import { Eye } from "phosphor-react-native/src/icons/Eye";
 import { EyeSlash } from "phosphor-react-native/src/icons/EyeSlash";
 import { FileText } from "phosphor-react-native/src/icons/FileText";
+import { Flag } from "phosphor-react-native/src/icons/Flag";
 import { Folder } from "phosphor-react-native/src/icons/Folder";
 import { FunnelSimple } from "phosphor-react-native/src/icons/FunnelSimple";
 import { Gear } from "phosphor-react-native/src/icons/Gear";
@@ -47,6 +49,7 @@ import { Phone } from "phosphor-react-native/src/icons/Phone";
 import { PlayCircle } from "phosphor-react-native/src/icons/PlayCircle";
 import { Plug } from "phosphor-react-native/src/icons/Plug";
 import { Plus } from "phosphor-react-native/src/icons/Plus";
+import { Prohibit } from "phosphor-react-native/src/icons/Prohibit";
 import { Rows } from "phosphor-react-native/src/icons/Rows";
 import { SealCheck } from "phosphor-react-native/src/icons/SealCheck";
 import { ShieldCheck } from "phosphor-react-native/src/icons/ShieldCheck";
@@ -119,6 +122,9 @@ export const PHOSPHOR_BY_NAME: Record<string, PhosphorIcon> = {
   phone: Phone,
   info: Info,
   mail: Envelope,
+  more: DotsThree,
+  flag: Flag,
+  block: Prohibit,
 };
 
 /** SF Symbol names used by the tab bar and header buttons (without `.fill`). */

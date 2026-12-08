@@ -28,6 +28,8 @@ type ThreadRow = {
 
 export type InboxThread = {
   id: string;
+  /** The other participant's profile id: who a report or block is about. */
+  otherId: string;
   otherName: string;
   /** True when `otherName` is a placeholder ("Applicant"), which is a translation key; a real name never is. */
   otherNameIsFallback?: boolean;
@@ -94,6 +96,7 @@ function mapThread(row: ThreadRow, viewerId: string | null, viewerRole: string |
         : participantName;
   return {
     id: row.id,
+    otherId,
     otherName: otherName ?? fallback,
     otherNameIsFallback: !otherName,
     subtitle: row.job_id && viewerRole === "employer" ? row.job_seeker_profiles?.headline : null,

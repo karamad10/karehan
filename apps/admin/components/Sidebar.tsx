@@ -9,6 +9,7 @@ const ITEMS = [
   { href: "/analytics", label: "Analytics", kicker: "Trends" },
   { href: "/users", label: "Users", kicker: "Accounts" },
   { href: "/jobs", label: "Jobs", kicker: "Moderation" },
+  { href: "/reports", label: "Reports", kicker: "Safety" },
   { href: "/content", label: "Content", kicker: "Taxonomy" },
   { href: "/broadcasts", label: "Broadcasts", kicker: "Comms" },
   { href: "/health", label: "Health", kicker: "Live" },

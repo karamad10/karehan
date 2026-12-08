@@ -9,6 +9,9 @@ jest.mock("../../../src/auth/useAuth", () => ({ useAuth: () => ({ signUpWithEmai
 let mockParams: Record<string, string> = { role: "job_seeker" };
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => mockParams }));
 
+/** Tick the Terms box: every way to create an account needs it (guideline 1.2). */
+const agree = () => fireEvent.press(screen.getByText(/I agree to the Terms of Use/));
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = { role: "job_seeker" };
@@ -44,6 +47,7 @@ it("shows an error for a short password and does not submit", async () => {
   render(<SignUpScreen />);
   fireEvent.changeText(screen.getByLabelText("Email"), "a@b.com");
   fireEvent.changeText(screen.getByLabelText("Password"), "short");
+  agree();
   fireEvent.press(screen.getByText("Create account"));
   await waitFor(() => expect(screen.getByText(/at least 8 characters/i)).toBeOnTheScreen());
   expect(mockSignUpWithEmail).not.toHaveBeenCalled();
@@ -54,6 +58,7 @@ it("keeps the form open and shows confirmation feedback after signup", async () 
   fireEvent.changeText(screen.getByLabelText("Full name"), "Sahar Kassis");
   fireEvent.changeText(screen.getByLabelText("Email"), "new@b.com");
   fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
+  agree();
   fireEvent.press(screen.getByText("Create account"));
 
   await waitFor(() => expect(screen.getByText("Confirmation email sent")).toBeOnTheScreen());
@@ -69,6 +74,7 @@ it("shows an inline notice when the email already exists", async () => {
   fireEvent.changeText(screen.getByLabelText("Full name"), "Sahar Kassis");
   fireEvent.changeText(screen.getByLabelText("Email"), "member@b.com");
   fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
+  agree();
   fireEvent.press(screen.getByText("Create account"));
 
   await waitFor(() => expect(screen.getByText("Email already registered")).toBeOnTheScreen());
@@ -100,6 +106,7 @@ it("offers a route to login when the email already exists", async () => {
   fireEvent.changeText(screen.getByLabelText("Full name"), "Sahar Kassis");
   fireEvent.changeText(screen.getByLabelText("Email"), "member@b.com");
   fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
+  agree();
   fireEvent.press(screen.getByText("Create account"));
 
   await waitFor(() => expect(screen.getByText("Log in instead")).toBeOnTheScreen());
@@ -116,6 +123,7 @@ it("recognises the raw 'already registered' message too", async () => {
   fireEvent.changeText(screen.getByLabelText("Full name"), "Sahar Kassis");
   fireEvent.changeText(screen.getByLabelText("Email"), "member@b.com");
   fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
+  agree();
   fireEvent.press(screen.getByText("Create account"));
 
   await waitFor(() => expect(screen.getByText("Email already registered")).toBeOnTheScreen());
@@ -127,8 +135,26 @@ it("shows a failed sign-up rather than pretending an email is on its way", async
   fireEvent.changeText(screen.getByLabelText("Full name"), "Sahar Kassis");
   fireEvent.changeText(screen.getByLabelText("Email"), "new@b.com");
   fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
+  agree();
   fireEvent.press(screen.getByText("Create account"));
 
   await waitFor(() => expect(screen.getByText(/network error/i)).toBeOnTheScreen());
   expect(screen.queryByText("Confirmation email sent")).not.toBeOnTheScreen();
+});
+
+it("won't create an account, by email or Apple/Google, until the Terms are agreed", async () => {
+  render(<SignUpScreen />);
+  fireEvent.changeText(screen.getByLabelText("Full name"), "Sahar Kassis");
+  fireEvent.changeText(screen.getByLabelText("Email"), "new@b.com");
+  fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
+  fireEvent.press(screen.getByText("Create account"));
+  expect(screen.getByText("Please agree to the Terms of Use to create an account.")).toBeOnTheScreen();
+  fireEvent.press(screen.getByText("Continue with Google"));
+  await waitFor(() => expect(mockSignUpWithEmail).not.toHaveBeenCalled());
+  expect(mockSignInWithOAuth).not.toHaveBeenCalled();
+
+  agree();
+  expect(screen.queryByText("Please agree to the Terms of Use to create an account.")).toBeNull();
+  fireEvent.press(screen.getByText("Continue with Google"));
+  await waitFor(() => expect(mockSignInWithOAuth).toHaveBeenCalled());
 });

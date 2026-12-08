@@ -44,5 +44,12 @@ export function errorText(error: unknown, t: Translate, fallback = "Please try a
   }
   if (typeof error === "string" && error.trim()) return t(error);
   const own = (error as { message?: unknown } | null)?.message;
+  // Codes raised by the database's safety rules (migration 20261209090000).
+  if (typeof own === "string" && own.includes("objectionable_content")) {
+    return t("This breaks our community rules. Please edit it and try again.");
+  }
+  if (typeof own === "string" && own.includes("blocked_user")) {
+    return t("You can't message this person.");
+  }
   return typeof own === "string" && own.trim() ? t(own) : t(fallback);
 }

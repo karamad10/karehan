@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Alert, RefreshControl, View } from "react-native";
 import { quotaError } from "../lib/functionError";
 import { errorText } from "../lib/userError";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Button, Display, Input, KeyboardFormScrollView, SectionCard, SkeletonList, Text } from "../ui";
 import { useAuth } from "../auth/useAuth";
 import { useI18n } from "../i18n/useI18n";
@@ -15,11 +15,13 @@ import {
   useResolveThread,
 } from "./useMessages";
 import { useResponseManager } from "../employer/useResponseManager";
+import { SafetyMenu } from "../safety/SafetyMenu";
 
 export function ThreadScreen() {
   const t = useTheme();
   const i18n = useI18n();
   const { userId } = useAuth();
+  const router = useRouter();
   const params = useLocalSearchParams<{
     threadId?: string;
     postId?: string;
@@ -105,11 +107,22 @@ export function ThreadScreen() {
           : undefined
       }
     >
-      <Display raw style={{ fontSize: t.font.size.display }}>
-        {data?.thread
-          ? data.thread.otherNameIsFallback ? i18n.t(data.thread.otherName) : data.thread.otherName
-          : params.title ?? i18n.t("Messages")}
-      </Display>
+      <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.sm }}>
+        <Display raw style={{ flex: 1, fontSize: t.font.size.display }}>
+          {data?.thread
+            ? data.thread.otherNameIsFallback ? i18n.t(data.thread.otherName) : data.thread.otherName
+            : params.title ?? i18n.t("Messages")}
+        </Display>
+        {/* Report the conversation or block the other person (guideline 1.2).
+            A block hides the thread, so leave it once it's done. */}
+        {data?.thread && threadId ? (
+          <SafetyMenu
+            target={{ type: "thread", id: threadId }}
+            user={{ id: data.thread.otherId, name: data.thread.otherNameIsFallback ? null : data.thread.otherName }}
+            onBlocked={() => (router.canGoBack() ? router.back() : undefined)}
+          />
+        ) : null}
+      </View>
       {data?.thread.jobTitle ? (
         <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
           {data.thread.jobTitle}

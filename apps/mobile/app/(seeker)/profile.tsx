@@ -273,6 +273,7 @@ export default function SeekerProfile() {
         <>
           <SectionCard label="Your activity" icon="news">
             <SettingsRow icon="news" label="My Posts" onPress={() => router.push("/(seeker)/my-posts")} />
+            <SettingsRow icon="block" label="Blocked users" onPress={() => router.push("/(seeker)/blocked-users")} />
           </SectionCard>
 
           <SectionCard label="Preferences" icon="settings">
