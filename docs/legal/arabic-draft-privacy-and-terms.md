@@ -29,10 +29,12 @@
 - Provide accounts, profiles, job discovery, applications, messaging, notifications, and employer features.
 - Authenticate users, prevent abuse, secure the service, provide support, and diagnose reliability issues.
 - Process employer subscriptions, maintain plan entitlements, comply with law, and enforce our Terms.
+- We send job match emails based on your profile and job preferences. You can switch them off or change how often they arrive in the app or with the unsubscribe link in any of these emails. We record whether these emails are opened and which jobs are clicked, to improve the matches. *(Added 8 Dec 2026 for v3.)*
 
 > - تقديم الحسابات والملفات الشخصية والبحث عن الوظائف والتقديم عليها والمراسلة والإشعارات وخصائص أصحاب العمل.
 > - التحقق من هوية المستخدمين، ومنع إساءة الاستخدام، وحماية الخدمة، وتقديم الدعم، وتشخيص مشكلات الأداء.
 > - معالجة اشتراكات أصحاب العمل، وإدارة المزايا المرتبطة بكل باقة، والالتزام بالقانون، وتطبيق شروطنا.
+> - نرسل إليك رسائل بالوظائف المناسبة بناءً على ملفك الشخصي وتفضيلاتك. يمكنك إيقافها أو تغيير عدد مرات وصولها من التطبيق أو عبر رابط إلغاء الاشتراك في أي من هذه الرسائل. ونسجّل فتح هذه الرسائل والوظائف التي يتم النقر عليها لتحسين الترشيحات.
 
 ## 3. When data is shared — متى نشارك البيانات
 

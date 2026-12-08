@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { Pressable, View } from "react-native";
 import { Image } from "expo-image";
-import { employmentTypeLabel, formatJobTitle, formatLocation, jobBadges, locationModeLabel, type JobBadgeTone } from "@talentsouq/shared";
+import { employmentTypeLabel, formatJobTitle, jobCompanyLabel, formatLocation, jobBadges, locationModeLabel, type JobBadgeTone } from "@talentsouq/shared";
 import { useTheme } from "../theme/useTheme";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
@@ -152,7 +152,10 @@ export const JobCard = memo(function JobCard({
               numberOfLines={1}
               style={{ flexShrink: 1, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}
             >
-              {[company?.name, formatLocation(job.location_text)].filter(Boolean).join(" · ")}
+              {[
+                jobCompanyLabel({ companyName: company?.name, isConfidential: job.is_confidential }, i18n.language),
+                formatLocation(job.location_text),
+              ].filter(Boolean).join(" · ")}
             </Text>
             {/* Only for employers a TRIOVATE admin has vetted; never self-awarded. */}
             {company?.verified ? (

@@ -10,7 +10,7 @@ export default function Apply() {
   const t = useTheme();
   const router = useRouter();
   const { t: tr } = useI18n();
-  const { jobId, title } = useLocalSearchParams<{ jobId: string; title?: string }>();
+  const { jobId, title, src } = useLocalSearchParams<{ jobId: string; title?: string; src?: string }>();
   const { apply } = useApply();
   const cvUpload = useCvUpload();
   const [cover, setCover] = useState("");
@@ -20,7 +20,7 @@ export default function Apply() {
 
   const onSubmit = async () => {
     setSubmitting(true);
-    const { error: e } = await apply(jobId, cover);
+    const { error: e } = await apply(jobId, cover, src === "email" ? "email" : null);
     setSubmitting(false);
     if (e) setError(e);
     else router.back();

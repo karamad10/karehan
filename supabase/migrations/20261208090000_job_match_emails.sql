@@ -28,6 +28,27 @@ alter table public.jobs drop constraint if exists jobs_confidential_needs_client
 alter table public.jobs add constraint jobs_confidential_needs_client
   check (not is_confidential or client_company_id is not null);
 
+-- A job may only name a client of the organisation posting it.
+create or replace function public.jobs_client_belongs_to_employer()
+returns trigger
+language plpgsql
+security definer
+set search_path = public as $$
+begin
+  if new.client_company_id is not null and not exists (
+    select 1 from public.client_companies c
+     where c.id = new.client_company_id and c.organization_id = new.employer_id
+  ) then
+    raise exception 'That client belongs to another organisation.' using errcode = '23514';
+  end if;
+  return new;
+end; $$;
+
+drop trigger if exists jobs_client_belongs_to_employer on public.jobs;
+create trigger jobs_client_belongs_to_employer
+  before insert or update of client_company_id, employer_id on public.jobs
+  for each row execute function public.jobs_client_belongs_to_employer();
+
 alter table public.applications
   add column if not exists source text;
 alter table public.applications drop constraint if exists applications_source_check;
@@ -252,3 +273,38 @@ begin
     raise notice 'could not schedule job-match-email: %', sqlerrm;
   end;
 end $$;
+
+
+-- The public board (website) needs the confidential flag to label the company.
+CREATE OR REPLACE FUNCTION private.public_job_card(j jobs, ep employer_profiles)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public'
+AS $function$
+  select jsonb_build_object(
+    'id', j.id,
+    'title', j.title,
+    'title_ar', j.title_ar,
+    'category', j.category,
+    'employment_type', j.employment_type,
+    'location_mode', j.location_mode,
+    'location_text', j.location_text,
+    'salary_min', j.salary_min,
+    'salary_max', j.salary_max,
+    'salary_currency', j.salary_currency,
+    'salary_period', j.salary_period,
+    'is_featured', j.is_featured,
+    'external_apply', j.apply_url is not null,
+    'created_at', j.created_at,
+    'application_deadline', j.application_deadline,
+    'summary', left(btrim(regexp_replace(coalesce(j.description, ''), '\s+', ' ', 'g')), 180),
+    'company_name', ep.company_name,
+    'company_logo_url', ep.logo_url,
+    'company_industry', ep.industry,
+    'company_career_slug', case when ep.career_page_enabled then ep.career_page_slug end,
+    'company_verified', ep.license_verified,
+    -- A confidential posting shows as "Client of {company_name}" (v3).
+    'is_confidential', j.is_confidential
+  );
+$function$;

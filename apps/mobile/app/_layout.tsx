@@ -23,6 +23,8 @@ import { AppLoadingScreen } from "../src/ui/AppLoadingScreen";
 import { AppErrorBoundary, ErrorFallback } from "../src/ui/AppErrorBoundary";
 import { usePendingInvite } from "../src/employer/usePendingInvite";
 import { useI18n } from "../src/i18n/useI18n";
+import { useLanguageSync } from "../src/i18n/useLanguageSync";
+import { useStartupUpdate } from "../src/updates/useStartupUpdate";
 import { errorText } from "../src/lib/userError";
 
 Sentry.init({
@@ -93,6 +95,8 @@ function Guard() {
   // rather than on a route because the redirect below fires the moment auth
   // resolves and would unmount a dedicated /invite screen first.
   useInviteRedemption();
+  const { language } = useI18n();
+  useLanguageSync(status === "signedIn" ? userId : null, language);
   const segments = useSegments();
   const router = useRouter();
 
@@ -150,6 +154,7 @@ registerPushedHeaderRight((base) => <HeaderActions messagesTo={`${base}/messages
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts(fontMap);
+  const updateChecked = useStartupUpdate();
 
   // Fires once this view has actually been laid out — i.e. a real frame is on
   // screen, whether that's AppLoadingScreen or the full tree below. Only then
@@ -158,7 +163,7 @@ export default function RootLayout() {
     void SplashScreen.hideAsync();
   }, []);
 
-  if (!fontsLoaded) {
+  if (!fontsLoaded || !updateChecked) {
     return (
       <View style={{ flex: 1 }} onLayout={onLayoutRootView}>
         <AppLoadingScreen />

@@ -341,7 +341,7 @@ function jobCard(j: EmailJob, input: EmailInput): string {
   const company = companyLabel(j, lang);
   const logo = j.logoUrl
     ? `<td width="44" valign="top" style="width:44px;padding:0"><img src="${esc(j.logoUrl)}" width="44" height="44" alt="" style="display:block;width:44px;height:44px;border-radius:6px;object-fit:cover;border:0"></td>`
-    : initialTile(company);
+    : initialTile(j.companyName?.trim() || company); // the agency's initial, never "C" for "Client of"
   const facts = [
     experienceLabel(j.experienceMin, j.experienceMax, lang),
     placeLabel(j.locationText, j.locationMode, lang),

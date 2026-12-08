@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Share, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -6,6 +7,7 @@ import { Screen, Display, Text, Button, Chip, JobCard, SectionCard, SkeletonList
 import { useTheme } from "../../src/theme/useTheme";
 import { useI18n } from "../../src/i18n/useI18n";
 import { jobShareUrl } from "../../src/lib/links";
+import { supabase } from "../../src/lib/supabase";
 import { useJob } from "../../src/jobs/useJob";
 import { useJobFeed } from "../../src/jobs/useJobFeed";
 import { useBookmarks } from "../../src/jobs/useBookmarks";
@@ -14,14 +16,20 @@ import { useWithdrawApplication } from "../../src/applications/useWithdrawApplic
 import { useApply } from "../../src/applications/useApply";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { formatExperience } from "../../src/jobs/experience";
-import { employmentTypeLabel, formatJobTitle, formatLocation, jobMatchScore, locationModeLabel } from "@talentsouq/shared";
+import { employmentTypeLabel, formatJobTitle, formatLocation, jobCompanyLabel, jobMatchScore, locationModeLabel } from "@talentsouq/shared";
 import { formatDate } from "../../src/lib/formatDate";
 
 export default function JobDetail() {
   const t = useTheme();
   const i18n = useI18n();
   const insets = useSafeAreaInsets();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, src, s: sendId } = useLocalSearchParams<{ id: string; src?: string; s?: string }>();
+  const fromEmail = src === "email" && !!sendId;
+  // Opened from a job match email: count the click once (the RPC ignores any
+  // pair that was never sent, and only the first click is kept).
+  useEffect(() => {
+    if (fromEmail && id) void supabase.rpc("log_job_match_click", { p_send_id: sendId!, p_job_id: id });
+  }, [fromEmail, id, sendId]);
   const router = useRouter();
   const { data, isLoading } = useJob(id);
   const { isBookmarked, toggle } = useBookmarks();
@@ -56,12 +64,15 @@ export default function JobDetail() {
   const seekerLocation = seekerProfile.data?.seeker?.location ?? null;
   const match = jobMatchScore({ jobSkillIds: data.skills, seekerSkillIds: seekerSkillNames, jobLocationText: j.location_text, seekerLocation });
 
+  // A confidential posting names the agency ("Client of …"), never the client.
+  const companyLine = jobCompanyLabel({ companyName: c.company_name, isConfidential: j.is_confidential }, i18n.language);
+
   const onShare = async () => {
     // A real HTTPS link (not the raw custom scheme) so messaging apps linkify it
     // and it opens the app via universal/App Links, or the web fallback (#17).
     const url = jobShareUrl(j.id);
-    const heading = c.company_name
-      ? i18n.t("{title} at {company}", { title: jobTitle, company: c.company_name })
+    const heading = companyLine
+      ? i18n.t("{title} at {company}", { title: jobTitle, company: companyLine })
       : jobTitle;
     try {
       await Share.share({ message: `${heading}\n${url}`, url });
@@ -80,7 +91,7 @@ export default function JobDetail() {
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12 }}>
           <Avatar uri={c.logo_url} monogram={(c.company_name?.[0] ?? "•").toUpperCase()} size={44} logo />
           <Text raw style={{ color: t.color.muted }}>
-            {[c.company_name, formatLocation(j.location_text)].filter(Boolean).join(" · ")}
+            {[companyLine, formatLocation(j.location_text)].filter(Boolean).join(" · ")}
           </Text>
         </View>
         <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
@@ -194,14 +205,14 @@ export default function JobDetail() {
               label="Apply on company site"
               icon="globe"
               onPress={async () => {
-                await applyExternal(j.id);
+                await applyExternal(j.id, fromEmail ? "email" : null);
                 Linking.openURL(j.apply_url).catch(() => {});
               }}
             />
           </View>
         ) : (
           <View style={{ flexShrink: 0 }}>
-            <Button label="Apply" icon="send" onPress={() => router.push({ pathname: "/(seeker)/apply", params: { jobId: j.id, title: j.title } })} />
+            <Button label="Apply" icon="send" onPress={() => router.push({ pathname: "/(seeker)/apply", params: { jobId: j.id, title: j.title, ...(fromEmail ? { src: "email" } : {}) } })} />
           </View>
         )}
       </View>

@@ -81,6 +81,7 @@ async function loadSettings(admin: ReturnType<typeof adminClient>): Promise<Sett
 type JobRow = {
   id: string;
   title: string;
+  title_ar: string | null;
   location_text: string | null;
   location_mode: "on_site" | "remote" | "hybrid" | null;
   salary_min: number | null;
@@ -126,7 +127,7 @@ async function loadJobs(admin: ReturnType<typeof adminClient>, now: number) {
   const { data, error } = await admin
     .from("jobs")
     .select(
-      "id, title, location_text, location_mode, salary_min, salary_max, salary_currency, salary_period, experience_min, experience_max, experience_level, education_level_required, apply_url, is_confidential, created_at, employer_profiles(company_name, logo_url), job_skills(skills(name))",
+      "id, title, title_ar, location_text, location_mode, salary_min, salary_max, salary_currency, salary_period, experience_min, experience_max, experience_level, education_level_required, apply_url, is_confidential, created_at, employer_profiles(company_name, logo_url), job_skills(skills(name))",
     )
     .eq("status", "active")
     .eq("hidden_by_admin", false)
@@ -157,11 +158,12 @@ async function loadJobs(admin: ReturnType<typeof adminClient>, now: number) {
 }
 
 /** The company the card shows: the employer, or for a confidential posting the agency ("Client of …") with its logo. */
-function asEmailJob(j: JobRow): EmailJob {
+function asEmailJob(j: JobRow, lang: Lang): EmailJob {
   const agency = j.employer_profiles;
   return {
     id: j.id,
-    title: j.title,
+    // The employer's Arabic title in an Arabic email, when they wrote one.
+    title: lang === "ar" && j.title_ar?.trim() ? j.title_ar.trim() : j.title,
     companyName: agency?.company_name ?? null,
     isConfidential: j.is_confidential,
     logoUrl: agency?.logo_url ?? null,
@@ -330,7 +332,7 @@ Deno.serve(async (req) => {
         const lang: Lang = s.language === "ar" ? "ar" : "en";
         const token = preview ? "preview" : await tokenFor(admin, s.id, prefs?.unsubscribe_token);
         const unsubscribeUrl = `${supabaseUrl}/functions/v1/email-unsubscribe?t=${encodeURIComponent(token)}`;
-        const emailJobs = picks.map((x) => asEmailJob(x.job));
+        const emailJobs = picks.map((x) => asEmailJob(x.job, lang));
         const render = (sendId: string) =>
           renderEmail({
             lang,

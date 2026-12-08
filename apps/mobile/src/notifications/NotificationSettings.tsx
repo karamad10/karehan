@@ -1,10 +1,16 @@
 import { ScrollView, View, Switch } from "react-native";
-import { SkeletonList, Text, SectionCard } from "../ui";
+import { SkeletonList, Text, SectionCard, SegmentedControl } from "../ui";
 import { useTheme } from "../theme/useTheme";
 import { useNotificationPreferences } from "./useNotificationPreferences";
 import { useI18n } from "../i18n/useI18n";
 import { useAuth } from "../auth/useAuth";
 import { enablePushNotifications } from "./usePushRegistration";
+import { useEmailPreferences, type JobMatchFrequency } from "./useEmailPreferences";
+
+const FREQUENCIES = [
+  { value: "daily", label: "Daily" },
+  { value: "weekly", label: "Weekly" },
+] as const;
 
 function Row({
   label,
@@ -35,7 +41,8 @@ function Row({
 export function NotificationSettings() {
   const t = useTheme();
   const { data, set, isLoading } = useNotificationPreferences();
-  const { userId } = useAuth();
+  const { userId, role } = useAuth();
+  const email = useEmailPreferences();
 
   if (isLoading || !data) {
     return (
@@ -93,6 +100,25 @@ export function NotificationSettings() {
         />
         <Row label="Expiry reminders · soon" value={false} disabled />
       </SectionCard>
+      {role === "job_seeker" && email.data ? (
+        <SectionCard label="Email" icon="mail">
+          <Row
+            label="Job match emails"
+            sub="New jobs that fit your profile, sent to your inbox"
+            value={email.data.on}
+            onChange={(v) => void email.set({ on: v })}
+          />
+          {email.data.on ? (
+            <View style={{ paddingTop: 4, paddingBottom: 8 }}>
+              <SegmentedControl<JobMatchFrequency>
+                options={FREQUENCIES}
+                value={email.data.frequency}
+                onChange={(f) => void email.set({ frequency: f })}
+              />
+            </View>
+          ) : null}
+        </SectionCard>
+      ) : null}
     </ScrollView>
   );
 }

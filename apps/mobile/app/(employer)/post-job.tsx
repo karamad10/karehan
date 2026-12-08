@@ -24,6 +24,7 @@ import { supabase } from "../../src/lib/supabase";
 import { useI18n } from "../../src/i18n/useI18n";
 import { JobDescriptionAssist } from "../../src/employer/JobDescriptionAssist";
 import { useGenderPreferenceEnabled } from "../../src/lib/useAppSettings";
+import { useClientCompanies } from "../../src/employer/useClientCompanies";
 
 const CURRENCIES = ["SAR", "AED", "USD"] as const;
 const TODAY = new Date();
@@ -80,6 +81,10 @@ export default function PostJob() {
   const featuredAllowed = canFeature(plan);
   const genderPreferenceEnabled = useGenderPreferenceEnabled();
   const [isFeatured, setIsFeatured] = useState(false);
+  // Agencies: who the job is for. "" is the organisation itself.
+  const clients = useClientCompanies().data ?? [];
+  const [clientId, setClientId] = useState("");
+  const [confidential, setConfidential] = useState(false);
   const [categories, setCategories] = useState<string[]>([]);
   const [skills, setSkills] = useState<{ id: string; name: string }[]>([]);
   const [skillTerm, setSkillTerm] = useState(""); const [skillResults, setSkillResults] = useState<{ id: string; name: string }[]>([]);
@@ -113,6 +118,8 @@ export default function PostJob() {
       const { data: job } = await supabase.from("jobs").select("*").eq("id", id).single();
       if (job) reset(job as PostJobInput);
       if (job) setIsFeatured(!!job.is_featured);
+      if (job) setClientId(job.client_company_id ?? "");
+      if (job) setConfidential(!!job.is_confidential);
       const { data: js } = await supabase.from("job_skills").select("skill_id, skills(name)").eq("job_id", id);
       setSkills((js ?? []).map((r: any) => ({ id: r.skill_id, name: r.skills?.name })));
     })();
@@ -135,8 +142,9 @@ export default function PostJob() {
     setSubmitError(null);
     try {
       const skillIds = skills.map((s) => s.id);
-      if (id) await updateJob(id, v, skillIds, isFeatured && featuredAllowed);
-      else await createJob(v, skillIds, isFeatured && featuredAllowed);
+      const client = { clientCompanyId: clientId || null, isConfidential: !!clientId && confidential };
+      if (id) await updateJob(id, v, skillIds, isFeatured && featuredAllowed, client);
+      else await createJob(v, skillIds, isFeatured && featuredAllowed, client);
       router.back();
     } catch (e: any) {
       // A job posting spends a job credit (charged by a trigger), so "you have
@@ -190,6 +198,31 @@ export default function PostJob() {
 
       {step === 0 ? (
         <>
+          {clients.length || clientId ? (
+            <>
+              <SearchSelectField
+                label="Posting for"
+                value={clientId || "self"}
+                options={[{ value: "self", label: i18n.t("Our company") }, ...clients.map((c) => ({ value: c.id, label: c.name }))]}
+                onChange={(value) => {
+                  const next = value && value !== "self" ? value : "";
+                  setClientId(next);
+                  if (!next) setConfidential(false);
+                }}
+              />
+              {clientId ? (
+                <View style={{ flexDirection: row, alignItems: "center", justifyContent: "space-between", gap: t.spacing.sm }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontSize: t.font.size.body, color: t.color.ink }}>Keep the client confidential</Text>
+                    <Text style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.muted }}>
+                      Candidates see "Client of" your company, with your logo
+                    </Text>
+                  </View>
+                  <Switch value={confidential} onValueChange={setConfidential} trackColor={{ true: t.color.primary }} />
+                </View>
+              ) : null}
+            </>
+          ) : null}
           <Controller control={control} name="title" render={({ field, fieldState }) => (<Input label="Job title" value={field.value} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
           <SearchSelectField label="Category" value={category || undefined} options={categories.map((value) => ({ value, label: i18n.t(value) }))} onChange={(value) => value && setValue("category", value, { shouldValidate: formState.isSubmitted })} searchPlaceholder="Search categories" />
           <SearchSelectField label="Employment type" value={employmentType} options={EMPLOYMENT_TYPES.map((value) => ({ value, label: i18n.t(EMPLOYMENT_TYPE_LABELS[value]) }))} onChange={(value) => value && setValue("employment_type", value as PostJobInput["employment_type"])} />

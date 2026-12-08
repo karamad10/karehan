@@ -12,6 +12,7 @@ import {
   NOTICE_PERIOD_LABELS,
   VISA_STATUSES,
   VISA_STATUS_LABELS,
+  COUNTRY_BY_CODE,
   seekerDetailsSchema,
 } from "@talentsouq/shared";
 import { Button, Chip, DateField, Input, PillPicker, SearchSelectField, Text, FormLayout, FormSection, SaveBar } from "../../src/ui";
@@ -31,6 +32,11 @@ import {
 import type { LanguageLevel } from "@talentsouq/shared";
 
 const CURRENCIES = ["AED", "SAR", "QAR", "KWD", "BHD", "OMR", "USD"] as const;
+/** Where job match emails look (v3). "*" is Anywhere; none chosen means the home country. */
+const WORK_COUNTRIES = ["AE", "SA", "QA", "KW", "BH", "OM", "SY"] as const;
+const ANYWHERE = "*";
+const MAX_CITIES = 10;
+
 const MAX_BIRTH_YEAR = new Date().getFullYear() - 14;
 
 type ScalarState = {
@@ -47,6 +53,8 @@ type ScalarState = {
   total_experience_years: string;
   desired_salary: string;
   desired_salary_currency: string | undefined;
+  preferred_countries: string[];
+  preferred_cities: string;
 };
 
 const digits = (x: string, max = 9) => x.replace(/\D/g, "").slice(0, max);
@@ -72,6 +80,8 @@ export default function EditDetails() {
     total_experience_years: s?.total_experience_years != null ? String(s.total_experience_years) : "",
     desired_salary: s?.desired_salary != null ? String(s.desired_salary) : "",
     desired_salary_currency: s?.desired_salary_currency ?? undefined,
+    preferred_countries: Array.isArray(s?.preferred_countries) ? s.preferred_countries : [],
+    preferred_cities: Array.isArray(s?.preferred_cities) ? s.preferred_cities.join(", ") : "",
   });
   const [, setSaving] = useState(false);
   const [allLanguages, setAllLanguages] = useState<{ id: string; name: string }[]>([]);
@@ -90,6 +100,17 @@ export default function EditDetails() {
   };
   const opts = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
     values.map((v) => ({ value: v, label: i18n.t(labels[v]) }));
+
+  const toggleCountry = (code: string) => {
+    const cur = form.preferred_countries;
+    if (code === ANYWHERE) return set("preferred_countries", cur.includes(ANYWHERE) ? [] : [ANYWHERE]);
+    const without = cur.filter((c) => c !== ANYWHERE);
+    set("preferred_countries", without.includes(code) ? without.filter((c) => c !== code) : [...without, code]);
+  };
+  const countryLabel = (code: string) => {
+    const c = COUNTRY_BY_CODE[code];
+    return c ? `${c.flag} ${i18n.language === "ar" ? c.ar : c.en}` : code;
+  };
 
   const seekerLanguages: { id: string; name: string; level: string }[] = data?.languages ?? [];
   const seekerCerts: { id: string; name: string }[] = data?.certifications ?? [];
@@ -154,7 +175,11 @@ export default function EditDetails() {
       return false;
     }
     setSaving(true);
-    const { error } = await supabase.from("job_seeker_profiles").update(parsed.data).eq("profile_id", uid);
+    const cities = [...new Set(form.preferred_cities.split(/[,،]/).map((c) => c.trim()).filter(Boolean))].slice(0, MAX_CITIES);
+    const { error } = await supabase
+      .from("job_seeker_profiles")
+      .update({ ...parsed.data, preferred_countries: form.preferred_countries, preferred_cities: cities })
+      .eq("profile_id", uid);
     setSaving(false);
     if (error) {
       Alert.alert(i18n.t("Couldn't save"), errorText(error, i18n.t));
@@ -190,6 +215,23 @@ export default function EditDetails() {
         {form.has_driving_license ? (
           <Input label="Driving license type" value={form.driving_license_type} onChangeText={(x) => set("driving_license_type", x)} />
         ) : null}
+      </FormSection>
+      <FormSection title="Where you want to work">
+        <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>
+          {i18n.t("Job match emails only include jobs in these countries. Remote jobs are always included.")}
+        </Text>
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: 7 }}>
+          <Chip label={i18n.t("Anywhere")} selected={form.preferred_countries.includes(ANYWHERE)} onPress={() => toggleCountry(ANYWHERE)} />
+          {WORK_COUNTRIES.map((code) => (
+            <Chip key={code} label={countryLabel(code)} selected={form.preferred_countries.includes(code)} onPress={() => toggleCountry(code)} />
+          ))}
+        </View>
+        <Input
+          label="Preferred cities"
+          value={form.preferred_cities}
+          onChangeText={(x) => set("preferred_cities", x)}
+          placeholder="Dubai, Abu Dhabi"
+        />
       </FormSection>
       <FormSection title="Education & experience">
         <PillPicker label={i18n.t("Education level")} options={opts(EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS)} selected={form.education_level} onSelect={(v) => set("education_level", v)} />

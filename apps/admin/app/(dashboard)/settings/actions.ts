@@ -46,3 +46,31 @@ export async function setMatchWeights(formData: FormData) {
     .upsert({ key: "match_weights", value: weights, updated_at: new Date().toISOString() });
   revalidatePath("/");
 }
+
+/**
+ * Job match emails (v3): the kill switch, the score a job needs, how many
+ * jobs one email carries, and the store links in its header (empty = the
+ * website's /download page).
+ */
+export async function setJobMatchEmailSettings(formData: FormData) {
+  await requireAdmin();
+  const int = (k: string, min: number, max: number, fallback: number) => {
+    const n = Math.round(Number(formData.get(k)));
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+  };
+  const url = (k: string) => {
+    const v = String(formData.get(k) ?? "").trim();
+    return /^https:\/\/\S+$/.test(v) ? v : null;
+  };
+  const now = new Date().toISOString();
+  await supabaseAdmin()
+    .from("app_settings")
+    .upsert([
+      { key: "job_match_email_enabled", value: String(formData.get("enabled")) === "true", updated_at: now },
+      { key: "job_match_min_score", value: int("min_score", 0, 100, 60), updated_at: now },
+      { key: "job_match_max_jobs", value: int("max_jobs", 1, 20, 10), updated_at: now },
+      { key: "ios_store_url", value: url("ios_store_url"), updated_at: now },
+      { key: "android_store_url", value: url("android_store_url"), updated_at: now },
+    ]);
+  revalidatePath("/");
+}

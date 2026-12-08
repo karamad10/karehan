@@ -172,6 +172,8 @@ test("renderEmail (English): card facts, Easy Apply only where it applies, links
   assert.match(html, /Dubai, UAE/);
   assert.match(html, /AED 30k–40k/);
   assert.match(html, /Client of Gulf Talent/);
+  // The confidential card's tile is the agency's initial, not "C" for "Client of".
+  assert.doesNotMatch(html, /text-align:center">C<\/div>/);
   assert.equal((html.match(/>Easy Apply</g) ?? []).length, 1);
   assert.match(html, /https:\/\/talentsouq\.it\.com\/jobs\/job-1\?src=email&amp;s=send-1/);
   assert.match(html, /email-unsubscribe\?t=tok/);

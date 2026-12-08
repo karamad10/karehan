@@ -5,6 +5,7 @@ const mockBack = jest.fn();
 const mockCreate = jest.fn(() => Promise.resolve("new-id"));
 const mockUpdate = jest.fn(() => Promise.resolve());
 let mockParams: Record<string, string> = {};
+let mockClients: { id: string; name: string; logo_url: string | null }[] = [];
 
 jest.mock("expo-router", () => ({
   useRouter: () => ({ back: mockBack, push: jest.fn() }),
@@ -21,6 +22,9 @@ jest.mock("../../../src/jobs/categories", () => ({
 }));
 jest.mock("../../../src/profile/skills", () => ({ searchPredefined: () => Promise.resolve([]) }));
 jest.mock("../../../src/lib/useAppSettings", () => ({ useGenderPreferenceEnabled: () => false }));
+jest.mock("../../../src/employer/useClientCompanies", () => ({
+  useClientCompanies: () => ({ data: mockClients }),
+}));
 jest.mock("../../../src/employer/JobDescriptionAssist", () => ({ JobDescriptionAssist: () => null }));
 jest.mock("../../../src/lib/supabase", () => ({
   supabase: {
@@ -34,6 +38,7 @@ jest.mock("../../../src/lib/supabase", () => ({
 
 beforeEach(() => {
   mockParams = {};
+  mockClients = [];
   mockBack.mockClear();
   mockCreate.mockClear();
 });
@@ -127,5 +132,23 @@ describe("posting a job", () => {
     fireEvent.press(screen.getByLabelText(/Publish — Step 5/));
     expect(screen.getByText(/Step 1 of 5/)).toBeOnTheScreen();
     await settle();
+  });
+
+  // Agencies post for clients; an ordinary employer never sees the choice.
+  it("asks who the job is for only when the organisation has clients", async () => {
+    render(<PostJob />);
+    expect(screen.queryByText("Posting for")).toBeNull();
+    await settle();
+  });
+
+  it("offers to keep a chosen client confidential", async () => {
+    mockClients = [{ id: "client-1", name: "Gulf Logistics", logo_url: null }];
+    render(<PostJob />);
+    expect(screen.getByText("Posting for")).toBeOnTheScreen();
+    expect(screen.queryByText("Keep the client confidential")).toBeNull();
+    await settle();
+    fireEvent.press(screen.getByText("Our company"));
+    fireEvent.press(await screen.findByText("Gulf Logistics"));
+    expect(await screen.findByText("Keep the client confidential")).toBeOnTheScreen();
   });
 });

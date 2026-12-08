@@ -5,6 +5,15 @@ import { useAuth } from "../auth/useAuth";
 import { useOrganization } from "../employer/useOrganization";
 import type { PostJobInput } from "@talentsouq/shared";
 
+/** Who the job is for: the organisation itself, or one of its clients (agencies). */
+export type JobClient = { clientCompanyId: string | null; isConfidential: boolean };
+const NO_CLIENT: JobClient = { clientCompanyId: null, isConfidential: false };
+const clientFields = (c: JobClient) => ({
+  client_company_id: c.clientCompanyId,
+  // Only a client can be kept confidential (jobs_confidential_needs_client).
+  is_confidential: !!c.clientCompanyId && c.isConfidential,
+});
+
 export function useEmployerJobs() {
   const { userId } = useAuth();
   // Jobs belong to the ORGANISATION, not the person who posted them. Filtering
@@ -53,9 +62,9 @@ export function useEmployerJobs() {
     title_ar: input.title_ar || null,
     description_ar: input.description_ar || null,
   });
-  async function createJob(input: PostJobInput, skillIds: string[], isFeatured = false) {
+  async function createJob(input: PostJobInput, skillIds: string[], isFeatured = false, client: JobClient = NO_CLIENT) {
     if (!orgId) throw new Error("You must belong to a company to post a job.");
-    const { data, error } = await supabase.from("jobs").insert({ ...normalizeJob(input), employer_id: orgId, is_featured: isFeatured }).select("id").single();
+    const { data, error } = await supabase.from("jobs").insert({ ...normalizeJob(input), ...clientFields(client), employer_id: orgId, is_featured: isFeatured }).select("id").single();
     if (error) throw error;
     if (skillIds.length) {
       const { error: skillsError } = await supabase.from("job_skills").insert(skillIds.map((skill_id) => ({ job_id: data.id, skill_id })));
@@ -63,8 +72,8 @@ export function useEmployerJobs() {
     }
     invalidate(); return data.id as string;
   }
-  async function updateJob(id: string, input: PostJobInput, skillIds: string[], isFeatured = false) {
-    const { error } = await supabase.from("jobs").update({ ...normalizeJob(input), is_featured: isFeatured }).eq("id", id);
+  async function updateJob(id: string, input: PostJobInput, skillIds: string[], isFeatured = false, client?: JobClient) {
+    const { error } = await supabase.from("jobs").update({ ...normalizeJob(input), ...(client ? clientFields(client) : {}), is_featured: isFeatured }).eq("id", id);
     if (error) throw error;
     const { error: deleteError } = await supabase.from("job_skills").delete().eq("job_id", id);
     if (deleteError) throw deleteError;

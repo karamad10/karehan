@@ -30,7 +30,7 @@ document differently, each decision is one setting or one string to change.
 | 17 | No name | "Hi there". |
 | 18 | Salary | Shown when the job publishes one (same formatter as the website). |
 | 19 | No experience range | Line left out. |
-| 20 | Posting age | Today, 1d … 6d; from 7 days, the date ("15 Nov"; Arabic "١٥ نوفمبر"). UAE time zone. |
+| 20 | Posting age | Today, 1d … 6d; from 7 days, the date ("15 Nov"; Arabic "15 نوفمبر", Latin digits like the app). UAE time zone. |
 | 21 | External-apply jobs | No badge. Easy Apply = `apply_url is null` (`packages/shared/src/job-badges.ts`). |
 | 22 | Store links | `https://talentsouq.it.com/download` until both stores are public, then the real store URLs (one setting each). |
 | 23 | Footer address | Triovate Management Consultancies L.L.C · Office 08, Sheikh Shuaib R-190SH, Bur Dubai, Dubai, UAE (from the trade licence, as in `docs/legal`). |
@@ -167,7 +167,7 @@ Unit-test the pure parts in `packages/shared`:
 - **Profile → Job preferences:**
   - a "Preferred countries" multi-select (`ChoiceRow`/chips, from `countries.ts`, with "Anywhere");
   - optional "Preferred cities";
-  - include both in the completeness score.
+  - not added to the completeness score (as built): it would change every existing profile's percentage and the nudge threshold. Revisit with the next completeness change.
 - **Confidential:** wherever a company name and logo show for a job (job cards, job detail, saved jobs, applications), use `jobCompanyLabel(job)` from `packages/shared`:
   - confidential → "Client of {agency}" with the agency's logo;
   - otherwise unchanged.
@@ -338,3 +338,20 @@ Announce it to candidates with one in-app notification: "New: job matches by ema
 | **UAE Pass / Nafath (R6)** | Apply for **UAE Pass** now: Triovate is a UAE company. For **Nafath**, check eligibility first, because it is aimed at Saudi-registered service providers. Don't build until access is granted. |
 | **Updates on first open** | **Yes.** On app start, check for an update and apply it before showing the app (`expo-updates`: `checkForUpdateAsync` → `fetchUpdateAsync` → `reloadAsync`, with a 3-second limit so a slow network never blocks start-up). This is JavaScript only, so it ships by OTA. |
 | **App icon and splash still teal** | **Yes**, in the next store build. It needs native builds, so do it once, together with the next build. It doesn't affect v3. |
+
+---
+
+## 11. As built (8 Dec 2026)
+
+Where the build differs from, or adds to, the sections above:
+
+- **Test mode** also takes `{ "preview": true }` with `onlyUserIds`: it returns the rendered emails and records and sends nothing. Test mode ignores the kill switch and the weekday, but a user still gets one email per UAE day.
+- **Paging:** the function processes 500 seekers and hands the next page to itself (`{ offset }`), so the cron stays a single call.
+- **City bonus** only reorders jobs; a job must reach `job_match_min_score` on its own score.
+- **Arabic emails** use the employer's Arabic job title when there is one.
+- **Company line:** confidential jobs read "Client of {agency}" with the agency's logo and initial, in the email, app and website. Non-confidential client jobs still show the posting organisation, as before.
+- **Guard:** a trigger refuses a `client_company_id` that belongs to another organisation.
+- **Website:** `private.public_job_card` now returns `is_confidential`. Clicks from emails are logged server-side on the job page.
+- **App:** the start-up update check runs only in release builds (`Updates.isEnabled`); a download that finishes after 3 seconds applies on the next launch, never mid-session.
+- **Local testing:** `RESEND_API_URL` overrides the Resend endpoint so a local run can point at a mock.
+

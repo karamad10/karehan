@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Linking, View } from "react-native";
 import { useRouter } from "expo-router";
+import { jobCompanyLabel } from "@talentsouq/shared";
 import { Badge, Button, Card, EmptyState, ErrorState, SegmentedControl, SkeletonList, Text, StatusPill } from "../../src/ui";
 import { TabScreen } from "../../src/ui/TabScreen";
 import { ApplyStatusFeedback } from "../../src/applications/ApplyStatusFeedback";
@@ -76,7 +77,7 @@ export default function Applications() {
                 numberOfLines={1}
                 style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}
               >
-                {[a.company, formatDate(a.created_at, i18n.language)].filter(Boolean).join(" · ")}
+                {[jobCompanyLabel({ companyName: a.company, isConfidential: a.isConfidential }, i18n.language), formatDate(a.created_at, i18n.language)].filter(Boolean).join(" · ")}
               </Text>
             </View>
             <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: t.spacing.sm }}>

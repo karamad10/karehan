@@ -73,6 +73,10 @@ it.each(UNSUPPORTED)("no output schema uses the unsupported keyword %s", (keywor
 const MACHINE_TO_MACHINE = [
   "/ai-embed-job/index.ts",
   "/ai-weekly-match/index.ts",
+  // Job match emails: pg_cron, a mail app's one-click unsubscribe, and Resend.
+  "/email-unsubscribe/index.ts",
+  "/job-match-email/index.ts",
+  "/resend-webhook/index.ts",
   "/send-email/index.ts",
   "/send-push/index.ts",
   "/stripe-webhook/index.ts",
