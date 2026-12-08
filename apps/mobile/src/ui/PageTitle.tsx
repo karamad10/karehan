@@ -8,6 +8,9 @@ import { Icon } from "./Icon";
 
 /** Height of the header strip: the captioned header icons (HeaderIconButton). */
 export const HEADER_STRIP = 46;
+/** Space between the status bar and the strip, and under the icons to the rule. */
+export const STRIP_TOP = 4;
+export const STRIP_BOTTOM = 6;
 
 /** The tab screens; any other route is pushed on top of one and gets a Back link. */
 const TAB_ROUTES = new Set(["home", "jobs", "applications", "matches", "profile", "applicants"]);
@@ -76,13 +79,32 @@ export function PageTitle({
   const rightNode = right ?? (pushed && pushedHeaderRight ? pushedHeaderRight(`/${group}`) : null);
   const row = i18n.isRTL ? "row-reverse" : "row";
   return (
-    <View style={{ gap: t.spacing.xs, marginBottom: t.spacing.xs }}>
+    <View style={{ gap: t.spacing.md, marginBottom: t.spacing.xs }}>
       {/* The top strip: the eyebrow (or Back) on one side, the header icons on
           the other, one fixed height on every screen. The title gets the full
           width underneath, so it never wraps early beside the icons and sits
           at the same height whether a screen has icons or not. */}
-      <View style={{ flexDirection: row, alignItems: "center", justifyContent: "space-between", gap: t.spacing.md, minHeight: HEADER_STRIP }}>
-        <View style={{ flex: 1, minWidth: 0, alignItems: i18n.isRTL ? "flex-end" : "flex-start" }}>
+      <View
+        style={{
+          flexDirection: row,
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: t.spacing.md,
+          minHeight: HEADER_STRIP,
+          // Full bleed: the strip runs edge to edge under the status bar, ruled
+          // off from the page, instead of floating inside the page margin.
+          marginHorizontal: -t.screenPadding,
+          marginTop: -(t.screenPadding - STRIP_TOP),
+          paddingHorizontal: t.screenPadding,
+          paddingBottom: STRIP_BOTTOM,
+          borderBottomWidth: 1,
+          borderBottomColor: t.color.line,
+        }}
+      >
+        {/* The eyebrow sits on the same line as the icon captions (bottom of
+            the strip), so the strip reads as one row of text, not a label
+            floating between the icons and their captions. */}
+        <View style={{ flex: 1, minWidth: 0, alignSelf: rightNode ? "flex-end" : "center", paddingBottom: rightNode ? 2 : 0, alignItems: i18n.isRTL ? "flex-end" : "flex-start" }}>
           {showBack ? (
             <Pressable
               accessibilityRole="button"

@@ -5,7 +5,7 @@ import { useTheme } from "../theme/useTheme";
 import { useI18n } from "../i18n/useI18n";
 import { Icon } from "./Icon";
 import { Text } from "./Text";
-import { HEADER_STRIP, pushedHeaderRightFor } from "./PageTitle";
+import { HEADER_STRIP, STRIP_BOTTOM, STRIP_TOP, pushedHeaderRightFor } from "./PageTitle";
 
 /**
  * The header for a pushed screen that has no page title of its own (a
@@ -21,12 +21,14 @@ export function TopBar({ base }: { base: string }) {
   return (
     <View
       style={{
-        // Same strip as PageTitle: same top offset (the screen padding under the
-        // safe area) and height, so Back and the icons sit where they sit on
-        // the tabs.
-        paddingTop: insets.top + t.screenPadding,
+        // Same strip as PageTitle: same offset under the safe area, height and
+        // rule, so Back and the icons sit where they sit on the tabs.
+        paddingTop: insets.top + STRIP_TOP,
         paddingHorizontal: t.screenPadding,
-        minHeight: insets.top + t.screenPadding + HEADER_STRIP,
+        paddingBottom: STRIP_BOTTOM,
+        minHeight: insets.top + STRIP_TOP + HEADER_STRIP + STRIP_BOTTOM,
+        borderBottomWidth: 1,
+        borderBottomColor: t.color.line,
         backgroundColor: t.color.paper,
         flexDirection: isRTL ? "row-reverse" : "row",
         alignItems: "center",
@@ -38,7 +40,8 @@ export function TopBar({ base }: { base: string }) {
         accessibilityLabel={tr("Back")}
         onPress={() => (router.canGoBack() ? router.back() : undefined)}
         hitSlop={12}
-        style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 2, minHeight: 44 }}
+        // On the caption line, like the eyebrow in PageTitle.
+        style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "center", gap: 2, alignSelf: "flex-end", paddingBottom: 2 }}
       >
         <Icon name={isRTL ? "chevronRight" : "chevronLeft"} size={t.icon.xs} color={t.color.primary} />
         <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>Back</Text>
