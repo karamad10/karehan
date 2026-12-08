@@ -67,7 +67,7 @@ export function RunningCosts() {
             {RUNNING_COSTS.map((line) => (
               <tr key={line.service}>
                 <td className="align-top">
-                  <a href={line.pricing} target="_blank" rel="noreferrer" className="font-semibold text-indigo hover:underline">{line.service}</a>
+                  <div className="font-semibold text-indigo">{line.service}</div>
                   <div className="text-xs text-muted">{line.role}</div>
                 </td>
                 <td className="align-top whitespace-nowrap font-medium">{line.plan}</td>
