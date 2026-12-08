@@ -43,6 +43,7 @@ export function NotificationSettings() {
   const { data, set, isLoading } = useNotificationPreferences();
   const { userId, role } = useAuth();
   const email = useEmailPreferences();
+  const isSeeker = role === "job_seeker";
 
   if (isLoading || !data) {
     return (
@@ -74,30 +75,38 @@ export function NotificationSettings() {
         />
       </SectionCard>
       <SectionCard label="What to notify me about" icon="bell">
-        <Row
-          label="Application updates"
-          sub="Status changes on your applications"
-          value={data.app_status_updates}
-          onChange={(v) => set({ app_status_updates: v })}
-        />
-        <Row
-          label="New applicants"
-          sub="When someone applies to your job"
-          value={data.new_applicants}
-          onChange={(v) => set({ new_applicants: v })}
-        />
-        <Row
-          label="Billing & payments"
-          sub="Trial, renewal, and payment alerts"
-          value={data.billing_alerts ?? true}
-          onChange={(v) => set({ billing_alerts: v })}
-        />
-        <Row
-          label="Job match alerts"
-          sub="When a new job matches one of your saved searches"
-          value={(data as any).job_alerts ?? true}
-          onChange={(v) => set({ job_alerts: v })}
-        />
+        {/* Each side sees only what can happen to it: seekers apply and get
+            job alerts; employers get applicants and billing. */}
+        {isSeeker ? (
+          <Row
+            label="Application updates"
+            sub="Status changes on your applications"
+            value={data.app_status_updates}
+            onChange={(v) => set({ app_status_updates: v })}
+          />
+        ) : (
+          <Row
+            label="New applicants"
+            sub="When someone applies to your job"
+            value={data.new_applicants}
+            onChange={(v) => set({ new_applicants: v })}
+          />
+        )}
+        {isSeeker ? (
+          <Row
+            label="Job match alerts"
+            sub="When a new job matches one of your saved searches"
+            value={(data as any).job_alerts ?? true}
+            onChange={(v) => set({ job_alerts: v })}
+          />
+        ) : (
+          <Row
+            label="Billing & payments"
+            sub="Trial, renewal, and payment alerts"
+            value={data.billing_alerts ?? true}
+            onChange={(v) => set({ billing_alerts: v })}
+          />
+        )}
         <Row label="Expiry reminders · soon" value={false} disabled />
       </SectionCard>
       {role === "job_seeker" && email.data ? (

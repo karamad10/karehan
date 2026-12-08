@@ -114,7 +114,10 @@ export default function EditDetails() {
   };
   const countryLabel = (code: string) => {
     const c = COUNTRY_BY_CODE[code];
-    return c ? `${c.flag} ${i18n.language === "ar" ? c.ar : c.en}` : code;
+    if (!c) return code;
+    const name = i18n.language === "ar" ? c.ar : c.en;
+    // Refresh is type-led and avoids emoji (see Flag): the name alone.
+    return t.design === "refresh" ? name : `${c.flag} ${name}`;
   };
 
   const seekerLanguages: { id: string; name: string; level: string }[] = data?.languages ?? [];
