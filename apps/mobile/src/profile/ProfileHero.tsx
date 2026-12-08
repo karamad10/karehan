@@ -252,14 +252,19 @@ export function ProfileHero({
 }
 
 /** One count in the hero's stat row. Reads as "128 Followers", inline. */
-function ProfileStat({ value, label, onPress }: { value: number; label: string; onPress?: () => void }) {
+function ProfileStat({ value, label, onPress, compact }: { value: number; label: string; onPress?: () => void; compact?: boolean }) {
   const t = useTheme();
   const { isRTL, t: tr } = useI18n();
   const body = (
     <View style={{ flexDirection: isRTL ? "row-reverse" : "row", alignItems: "baseline", gap: t.spacing.xs }}>
       <Text
         raw
-        style={{ fontFamily: t.font.family.uiBold, fontSize: t.font.size.title, lineHeight: t.font.line.title, color: t.color.ink }}
+        style={{
+          fontFamily: t.font.family.uiBold,
+          fontSize: compact ? t.font.size.body : t.font.size.title,
+          lineHeight: compact ? t.font.line.meta : t.font.line.title,
+          color: t.color.ink,
+        }}
       >
         {String(value)}
       </Text>
@@ -274,7 +279,8 @@ function ProfileStat({ value, label, onPress }: { value: number; label: string; 
       accessibilityRole="button"
       accessibilityLabel={`${tr(label)}: ${value}`}
       onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
+      hitSlop={compact ? { top: 6, bottom: 6, left: 8, right: 8 } : undefined}
+      style={({ pressed }) => ({ minHeight: compact ? 32 : 44, justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
     >
       {body}
     </Pressable>
@@ -373,33 +379,40 @@ function EditorialHero({
         </View>
       </View>
 
-      {subtitle || location ? (
-        <View style={{ gap: 4, alignItems: align }}>
-          {subtitle ? (
-            <Text raw style={{ color: t.color.ink, fontSize: t.font.size.body, lineHeight: t.font.line.body, textAlign }}>
-              {subtitle}
-            </Text>
-          ) : null}
-          {location ? (
-            <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.xs }}>
-              <Icon name="location" size={t.icon.xs} color={t.color.muted} />
-              <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>{location}</Text>
-            </View>
-          ) : null}
-        </View>
+      {/* One strip under the picture, ruled above and below: where they are,
+          then the network counts. Keeps the name row uncluttered. */}
+      <View
+        style={{
+          flexDirection: row,
+          alignItems: "center",
+          flexWrap: "wrap",
+          columnGap: t.spacing.md,
+          borderTopWidth: 1,
+          borderBottomWidth: 1,
+          borderColor: t.color.line,
+          paddingVertical: 2,
+        }}
+      >
+        {location ? (
+          <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.xs, minHeight: 32 }}>
+            <Icon name="location" size={t.icon.xs} color={t.color.muted} />
+            <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>{location}</Text>
+          </View>
+        ) : null}
+        <ProfileStat value={followers} label="Followers" onPress={onFollowers} compact />
+        <ProfileStat value={following} label="Following" onPress={onFollowing} compact />
+      </View>
+
+      {subtitle ? (
+        <Text raw style={{ color: t.color.ink, fontSize: t.font.size.body, lineHeight: t.font.line.body, textAlign, alignSelf: "stretch" }}>
+          {subtitle}
+        </Text>
       ) : null}
 
       <Bio text={bio} onEdit={onEditBio} />
 
-      <View style={{ gap: t.spacing.sm, borderTopWidth: 1, borderTopColor: t.color.line, paddingTop: t.spacing.xs }}>
-        <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.lg }}>
-          <ProfileStat value={followers} label="Followers" onPress={onFollowers} />
-          <ProfileStat value={following} label="Following" onPress={onFollowing} />
-        </View>
-        {/* Actions get their own line: beside the counts they collided with
-            "Following" on narrower phones. */}
-        {children ? <View style={{ alignItems: isRTL ? "flex-end" : "flex-start" }}>{children}</View> : null}
-      </View>
+      {/* Actions (follow, message) on someone else's profile. */}
+      {children ? <View style={{ alignItems: isRTL ? "flex-end" : "flex-start" }}>{children}</View> : null}
     </View>
   );
 }
