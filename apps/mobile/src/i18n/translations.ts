@@ -384,6 +384,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Work at the employer's location": "العمل في موقع صاحب العمل",
     "Saved jobs": "الوظائف المحفوظة",
     "Save job": "حفظ الوظيفة",
+    "Job saved": "تم حفظ الوظيفة",
     Apply: "تقديم",
     Withdraw: "سحب الطلب",
     "Withdrawing…": "جارٍ السحب…",

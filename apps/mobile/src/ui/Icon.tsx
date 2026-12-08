@@ -35,7 +35,9 @@ export const icons = {
   billing: { ios: "creditcard", android: "credit_card", web: "credit_card" },
   chart: { ios: "chart.bar", android: "bar_chart", web: "bar_chart" },
   signout: { ios: "rectangle.portrait.and.arrow.right", android: "logout", web: "logout" },
-  bookmark: { ios: "bookmark", android: "bookmark", web: "bookmark" },
+  bookmark: { ios: "bookmark", android: "bookmark_border", web: "bookmark_border" },
+  /** A saved item: the solid version of `bookmark`, so saved vs not saved reads at a glance. */
+  bookmarkFilled: { ios: "bookmark.fill", android: "bookmark", web: "bookmark" },
   globe: { ios: "globe", android: "language", web: "language" },
   pause: { ios: "pause.circle", android: "pause_circle", web: "pause_circle" },
   play: { ios: "play.circle", android: "play_circle", web: "play_circle" },
@@ -89,7 +91,8 @@ export function Icon({
   // Design experiment: thin outline icons in the Refresh look.
   if (t.design === "refresh") {
     const Glyph = PHOSPHOR_BY_NAME[name === "next" && isRTL ? "chevronLeft" : name];
-    if (Glyph) return <Glyph size={size} color={String(color ?? t.color.muted)} weight="regular" />;
+    const weight = name.endsWith("Filled") ? "fill" : "regular";
+    if (Glyph) return <Glyph size={size} color={String(color ?? t.color.muted)} weight={weight} />;
   }
   return (
     <SymbolView

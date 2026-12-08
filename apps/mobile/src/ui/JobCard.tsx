@@ -193,7 +193,7 @@ export const JobCard = memo(function JobCard({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={i18n.t("Save job")}
+          accessibilityLabel={i18n.t(bookmarked ? "Job saved" : "Save job")}
           accessibilityState={{ selected: bookmarked }}
           onPress={() => {
             tapLight();
@@ -201,7 +201,11 @@ export const JobCard = memo(function JobCard({
           }}
           hitSlop={12}
         >
-          <Icon name="bookmark" size={t.icon.md} color={bookmarked ? t.color.primary : t.color.subtle} />
+          <Icon
+            name={bookmarked ? "bookmarkFilled" : "bookmark"}
+            size={t.icon.md}
+            color={bookmarked ? t.color.primary : t.color.subtle}
+          />
         </Pressable>
       </View>
 

@@ -95,6 +95,7 @@ export const PHOSPHOR_BY_NAME: Record<string, PhosphorIcon> = {
   chart: ChartBar,
   signout: SignOut,
   bookmark: BookmarkSimple,
+  bookmarkFilled: BookmarkSimple,
   globe: Globe,
   pause: PauseCircle,
   play: PlayCircle,
