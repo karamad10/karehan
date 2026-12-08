@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 import { useTheme } from "../theme/useTheme";
+import { themes, themesArabic } from "../theme/tokens";
 import { Text } from "../ui/Text";
 import { useI18n } from "../i18n/useI18n";
 
@@ -23,6 +24,7 @@ function GoogleG({ size = 18 }: { size?: number }) {
 export function GoogleSignInButton({ onPress, loading, disabled }: { onPress: () => void; loading?: boolean; disabled?: boolean }) {
   const t = useTheme();
   const i18n = useI18n();
+  const dark = t === themes.dark || t === themesArabic.dark;
   const label = i18n.t("Continue with Google");
   return (
     <Pressable
@@ -35,19 +37,20 @@ export function GoogleSignInButton({ onPress, loading, disabled }: { onPress: ()
         height: 48,
         borderRadius: t.radius.md,
         borderWidth: 1,
-        borderColor: t.color.line,
-        backgroundColor: t.color.surface,
+        // Always white, like Apple's: outlined in black on light, plain on dark.
+        borderColor: dark ? "#FFFFFF" : "#000000",
+        backgroundColor: "#FFFFFF",
         alignItems: "center",
         justifyContent: "center",
         opacity: disabled && !loading ? 0.5 : pressed ? 0.85 : 1,
       })}
     >
       {loading ? (
-        <ActivityIndicator color={t.color.ink} />
+        <ActivityIndicator color="#000000" />
       ) : (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <GoogleG size={t.icon.md} />
-          <Text raw style={{ color: t.color.ink, fontSize: 18, lineHeight: 24, fontFamily: t.font.family.uiBold }}>{label}</Text>
+          <Text raw style={{ color: "#000000", fontSize: 18, lineHeight: 24, fontFamily: t.font.family.uiBold }}>{label}</Text>
         </View>
       )}
     </Pressable>

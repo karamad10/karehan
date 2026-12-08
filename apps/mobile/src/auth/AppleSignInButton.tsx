@@ -4,7 +4,11 @@ import { useTheme } from "../theme/useTheme";
 import { themes, themesArabic } from "../theme/tokens";
 
 /**
- * Sign in with Apple, iOS only. App Store Guideline 4.8 requires it wherever
+ * Sign in with Apple, iOS only. Apple allows only black, white or
+ * white-with-outline: white-outline in light mode (a pair with the Google
+ * button, leaving the brand green the one filled button), solid white in dark
+ * (Google's button turns white there too).
+ * App Store Guideline 4.8 requires it wherever
  * Google sign-in is offered, and Apple's own button is used so the label, logo
  * and localisation follow the HIG without review risk.
  *
@@ -21,7 +25,7 @@ export function AppleSignInButton({ onPress, disabled }: { onPress: () => void; 
       buttonStyle={
         dark
           ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
-          : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+          : AppleAuthentication.AppleAuthenticationButtonStyle.WHITE_OUTLINE
       }
       cornerRadius={t.radius.md}
       style={{ height: 48, width: "100%", opacity: disabled ? 0.5 : 1 }}
