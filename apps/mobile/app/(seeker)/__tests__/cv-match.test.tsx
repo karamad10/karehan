@@ -108,7 +108,7 @@ it("asks for consent before the first read, then sends it", async () => {
   const find = screen.getByText("Find my matches");
   fireEvent.press(find);
   expect(mockExtract).not.toHaveBeenCalled();
-  fireEvent.press(screen.getByText(/TalentSouq's AI \(Claude, by Anthropic\) reads my CV/));
+  fireEvent.press(screen.getByText(/TalentSouq's AI reads my CV/));
   fireEvent.press(screen.getByText("Find my matches"));
   await waitFor(() => expect(mockExtract).toHaveBeenCalledWith(true));
 });
