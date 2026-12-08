@@ -1,5 +1,7 @@
+import { COUNTRY_BY_CODE } from "@talentsouq/shared";
 import { Panel } from "@/components/ui";
 import { setJobMatchEmailSettings } from "./actions";
+import { DEFAULT_JOB_MATCH_COUNTRIES } from "./jobMatchDefaults";
 
 export type JobMatchEmailSettings = {
   enabled: boolean;
@@ -7,6 +9,8 @@ export type JobMatchEmailSettings = {
   maxJobs: number;
   iosStoreUrl: string | null;
   androidStoreUrl: string | null;
+  /** Countries candidates can pick as preferred locations (ISO codes). */
+  countries: string[];
 };
 
 export type JobMatchEmailWeek = { week: string; sent: number; opened: number; clicked: number; applications: number };
@@ -17,6 +21,7 @@ export const JOB_MATCH_SETTING_KEYS = [
   "job_match_max_jobs",
   "ios_store_url",
   "android_store_url",
+  "job_match_countries",
 ] as const;
 
 export function jobMatchSettingsFrom(map: Record<string, unknown>): JobMatchEmailSettings {
@@ -28,6 +33,9 @@ export function jobMatchSettingsFrom(map: Record<string, unknown>): JobMatchEmai
     maxJobs: num(map.job_match_max_jobs, 10),
     iosStoreUrl: str(map.ios_store_url),
     androidStoreUrl: str(map.android_store_url),
+    countries: Array.isArray(map.job_match_countries) && map.job_match_countries.length
+      ? map.job_match_countries.filter((c): c is string => typeof c === "string")
+      : DEFAULT_JOB_MATCH_COUNTRIES,
   };
 }
 
@@ -117,6 +125,22 @@ export function JobMatchEmails({ weeks, settings }: { weeks: JobMatchEmailWeek[]
             Google Play link
             <input type="url" name="android_store_url" placeholder="Empty: the website's download page" defaultValue={settings.androidStoreUrl ?? ""} className="field" />
           </label>
+        </div>
+        <label className="flex flex-col gap-1 text-sm font-medium text-ink">
+          Countries candidates can choose
+          <input
+            type="text"
+            name="countries"
+            defaultValue={settings.countries.join(", ")}
+            placeholder={DEFAULT_JOB_MATCH_COUNTRIES.join(", ")}
+            className="field"
+          />
+          <span className="text-xs font-normal text-muted">
+            Two-letter country codes, separated by commas (AE United Arab Emirates, SA Saudi Arabia, EG Egypt…). &quot;Anywhere&quot; is always offered. Now:{" "}
+            {settings.countries.map((c) => COUNTRY_BY_CODE[c]?.en ?? c).join(", ")}.
+          </span>
+        </label>
+        <div>
           <button className="btn-primary" type="submit">Save</button>
         </div>
       </form>

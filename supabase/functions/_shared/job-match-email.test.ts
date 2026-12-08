@@ -62,6 +62,19 @@ test("locationAllowed: remote, anywhere, chosen countries, home country", () => 
   assert.equal(locationAllowed(home, onsite("Unknown place")), false);
 });
 
+test("locationAllowed: willing to relocate adds the GCC, only when no countries are chosen", () => {
+  const onsite = (t: string) => ({ locationText: t, locationMode: "on_site" as const });
+  const mover = { preferredCountries: [], preferredCities: [], homeCountry: "SY", willingToRelocate: true };
+  assert.equal(locationAllowed(mover, onsite("Riyadh, Saudi Arabia")), true);
+  assert.equal(locationAllowed(mover, onsite("Doha, Qatar")), true);
+  assert.equal(locationAllowed(mover, onsite("Damascus, Syria")), true); // home still counts
+  assert.equal(locationAllowed(mover, onsite("Cairo, Egypt")), false); // GCC only
+  const chose = { preferredCountries: ["AE"], preferredCities: [], homeCountry: "SY", willingToRelocate: true };
+  assert.equal(locationAllowed(chose, onsite("Riyadh, Saudi Arabia")), false); // their own list wins
+  const stays = { preferredCountries: [], preferredCities: [], homeCountry: "SY", willingToRelocate: false };
+  assert.equal(locationAllowed(stays, onsite("Riyadh, Saudi Arabia")), false);
+});
+
 test("who gets an email", () => {
   assert.equal(hasEnoughToMatch({ headline: "Accountant", skillCount: 0 }), true);
   assert.equal(hasEnoughToMatch({ headline: "  ", skillCount: 2 }), false);
@@ -197,6 +210,19 @@ test("renderEmail (Arabic): RTL, Arabic strings, no-name greeting, see-all and n
   assert.match(html, /عرض كل الوظائف المناسبة/);
   assert.match(html, /أضف مهاراتك/);
   assert.match(html, /إلغاء الاشتراك/);
+});
+
+test("renderEmail: the first email opens with why it came and a way to stop it", () => {
+  const first = renderEmail({ ...base, lang: "en", first: true, jobs: [job()] });
+  assert.match(first.html, /You're receiving job matches based on your TalentSouq profile\. <a href="https:\/\/x\.supabase\.co\/functions\/v1\/email-unsubscribe\?t=tok"[^>]*>Turn them off<\/a>/);
+  assert.ok(first.html.indexOf("You're receiving") < first.html.indexOf("Hi Layla"));
+  assert.match(first.text, /^You're receiving job matches based on your TalentSouq profile\. Turn them off: https:/);
+  const ar = renderEmail({ ...base, lang: "ar", first: true, jobs: [job()] });
+  assert.match(ar.html, /تصلك هذه الوظائف بناءً على ملفك في TalentSouq\./);
+  assert.match(ar.html, />إيقافها</);
+  const later = renderEmail({ ...base, lang: "en", jobs: [job()] });
+  assert.doesNotMatch(later.html, /You're receiving/);
+  assert.doesNotMatch(later.text, /You're receiving/);
 });
 
 test("renderEmail escapes what employers typed", () => {

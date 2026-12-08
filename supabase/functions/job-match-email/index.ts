@@ -119,6 +119,7 @@ type SeekerRow = {
     completeness_pct: number | null;
     preferred_countries: string[] | null;
     preferred_cities: string[] | null;
+    willing_to_relocate: boolean | null;
     job_seeker_skills: { skills: { name: string } | null }[] | null;
   } | null;
 };
@@ -264,7 +265,7 @@ Deno.serve(async (req) => {
     let q = admin
       .from("profiles")
       .select(
-        "id, email, full_name, language, last_active_at, email_preferences(job_match_email, job_match_frequency, unsubscribe_token), job_seeker_profiles(headline, location, country_code, visa_status, education_level, total_experience_years, desired_salary, desired_salary_currency, completeness_pct, preferred_countries, preferred_cities, job_seeker_skills(skills(name)))",
+        "id, email, full_name, language, last_active_at, email_preferences(job_match_email, job_match_frequency, unsubscribe_token), job_seeker_profiles(headline, location, country_code, visa_status, education_level, total_experience_years, desired_salary, desired_salary_currency, completeness_pct, preferred_countries, preferred_cities, willing_to_relocate, job_seeker_skills(skills(name)))",
       )
       .eq("role", "job_seeker")
       .eq("status", "active")
@@ -315,6 +316,7 @@ Deno.serve(async (req) => {
           preferredCountries: p.preferred_countries ?? [],
           preferredCities: p.preferred_cities ?? [],
           homeCountry: p.country_code ?? countryOf(p.location),
+          willingToRelocate: p.willing_to_relocate === true,
         };
         const candidate: MatchCandidate = {
           title: p.headline,
@@ -363,6 +365,8 @@ Deno.serve(async (req) => {
             androidUrl: settings.androidUrl,
             logoUrl: `${SITE}/brand/email-logo.png`,
             nudge: (p.completeness_pct ?? 0) < NUDGE_BELOW,
+            // Nothing emailed before: this is their first one.
+            first: emailed.length === 0,
             now,
           });
 

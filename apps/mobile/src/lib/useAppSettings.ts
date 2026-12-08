@@ -42,3 +42,17 @@ export function useQuickHireSettings(): { loading: boolean; enabled: boolean; pa
     paidOnly: settings.data?.["quick_hire_paid_only"] === true,
   };
 }
+
+/** The countries a candidate can pick as preferred work locations (admin setting). */
+export const DEFAULT_WORK_COUNTRIES = ["AE", "SA", "QA", "KW", "BH", "OM", "SY"] as const;
+
+/**
+ * The admin's list of preferred-location countries (ISO codes), or the
+ * default Gulf + Syria list until it loads or if it is empty or malformed.
+ */
+export function useWorkCountries(): string[] {
+  const settings = useAppSettings();
+  const v = settings.data?.["job_match_countries"];
+  const codes = Array.isArray(v) ? v.filter((c): c is string => typeof c === "string" && /^[A-Z]{2}$/.test(c)) : [];
+  return codes.length ? codes : [...DEFAULT_WORK_COUNTRIES];
+}

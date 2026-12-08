@@ -80,6 +80,40 @@ describe("email preferences", () => {
   });
 });
 
+describe("sign-up choice and country list (team answers)", () => {
+  const signUp = async (meta: Record<string, unknown>) => {
+    const { data, error } = await admin.auth.admin.createUser({
+      email: `${Math.random().toString(36).slice(2)}@example.com`,
+      password: "Sup3rSecret",
+      email_confirm: true,
+      user_metadata: meta,
+    });
+    if (error) throw error;
+    return data.user!.id;
+  };
+  const prefsOf = async (id: string) =>
+    (await admin.from("email_preferences").select("job_match_email, unsubscribed_at").eq("user_id", id).maybeSingle()).data;
+
+  it("a seeker who switches the emails off at sign-up starts with them off", async () => {
+    const id = await signUp({ role: "job_seeker", job_match_email: false });
+    const p = await prefsOf(id);
+    expect(p?.job_match_email).toBe(false);
+    expect(p?.unsubscribed_at).not.toBeNull();
+  });
+
+  it("left on (or not asked), no row is made: the default is on", async () => {
+    expect(await prefsOf(await signUp({ role: "job_seeker", job_match_email: true }))).toBeNull();
+    expect(await prefsOf(await signUp({ role: "job_seeker" }))).toBeNull();
+    expect(await prefsOf(await signUp({ role: "employer", job_match_email: false }))).toBeNull();
+  });
+
+  it("signed-in users can read the admin's country list", async () => {
+    const s = await makeUser("job_seeker");
+    const { data } = await s.client.from("app_settings").select("value").eq("key", "job_match_countries").single();
+    expect(Array.isArray(data!.value)).toBe(true);
+  });
+});
+
 describe("sends, clicks and the email source", () => {
   it("send records are server-only; admin-only RPCs refuse users", async () => {
     const s = await makeUser("job_seeker");

@@ -4,8 +4,11 @@ import { inArabic } from "../../../src/i18n/testing";
 
 const mockSignUpWithEmail = jest.fn(async () => ({}));
 const mockSignInWithOAuth = jest.fn(async () => ({}));
+const mockTurnOff = jest.fn(async () => {});
 const mockPush = jest.fn();
-jest.mock("../../../src/auth/useAuth", () => ({ useAuth: () => ({ signUpWithEmail: mockSignUpWithEmail, signInWithOAuth: mockSignInWithOAuth }) }));
+jest.mock("../../../src/auth/useAuth", () => ({
+  useAuth: () => ({ signUpWithEmail: mockSignUpWithEmail, signInWithOAuth: mockSignInWithOAuth, turnOffJobMatchEmails: mockTurnOff }),
+}));
 let mockParams: Record<string, string> = { role: "job_seeker" };
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => mockParams }));
 
@@ -157,4 +160,57 @@ it("won't create an account, by email or Apple/Google, until the Terms are agree
   expect(screen.queryByText("Please agree to the Terms of Use to create an account.")).toBeNull();
   fireEvent.press(screen.getByText("Continue with Google"));
   await waitFor(() => expect(mockSignInWithOAuth).toHaveBeenCalled());
+});
+
+describe("Send me daily job matches by email (v3, team answer Q2)", () => {
+  const fill = () => {
+    fireEvent.changeText(screen.getByLabelText("Full name"), "Sahar Kassis");
+    fireEvent.changeText(screen.getByLabelText("Email"), "new@b.com");
+    fireEvent.changeText(screen.getByLabelText("Password"), "Sup3rSecret");
+    agree();
+  };
+
+  it("is on by default for a job seeker and passed with the email sign-up", async () => {
+    render(<SignUpScreen />);
+    expect(screen.getByLabelText("Send me daily job matches by email").props.value).toBe(true);
+    fill();
+    fireEvent.press(screen.getByText("Create account"));
+    await waitFor(() => expect(mockSignUpWithEmail).toHaveBeenCalled());
+    expect(mockSignUpWithEmail.mock.calls[0] as unknown[]).toEqual(["new@b.com", "Sup3rSecret", "job_seeker", undefined, "Sahar Kassis", true]);
+  });
+
+  it("switched off: the email sign-up says so, and Apple/Google turns it off once signed in", async () => {
+    render(<SignUpScreen />);
+    fireEvent(screen.getByLabelText("Send me daily job matches by email"), "valueChange", false);
+    fill();
+    fireEvent.press(screen.getByText("Create account"));
+    await waitFor(() => expect(mockSignUpWithEmail).toHaveBeenCalled());
+    expect((mockSignUpWithEmail.mock.calls[0] as unknown[])[5]).toBe(false);
+
+    fireEvent.press(screen.getByText("Continue with Google"));
+    await waitFor(() => expect(mockTurnOff).toHaveBeenCalledTimes(1));
+  });
+
+  it("left on, Apple/Google sign-up changes nothing", async () => {
+    render(<SignUpScreen />);
+    agree();
+    fireEvent.press(screen.getByText("Continue with Google"));
+    await waitFor(() => expect(mockSignInWithOAuth).toHaveBeenCalled());
+    expect(mockTurnOff).not.toHaveBeenCalled();
+  });
+
+  it("isn't shown to employers or recruiters", () => {
+    mockParams = { role: "employer" };
+    const { unmount } = render(<SignUpScreen />);
+    expect(screen.queryByLabelText("Send me daily job matches by email")).toBeNull();
+    unmount();
+    mockParams = { role: "employer", kind: "individual" };
+    render(<SignUpScreen />);
+    expect(screen.queryByLabelText("Send me daily job matches by email")).toBeNull();
+  });
+
+  it("reads in Arabic", () => {
+    render(inArabic(<SignUpScreen />));
+    expect(screen.getByText("أرسلوا لي الوظائف المناسبة يومياً عبر البريد")).toBeOnTheScreen();
+  });
 });

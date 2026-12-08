@@ -83,14 +83,20 @@ export type LocationPrefs = {
   preferredCities: string[];
   /** ISO code from the profile, or parsed from its location text. */
   homeCountry: string | null;
+  /** With no countries chosen, "willing to relocate" opens up the whole Gulf. */
+  willingToRelocate?: boolean;
 };
+
+/** The six GCC countries "willing to relocate" adds (team answer, v3 Q8). */
+export const GCC = ["AE", "SA", "QA", "KW", "BH", "OM"] as const;
 
 export type JobPlace = { locationText: string | null; locationMode: "on_site" | "remote" | "hybrid" | null };
 
 /**
  * Whether a job is somewhere the candidate wants to work. Remote jobs always
  * are; "Anywhere" takes everything; otherwise the job's country must be one
- * they chose, or their home country when they chose none.
+ * they chose, or their home country when they chose none (plus every GCC
+ * country when they're willing to relocate).
  */
 export function locationAllowed(prefs: LocationPrefs, job: JobPlace): boolean {
   if (job.locationMode === "remote") return true;
@@ -99,6 +105,7 @@ export function locationAllowed(prefs: LocationPrefs, job: JobPlace): boolean {
   const jobCountry = countryOf(job.locationText);
   if (!jobCountry) return false;
   if (chosen.length) return chosen.includes(jobCountry);
+  if (prefs.willingToRelocate && (GCC as readonly string[]).includes(jobCountry)) return true;
   return prefs.homeCountry ? prefs.homeCountry.toUpperCase() === jobCountry : false;
 }
 
@@ -294,6 +301,8 @@ export type EmailInput = {
   androidUrl: string;
   logoUrl: string;
   nudge: boolean;
+  /** The candidate's first job match email: it opens by saying why it came and how to stop it. */
+  first?: boolean;
   now: number;
 };
 
@@ -317,6 +326,8 @@ const T = {
     nudge: "Add your skills and experience to get better matches.",
     nudgeLink: "Complete your profile",
     why: "You're getting this because job match emails are on for your TalentSouq account.",
+    intro: "You're receiving job matches based on your TalentSouq profile.",
+    introOff: "Turn them off",
     manage: "Manage email settings",
     unsub: "Unsubscribe",
     apps: "Get the app",
@@ -330,6 +341,8 @@ const T = {
     nudge: "أضف مهاراتك وخبراتك لتحصل على وظائف أنسب.",
     nudgeLink: "أكمل ملفك",
     why: "تصلك هذه الرسالة لأن رسائل الوظائف المناسبة مفعّلة في حسابك على TalentSouq.",
+    intro: "تصلك هذه الوظائف بناءً على ملفك في TalentSouq.",
+    introOff: "إيقافها",
     manage: "إدارة إعدادات البريد",
     unsub: "إلغاء الاشتراك",
     apps: "حمّل التطبيق",
@@ -401,6 +414,7 @@ export function renderEmail(input: EmailInput): { subject: string; html: string;
       </td>
     </tr></table>
   </td></tr>
+  ${input.first ? `<tr><td style="padding:0 4px 12px 4px;text-align:${align};color:${C.muted};font:400 14px/20px Arial,Helvetica,sans-serif">${t.intro} <a href="${esc(input.unsubscribeUrl)}" style="color:${C.ink}">${t.introOff}</a></td></tr>` : ""}
   <tr><td style="padding:0 4px 16px 4px;text-align:${align};color:${C.ink};font:600 20px/28px Arial,Helvetica,sans-serif">${esc(t.greeting(name))}</td></tr>
   <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${input.jobs.map((j) => jobCard(j, input)).join("")}</table></td></tr>
   ${input.more ? `<tr><td align="center" style="padding:8px 0 4px 0"><a href="${esc(`${input.siteUrl}/jobs?src=email&s=${encodeURIComponent(input.sendId)}`)}" style="display:inline-block;padding:12px 22px;border-radius:6px;background:${C.ink};color:#FFFFFF;text-decoration:none;font:600 15px/20px Arial,Helvetica,sans-serif">${t.seeAll}</a></td></tr>` : ""}
@@ -415,6 +429,7 @@ export function renderEmail(input: EmailInput): { subject: string; html: string;
 </body></html>`;
 
   const lines = [
+    ...(input.first ? [`${t.intro} ${t.introOff}: ${input.unsubscribeUrl}`, ""] : []),
     t.greeting(name),
     "",
     ...input.jobs.flatMap((j) => [

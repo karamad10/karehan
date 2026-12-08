@@ -22,6 +22,7 @@ import { errorText } from "../../src/lib/userError";
 import { countryNameOptions } from "../../src/lib/countryOptions";
 import { supabase } from "../../src/lib/supabase";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
+import { useWorkCountries } from "../../src/lib/useAppSettings";
 import {
   addCertification,
   fetchLanguages,
@@ -33,7 +34,6 @@ import type { LanguageLevel } from "@talentsouq/shared";
 
 const CURRENCIES = ["AED", "SAR", "QAR", "KWD", "BHD", "OMR", "USD"] as const;
 /** Where job match emails look (v3). "*" is Anywhere; none chosen means the home country. */
-const WORK_COUNTRIES = ["AE", "SA", "QA", "KW", "BH", "OM", "SY"] as const;
 const ANYWHERE = "*";
 const MAX_CITIES = 10;
 
@@ -100,6 +100,11 @@ export default function EditDetails() {
   };
   const opts = <T extends string>(values: readonly T[], labels: Record<T, string>) =>
     values.map((v) => ({ value: v, label: i18n.t(labels[v]) }));
+
+  // The admin's list, plus any country the candidate already picked that the
+  // admin has since removed (so they can still see it and switch it off).
+  const adminCountries = useWorkCountries();
+  const workCountries = [...adminCountries, ...form.preferred_countries.filter((c) => c !== ANYWHERE && !adminCountries.includes(c))];
 
   const toggleCountry = (code: string) => {
     const cur = form.preferred_countries;
@@ -218,11 +223,11 @@ export default function EditDetails() {
       </FormSection>
       <FormSection title="Where you want to work">
         <Text style={{ fontSize: t.font.size.meta, color: t.color.muted }}>
-          {i18n.t("Job match emails only include jobs in these countries. Remote jobs are always included.")}
+          {i18n.t("Job match emails only include jobs in these countries. Remote jobs are always included. Pick none to get jobs in your home country, plus every Gulf country if you're willing to relocate.")}
         </Text>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", flexWrap: "wrap", gap: 7 }}>
           <Chip label={i18n.t("Anywhere")} selected={form.preferred_countries.includes(ANYWHERE)} onPress={() => toggleCountry(ANYWHERE)} />
-          {WORK_COUNTRIES.map((code) => (
+          {workCountries.map((code) => (
             <Chip key={code} label={countryLabel(code)} selected={form.preferred_countries.includes(code)} onPress={() => toggleCountry(code)} />
           ))}
         </View>

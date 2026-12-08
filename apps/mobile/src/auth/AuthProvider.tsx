@@ -29,6 +29,8 @@ type AuthValue = {
     role: SignupRole,
     accountKind?: AccountKind,
     fullName?: string,
+    /** Seekers: false when they switched the job match emails off at sign-up. */
+    jobMatchEmail?: boolean,
   ) => Promise<{ error?: string }>;
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
   requestPasswordReset: (email: string) => Promise<{ error?: string }>;
@@ -41,6 +43,8 @@ type AuthValue = {
   deleteAccount: () => Promise<{ error?: string }>;
   completeOnboarding: () => Promise<{ error?: string }>;
   signInWithOAuth: (b: SocialButton, role?: SignupRole) => Promise<{ error?: string }>;
+  /** Switch the signed-in user's job match emails off (sign-up choice after Apple/Google). */
+  turnOffJobMatchEmails: () => Promise<void>;
 };
 
 export const AuthContext = createContext<AuthValue | null>(null);
@@ -329,7 +333,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     userId: sessionUserId,
     retryProfileLoad,
     pendingVerificationEmail,
-    signUpWithEmail: async (email, password, role, accountKind, fullName) => {
+    signUpWithEmail: async (email, password, role, accountKind, fullName, jobMatchEmail) => {
       const cleanEmail = email.trim().toLowerCase();
       // emailRedirectTo deep-links the confirmation email back into the app so
       // tapping the link confirms and signs the user in on-device.
@@ -346,6 +350,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             role,
             ...(accountKind ? { account_kind: accountKind } : {}),
             ...(fullName?.trim() ? { full_name: fullName.trim().slice(0, 120) } : {}),
+            // Read by email_prefs_from_signup() (migration 20261209120000): the profile starts with the emails off.
+            ...(jobMatchEmail === false ? { job_match_email: false } : {}),
           },
           emailRedirectTo,
         },
@@ -430,6 +436,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .eq("id", uid);
       if (!error) setProfile((prev) => (prev ? { ...prev, onboardingCompleted: true } : prev));
       return { error: error ? authErrorMessage(error.message) : undefined };
+    },
+    turnOffJobMatchEmails: async () => {
+      const { error } = await supabase.rpc("set_my_email_prefs", { p_on: false, p_frequency: "daily" });
+      if (error) console.warn("Couldn't save the job match email choice", error.message);
     },
     signInWithOAuth: async (b: SocialButton, role?: SignupRole) => {
       if (b === "apple" && Platform.OS === "ios") {

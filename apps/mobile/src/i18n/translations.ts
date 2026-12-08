@@ -1830,8 +1830,9 @@ export const translations: Record<Language, Record<string, string>> = {
     Daily: "يومياً",
     Weekly: "أسبوعياً",
     "Where you want to work": "أين تريد أن تعمل",
-    "Job match emails only include jobs in these countries. Remote jobs are always included.":
-      "تشمل رسائل الوظائف المناسبة الوظائف في هذه الدول فقط. الوظائف عن بُعد مشمولة دائماً.",
+    "Job match emails only include jobs in these countries. Remote jobs are always included. Pick none to get jobs in your home country, plus every Gulf country if you're willing to relocate.":
+      "تشمل رسائل الوظائف المناسبة الوظائف في هذه الدول فقط. الوظائف عن بُعد مشمولة دائماً. إن لم تختر أي دولة، تصلك وظائف بلدك، ومعها كل دول الخليج إن كنت مستعداً للانتقال.",
+    "Send me daily job matches by email": "أرسلوا لي الوظائف المناسبة يومياً عبر البريد",
     Anywhere: "أي مكان",
     "Preferred cities": "المدن المفضّلة",
     "Dubai, Abu Dhabi": "دبي، أبوظبي",

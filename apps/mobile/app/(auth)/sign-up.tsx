@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Switch, View } from "react-native";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -9,24 +10,29 @@ import {
   type SignUpInput,
   type SignupRole,
 } from "@talentsouq/shared";
-import { Screen, Input, Button, ServerError, FormNotice, AuthHeader, AuthDivider } from "../../src/ui";
+import { Screen, Input, Button, ServerError, FormNotice, AuthHeader, AuthDivider, Text } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
 import { SocialSignInButtons } from "../../src/auth/SocialSignInButtons";
 import { TermsAgreement } from "../../src/auth/TermsAgreement";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
+import { useTheme } from "../../src/theme/useTheme";
 
 export default function SignUpScreen() {
   const { role, kind } = useLocalSearchParams<{ role: SignupRole; kind?: AccountKind }>();
   const accountKind: AccountKind | undefined = kind === "individual" ? "individual" : undefined;
   const router = useRouter();
   const i18n = useI18n();
-  const { signUpWithEmail, signInWithOAuth } = useAuth();
+  const { signUpWithEmail, signInWithOAuth, turnOffJobMatchEmails } = useAuth();
   const [serverError, setServerError] = useState<string>();
   const [notice, setNotice] = useState<{ kind: "sent" | "exists"; email: string }>();
   const [socialProvider, setSocialProvider] = useState<"google" | "apple">();
   const [agreed, setAgreed] = useState(false);
   const [needsAgreement, setNeedsAgreement] = useState(false);
+  // Job seekers only: daily job match emails, on unless they switch it off.
+  const isSeeker = (role ?? "job_seeker") === "job_seeker" && accountKind === undefined;
+  const [jobMatchEmail, setJobMatchEmail] = useState(true);
+  const t = useTheme();
   /** Every way to create an account goes through the Terms first. */
   const requireAgreement = () => {
     if (agreed) return true;
@@ -42,7 +48,14 @@ export default function SignUpScreen() {
     setServerError(undefined);
     setNotice(undefined);
     const email = values.email.trim().toLowerCase();
-    const { error } = await signUpWithEmail(values.email, values.password, values.role, accountKind, values.full_name);
+    const { error } = await signUpWithEmail(
+      values.email,
+      values.password,
+      values.role,
+      accountKind,
+      values.full_name,
+      isSeeker ? jobMatchEmail : undefined,
+    );
     // The sentinel is what GoTrue's anti-enumeration response is decoded into,
     // but a project with enumeration protection off returns the real message —
     // both mean the same thing to the user and neither may be swallowed.
@@ -64,7 +77,11 @@ export default function SignUpScreen() {
     setSocialProvider(provider);
     const { error } = await signInWithOAuth(provider, role ?? "job_seeker");
     setSocialProvider(undefined);
-    if (error) setServerError(error);
+    if (error) return setServerError(error);
+    // Signed in by now: record a "no emails" choice (best effort; it can be changed in Settings).
+    if (isSeeker && !jobMatchEmail) {
+      await turnOffJobMatchEmails();
+    }
   };
 
   return (
@@ -125,6 +142,16 @@ export default function SignUpScreen() {
             onPress={() => router.push("/(auth)/login")}
           />
         </>
+      ) : null}
+      {isSeeker ? (
+        <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <Text style={{ flex: 1, fontSize: t.font.size.meta, color: t.color.ink }}>{i18n.t("Send me daily job matches by email")}</Text>
+          <Switch
+            value={jobMatchEmail}
+            onValueChange={setJobMatchEmail}
+            accessibilityLabel={i18n.t("Send me daily job matches by email")}
+          />
+        </View>
       ) : null}
       <TermsAgreement
         checkbox

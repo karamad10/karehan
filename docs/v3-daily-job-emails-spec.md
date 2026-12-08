@@ -12,13 +12,13 @@ document differently, each decision is one setting or one string to change.
 | # | Topic | Decision |
 |---|---|---|
 | 1 | Who receives it | Candidates whose profile has a **job title (headline) or at least 3 skills**. |
-| 2 | Default | **On** for every candidate, existing and new. Unsubscribe in every email; one line added to the privacy policy (§8). |
+| 2 | Default | **On** for every candidate, existing and new. Unsubscribe in every email; one line added to the privacy policy (§8). *Team, 8 Dec:* the **first** email opens with "You're receiving job matches based on your TalentSouq profile. Turn them off"; sign-up shows a "Send me daily job matches by email" switch, on by default (migration 20261209120000). |
 | 3 | Default frequency | **Daily**. Nothing is sent on days with no new matches. |
 | 4 | Weekly | **Monday**, same send time. |
 | 5 | Send time | **07:00 UAE time for everyone** (cron `0 3 * * *` UTC). |
 | 6 | Preferred locations | **Countries (required to use the feature well) plus optional cities.** |
-| 7 | Country list | UAE, Saudi Arabia, Qatar, Kuwait, Bahrain, Oman, Syria, plus **Anywhere**. Use ISO codes from `packages/shared/src/countries.ts`. |
-| 8 | No preferences set | Match jobs in the candidate's **home country** (`country_code` / `location`) **plus remote jobs**. |
+| 7 | Country list | UAE, Saudi Arabia, Qatar, Kuwait, Bahrain, Oman, Syria, plus **Anywhere**. Use ISO codes from `packages/shared/src/countries.ts`. *Team:* admin-editable → setting `job_match_countries` (Admin → Overview → Job alert emails). |
+| 8 | No preferences set | Match jobs in the candidate's **home country** (`country_code` / `location`) **plus remote jobs**. *Team:* plus **all six GCC countries** when "willing to relocate" is on. |
 | 9 | Remote jobs | Always eligible. |
 | 10 | Minimum match | Score **≥ 60** and relevance **known and ≥ `RELEVANT_MIN` (0.2)**. Setting `job_match_min_score`. |
 | 11 | Exclusions | Jobs the candidate **applied to or saved**; their own jobs; test/demo jobs; hidden jobs; jobs past their deadline. |
@@ -46,7 +46,7 @@ document differently, each decision is one setting or one string to change.
 | 33 | Open tracking | **On** in Resend. **Click tracking stays off** (it routes links through Resend and can stop them opening in the app); clicks are counted by us (§6). |
 | 34 | Existing alerts | App push alerts for saved searches and the weekly AI match push are **unchanged**. |
 | 35 | Employers | Nothing new in v3. |
-| 36 | Kill switch | Setting `job_match_email_enabled`, **off until the test email is approved**. |
+| 36 | Kill switch | Setting `job_match_email_enabled`, **off until the test email is approved**. *Team:* approvers **Karam and Sherehan**; launch first week of January 2027. |
 
 ---
 

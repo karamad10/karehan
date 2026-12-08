@@ -2,6 +2,8 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { COUNTRY_BY_CODE } from "@talentsouq/shared";
+import { DEFAULT_JOB_MATCH_COUNTRIES } from "./jobMatchDefaults";
 
 export async function setGenderPreferenceEnabled(formData: FormData) {
   await requireAdmin();
@@ -66,10 +68,20 @@ export async function setJobMatchEmailSettings(formData: FormData) {
     const v = String(formData.get(k) ?? "").trim();
     return /^https:\/\/\S+$/.test(v) ? v : "";
   };
+  // Known two-letter codes only, deduplicated; an empty box keeps the default list.
+  const countries = [
+    ...new Set(
+      String(formData.get("countries") ?? "")
+        .toUpperCase()
+        .split(/[\s,]+/)
+        .filter((c) => c in COUNTRY_BY_CODE),
+    ),
+  ];
   const now = new Date().toISOString();
   const { error } = await supabaseAdmin()
     .from("app_settings")
     .upsert([
+      { key: "job_match_countries", value: countries.length ? countries : DEFAULT_JOB_MATCH_COUNTRIES, updated_at: now },
       { key: "job_match_email_enabled", value: String(formData.get("enabled")) === "true", updated_at: now },
       { key: "job_match_min_score", value: int("min_score", 0, 100, 60), updated_at: now },
       { key: "job_match_max_jobs", value: int("max_jobs", 1, 20, 10), updated_at: now },
