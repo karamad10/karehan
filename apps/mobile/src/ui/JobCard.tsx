@@ -10,6 +10,7 @@ import { Text } from "./Text";
 import { useI18n } from "../i18n/useI18n";
 import { tapLight } from "../lib/haptics";
 import { jobExperienceLabel } from "../jobs/experience";
+import { AccentEdge } from "./AccentEdge";
 
 const BADGE_TONE: Record<JobBadgeTone, BadgeTone> = {
   apply: "brand",
@@ -33,6 +34,29 @@ export function formatSalary(
   const text = `${currency ?? ""} ${range}`.trim();
   // Isolated left-to-right so "AED" stays before the numbers in an Arabic line.
   return rtl ? `\u2066${text}\u2069` : text;
+}
+
+/** "AED 25–35k / month": the Refresh card's short form. Falls back to full digits under 1,000. */
+export function formatSalaryShort(
+  min: number | null | undefined,
+  max: number | null | undefined,
+  currency: string | null | undefined,
+  period: string | null | undefined,
+  rtl: boolean,
+  tr: (k: string) => string,
+): string | null {
+  if (!min) return null;
+  const k = (v: number) => (v >= 1000 ? `${Math.round(v / 100) / 10}k` : v.toLocaleString("en-US"));
+  const both = max && max !== min;
+  // "25–35k" when both are thousands; the k once, at the end.
+  const range = both
+    ? min >= 1000 && max >= 1000
+      ? `${Math.round(min / 100) / 10}–${k(max)}`
+      : `${k(min)}–${k(max)}`
+    : k(min);
+  const per = period === "month" ? tr("/ month") : period === "year" ? tr("/ year") : period === "hour" ? tr("/ hour") : "";
+  const text = `${currency ?? ""} ${range}`.trim();
+  return rtl ? `\u2066${text}\u2069 ${per}`.trim() : `${text} ${per}`.trim();
 }
 
 /** A 1–5 bucket, stated qualitatively. Rendering it as "83%" would fake precision the data doesn't have. */
@@ -71,6 +95,23 @@ export const JobCard = memo(function JobCard({
   onPress: () => void;
   onBookmark: () => void;
 }) {
+  const t = useTheme();
+  if (t.design === "refresh") {
+    return <RefreshJobCard {...{ job, company, bookmarked, match, onPress, onBookmark }} />;
+  }
+  return <ClassicJobCard {...{ job, company, bookmarked, match, onPress, onBookmark }} />;
+});
+
+type JobCardProps = {
+  job: any;
+  company?: { name?: string | null; logo_url?: string | null; isFeaturedEmployer?: boolean; verified?: boolean } | null;
+  bookmarked: boolean;
+  match?: number;
+  onPress: () => void;
+  onBookmark: () => void;
+};
+
+function ClassicJobCard({ job, company, bookmarked, match = 0, onPress, onBookmark }: JobCardProps) {
   const t = useTheme();
   const i18n = useI18n();
   const row = i18n.isRTL ? "row-reverse" : "row";
@@ -231,4 +272,180 @@ export const JobCard = memo(function JobCard({
       ) : null}
     </Card>
   );
-});
+}
+
+/** "Posted today" / "Posted 3 days ago"; nothing past a month (the date adds little on a card). */
+function postedLabel(iso: string | null | undefined, tr: (k: string, v?: Record<string, string | number>) => string): string | null {
+  if (!iso) return null;
+  const then = new Date(iso).getTime();
+  if (!Number.isFinite(then)) return null;
+  const days = Math.floor((Date.now() - then) / 864e5);
+  if (days <= 0) return tr("Posted today");
+  if (days === 1) return tr("Posted 1 day ago");
+  if (days <= 30) return tr("Posted {n} days ago", { n: days });
+  return null;
+}
+
+/**
+ * Refresh: an editorial listing. A near-square card on a hairline, the company
+ * initial on a cream tile, the title in the display face, then a ruled footer
+ * with the salary on one side and the chips on the other. A Featured listing
+ * carries the orange leading edge the buttons use.
+ */
+function RefreshJobCard({ job, company, bookmarked, match = 0, onPress, onBookmark }: JobCardProps) {
+  const t = useTheme();
+  const i18n = useI18n();
+  const row = i18n.isRTL ? "row-reverse" : "row";
+  const textAlign = i18n.isRTL ? "right" : "left";
+
+  const salary = formatSalaryShort(job.salary_min, job.salary_max, job.salary_currency, job.salary_period, i18n.isRTL, i18n.t);
+  const meta = [
+    job.employment_type ? i18n.t(employmentTypeLabel(job.employment_type) ?? "") : null,
+    job.location_mode ? i18n.t(locationModeLabel(job.location_mode) ?? "") : null,
+    postedLabel(job.created_at, i18n.t),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const badge = jobBadges(job)[0];
+  const match_ = matchLabel(match);
+  const featured = !!job.is_featured;
+  // Featured is the eyebrow and the orange edge; the chip is the apply route.
+  const chip = badge ? i18n.t(badge.label) : null;
+  const hasFooter = !!salary || !!chip || !!match_;
+  const TILE = 52;
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({
+        backgroundColor: t.color.surface,
+        borderWidth: 1,
+        borderColor: t.color.line,
+        borderRadius: t.radius.xs,
+        overflow: "hidden",
+        padding: t.spacing.md,
+        gap: t.spacing.ms,
+        opacity: pressed ? 0.85 : 1,
+        ...(featured ? { [i18n.isRTL ? "borderRightWidth" : "borderLeftWidth"]: 0 } : null),
+      })}
+    >
+      {featured ? <AccentEdge isRTL={i18n.isRTL} inset={1} /> : null}
+
+      <View style={{ flexDirection: row, gap: t.spacing.md, alignItems: "flex-start" }}>
+        <View
+          style={{
+            width: TILE,
+            height: TILE,
+            borderRadius: t.radius.xs,
+            borderWidth: company?.logo_url ? 1 : 0,
+            borderColor: t.color.line,
+            backgroundColor: company?.logo_url ? "#FFFFFF" : t.color.primary,
+            alignItems: "center",
+            justifyContent: "center",
+            padding: company?.logo_url ? 5 : 0,
+            overflow: "hidden",
+          }}
+        >
+          {company?.logo_url ? (
+            <Image source={{ uri: company.logo_url }} contentFit="contain" transition={150} style={{ width: "100%", height: "100%" }} />
+          ) : (
+            <Text raw style={{ fontSize: 24, lineHeight: 30, color: t.color.onPrimary, fontFamily: t.font.family.display }}>
+              {(company?.name?.[0] ?? "?").toUpperCase()}
+            </Text>
+          )}
+        </View>
+
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          {featured ? (
+            <Text
+              raw
+              style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, letterSpacing: 1, color: t.color.accentDeep, fontFamily: t.font.family.uiBold, textAlign }}
+            >
+              {i18n.t("Featured").toUpperCase()}
+            </Text>
+          ) : null}
+          <Text
+            raw
+            numberOfLines={2}
+            style={{ fontSize: 19, lineHeight: 24, fontFamily: t.font.family.display, color: t.color.ink, textAlign }}
+          >
+            {formatJobTitle(job.title)}
+          </Text>
+          <View style={{ flexDirection: row, alignItems: "center", gap: 4, minWidth: 0 }}>
+            <Text raw numberOfLines={1} style={{ flexShrink: 1, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>
+              {[
+                jobCompanyLabel({ companyName: company?.name, isConfidential: job.is_confidential }, i18n.language),
+                formatLocation(job.location_text),
+              ].filter(Boolean).join(" · ")}
+            </Text>
+            {company?.verified ? (
+              <View accessible accessibilityLabel={i18n.t("Verified employer")}>
+                <Icon name="verified" size={t.icon.xs} color={t.color.primary} />
+              </View>
+            ) : null}
+          </View>
+          {meta ? (
+            <Text raw numberOfLines={1} style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted, textAlign }}>
+              {meta}
+            </Text>
+          ) : null}
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={i18n.t(bookmarked ? "Job saved" : "Save job")}
+          accessibilityState={{ selected: bookmarked }}
+          onPress={() => {
+            tapLight();
+            onBookmark();
+          }}
+          hitSlop={12}
+        >
+          <Icon name={bookmarked ? "bookmarkFilled" : "bookmark"} size={t.icon.md} color={bookmarked ? t.color.accent : t.color.ink} />
+        </Pressable>
+      </View>
+
+      {hasFooter ? (
+        // Salary | ★ match ……… apply chip, on a rule under the details.
+        <View
+          style={{
+            flexDirection: row,
+            alignItems: "center",
+            gap: t.spacing.ms,
+            borderTopWidth: 1,
+            borderTopColor: t.color.line,
+            paddingTop: t.spacing.ms,
+          }}
+        >
+          {salary ? (
+            <Text
+              raw
+              numberOfLines={1}
+              style={{ flexShrink: 1, fontSize: t.font.size.body, lineHeight: t.font.line.body, fontFamily: t.font.family.uiBold, color: t.color.accentDeep }}
+            >
+              {salary}
+            </Text>
+          ) : null}
+          {salary && match_ ? <View style={{ width: 1, alignSelf: "stretch", backgroundColor: t.color.line }} /> : null}
+          {match_ ? (
+            <View style={{ flexDirection: row, alignItems: "center", gap: 4, flexShrink: 1 }}>
+              <Text raw style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.accent }}>★</Text>
+              <Text raw numberOfLines={1} style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.accentDeep, fontFamily: t.font.family.uiMedium }}>
+                {i18n.t(match_)}
+              </Text>
+            </View>
+          ) : null}
+          <View style={{ flex: 1 }} />
+          {chip ? (
+            <View style={{ borderWidth: 1, borderColor: t.color.ink, borderRadius: t.radius.xs, paddingHorizontal: 10, paddingVertical: 3 }}>
+              <Text raw style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.ink, fontFamily: t.font.family.uiMedium }}>
+                {chip}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
