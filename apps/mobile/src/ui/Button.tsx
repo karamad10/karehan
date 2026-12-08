@@ -18,7 +18,7 @@ type Props = {
   disabled?: boolean;
   loading?: boolean;
   variant?: Variant;
-  /** `xs`: a compact row action (36pt tall, tap area padded back to 44). */
+  /** `xs`: a compact row action (34pt tall, tap area padded back to 44). */
   size?: "md" | "sm" | "xs";
   /** Stretch to the parent's width, so a column of buttons lines up. */
   fill?: boolean;
@@ -85,7 +85,7 @@ export function Button({
       accessibilityLabel={i18n.t(label)}
       accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
       disabled={disabled || loading}
-      hitSlop={size === "xs" ? 4 : undefined}
+      hitSlop={size === "xs" ? 5 : undefined}
       onPressIn={() => (pressed.value = 1)}
       onPressOut={() => (pressed.value = 0)}
       onPress={() => {
@@ -96,7 +96,7 @@ export function Button({
         {
           // 44 is the platform minimum tap target; `sm` was 38 and shipped
           // below it everywhere it was used.
-          minHeight: size === "xs" ? 36 : size === "sm" ? 44 : 48,
+          minHeight: size === "xs" ? 34 : size === "sm" ? 44 : 48,
           paddingHorizontal: size === "xs" ? t.spacing.sm : size === "sm" ? t.spacing.md : t.spacing.lg,
           alignSelf: fill ? "stretch" : undefined,
           borderRadius: edged ? t.radius.xs : t.radius.md,
@@ -122,7 +122,7 @@ export function Button({
             gap: size === "xs" ? 5 : 7,
           }}
         >
-          {icon ? <Icon name={icon} size={size === "xs" ? 12 : size === "sm" ? 14 : 17} color={fg} /> : null}
+          {icon ? <Icon name={icon} size={size === "xs" ? 11 : size === "sm" ? 14 : 17} color={fg} /> : null}
           <Text
             raw
             numberOfLines={size === "xs" ? 1 : undefined}
@@ -130,7 +130,7 @@ export function Button({
             style={{
               color: fg,
               fontFamily: t.font.family.uiBold,
-              fontSize: size === "md" ? t.font.size.body : t.font.size.meta,
+              fontSize: size === "md" ? t.font.size.body : size === "xs" ? t.font.size.meta - 1 : t.font.size.meta,
               textAlign: "center",
             }}
           >

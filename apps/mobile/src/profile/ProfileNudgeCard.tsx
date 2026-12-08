@@ -19,7 +19,7 @@ const ROUTE_BY_KEY: Record<Exclude<CompletenessSectionKey, "photo">, string> = {
 };
 
 /** Fits the longest action ("Add experience") at the compact button size. */
-const ACTION_WIDTH = 136;
+const ACTION_WIDTH = 124;
 
 export function ProfileNudgeCard({
   input,
@@ -43,12 +43,12 @@ export function ProfileNudgeCard({
   return (
     <Card>
       <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.md }}>
-        <CompletenessRing percent={computeCompleteness(input)} size={56} />
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text raw style={{ fontSize: t.font.size.title, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
+        <CompletenessRing percent={computeCompleteness(input)} size={68} />
+        <View style={{ flex: 1, gap: 2, justifyContent: "center" }}>
+          <Text raw style={{ fontSize: t.font.size.title, lineHeight: t.font.line.title, fontFamily: t.font.family.uiBold, color: t.color.ink }}>
             {tr(pending.length === 1 ? "1 pending action" : "{count} pending actions", { count: pending.length })}
           </Text>
-          <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
+          <Text raw style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>
             {tr("Complete your profile to get better matches.")}
           </Text>
         </View>

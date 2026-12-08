@@ -60,8 +60,9 @@ export function CompletenessRing({
         style={{
           position: "absolute",
           color: t.color.ink,
-          fontSize: t.font.size.meta,
-          lineHeight: t.font.line.meta,
+          // The number grows with the ring so a large ring isn't mostly empty.
+          fontSize: size >= 60 ? t.font.size.title : t.font.size.meta,
+          lineHeight: size >= 60 ? t.font.line.title : t.font.line.meta,
           fontFamily: t.font.family.uiBold,
         }}
       >
