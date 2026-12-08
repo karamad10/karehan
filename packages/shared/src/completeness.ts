@@ -40,6 +40,9 @@ const SECTIONS: { key: CompletenessSectionKey; label: string; action: string; po
   { key: "education", label: "Add education", action: "Add education", points: 10, done: (p) => p.educationCount >= 1 },
 ];
 
+/** How many sections make up a complete profile. */
+export const COMPLETENESS_SECTION_COUNT = SECTIONS.length;
+
 export function computeCompleteness(p: CompletenessInput): number {
   return SECTIONS.reduce((pct, s) => (s.done(p) ? pct + s.points : pct), 0);
 }

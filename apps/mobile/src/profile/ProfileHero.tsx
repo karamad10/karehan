@@ -325,7 +325,7 @@ function EditorialHero({
           onPress={onEditAvatar}
           style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
         >
-          <Avatar uri={avatarUrl} monogram={((monogram ?? name)[0] ?? "?").toUpperCase()} size={76} logo={logo} />
+          <Avatar uri={avatarUrl} monogram={((monogram ?? name)[0] ?? "?").toUpperCase()} size={76} logo={logo} solid />
           {onEditAvatar ? (
             <View
               style={{
@@ -349,12 +349,6 @@ function EditorialHero({
         </Pressable>
 
         <View style={{ flex: 1, minWidth: 0, gap: 2, alignItems: align }}>
-          <Text
-            raw
-            style={{ color: t.color.accentDeep, fontSize: t.font.size.micro, lineHeight: t.font.line.micro, fontFamily: t.font.family.uiMedium, letterSpacing: 0.4 }}
-          >
-            {roleLabel}
-          </Text>
           <Display
             raw
             numberOfLines={2}
@@ -370,6 +364,12 @@ function EditorialHero({
           >
             {name}
           </Display>
+          <Text
+            raw
+            style={{ color: t.color.accentDeep, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, fontFamily: t.font.family.uiMedium }}
+          >
+            {roleLabel}
+          </Text>
         </View>
       </View>
 

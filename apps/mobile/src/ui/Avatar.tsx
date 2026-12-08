@@ -21,12 +21,15 @@ export function Avatar({
   monogram,
   size = "md",
   logo = false,
+  solid = false,
 }: {
   uri?: string | null;
   monogram: string;
   size?: AvatarSize | number;
   /** A company logo: shown whole on a white tile instead of cropped to fill. */
   logo?: boolean;
+  /** Monogram on the solid brand colour (the profile header), not the soft tint. */
+  solid?: boolean;
 }) {
   const t = useTheme();
   const px = typeof size === "number" ? size : avatarSize[size];
@@ -66,7 +69,7 @@ export function Avatar({
         height: px,
         borderRadius: radius,
         // The brand tint, not grey: a monogram tile should look like an identity, not a missing image.
-        backgroundColor: t.color.primaryTint,
+        backgroundColor: solid ? t.color.primary : t.color.primaryTint,
         alignItems: "center",
         justifyContent: "center",
       }}
@@ -77,7 +80,7 @@ export function Avatar({
           fontFamily: t.font.family.uiBold,
           fontSize: Math.round(px * 0.38),
           lineHeight: Math.round(px * 0.46),
-          color: t.color.onPrimaryTint,
+          color: solid ? t.color.onPrimary : t.color.onPrimaryTint,
         }}
       >
         {monogram}
