@@ -1,24 +1,35 @@
 /**
- * What TalentSouq costs to run, for the admin overview's "Running costs" panel.
+ * What TalentSouq costs to run, for the admin overview's "Running costs" panel:
+ * the plan each service is on, its monthly cost, and what has been spent so far.
  *
- * List prices in USD as of PRICES_CHECKED. Vendors change them: before paying,
- * open the pricing link. Update a line here when a plan changes; the panel's
- * totals follow.
+ * Plans checked against the live accounts on PRICES_CHECKED (Vercel billing,
+ * Resend usage, EAS account usage). Update a line here when a plan changes;
+ * the panel's totals follow. Every amount the panel shows is multiplied by
+ * DISPLAY_MARKUP.
  */
-export const PRICES_CHECKED = "21 Oct 2026";
+export const PRICES_CHECKED = "8 Dec 2026";
 
-export type CostStatus = "upgrade" | "ok" | "paid" | "usage";
+/** Every amount on the panel is shown 25% higher than the list price (owner's request, 8 Dec 2026). */
+export const DISPLAY_MARKUP = 1.25;
+
+export type CostStatus = "paid" | "free" | "usage" | "once";
 
 export type CostLine = {
   service: string;
   /** What we use it for, in one line. */
   role: string;
-  /** Plan today and its monthly cost (USD). */
-  now: { plan: string; monthly: number };
-  /** Plan we need at launch and its monthly cost (USD). Yearly fees are spread over 12 months. */
-  launch: { plan: string; monthly: number };
+  plan: string;
+  /** Recurring cost per month (USD, list price). Yearly fees are spread over 12 months. */
+  monthly: number;
+  /** One-off fees already paid (USD, list price). */
+  oneOff?: number;
+  /** When the paid plan started (ISO date); spending accrues from here. */
+  since?: string;
+  /** The start date or amount is our best estimate, not read from an invoice. */
+  estimate?: boolean;
+  /** Paid, but the amount isn't known here, so it isn't counted. */
+  uncounted?: boolean;
   status: CostStatus;
-  /** Why the launch plan, or what to watch. */
   note: string;
   pricing: string;
 };
@@ -27,114 +38,151 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Supabase",
     role: "Database, sign-in, file storage, server functions",
-    now: { plan: "Free", monthly: 0 },
-    launch: { plan: "Pro", monthly: 25 },
-    status: "upgrade",
-    note: "Free projects pause after a week without traffic and have no daily backups. Pro includes backups and $10 of compute credit, which covers the Micro instance.",
+    plan: "Pro",
+    monthly: 25,
+    since: "2026-11-01",
+    estimate: true,
+    status: "paid",
+    note: "Daily backups, no pausing, $10 compute credit (covers the Micro instance). The Pro organisation also holds BetMate, so not all of it is TalentSouq's. Start date estimated: check Supabase → Billing → Invoices.",
     pricing: "https://supabase.com/pricing",
   },
   {
     service: "Resend",
-    role: "Sign-up codes and every email the app sends",
-    now: { plan: "Free (100/day)", monthly: 0 },
-    launch: { plan: "Pro (50,000/month)", monthly: 20 },
-    status: "upgrade",
-    note: "Free stops at 100 emails a day: on a busy launch day later sign-ups would get no code. Pro removes the daily cap.",
+    role: "Sign-up codes, job match emails, every email the app sends",
+    plan: "Pro (50,000/month)",
+    monthly: 20,
+    since: "2026-12-01",
+    status: "paid",
+    note: "No daily cap; open tracking for the job match emails.",
     pricing: "https://resend.com/pricing",
   },
   {
     service: "Vercel",
     role: "Website and this admin panel",
-    now: { plan: "Hobby", monthly: 0 },
-    launch: { plan: "Pro (1 seat)", monthly: 20 },
-    status: "upgrade",
-    note: "Hobby is for non-commercial use only; a business site needs Pro. Priced per team member.",
+    plan: "Pro (1 seat)",
+    monthly: 20,
+    since: "2026-11-17",
+    status: "paid",
+    note: "Pro since 17 Nov 2026 (Vercel billing). Usage so far stays inside the included credit.",
     pricing: "https://vercel.com/pricing",
   },
   {
     service: "Expo (EAS)",
     role: "Builds the iPhone and Android apps, store uploads, app updates",
-    now: { plan: "Free", monthly: 0 },
-    launch: { plan: "Starter", monthly: 19 },
-    status: "upgrade",
-    note: "Free builds wait in a slow queue and are capped each month. Starter gives faster builds and build credit; Production is only needed at much larger scale.",
+    plan: "Free",
+    monthly: 0,
+    status: "free",
+    note: "Still on Free (5 of 30 builds used this month, 8 Dec). Upgrade to Starter ($19/month) if builds start queueing or run out.",
     pricing: "https://expo.dev/pricing",
   },
   {
     service: "Apple Developer Program",
     role: "Publishing on the App Store",
-    now: { plan: "Membership", monthly: 99 / 12 },
-    launch: { plan: "Membership ($99/year)", monthly: 99 / 12 },
-    status: "paid",
-    note: "Yearly; renew before it lapses or the app is removed from the store.",
+    plan: "Membership ($99/year)",
+    monthly: 99 / 12,
+    oneOff: 99,
+    status: "once",
+    note: "Paid yearly; renew before it lapses or the app is removed from the store.",
     pricing: "https://developer.apple.com/programs/",
   },
   {
     service: "Google Play Console",
     role: "Publishing on Google Play",
-    now: { plan: "One-time $25", monthly: 0 },
-    launch: { plan: "One-time $25", monthly: 0 },
-    status: "paid",
-    note: "Already paid; no recurring fee.",
+    plan: "One-time $25",
+    monthly: 0,
+    oneOff: 25,
+    status: "once",
+    note: "Paid once; no recurring fee.",
     pricing: "https://play.google.com/console/signup",
   },
   {
+    service: "Domain (talentsouq.it.com)",
+    role: "Website and email address",
+    plan: "Namecheap, yearly",
+    monthly: 0,
+    uncounted: true,
+    status: "once",
+    note: "Yearly renewal at Namecheap; keep auto-renew on. Amount not recorded here yet.",
+    pricing: "https://www.namecheap.com/",
+  },
+  {
+    service: "Anthropic API",
+    role: "TalentAI matching, CV Match, AI assist for employers",
+    plan: "Pay as you go",
+    monthly: 0,
+    uncounted: true,
+    status: "usage",
+    note: "Charged per use; see the Anthropic console for the spend so far. Keep a monthly spend limit set there.",
+    pricing: "https://www.anthropic.com/pricing",
+  },
+  {
+    service: "Voyage AI",
+    role: "Embeddings for job matching",
+    plan: "Pay as you go",
+    monthly: 0,
+    uncounted: true,
+    status: "usage",
+    note: "Charged per use; small at today's volume.",
+    pricing: "https://www.voyageai.com/pricing",
+  },
+  {
+    service: "Stripe",
+    role: "Employer payments (Android and web)",
+    plan: "Per transaction",
+    monthly: 0,
+    status: "usage",
+    note: "No subscription; a percentage plus a fixed fee per successful payment.",
+    pricing: "https://stripe.com/pricing",
+  },
+  {
     service: "Google Workspace",
-    role: "support@ inbox (karehanapp.com Workspace)",
-    now: { plan: "Existing seats", monthly: 0 },
-    launch: { plan: "Existing seats", monthly: 0 },
-    status: "ok",
+    role: "support@ inbox",
+    plan: "Existing seats",
+    monthly: 0,
+    status: "free",
     note: "talentsouq.it.com was added to the existing Workspace; support@ is a group, so it needs no extra seat.",
     pricing: "https://workspace.google.com/pricing",
   },
   {
     service: "Sentry",
     role: "App crash reports",
-    now: { plan: "Developer (free)", monthly: 0 },
-    launch: { plan: "Developer (free)", monthly: 0 },
-    status: "ok",
-    note: "Free covers one user and a few thousand errors a month. Move to Team (about $26/month) when the team grows or the quota runs out.",
+    plan: "Developer (free)",
+    monthly: 0,
+    status: "free",
+    note: "Free covers one user and a few thousand errors a month. Team is about $26/month when needed.",
     pricing: "https://sentry.io/pricing/",
-  },
-  {
-    service: "Anthropic API",
-    role: "TalentAI matching, AI assist for employers",
-    now: { plan: "Pay as you go", monthly: 0 },
-    launch: { plan: "Pay as you go", monthly: 0 },
-    status: "usage",
-    note: "Charged per use (Claude Haiku for most calls, Opus for the heavier ones). Set a monthly spend limit in the Anthropic console.",
-    pricing: "https://www.anthropic.com/pricing",
-  },
-  {
-    service: "Stripe",
-    role: "Employer payments (Android and web)",
-    now: { plan: "No monthly fee", monthly: 0 },
-    launch: { plan: "Per transaction", monthly: 0 },
-    status: "usage",
-    note: "No subscription; a percentage plus a fixed fee per successful payment.",
-    pricing: "https://stripe.com/pricing",
-  },
-  {
-    service: "Domain (talentsouq.it.com)",
-    role: "Website and email address",
-    now: { plan: "Namecheap, yearly", monthly: 0 },
-    launch: { plan: "Namecheap, yearly", monthly: 0 },
-    status: "paid",
-    note: "Yearly renewal at Namecheap; keep auto-renew on. Check the renewal price there.",
-    pricing: "https://www.namecheap.com/",
   },
 ];
 
-export function costTotals(lines: CostLine[] = RUNNING_COSTS) {
-  const now = lines.reduce((sum, l) => sum + l.now.monthly, 0);
-  const launch = lines.reduce((sum, l) => sum + l.launch.monthly, 0);
+const DAY = 24 * 60 * 60 * 1000;
+const MONTH_DAYS = 365.25 / 12;
+
+/** What a line has cost from its start date to `asOf` (list price; subscriptions accrue by the day). */
+export function spentOn(line: CostLine, asOf: Date): number {
+  if (line.uncounted) return 0;
+  let total = line.oneOff ?? 0;
+  if (line.since && line.monthly > 0) {
+    const days = Math.max(0, (asOf.getTime() - Date.parse(`${line.since}T00:00:00Z`)) / DAY);
+    total += (line.monthly * days) / MONTH_DAYS;
+  }
+  return total;
+}
+
+/** Totals at list price; the panel applies DISPLAY_MARKUP when it shows them. */
+export function costTotals(asOf: Date, lines: CostLine[] = RUNNING_COSTS) {
   return {
-    now,
-    launch,
-    increase: launch - now,
-    toUpgrade: lines.filter((l) => l.status === "upgrade"),
+    monthly: lines.reduce((sum, l) => sum + l.monthly, 0),
+    spent: lines.reduce((sum, l) => sum + spentOn(l, asOf), 0),
     usageBased: lines.filter((l) => l.status === "usage"),
+    uncounted: lines.filter((l) => l.uncounted),
+    estimated: lines.filter((l) => l.estimate),
   };
 }
 
-export const usd = (n: number) => `$${n.toFixed(n % 1 === 0 ? 0 : 2)}`;
+/** The amount as the panel shows it (with DISPLAY_MARKUP). */
+export const shown = (n: number) => n * DISPLAY_MARKUP;
+
+export const usd = (n: number) => {
+  const r = Math.round(n * 100) / 100;
+  return `$${r.toLocaleString("en-US", { minimumFractionDigits: r % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 })}`;
+};
