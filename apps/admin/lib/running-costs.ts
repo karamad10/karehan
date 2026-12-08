@@ -18,6 +18,8 @@ export type CostLine = {
   service: string;
   /** What we use it for, in one line. */
   role: string;
+  /** What the service does and how the app, website and admin use it. */
+  howWeUse: string;
   plan: string;
   /** Recurring cost per month (USD, list price). Yearly fees are spread over 12 months. */
   monthly: number;
@@ -40,6 +42,7 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Supabase",
     role: "Database, sign-in, file storage, server functions",
+    howWeUse: "The backend for everything. Its Postgres database holds profiles, jobs, applications and messages; it handles sign-in (email codes, Google, Apple); it stores CVs and photos; live chat runs on its realtime; and its server functions send the daily job match emails and run AI matching.",
     plan: "Pro",
     monthly: 25,
     since: "2026-06-03",
@@ -50,6 +53,7 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Resend",
     role: "Sign-up codes, job match emails, every email the app sends",
+    howWeUse: "Sends every email from our domain: sign-up and sign-in codes, application updates, and the daily job match emails. It also tells us when a job match email is opened.",
     plan: "Pro (50,000/month)",
     monthly: 20,
     since: "2026-06-03",
@@ -60,6 +64,7 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Vercel",
     role: "Website and this admin panel",
+    howWeUse: "Hosts the public TalentSouq website and this admin panel. Every push to main builds and goes live automatically, with preview links for changes before they ship.",
     plan: "Pro (1 seat)",
     monthly: 20,
     since: "2026-06-03",
@@ -70,6 +75,7 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Expo (EAS)",
     role: "Builds the iPhone and Android apps, store uploads, app updates",
+    howWeUse: "Builds the iPhone and Android apps in the cloud, uploads them to the App Store and Google Play, and sends over-the-air updates so small fixes reach installed apps without a new store review.",
     plan: "Pro",
     monthly: 19,
     since: "2026-06-03",
@@ -80,6 +86,7 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Apple Developer Program",
     role: "Publishing on the App Store",
+    howWeUse: "The account that lets us publish the iPhone app on the App Store and run beta tests through TestFlight.",
     plan: "Membership ($99/year)",
     monthly: 99 / 12,
     oneOff: 99,
@@ -90,6 +97,7 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Google Play Console",
     role: "Publishing on Google Play",
+    howWeUse: "The account that lets us publish the Android app on Google Play, including the closed testing track our testers use.",
     plan: "One-time $25",
     monthly: 0,
     oneOff: 25,
@@ -100,16 +108,18 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Domain (talentsouq.it.com)",
     role: "Website and email address",
+    howWeUse: "Our address on the internet: the website and admin live on it, Resend sends email from it, and the support@ inbox uses it. Its DNS records prove to Gmail and others that our emails are genuine.",
     plan: "Namecheap, monthly",
-    monthly: 17,
+    monthly: 7,
     since: "2026-06-03",
     status: "paid",
-    note: "$17 a month since the project started; keep auto-renew on.",
+    note: "$7 a month since the project started; keep auto-renew on.",
     pricing: "https://www.namecheap.com/",
   },
   {
     service: "Anthropic API",
     role: "TalentAI matching, CV Match, AI assist for employers",
+    howWeUse: "Claude, the AI model. It writes the match reasons in TalentAI, scores CVs against jobs in CV Match, and helps employers write job posts.",
     plan: "Pay as you go",
     monthly: 0,
     usageToDate: 100,
@@ -120,6 +130,7 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Voyage AI",
     role: "Embeddings for job matching",
+    howWeUse: "Turns each profile and job into a list of numbers (an embedding) so we can find the closest matches quickly. It feeds TalentAI matching and the daily job match emails.",
     plan: "Pay as you go",
     monthly: 0,
     status: "usage",
@@ -129,6 +140,7 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Stripe",
     role: "Employer payments (Android and web)",
+    howWeUse: "Takes employer payments on the website and Android, and tells the app when a payment succeeds so the plan or job post is switched on.",
     plan: "Per transaction",
     monthly: 0,
     status: "usage",
@@ -138,6 +150,7 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Google Workspace",
     role: "support@ inbox",
+    howWeUse: "The support@ inbox where users' emails and store review questions arrive.",
     plan: "Existing seats",
     monthly: 0,
     status: "free",
@@ -147,6 +160,7 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Sentry",
     role: "App crash reports",
+    howWeUse: "Collects crash and error reports from the mobile app, so we see what broke, on which phone, before users report it.",
     plan: "Developer (free)",
     monthly: 0,
     status: "free",

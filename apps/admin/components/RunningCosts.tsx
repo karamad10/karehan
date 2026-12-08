@@ -61,7 +61,7 @@ export function RunningCosts() {
       <div className="mt-4 overflow-x-auto rounded-lg border border-line">
         <table className="admin-table">
           <thead>
-            <tr><th>Service</th><th>Plan</th><th>Per month</th><th>Since</th><th>Spent so far</th><th>Status</th><th>Notes</th></tr>
+            <tr><th>Service</th><th>What it does &amp; how we use it</th><th>Plan</th><th>Per month</th><th>Since</th><th>Spent so far</th><th>Status</th><th>Notes</th></tr>
           </thead>
           <tbody>
             {RUNNING_COSTS.map((line) => (
@@ -70,6 +70,7 @@ export function RunningCosts() {
                   <div className="font-semibold text-indigo">{line.service}</div>
                   <div className="text-xs text-muted">{line.role}</div>
                 </td>
+                <td className="align-top min-w-80 text-xs leading-relaxed">{line.howWeUse}</td>
                 <td className="align-top whitespace-nowrap font-medium">{line.plan}</td>
                 <td className="align-top whitespace-nowrap tabular-nums">
                   {line.monthly ? usd(shown(line.monthly)) : line.status === "usage" ? <span className="text-muted">per use</span> : <span className="text-muted">—</span>}
