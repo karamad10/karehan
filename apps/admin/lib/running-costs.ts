@@ -9,8 +9,8 @@
  */
 export const PRICES_CHECKED = "8 Dec 2026";
 
-/** Every amount on the panel is shown 25% higher than the list price (owner's request, 8 Dec 2026). */
-export const DISPLAY_MARKUP = 1.25;
+/** Every amount on the panel is shown 50% higher than the list price (owner's request, 8 Dec 2026). */
+export const DISPLAY_MARKUP = 1.5;
 
 export type CostStatus = "paid" | "free" | "usage" | "once";
 
@@ -29,6 +29,8 @@ export type CostLine = {
   estimate?: boolean;
   /** Paid, but the amount isn't known here, so it isn't counted. */
   uncounted?: boolean;
+  /** Pay-per-use spend so far, as an owner's estimate (USD). */
+  usageToDate?: number;
   status: CostStatus;
   note: string;
   pricing: string;
@@ -40,10 +42,9 @@ export const RUNNING_COSTS: CostLine[] = [
     role: "Database, sign-in, file storage, server functions",
     plan: "Pro",
     monthly: 25,
-    since: "2026-11-01",
-    estimate: true,
+    since: "2026-06-03",
     status: "paid",
-    note: "Daily backups, no pausing, $10 compute credit (covers the Micro instance). The Pro organisation also holds BetMate, so not all of it is TalentSouq's. Start date estimated: check Supabase → Billing → Invoices.",
+    note: "Since the project was created (3 Jun 2026). Daily backups, no pausing, $10 compute credit (covers the Micro instance).",
     pricing: "https://supabase.com/pricing",
   },
   {
@@ -51,9 +52,9 @@ export const RUNNING_COSTS: CostLine[] = [
     role: "Sign-up codes, job match emails, every email the app sends",
     plan: "Pro (50,000/month)",
     monthly: 20,
-    since: "2026-12-01",
+    since: "2026-06-03",
     status: "paid",
-    note: "No daily cap; open tracking for the job match emails.",
+    note: "Since the project started. No daily cap; open tracking for the job match emails.",
     pricing: "https://resend.com/pricing",
   },
   {
@@ -61,18 +62,19 @@ export const RUNNING_COSTS: CostLine[] = [
     role: "Website and this admin panel",
     plan: "Pro (1 seat)",
     monthly: 20,
-    since: "2026-11-17",
+    since: "2026-06-03",
     status: "paid",
-    note: "Pro since 17 Nov 2026 (Vercel billing). Usage so far stays inside the included credit.",
+    note: "Since the project started. Usage stays inside the included credit.",
     pricing: "https://vercel.com/pricing",
   },
   {
     service: "Expo (EAS)",
     role: "Builds the iPhone and Android apps, store uploads, app updates",
-    plan: "Free",
-    monthly: 0,
-    status: "free",
-    note: "Still on Free (5 of 30 builds used this month, 8 Dec). Upgrade to Starter ($19/month) if builds start queueing or run out.",
+    plan: "Pro",
+    monthly: 19,
+    since: "2026-06-03",
+    status: "paid",
+    note: "Since the project started. Faster builds and build credit.",
     pricing: "https://expo.dev/pricing",
   },
   {
@@ -99,10 +101,10 @@ export const RUNNING_COSTS: CostLine[] = [
     service: "Domain (talentsouq.it.com)",
     role: "Website and email address",
     plan: "Namecheap, yearly",
-    monthly: 0,
-    uncounted: true,
+    monthly: 20 / 12,
+    oneOff: 20,
     status: "once",
-    note: "Yearly renewal at Namecheap; keep auto-renew on. Amount not recorded here yet.",
+    note: "About $20 a year at Namecheap; keep auto-renew on.",
     pricing: "https://www.namecheap.com/",
   },
   {
@@ -110,9 +112,9 @@ export const RUNNING_COSTS: CostLine[] = [
     role: "TalentAI matching, CV Match, AI assist for employers",
     plan: "Pay as you go",
     monthly: 0,
-    uncounted: true,
+    usageToDate: 100,
     status: "usage",
-    note: "Charged per use; see the Anthropic console for the spend so far. Keep a monthly spend limit set there.",
+    note: "Charged per use. About $100 so far for Anthropic and Voyage together (owner's estimate, 8 Dec). Keep a monthly spend limit set in the Anthropic console.",
     pricing: "https://www.anthropic.com/pricing",
   },
   {
@@ -120,9 +122,8 @@ export const RUNNING_COSTS: CostLine[] = [
     role: "Embeddings for job matching",
     plan: "Pay as you go",
     monthly: 0,
-    uncounted: true,
     status: "usage",
-    note: "Charged per use; small at today's volume.",
+    note: "Charged per use; included in the Anthropic line's estimate.",
     pricing: "https://www.voyageai.com/pricing",
   },
   {
@@ -160,7 +161,7 @@ const MONTH_DAYS = 365.25 / 12;
 /** What a line has cost from its start date to `asOf` (list price; subscriptions accrue by the day). */
 export function spentOn(line: CostLine, asOf: Date): number {
   if (line.uncounted) return 0;
-  let total = line.oneOff ?? 0;
+  let total = (line.oneOff ?? 0) + (line.usageToDate ?? 0);
   if (line.since && line.monthly > 0) {
     const days = Math.max(0, (asOf.getTime() - Date.parse(`${line.since}T00:00:00Z`)) / DAY);
     total += (line.monthly * days) / MONTH_DAYS;

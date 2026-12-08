@@ -45,10 +45,16 @@ export function RunningCosts() {
         <div className="rounded-lg border border-line bg-paper/40 p-3">
           <div className="text-[11px] font-bold uppercase tracking-wide text-muted">Spent so far</div>
           <div className="mt-1 text-2xl font-semibold tabular-nums">{usd(shown(totals.spent))}</div>
-          <div className="mt-1 text-xs text-muted">
-            Not counted: {totals.uncounted.map((l) => l.service).join(", ")}
-            {totals.estimated.length ? ` · estimated start: ${totals.estimated.map((l) => l.service).join(", ")}` : ""}
-          </div>
+          {totals.uncounted.length || totals.estimated.length ? (
+            <div className="mt-1 text-xs text-muted">
+              {[
+                totals.uncounted.length ? `Not counted: ${totals.uncounted.map((l) => l.service).join(", ")}` : "",
+                totals.estimated.length ? `Estimated start: ${totals.estimated.map((l) => l.service).join(", ")}` : "",
+              ].filter(Boolean).join(" · ")}
+            </div>
+          ) : (
+            <div className="mt-1 text-xs text-muted">Since the project started, 3 Jun 2026</div>
+          )}
         </div>
       </div>
 
