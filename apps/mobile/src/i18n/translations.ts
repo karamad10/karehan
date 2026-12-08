@@ -395,6 +395,7 @@ export const translations: Record<Language, Record<string, string>> = {
     Match: "التوافق",
     Posted: "نُشرت",
     "Apply now": "قدّم الآن",
+    Time: "الوقت",
     "Per month": "شهرياً",
     "Per year": "سنوياً",
     "Per hour": "بالساعة",
