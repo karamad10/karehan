@@ -31,7 +31,12 @@ export function jobMatchSettingsFrom(map: Record<string, unknown>): JobMatchEmai
   };
 }
 
-const pct = (n: number, of: number) => (of > 0 ? `${Math.round((n / of) * 100)}%` : "—");
+// Some but under 1% reads as "<1%", not "0%" (which says none).
+const pct = (n: number, of: number) => {
+  if (of <= 0) return "—";
+  const p = (n / of) * 100;
+  return n > 0 && p < 1 ? "<1%" : `${Math.round(p)}%`;
+};
 const weekLabel = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 

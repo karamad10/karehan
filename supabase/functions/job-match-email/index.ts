@@ -276,8 +276,11 @@ Deno.serve(async (req) => {
     if (seekerErr) throw seekerErr;
     const seekers = (seekerData ?? []) as unknown as SeekerRow[];
 
-
-    const { data: sentToday } = await admin.from("job_match_email_sends").select("user_id").eq("run_date", runDate);
+    // Only this page's seekers: a whole day's sends would pass the 1,000-row
+    // API limit (the unique (user_id, run_date) key still guards repeats).
+    const { data: sentToday } = seekers.length
+      ? await admin.from("job_match_email_sends").select("user_id").eq("run_date", runDate).in("user_id", seekers.map((s) => s.id))
+      : { data: [] };
     const alreadySent = new Set((sentToday ?? []).map((r: { user_id: string }) => r.user_id));
 
     const jobs = await loadJobs(admin, now);

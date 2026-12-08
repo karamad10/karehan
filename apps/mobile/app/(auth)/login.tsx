@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 import { loginSchema, type LoginInput } from "@talentsouq/shared";
 import { Screen, Input, Button, ServerError, AuthHeader, AuthDivider } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
-import { AppleSignInButton } from "../../src/auth/AppleSignInButton";
+import { SocialSignInButtons } from "../../src/auth/SocialSignInButtons";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { DevQuickLogin, DEV_LOGIN_DEFAULTS } from "../../src/auth/DevQuickLogin";
 
@@ -63,8 +63,7 @@ export default function LoginScreen() {
       />
       <Button label="Forgot password?" variant="ghost" onPress={() => router.push("/(auth)/forgot-password")} />
       <AuthDivider label="or continue with" />
-      <Button label="Google" variant="secondary" loading={socialProvider === "google"} onPress={() => onSocialSignIn("google")} />
-      <AppleSignInButton disabled={!!socialProvider} onPress={() => onSocialSignIn("apple")} />
+      <SocialSignInButtons busy={socialProvider} onPress={onSocialSignIn} />
     </Screen>
   );
 }

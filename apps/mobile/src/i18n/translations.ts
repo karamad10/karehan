@@ -1838,6 +1838,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Posting for": "النشر لصالح",
     "Our company": "شركتنا",
     "Keep the client confidential": "إخفاء اسم العميل",
+    "Continue with Google": "المتابعة باستخدام Google",
     'Candidates see "Client of" your company, with your logo':
       'يرى المرشحون "عميل لدى" شركتك، مع شعارك',
   },

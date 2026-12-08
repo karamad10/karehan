@@ -11,7 +11,7 @@ import {
 } from "@talentsouq/shared";
 import { Screen, Input, Button, ServerError, FormNotice, AuthHeader, AuthDivider } from "../../src/ui";
 import { useAuth } from "../../src/auth/useAuth";
-import { AppleSignInButton } from "../../src/auth/AppleSignInButton";
+import { SocialSignInButtons } from "../../src/auth/SocialSignInButtons";
 import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { useI18n } from "../../src/i18n/useI18n";
 
@@ -116,8 +116,7 @@ export default function SignUpScreen() {
       <Button label="Create account" loading={formState.isSubmitting} onPress={onSubmit} />
       <Button label="I already have an account" variant="ghost" onPress={() => router.push("/(auth)/login")} />
       <AuthDivider label="or continue with" />
-      <Button label="Google" variant="secondary" loading={socialProvider === "google"} onPress={() => onSocialSignUp("google")} />
-      <AppleSignInButton disabled={!!socialProvider} onPress={() => onSocialSignUp("apple")} />
+      <SocialSignInButtons busy={socialProvider} onPress={onSocialSignUp} />
     </Screen>
   );
 }

@@ -232,17 +232,27 @@ const SUBJECT_MAX = 110;
 
 /** Titles are clipped at 40 characters, tighter when needed so the whole subject stays under 110. */
 export function subjectFor(titles: string[], frequency: Frequency, lang: Lang): string {
+  // Two jobs with the same title are named once ("Accountant, Accountant" reads as a bug).
+  const seen = new Set<string>();
+  const distinct = titles.filter((x) => {
+    const k = x.trim().toLowerCase();
+    return seen.has(k) ? false : (seen.add(k), true);
+  });
   const build = (n: number): string => {
-    const t = titles.map((x) => clip(x, n));
+    const t = distinct.map((x) => clip(x, n));
+    const one = titles.length === 1;
+    const onlyOneName = !one && t.length === 1;
     if (lang === "ar") {
       const when = frequency === "weekly" ? "هذا الأسبوع" : "اليوم";
-      if (t.length === 1) return `وظيفة جديدة تناسبك: ${t[0]}`;
-      if (t.length === 2) return `وظائف تناسبك ${when}: ${t[0]} و${t[1]}`;
+      if (one) return `وظيفة جديدة تناسبك: ${t[0]}`;
+      if (onlyOneName) return `وظائف تناسبك ${when}: ${t[0]} والمزيد`;
+      if (titles.length === 2) return `وظائف تناسبك ${when}: ${t[0]} و${t[1]}`;
       return `وظائف تناسبك ${when}: ${t[0]}، ${t[1]} والمزيد`;
     }
     const when = frequency === "weekly" ? "weekly" : "daily";
-    if (t.length === 1) return `New job match: ${t[0]}`;
-    if (t.length === 2) return `Your ${when} job matches: ${t[0]} & ${t[1]}`;
+    if (one) return `New job match: ${t[0]}`;
+    if (onlyOneName) return `Your ${when} job matches: ${t[0]} & more jobs`;
+    if (titles.length === 2) return `Your ${when} job matches: ${t[0]} & ${t[1]}`;
     return `Your ${when} job matches: ${t[0]}, ${t[1]} & more jobs`;
   };
   let n = 40;

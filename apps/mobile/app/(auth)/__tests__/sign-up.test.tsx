@@ -85,7 +85,7 @@ it("toggles password visibility inside the password input", () => {
 
 it("shows Google signup without exposing Apple signup", () => {
   render(<SignUpScreen />);
-  expect(screen.getByText("Google")).toBeOnTheScreen();
+  expect(screen.getByText("Continue with Google")).toBeOnTheScreen();
   expect(screen.queryByText("Apple")).not.toBeOnTheScreen();
 });
 

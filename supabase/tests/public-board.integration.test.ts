@@ -12,7 +12,7 @@ const service = () => createClient(URL, SERVICE, wsOpts);
 
 const JOB_CARD_KEYS = [
   "id", "title", "title_ar", "category", "employment_type", "location_mode", "location_text",
-  "salary_min", "salary_max", "salary_currency", "salary_period", "is_featured", "external_apply",
+  "salary_min", "salary_max", "salary_currency", "salary_period", "is_featured", "is_confidential", "external_apply",
   "created_at", "application_deadline", "summary", "company_name", "company_logo_url",
   "company_industry", "company_career_slug", "company_verified",
 ].sort();

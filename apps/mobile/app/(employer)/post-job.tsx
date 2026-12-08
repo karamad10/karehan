@@ -215,7 +215,7 @@ export default function PostJob() {
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: t.font.size.body, color: t.color.ink }}>Keep the client confidential</Text>
                     <Text style={{ fontSize: t.font.size.micro, lineHeight: t.font.line.micro, color: t.color.muted }}>
-                      Candidates see "Client of" your company, with your logo
+                      {'Candidates see "Client of" your company, with your logo'}
                     </Text>
                   </View>
                   <Switch value={confidential} onValueChange={setConfidential} trackColor={{ true: t.color.primary }} />

@@ -6,7 +6,6 @@
  */
 export const UNTRANSLATABLE = [
   "TalentAI",
-  "Google",
   "GitHub",
   "LinkedIn",
   "TestGorilla",

@@ -1,3 +1,6 @@
+import { useCallback, useEffect } from "react";
+import { AppState } from "react-native";
+import { useFocusEffect } from "expo-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
@@ -21,8 +24,6 @@ export function useEmailPreferences() {
   const query = useQuery({
     queryKey: key,
     enabled: !!userId,
-    // Can change outside the app (the email's unsubscribe page), so re-read on
-    // every visit to the settings screen; the app default is not to.
     refetchOnMount: "always",
     queryFn: async (): Promise<EmailPrefs> => {
       const { data, error } = await supabase
@@ -35,6 +36,23 @@ export function useEmailPreferences() {
       return { on: data.job_match_email, frequency: data.job_match_frequency === "weekly" ? "weekly" : "daily" };
     },
   });
+
+  // These change outside the app too (the email's unsubscribe page), and a
+  // tab screen stays mounted, so re-read whenever the screen comes into view
+  // and whenever the app comes back from the browser.
+  const { refetch } = query;
+  useFocusEffect(
+    useCallback(() => {
+      if (userId) refetch();
+    }, [userId, refetch]),
+  );
+  useEffect(() => {
+    if (!userId) return;
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") refetch();
+    });
+    return () => sub.remove();
+  }, [userId, refetch]);
 
   async function set(patch: Partial<EmailPrefs>) {
     const next = { ...(query.data ?? DEFAULTS), ...patch };

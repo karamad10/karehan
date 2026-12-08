@@ -122,6 +122,10 @@ test("subject lines", () => {
   assert.equal(subjectFor(["Head of HR", "Employee Relations Leader", "HRBP"], "daily", "en"), "Your daily job matches: Head of HR, Employee Relations Leader & more jobs");
   assert.equal(subjectFor(["A", "B", "C"], "weekly", "en"), "Your weekly job matches: A, B & more jobs");
   assert.equal(subjectFor(["مدير موارد بشرية", "محاسب"], "daily", "ar"), "وظائف تناسبك اليوم: مدير موارد بشرية ومحاسب");
+  // The same title twice is named once.
+  assert.equal(subjectFor(["Accountant", "accountant ", "Auditor"], "daily", "en"), "Your daily job matches: Accountant, Auditor & more jobs");
+  assert.equal(subjectFor(["Accountant", "Accountant"], "daily", "en"), "Your daily job matches: Accountant & more jobs");
+  assert.equal(subjectFor(["محاسب", "محاسب"], "daily", "ar"), "وظائف تناسبك اليوم: محاسب والمزيد");
   const long = "Senior Manager of Strategic Workforce Planning and Organisational Design";
   assert.ok(subjectFor([long, long, long], "daily", "en").length < 110);
 });
