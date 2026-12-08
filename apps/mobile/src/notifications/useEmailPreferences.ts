@@ -21,6 +21,9 @@ export function useEmailPreferences() {
   const query = useQuery({
     queryKey: key,
     enabled: !!userId,
+    // Can change outside the app (the email's unsubscribe page), so re-read on
+    // every visit to the settings screen; the app default is not to.
+    refetchOnMount: "always",
     queryFn: async (): Promise<EmailPrefs> => {
       const { data, error } = await supabase
         .from("email_preferences")

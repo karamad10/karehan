@@ -249,7 +249,7 @@ Truncate each title in the subject at 40 characters with "…". Keep the whole s
 
 - **Edge function `email-unsubscribe`** (no JWT; it uses the token):
   - `POST` (one-click from the mail app): turns job-match emails off and returns 200.
-  - `GET`: turns them off, then redirects to `https://talentsouq.it.com/email/preferences?t={token}&done=1`.
+  - `GET`: changes nothing (mail scanners open every link) and redirects to `https://talentsouq.it.com/email/preferences?t={token}&unsubscribe=1`, where one tap confirms (or switches to weekly).
 - **RPCs** (security definer, called by the website server with the token):
   - `email_prefs_by_token(t)` returns `{ on, frequency }`;
   - `email_prefs_set_by_token(t, on, frequency)`.

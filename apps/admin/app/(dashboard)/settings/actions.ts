@@ -54,16 +54,20 @@ export async function setMatchWeights(formData: FormData) {
  */
 export async function setJobMatchEmailSettings(formData: FormData) {
   await requireAdmin();
+  // A blank box keeps the default (Number("") would be 0).
   const int = (k: string, min: number, max: number, fallback: number) => {
-    const n = Math.round(Number(formData.get(k)));
+    const raw = String(formData.get(k) ?? "").trim();
+    const n = raw === "" ? NaN : Math.round(Number(raw));
     return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
   };
+  // app_settings.value is jsonb NOT NULL: "no link" is "", never null, or the
+  // whole upsert fails (and the on/off switch with it).
   const url = (k: string) => {
     const v = String(formData.get(k) ?? "").trim();
-    return /^https:\/\/\S+$/.test(v) ? v : null;
+    return /^https:\/\/\S+$/.test(v) ? v : "";
   };
   const now = new Date().toISOString();
-  await supabaseAdmin()
+  const { error } = await supabaseAdmin()
     .from("app_settings")
     .upsert([
       { key: "job_match_email_enabled", value: String(formData.get("enabled")) === "true", updated_at: now },
@@ -72,5 +76,6 @@ export async function setJobMatchEmailSettings(formData: FormData) {
       { key: "ios_store_url", value: url("ios_store_url"), updated_at: now },
       { key: "android_store_url", value: url("android_store_url"), updated_at: now },
     ]);
+  if (error) throw new Error(`Couldn't save job match email settings: ${error.message}`);
   revalidatePath("/");
 }

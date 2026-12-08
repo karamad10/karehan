@@ -2,8 +2,8 @@
 // UTC through invoke_job_match_email(); see docs/v3-daily-job-emails-spec.md §2.
 //
 // Body (all optional):
-//   { offset }              the page of seekers to process (the function hands
-//                           the next page to itself, 500 at a time)
+//   { offset }              the page of seekers to process (100 at a time; when
+//                           a page is done the next is queued through the DB)
 //   { onlyUserIds: [...] }  test mode: just these users, even with the kill
 //                           switch off and on any weekday
 //   { preview: true }       with onlyUserIds: render and return the emails,
@@ -30,7 +30,8 @@ import {
   type LocationPrefs,
 } from "../_shared/job-match-email.ts";
 
-const PAGE = 500;
+/** Seekers per invocation: well inside the function time limit (~0.5 s each). */
+const PAGE = 100;
 const GAP_MS = 120;
 const JOB_WINDOW_DAYS = 30;
 const NUDGE_BELOW = 70;
@@ -195,7 +196,22 @@ async function tokenFor(admin: ReturnType<typeof adminClient>, userId: string, e
   return data.unsubscribe_token as string;
 }
 
+/** Resend says "too many requests" (429) or has a hiccup (5xx): wait and try again, up to three times. */
 async function sendViaResend(apiKey: string, to: string, mail: { subject: string; html: string; text: string }, unsubscribeUrl: string) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await sendOnce(apiKey, to, mail, unsubscribeUrl);
+    } catch (e) {
+      const status = (e as { status?: number }).status ?? 0;
+      const retryable = status === 429 || status >= 500;
+      if (!retryable || attempt >= 3) throw e;
+      const wait = (e as { retryAfterMs?: number }).retryAfterMs ?? 1000 * attempt;
+      await sleep(Math.min(wait, 10_000));
+    }
+  }
+}
+
+async function sendOnce(apiKey: string, to: string, mail: { subject: string; html: string; text: string }, unsubscribeUrl: string) {
   const res = await fetch(RESEND_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
@@ -213,7 +229,13 @@ async function sendViaResend(apiKey: string, to: string, mail: { subject: string
       tags: [{ name: "category", value: "job_match" }],
     }),
   });
-  if (!res.ok) throw new Error(`resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
+  if (!res.ok) {
+    const err = new Error(`resend ${res.status}: ${(await res.text()).slice(0, 300)}`) as Error & { status: number; retryAfterMs?: number };
+    err.status = res.status;
+    const after = Number(res.headers.get("retry-after"));
+    if (Number.isFinite(after) && after > 0) err.retryAfterMs = after * 1000;
+    throw err;
+  }
   const body = await res.json();
   return (body?.id as string) ?? null;
 }
@@ -254,16 +276,6 @@ Deno.serve(async (req) => {
     if (seekerErr) throw seekerErr;
     const seekers = (seekerData ?? []) as unknown as SeekerRow[];
 
-    // Hand the next page to a fresh invocation so no single run nears the time limit.
-    if (!testMode && seekers.length === PAGE) {
-      const next = fetch(`${supabaseUrl}/functions/v1/job-match-email`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: req.headers.get("Authorization") ?? "" },
-        body: JSON.stringify({ offset: offset + PAGE }),
-      }).catch((e) => console.error("job-match-email: next page failed", e));
-      // deno-lint-ignore no-explicit-any
-      (globalThis as any).EdgeRuntime?.waitUntil?.(next);
-    }
 
     const { data: sentToday } = await admin.from("job_match_email_sends").select("user_id").eq("run_date", runDate);
     const alreadySent = new Set((sentToday ?? []).map((r: { user_id: string }) => r.user_id));
@@ -391,7 +403,17 @@ Deno.serve(async (req) => {
       }
     }
 
-    return json(preview ? { ...stats, previews } : { ...stats, offset, runDate });
+    // Only now, with this page done, queue the next one (pg_net, in the
+    // background): pages run one after another, so sends stay inside
+    // Resend's rate limit however many candidates there are.
+    let nextOffset: number | null = null;
+    if (!testMode && seekers.length === PAGE) {
+      nextOffset = offset + PAGE;
+      const { error } = await admin.rpc("invoke_job_match_email", { p_offset: nextOffset });
+      if (error) console.error("job-match-email: could not queue the next page", nextOffset, error);
+    }
+
+    return json(preview ? { ...stats, previews } : { ...stats, offset, nextOffset, runDate });
   } catch (e) {
     console.error("job-match-email", e);
     return new Response(String(e), { status: 500 });
