@@ -12,6 +12,9 @@ export const HEADER_STRIP = 46;
 export const STRIP_TOP = 4;
 export const STRIP_BOTTOM = 6;
 
+/** The pages the header icons open (Messages, Feed, Alerts). */
+const HEADER_PAGES = new Set(["messages", "feed", "notifications"]);
+
 /** The tab screens; any other route is pushed on top of one and gets a Back link. */
 const TAB_ROUTES = new Set(["home", "jobs", "applications", "matches", "profile", "applicants"]);
 
@@ -75,7 +78,9 @@ export function PageTitle({
   const leaf = segments[segments.length - 1] ?? "";
   const group = segments.find((s) => s.startsWith("(")) ?? "";
   const pushed = !!leaf && !TAB_ROUTES.has(leaf) && (group === "(seeker)" || group === "(employer)");
-  const showBack = back || pushed;
+  // Messages, Feed and Alerts are reached from the header icons, which stay
+  // on screen: tapping another icon or a tab is the way out, so no Back.
+  const showBack = (back || pushed) && !HEADER_PAGES.has(leaf);
   const rightNode = right ?? (pushed && pushedHeaderRight ? pushedHeaderRight(`/${group}`) : null);
   const row = i18n.isRTL ? "row-reverse" : "row";
   return (
