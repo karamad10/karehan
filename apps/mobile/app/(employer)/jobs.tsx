@@ -105,7 +105,7 @@ export default function MyJobs() {
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: t.color.paper }}>
       <ScrollView
         style={{ backgroundColor: t.color.paper }}
-        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.ms, paddingBottom: t.spacing.xl }}
+        contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.ms, paddingBottom: t.spacing.xl }}
         refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
       >
         <PageTitle title="My jobs" eyebrow="Listings" right={<HeaderActions messagesTo="/(employer)/messages" notifTo="/(employer)/notifications" />} />

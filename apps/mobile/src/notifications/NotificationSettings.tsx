@@ -49,7 +49,7 @@ export function NotificationSettings() {
     return (
       <ScrollView
         style={{ backgroundColor: t.color.paper }}
-        contentContainerStyle={{ padding: t.spacing.md }}
+        contentContainerStyle={{ padding: t.screenPadding }}
       >
         <SkeletonList count={2} />
       </ScrollView>
@@ -59,7 +59,7 @@ export function NotificationSettings() {
   return (
     <ScrollView
       style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
+      contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md }}
     >
       <SectionCard label="General" icon="settings">
         <Row

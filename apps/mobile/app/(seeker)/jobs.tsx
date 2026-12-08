@@ -201,7 +201,7 @@ export default function JobsFeed() {
       <Animated.FlatList
         itemLayoutAnimation={LinearTransition.springify().mass(0.5).damping(18).stiffness(160)}
         style={{ backgroundColor: t.color.paper }}
-        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm }}
+        contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.sm }}
         data={(data ?? []) as any[]}
         keyExtractor={(j) => j.id}
         ListHeaderComponent={header}

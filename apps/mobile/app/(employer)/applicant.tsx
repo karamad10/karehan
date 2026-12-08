@@ -44,7 +44,7 @@ export default function ApplicantScreen() {
       Alert.alert(i18n.t("Couldn't save note"), errorText(e, i18n.t));
     }
   };
-  if (isLoading || !appData?.app) return <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md }}><SkeletonList count={3} /></ScrollView>;
+  if (isLoading || !appData?.app) return <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.screenPadding }}><SkeletonList count={3} /></ScrollView>;
   const app = appData.app;
   const current = app.status as ApplicationStatus;
   const name = prof?.base?.full_name ?? "Applicant";
@@ -53,7 +53,7 @@ export default function ApplicantScreen() {
     router.push({ pathname: "/(employer)/message-thread", params: { applicationId: app.id, title: name } });
   };
   return (
-    <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}>
+    <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         <Avatar uri={prof?.base?.avatar_url} monogram={(name[0] ?? "•").toUpperCase()} />
         <View style={{ flex: 1 }}>

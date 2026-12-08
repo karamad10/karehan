@@ -50,13 +50,13 @@ export default function Ats() {
     return all.filter((a) => allowed.has(a.status));
   }, [data, selected]);
 
-  if (isLoading) return <View style={{ flex: 1, backgroundColor: t.color.paper, padding: t.spacing.md }}><SkeletonList count={3} /></View>;
-  if (isError) return <View style={{ flex: 1, backgroundColor: t.color.paper, padding: t.spacing.md }}><ErrorState onRetry={refetch} /></View>;
+  if (isLoading) return <View style={{ flex: 1, backgroundColor: t.color.paper, padding: t.screenPadding }}><SkeletonList count={3} /></View>;
+  if (isError) return <View style={{ flex: 1, backgroundColor: t.color.paper, padding: t.screenPadding }}><ErrorState onRetry={refetch} /></View>;
 
   return (
     <ScrollView
       style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}
+      contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md }}
       refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
     >
       <PageTitle title="Pipeline" eyebrow="Hire" />

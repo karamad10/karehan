@@ -86,7 +86,7 @@ export default function JobDetail() {
     <View style={{ flex: 1, backgroundColor: t.color.paper }}>
       <ScrollView
         style={{ backgroundColor: t.color.paper }}
-        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: 120 }}
+        contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md, paddingBottom: 120 }}
       >
         <Display raw style={{ fontSize: t.font.size.display }}>{jobTitle}</Display>
         <View style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 12 }}>

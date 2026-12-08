@@ -181,7 +181,7 @@ export default function Billing() {
 
   if (isLoading) {
     return (
-      <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md }}>
+      <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.screenPadding }}>
         <SkeletonList count={2} />
       </ScrollView>
     );
@@ -304,7 +304,7 @@ export default function Billing() {
   };
 
   return (
-    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+    <ScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md }}>
       <Display style={{ fontSize: t.font.size.display }}>Plans &amp; billing</Display>
 
       {/* Current term. The spec requires the start and end date to be visible,

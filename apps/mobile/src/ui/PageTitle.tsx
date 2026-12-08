@@ -6,6 +6,9 @@ import { useI18n } from "../i18n/useI18n";
 import { Display, Text } from "./Text";
 import { Icon } from "./Icon";
 
+/** Height of the header strip: the captioned header icons (HeaderIconButton). */
+export const HEADER_STRIP = 46;
+
 /** The tab screens; any other route is pushed on top of one and gets a Back link. */
 const TAB_ROUTES = new Set(["home", "jobs", "applications", "matches", "profile", "applicants"]);
 
@@ -71,63 +74,59 @@ export function PageTitle({
   const pushed = !!leaf && !TAB_ROUTES.has(leaf) && (group === "(seeker)" || group === "(employer)");
   const showBack = back || pushed;
   const rightNode = right ?? (pushed && pushedHeaderRight ? pushedHeaderRight(`/${group}`) : null);
+  const row = i18n.isRTL ? "row-reverse" : "row";
   return (
-    <View
-      style={{
-        flexDirection: i18n.isRTL ? "row-reverse" : "row",
-        alignItems: "flex-start",
-        justifyContent: "space-between",
-        gap: t.spacing.md,
-        marginBottom: t.spacing.xs,
-      }}
-    >
-      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-        {showBack ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={i18n.t("Back")}
-            onPress={() => (router.canGoBack() ? router.back() : undefined)}
-            hitSlop={12}
-            style={{ flexDirection: i18n.isRTL ? "row-reverse" : "row", alignItems: "center", gap: 2, alignSelf: i18n.isRTL ? "flex-end" : "flex-start" }}
-          >
-            <Icon name={i18n.isRTL ? "chevronRight" : "chevronLeft"} size={t.icon.xs} color={t.color.primary} />
-            <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>Back</Text>
-          </Pressable>
-        ) : eyebrow ? (
-          <Text
-            numberOfLines={1}
-            style={{
-              color: t.color.muted,
-              fontSize: t.font.size.meta,
-              lineHeight: t.font.line.meta,
-            }}
-          >
-            {eyebrow}
-          </Text>
-        ) : null}
-        {/* Never broken mid-word: a one-word title ("Notifications") stays on
-            one line and shrinks to fit the width it has; longer ones get two
-            lines and shrink too before a word would split. */}
-        <Display
-          numberOfLines={singleLine || !/\s/.test(title.trim()) ? 1 : 2}
-          adjustsFontSizeToFit
-          minimumFontScale={0.6}
-          style={{ color: t.color.ink }}
-        >
-          {title}
-          {/* "The dot": the orange full stop TalentSouq shares with Triovate's
-              logo (report RPT-2026-014). Decorative, like the dot on the mark —
-              `accent` never carries meaning or text. The website ends its
-              headlines the same way (components/brand-stop.tsx). */}
-          <Text raw style={{ color: t.color.accent }}>
-            .
-          </Text>
-        </Display>
+    <View style={{ gap: t.spacing.xs, marginBottom: t.spacing.xs }}>
+      {/* The top strip: the eyebrow (or Back) on one side, the header icons on
+          the other, one fixed height on every screen. The title gets the full
+          width underneath, so it never wraps early beside the icons and sits
+          at the same height whether a screen has icons or not. */}
+      <View style={{ flexDirection: row, alignItems: "center", justifyContent: "space-between", gap: t.spacing.md, minHeight: HEADER_STRIP }}>
+        <View style={{ flex: 1, minWidth: 0, alignItems: i18n.isRTL ? "flex-end" : "flex-start" }}>
+          {showBack ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={i18n.t("Back")}
+              onPress={() => (router.canGoBack() ? router.back() : undefined)}
+              hitSlop={12}
+              style={{ flexDirection: row, alignItems: "center", gap: 2 }}
+            >
+              <Icon name={i18n.isRTL ? "chevronRight" : "chevronLeft"} size={t.icon.xs} color={t.color.primary} />
+              <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>Back</Text>
+            </Pressable>
+          ) : eyebrow ? (
+            <Text
+              numberOfLines={1}
+              style={{
+                color: t.color.muted,
+                fontSize: t.font.size.meta,
+                lineHeight: t.font.line.meta,
+              }}
+            >
+              {eyebrow}
+            </Text>
+          ) : null}
+        </View>
+        {rightNode}
       </View>
-      {/* -4 re-centres the 40pt header action against the title block. The
-          old +2 was tuned for a 28pt glyph; without this the larger tap
-          target would visibly drop every header icon in the app. */}
-      {rightNode ? <View style={{ marginTop: -4 }}>{rightNode}</View> : null}
+      {/* Never broken mid-word: a one-word title ("Notifications") stays on
+          one line and shrinks to fit the width it has; longer ones get two
+          lines and shrink too before a word would split. */}
+      <Display
+        numberOfLines={singleLine || !/\s/.test(title.trim()) ? 1 : 2}
+        adjustsFontSizeToFit
+        minimumFontScale={0.6}
+        style={{ color: t.color.ink, textAlign: i18n.isRTL ? "right" : "left" }}
+      >
+        {title}
+        {/* "The dot": the orange full stop TalentSouq shares with Triovate's
+            logo (report RPT-2026-014). Decorative, like the dot on the mark —
+            `accent` never carries meaning or text. The website ends its
+            headlines the same way (components/brand-stop.tsx). */}
+        <Text raw style={{ color: t.color.accent }}>
+          .
+        </Text>
+      </Display>
     </View>
   );
 }

@@ -184,7 +184,7 @@ function StepShell({
     <View style={{ flex: 1 }}>
       <KeyboardFormScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.sm, paddingBottom: t.spacing.xl * 2 }}
+        contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.sm, paddingBottom: t.spacing.xl * 2 }}
       >
         {children}
       </KeyboardFormScrollView>

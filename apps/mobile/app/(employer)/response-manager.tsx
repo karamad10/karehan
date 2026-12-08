@@ -54,7 +54,7 @@ export default function ResponseManagerScreen() {
 
   if (isLoading) {
     return (
-      <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md }}>
+      <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.screenPadding }}>
         <SkeletonList count={2} />
       </KeyboardFormScrollView>
     );
@@ -62,7 +62,7 @@ export default function ResponseManagerScreen() {
 
   if (!available) {
     return (
-      <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md }}>
+      <KeyboardFormScrollView style={{ backgroundColor: t.color.paper }} contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md }}>
         <PageTitle title="AI Response Manager" eyebrow="Premium" />
         <EmptyState
           icon="premium"
@@ -91,7 +91,7 @@ export default function ResponseManagerScreen() {
       style={{ backgroundColor: t.color.paper }}
       // The signature is the last field on the screen; without the tail padding
       // there is nothing below it to scroll, so the keyboard covered it.
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xxl * 2 }}
+      contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md, paddingBottom: t.spacing.xxl * 2 }}
       bottomOffset={t.spacing.lg}
     >
       <PageTitle title="AI Response Manager" eyebrow="Premium" />

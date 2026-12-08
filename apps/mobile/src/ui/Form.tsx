@@ -46,7 +46,8 @@ export function FormLayout({
       </KeyboardFormScrollView>
       <View
         style={{
-          padding: t.spacing.md,
+          paddingHorizontal: t.screenPadding,
+          paddingTop: t.spacing.md,
           paddingBottom: t.spacing.sm,
           borderTopWidth: 1,
           borderTopColor: t.color.line,

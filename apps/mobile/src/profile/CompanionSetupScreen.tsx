@@ -46,7 +46,7 @@ function StepShell({ children, onBack, onNext, isFirst, isLast, loading }: {
   const { isRTL } = useI18n();
   return (
     <View style={{ flex: 1 }}>
-      <KeyboardFormScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}>
+      <KeyboardFormScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}>
         {children}
       </KeyboardFormScrollView>
       <View style={{ flexDirection: isRTL ? "row-reverse" : "row", gap: t.spacing.sm, padding: t.spacing.md, borderTopWidth: 1, borderTopColor: t.color.line, backgroundColor: t.color.paper }}>

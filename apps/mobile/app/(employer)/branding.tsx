@@ -62,10 +62,10 @@ export default function Branding() {
   const [busy, setBusy] = useState(false);
 
   if (career.isLoading || media.isLoading) {
-    return <View style={{ flex: 1, backgroundColor: t.color.paper, padding: t.spacing.md }}><SkeletonList count={3} /></View>;
+    return <View style={{ flex: 1, backgroundColor: t.color.paper, padding: t.screenPadding }}><SkeletonList count={3} /></View>;
   }
   if (career.isError || media.isError) {
-    return <View style={{ flex: 1, backgroundColor: t.color.paper, padding: t.spacing.md }}><ErrorState onRetry={() => { career.refetch(); media.refetch(); }} /></View>;
+    return <View style={{ flex: 1, backgroundColor: t.color.paper, padding: t.screenPadding }}><ErrorState onRetry={() => { career.refetch(); media.refetch(); }} /></View>;
   }
 
   const savePage = async () => {
@@ -180,7 +180,7 @@ export default function Branding() {
   return (
     <KeyboardFormScrollView
       style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}
+      contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.md, paddingBottom: t.spacing.xl * 2 }}
       refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={media.isRefetching} onRefresh={() => { career.refetch(); media.refetch(); }} />}
     >
       <PageTitle title="Employer branding" eyebrow="Find" />

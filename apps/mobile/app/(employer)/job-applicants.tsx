@@ -121,7 +121,7 @@ export default function JobApplicants() {
   return (
     <ScrollView
       style={{ backgroundColor: t.color.paper }}
-      contentContainerStyle={{ padding: t.spacing.md, gap: t.spacing.ms, paddingBottom: t.spacing.xl }}
+      contentContainerStyle={{ padding: t.screenPadding, gap: t.spacing.ms, paddingBottom: t.spacing.xl }}
       refreshControl={<RefreshControl tintColor={t.color.primary} refreshing={isRefetching} onRefresh={refetch} />}
     >
       <Display raw style={{ fontSize: t.font.size.lg }}>{title ?? i18n.t("Applicants")}</Display>
