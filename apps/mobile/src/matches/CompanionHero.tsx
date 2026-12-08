@@ -83,7 +83,7 @@ export function CompanionHero({
       : tr("Run a search to see what's out there.");
 
   return (
-    <HeroPanel>
+    <HeroPanel glow>
       <View style={{ flexDirection: row, alignItems: "center", gap: t.spacing.sm }}>
         <Icon name="ai" size={t.icon.md} color={t.color.onPrimary} />
         <HeroChip label={tr("TalentAI")} />
