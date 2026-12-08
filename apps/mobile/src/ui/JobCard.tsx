@@ -115,6 +115,11 @@ function ClassicJobCard({ job, company, bookmarked, match = 0, onPress, onBookma
   const t = useTheme();
   const i18n = useI18n();
   const row = i18n.isRTL ? "row-reverse" : "row";
+  // Company · location. Empty (no company, no location) → the line is skipped, not left blank.
+  const where = [
+    jobCompanyLabel({ companyName: company?.name, isConfidential: job.is_confidential }, i18n.language),
+    formatLocation(job.location_text),
+  ].filter(Boolean).join(" · ");
 
   const salary = formatSalary(job.salary_min, job.salary_max, job.salary_currency, i18n.isRTL);
   const experience = jobExperienceLabel(job, i18n.t);
@@ -187,16 +192,14 @@ function ClassicJobCard({ job, company, bookmarked, match = 0, onPress, onBookma
           >
             {formatJobTitle(job.title)}
           </Text>
-          <View style={{ flexDirection: row, alignItems: "center", gap: 4, minWidth: 0 }}>
+          {where || company?.verified ? (
+            <View style={{ flexDirection: row, alignItems: "center", gap: 4, minWidth: 0 }}>
             <Text
               raw
               numberOfLines={1}
               style={{ flexShrink: 1, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}
             >
-              {[
-                jobCompanyLabel({ companyName: company?.name, isConfidential: job.is_confidential }, i18n.language),
-                formatLocation(job.location_text),
-              ].filter(Boolean).join(" · ")}
+              {where}
             </Text>
             {/* Only for employers a TRIOVATE admin has vetted; never self-awarded. */}
             {company?.verified ? (
@@ -204,7 +207,8 @@ function ClassicJobCard({ job, company, bookmarked, match = 0, onPress, onBookma
                 <Icon name="verified" size={t.icon.xs} color={t.color.primary} />
               </View>
             ) : null}
-          </View>
+            </View>
+          ) : null}
           {/* Salary is the differentiator: its own line, never truncated. The
               company, location and meta lines give way instead. */}
           {salary ? (
@@ -296,6 +300,11 @@ function RefreshJobCard({ job, company, bookmarked, match = 0, onPress, onBookma
   const t = useTheme();
   const i18n = useI18n();
   const row = i18n.isRTL ? "row-reverse" : "row";
+  // Company · location. Empty (no company, no location) → the line is skipped, not left blank.
+  const where = [
+    jobCompanyLabel({ companyName: company?.name, isConfidential: job.is_confidential }, i18n.language),
+    formatLocation(job.location_text),
+  ].filter(Boolean).join(" · ");
   const textAlign = i18n.isRTL ? "right" : "left";
 
   const salary = formatSalaryShort(job.salary_min, job.salary_max, job.salary_currency, job.salary_period, i18n.isRTL, i18n.t);
@@ -325,7 +334,7 @@ function RefreshJobCard({ job, company, bookmarked, match = 0, onPress, onBookma
         borderRadius: t.radius.xs,
         overflow: "hidden",
         padding: t.spacing.md,
-        gap: t.spacing.ms,
+        gap: t.spacing.sm,
         opacity: pressed ? 0.85 : 1,
         ...(featured ? { [i18n.isRTL ? "borderRightWidth" : "borderLeftWidth"]: 0 } : null),
       })}
@@ -372,19 +381,18 @@ function RefreshJobCard({ job, company, bookmarked, match = 0, onPress, onBookma
           >
             {formatJobTitle(job.title)}
           </Text>
-          <View style={{ flexDirection: row, alignItems: "center", gap: 4, minWidth: 0 }}>
+          {where || company?.verified ? (
+            <View style={{ flexDirection: row, alignItems: "center", gap: 4, minWidth: 0 }}>
             <Text raw numberOfLines={1} style={{ flexShrink: 1, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted }}>
-              {[
-                jobCompanyLabel({ companyName: company?.name, isConfidential: job.is_confidential }, i18n.language),
-                formatLocation(job.location_text),
-              ].filter(Boolean).join(" · ")}
+              {where}
             </Text>
             {company?.verified ? (
               <View accessible accessibilityLabel={i18n.t("Verified employer")}>
                 <Icon name="verified" size={t.icon.xs} color={t.color.primary} />
               </View>
             ) : null}
-          </View>
+            </View>
+          ) : null}
           {meta ? (
             <Text raw numberOfLines={1} style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.muted, textAlign }}>
               {meta}
@@ -415,7 +423,9 @@ function RefreshJobCard({ job, company, bookmarked, match = 0, onPress, onBookma
             gap: t.spacing.ms,
             borderTopWidth: 1,
             borderTopColor: t.color.line,
-            paddingTop: t.spacing.ms,
+            paddingTop: t.spacing.sm,
+            // The card's padding below is tightened to match (see marginBottom).
+            marginBottom: -t.spacing.xs,
           }}
         >
           {salary ? (
@@ -438,7 +448,7 @@ function RefreshJobCard({ job, company, bookmarked, match = 0, onPress, onBookma
           ) : null}
           <View style={{ flex: 1 }} />
           {chip ? (
-            <View style={{ borderWidth: 1, borderColor: t.color.ink, borderRadius: t.radius.xs, paddingHorizontal: 10, paddingVertical: 3 }}>
+            <View style={{ borderWidth: 1, borderColor: t.color.ink, borderRadius: t.radius.xs, paddingHorizontal: 10, paddingVertical: 2 }}>
               <Text raw style={{ fontSize: t.font.size.meta, lineHeight: t.font.line.meta, color: t.color.ink, fontFamily: t.font.family.uiMedium }}>
                 {chip}
               </Text>
