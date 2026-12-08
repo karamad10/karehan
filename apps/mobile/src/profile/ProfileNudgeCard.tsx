@@ -18,6 +18,9 @@ const ROUTE_BY_KEY: Record<Exclude<CompletenessSectionKey, "photo">, string> = {
   cv: "/(seeker)/p-about",
 };
 
+/** Fits the longest action ("Add experience") at the compact button size. */
+const ACTION_WIDTH = 136;
+
 export function ProfileNudgeCard({
   input,
   onAddPhoto,
@@ -71,13 +74,17 @@ export function ProfileNudgeCard({
                 {tr("adds {points}%", { points: p.points })}
               </Text>
             </View>
-            <Button
-              label={p.action}
-              icon="add"
-              size="sm"
-              variant="secondary"
-              onPress={() => (p.key === "photo" ? onAddPhoto() : router.push(ROUTE_BY_KEY[p.key] as never))}
-            />
+            {/* One fixed width for every row, so the buttons line up as a column. */}
+            <View style={{ width: ACTION_WIDTH }}>
+              <Button
+                label={p.action}
+                icon="add"
+                size="xs"
+                fill
+                variant="secondary"
+                onPress={() => (p.key === "photo" ? onAddPhoto() : router.push(ROUTE_BY_KEY[p.key] as never))}
+              />
+            </View>
           </View>
         ))}
         {onGuidedSetup ? (

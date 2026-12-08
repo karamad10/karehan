@@ -18,7 +18,10 @@ type Props = {
   disabled?: boolean;
   loading?: boolean;
   variant?: Variant;
-  size?: "md" | "sm";
+  /** `xs`: a compact row action (36pt tall, tap area padded back to 44). */
+  size?: "md" | "sm" | "xs";
+  /** Stretch to the parent's width, so a column of buttons lines up. */
+  fill?: boolean;
   icon?: IconName;
   /** @deprecated role accents are gone — both roles share the primary; "danger" maps to the destructive variant */
   accent?: "seeker" | "employer" | "danger";
@@ -33,6 +36,7 @@ export function Button({
   size = "md",
   icon,
   accent,
+  fill,
 }: Props) {
   const t = useTheme();
   const i18n = useI18n();
@@ -81,6 +85,7 @@ export function Button({
       accessibilityLabel={i18n.t(label)}
       accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
       disabled={disabled || loading}
+      hitSlop={size === "xs" ? 4 : undefined}
       onPressIn={() => (pressed.value = 1)}
       onPressOut={() => (pressed.value = 0)}
       onPress={() => {
@@ -91,8 +96,9 @@ export function Button({
         {
           // 44 is the platform minimum tap target; `sm` was 38 and shipped
           // below it everywhere it was used.
-          minHeight: size === "sm" ? 44 : 48,
-          paddingHorizontal: size === "sm" ? t.spacing.md : t.spacing.lg,
+          minHeight: size === "xs" ? 36 : size === "sm" ? 44 : 48,
+          paddingHorizontal: size === "xs" ? t.spacing.sm : size === "sm" ? t.spacing.md : t.spacing.lg,
+          alignSelf: fill ? "stretch" : undefined,
           borderRadius: edged ? t.radius.xs : t.radius.md,
           borderWidth,
           ...(edged ? { [i18n.isRTL ? "borderRightWidth" : "borderLeftWidth"]: 0, overflow: "hidden" as const } : null),
@@ -113,16 +119,18 @@ export function Button({
           style={{
             flexDirection: i18n.isRTL ? "row-reverse" : "row",
             alignItems: "center",
-            gap: 7,
+            gap: size === "xs" ? 5 : 7,
           }}
         >
-          {icon ? <Icon name={icon} size={size === "sm" ? 14 : 17} color={fg} /> : null}
+          {icon ? <Icon name={icon} size={size === "xs" ? 12 : size === "sm" ? 14 : 17} color={fg} /> : null}
           <Text
             raw
+            numberOfLines={size === "xs" ? 1 : undefined}
+            adjustsFontSizeToFit={size === "xs"}
             style={{
               color: fg,
               fontFamily: t.font.family.uiBold,
-              fontSize: size === "sm" ? t.font.size.meta : t.font.size.body,
+              fontSize: size === "md" ? t.font.size.body : t.font.size.meta,
               textAlign: "center",
             }}
           >
