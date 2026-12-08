@@ -80,10 +80,9 @@ export function PageTitle({
   const row = i18n.isRTL ? "row-reverse" : "row";
   return (
     <View style={{ gap: t.spacing.md, marginBottom: t.spacing.xs }}>
-      {/* The top strip: the eyebrow (or Back) on one side, the header icons on
-          the other, one fixed height on every screen. The title gets the full
-          width underneath, so it never wraps early beside the icons and sits
-          at the same height whether a screen has icons or not. */}
+      {/* The top strip: Back (on pushed screens) and the header icons, one
+          fixed height on every screen. The eyebrow and title get the full
+          width underneath, at the same height whether a screen has icons or not. */}
       <View
         style={{
           flexDirection: row,
@@ -101,9 +100,8 @@ export function PageTitle({
           borderBottomColor: t.color.line,
         }}
       >
-        {/* The eyebrow sits on the same line as the icon captions (bottom of
-            the strip), so the strip reads as one row of text, not a label
-            floating between the icons and their captions. */}
+        {/* Back sits on the same line as the icon captions (bottom of the
+            strip), so the strip reads as one row. */}
         <View style={{ flex: 1, minWidth: 0, alignSelf: rightNode ? "flex-end" : "center", paddingBottom: rightNode ? 2 : 0, alignItems: i18n.isRTL ? "flex-end" : "flex-start" }}>
           {showBack ? (
             <Pressable
@@ -116,39 +114,40 @@ export function PageTitle({
               <Icon name={i18n.isRTL ? "chevronRight" : "chevronLeft"} size={t.icon.xs} color={t.color.primary} />
               <Text style={{ color: t.color.primary, fontSize: t.font.size.meta, lineHeight: t.font.line.meta }}>Back</Text>
             </Pressable>
-          ) : eyebrow ? (
-            <Text
-              numberOfLines={1}
-              style={{
-                color: t.color.muted,
-                fontSize: t.font.size.meta,
-                lineHeight: t.font.line.meta,
-              }}
-            >
-              {eyebrow}
-            </Text>
           ) : null}
         </View>
         {rightNode}
       </View>
-      {/* Never broken mid-word: a one-word title ("Notifications") stays on
-          one line and shrinks to fit the width it has; longer ones get two
-          lines and shrink too before a word would split. */}
-      <Display
-        numberOfLines={singleLine || !/\s/.test(title.trim()) ? 1 : 2}
-        adjustsFontSizeToFit
-        minimumFontScale={0.6}
-        style={{ color: t.color.ink, textAlign: i18n.isRTL ? "right" : "left" }}
-      >
-        {title}
-        {/* "The dot": the orange full stop TalentSouq shares with Triovate's
-            logo (report RPT-2026-014). Decorative, like the dot on the mark —
-            `accent` never carries meaning or text. The website ends its
-            headlines the same way (components/brand-stop.tsx). */}
-        <Text raw style={{ color: t.color.accent }}>
-          .
-        </Text>
-      </Display>
+      <View style={{ gap: 2 }}>
+        {/* The eyebrow ("Welcome", "Account") sits right above the title it
+            belongs to, not up in the icon strip. */}
+        {!showBack && eyebrow ? (
+          <Text
+            numberOfLines={1}
+            style={{ color: t.color.muted, fontSize: t.font.size.meta, lineHeight: t.font.line.meta, textAlign: i18n.isRTL ? "right" : "left" }}
+          >
+            {eyebrow}
+          </Text>
+        ) : null}
+        {/* Never broken mid-word: a one-word title ("Notifications") stays on
+            one line and shrinks to fit the width it has; longer ones get two
+            lines and shrink too before a word would split. */}
+        <Display
+          numberOfLines={singleLine || !/\s/.test(title.trim()) ? 1 : 2}
+          adjustsFontSizeToFit
+          minimumFontScale={0.6}
+          style={{ color: t.color.ink, textAlign: i18n.isRTL ? "right" : "left" }}
+        >
+          {title}
+          {/* "The dot": the orange full stop TalentSouq shares with Triovate's
+              logo (report RPT-2026-014). Decorative, like the dot on the mark —
+              `accent` never carries meaning or text. The website ends its
+              headlines the same way (components/brand-stop.tsx). */}
+          <Text raw style={{ color: t.color.accent }}>
+            .
+          </Text>
+        </Display>
+      </View>
     </View>
   );
 }
