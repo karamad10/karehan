@@ -100,11 +100,11 @@ export const RUNNING_COSTS: CostLine[] = [
   {
     service: "Domain (talentsouq.it.com)",
     role: "Website and email address",
-    plan: "Namecheap, yearly",
-    monthly: 20 / 12,
-    oneOff: 20,
-    status: "once",
-    note: "About $20 a year at Namecheap; keep auto-renew on.",
+    plan: "Namecheap, monthly",
+    monthly: 17,
+    since: "2026-06-03",
+    status: "paid",
+    note: "$17 a month since the project started; keep auto-renew on.",
     pricing: "https://www.namecheap.com/",
   },
   {
