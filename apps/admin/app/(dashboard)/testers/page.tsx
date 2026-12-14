@@ -15,6 +15,8 @@ type Tester = {
   email_confirmed: boolean | null;
   signed_up_at: string | null;
   last_sign_in_at: string | null;
+  /** Latest app open (session refresh) or sign-in, whichever is later. */
+  last_seen_at: string | null;
   devices: string[];
 };
 
@@ -41,7 +43,7 @@ export default async function TestersPage({ searchParams }: { searchParams: Prom
   const testers = (data ?? []) as unknown as Tester[];
 
   const withAccount = testers.filter((t) => t.user_id);
-  const active7 = withAccount.filter((t) => t.last_sign_in_at && daysSince(t.last_sign_in_at) < 7);
+  const active7 = withAccount.filter((t) => t.last_seen_at && daysSince(t.last_seen_at) < 7);
   const noAccount = testers.length - withAccount.length;
 
   return (
@@ -64,7 +66,7 @@ export default async function TestersPage({ searchParams }: { searchParams: Prom
       <div className="grid gap-3 sm:grid-cols-4">
         <KpiCard label="Invited" value={testers.length.toLocaleString()} sub="Emails on this list" />
         <KpiCard label="Have an account" value={withAccount.length.toLocaleString()} sub="Same email in the app" />
-        <KpiCard label="Active this week" value={active7.length.toLocaleString()} sub="Signed in, last 7 days" />
+        <KpiCard label="Active this week" value={active7.length.toLocaleString()} sub="Opened the app, last 7 days" />
         <KpiCard label="No account yet" value={noAccount.toLocaleString()} sub="Nudge these, or they used another email" />
       </div>
 
@@ -94,8 +96,8 @@ export default async function TestersPage({ searchParams }: { searchParams: Prom
                     </td>
                     <td className="text-muted">{t.full_name ?? "—"}</td>
                     <td className="text-muted">{fmtDate(t.signed_up_at)}</td>
-                    <td className={t.last_sign_in_at ? "" : "text-muted"}>{t.user_id ? ago(t.last_sign_in_at) : "—"}</td>
-                    <td className="text-muted">{t.devices?.length ? t.devices.map((d) => (d === "ios" ? "iPhone" : d === "android" ? "Android" : d)).join(", ") : "—"}</td>
+                    <td className={t.last_seen_at ? "" : "text-muted"}>{t.user_id ? ago(t.last_seen_at) : "—"}</td>
+                    <td className="text-muted">{t.devices?.length ? t.devices.map((d) => (d === "ios" ? "iPhone" : d === "android" ? "Android" : d === "web" ? "Website" : d)).join(", ") : "—"}</td>
                     <td className="text-right">
                       <form action={removeTester}>
                         <input type="hidden" name="email" value={t.email} />
@@ -109,7 +111,7 @@ export default async function TestersPage({ searchParams }: { searchParams: Prom
           </div>
         ) : null}
         <p className="mt-3 text-xs text-muted">
-          &ldquo;Last used&rdquo; is the last sign-in, not every app open. &ldquo;Device&rdquo; shows only for people who allowed notifications.
+          &ldquo;Last used&rdquo; is the last time the app (or website) was opened while signed in, to within about an hour. &ldquo;Device&rdquo; comes from those sessions and from notification sign-ups.
         </p>
       </Panel>
 
