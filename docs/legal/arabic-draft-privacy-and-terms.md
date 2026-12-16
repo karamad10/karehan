@@ -1,7 +1,7 @@
 # TalentSouq — Arabic draft of the Privacy Policy and Terms of Service
 
 **Status:** draft translation for legal review. Not published.
-**Source:** the live English pages at talentsouq.it.com/privacy and /terms (both last updated 11 Aug 2026), translated 1 Dec 2026.
+**Source:** the live English pages at talentsouq.it.com/privacy and /terms, translated 1 Dec 2026; Terms brought in line with the live page (zero-tolerance section, moderation, providers) on 16 Dec 2026.
 **For the reviewer:** each section gives the English first, then the proposed Arabic. Please check both languages. Syria is now a market alongside the UAE, so please also confirm the governing-law, age and data-transfer wording covers it. Product and company names stay in Latin script (TalentSouq, Triovate, Supabase, Stripe, Expo, Sentry), as on the rest of the site.
 
 ---
@@ -102,43 +102,55 @@ TalentSouq helps seekers discover and apply for jobs and helps employers publish
 > - لا تمارس تمييزًا مخالفًا للقانون، ولا تنتحل شخصية غيرك، ولا تستخرج بيانات الخدمة آليًا، ولا ترسل رسائل مزعجة، ولا تنشر برمجيات ضارة، ولا تتحايل على ضوابط الوصول، ولا تستخدم TalentSouq في الاحتيال أو أي نشاط غير قانوني.
 > - يتحمّل أصحاب العمل مسؤولية قانونية إعلانات الوظائف وقرارات التوظيف وجميع الالتزامات المتعلقة بالعمل.
 
-## 4. Content and privacy — المحتوى والخصوصية
+## 4. Community rules: zero tolerance — قواعد المجتمع: عدم التسامح مطلقًا
+
+*(New section, added 8 Dec 2026 for App Store guideline 1.2. Live on the English page.)*
+
+There is no tolerance on TalentSouq for objectionable content or abusive users. You must not post, send, or upload content that is hateful, harassing, threatening, sexually explicit, violent, defamatory, fraudulent (including fake jobs or requests for payment from candidates), or otherwise objectionable.
+
+Every post, profile, job, and conversation in the app can be reported, and any user can be blocked. A blocked user can no longer message you, and you no longer see their posts or conversations. We review every report within 24 hours. We remove content that breaks these rules and suspend or permanently remove the accounts of users who post it.
+
+> لا تسامح مطلقًا على TalentSouq مع المحتوى المرفوض أو المستخدمين المسيئين. يُمنع نشر أو إرسال أو رفع أي محتوى يحضّ على الكراهية أو ينطوي على تحرّش أو تهديد، أو يتضمن مواد جنسية صريحة أو عنفًا أو تشهيرًا أو احتيالًا (بما في ذلك الوظائف الوهمية أو مطالبة المرشحين بدفع أي مبالغ)، أو أي محتوى مرفوض آخر.
+>
+> يمكن الإبلاغ عن أي منشور أو ملف شخصي أو وظيفة أو محادثة داخل التطبيق، ويمكن حظر أي مستخدم. ولا يستطيع المستخدم المحظور مراسلتك، ولن ترى منشوراته أو محادثاته. نراجع كل بلاغ خلال 24 ساعة، ونحذف المحتوى المخالف لهذه القواعد، ونعلّق حسابات من ينشره أو نحذفها نهائيًا.
+
+## 5. Content and privacy — المحتوى والخصوصية
 
 You retain ownership of your content and grant TalentSouq a limited, worldwide licence to host, process, reproduce, and display it only as needed to provide, secure, and improve the service. Our Privacy Policy explains how personal data is handled.
 
 > تحتفظ بملكية المحتوى الخاص بك، وتمنح TalentSouq ترخيصًا محدودًا وعالميًا لاستضافته ومعالجته ونسخه وعرضه، وذلك فقط بالقدر اللازم لتقديم الخدمة وحمايتها وتحسينها. وتوضّح سياسة الخصوصية الخاصة بنا كيفية التعامل مع البيانات الشخصية.
 
-## 5. Organization plans — باقات الجهات
+## 6. Organization plans — باقات الجهات
 
 Certain employer features may require an eligible paid organization plan. Purchases and plan changes are not offered inside the mobile app. If your organization has acquired a plan through an authorized channel, its features become available when the entitlement is active. Applicable order terms control price, renewal, cancellation, taxes, and refunds.
 
 > قد تتطلّب بعض خصائص أصحاب العمل باقة مدفوعة مؤهلة للجهة. لا يتيح تطبيق الهاتف شراء الباقات أو تغييرها. وإذا حصلت جهتك على باقة عبر قناة معتمدة، تصبح مزاياها متاحة فور تفعيل الاشتراك. وتسري شروط الطلب المعمول بها على السعر والتجديد والإلغاء والضرائب والمبالغ المستردة.
 
-## 6. Moderation and termination — الإشراف وإنهاء الحسابات
+## 7. Moderation and termination — الإشراف وإنهاء الحسابات
 
-We may review, restrict, hide, or remove content and may suspend or terminate accounts that violate these Terms, create risk, or are required to be restricted by law. You may stop using the service and delete your account in the app.
+We automatically filter abusive language from posts and messages, act on reports within 24 hours, and may review, restrict, hide, or remove content and suspend or terminate accounts that violate these Terms, create risk, or are required to be restricted by law. You may stop using the service and delete your account in the app at any time (Profile, then Delete account). *(Updated Dec 2026 to match the live English page.)*
 
-> يحق لنا مراجعة المحتوى أو تقييده أو إخفاؤه أو حذفه، وتعليق الحسابات أو إنهاؤها إذا خالفت هذه الشروط أو شكّلت خطرًا أو أوجب القانون تقييدها. ويمكنك التوقف عن استخدام الخدمة وحذف حسابك من داخل التطبيق.
+> نُرشّح تلقائيًا الألفاظ المسيئة من المنشورات والرسائل، ونتعامل مع البلاغات خلال 24 ساعة، ويحق لنا مراجعة المحتوى أو تقييده أو إخفاؤه أو حذفه، وتعليق الحسابات أو إنهاؤها إذا خالفت هذه الشروط أو شكّلت خطرًا أو أوجب القانون تقييدها. ويمكنك التوقف عن استخدام الخدمة وحذف حسابك من داخل التطبيق في أي وقت (الملف الشخصي، ثم حذف الحساب).
 
-## 7. Third-party services — خدمات الأطراف الأخرى
+## 8. Third-party services — خدمات الأطراف الأخرى
 
-The service relies on providers including Supabase, Stripe, Expo, and Sentry and may link to third-party services. Their own terms and privacy practices apply. We are not responsible for third-party services outside our control.
+The service relies on providers including Supabase (hosting and sign-in), Apple and Google (optional sign-in), Resend (email), Anthropic and Voyage AI (optional AI features), Stripe (website payments), Expo, and Sentry, and may link to third-party services. Their own terms and privacy practices apply. We are not responsible for third-party services outside our control. *(Provider list updated Dec 2026 to match the live English page.)*
 
-> تعتمد الخدمة على مزوّدين منهم Supabase وStripe وExpo وSentry، وقد تتضمن روابط إلى خدمات أطراف أخرى تسري عليها شروطها وممارساتها الخاصة بالخصوصية. ولسنا مسؤولين عن خدمات الأطراف الأخرى الخارجة عن سيطرتنا.
+> تعتمد الخدمة على مزوّدين منهم Supabase (الاستضافة وتسجيل الدخول) وApple وGoogle (تسجيل الدخول الاختياري) وResend (البريد الإلكتروني) وAnthropic وVoyage AI (خصائص الذكاء الاصطناعي الاختيارية) وStripe (المدفوعات عبر الموقع) وExpo وSentry، وقد تتضمن روابط إلى خدمات أطراف أخرى تسري عليها شروطها وممارساتها الخاصة بالخصوصية. ولسنا مسؤولين عن خدمات الأطراف الأخرى الخارجة عن سيطرتنا.
 
-## 8. Disclaimers and liability — إخلاء المسؤولية وحدودها
+## 9. Disclaimers and liability — إخلاء المسؤولية وحدودها
 
 To the maximum extent permitted by law, TalentSouq is provided as is and as available without implied warranties. TalentSouq is not liable for indirect, incidental, special, consequential, or punitive loss, lost profits, lost opportunities, or user conduct. Our aggregate liability is limited to the greater of AED 500 or the fees you paid us in the 12 months before the claim. These limits do not apply where prohibited by law.
 
 > إلى أقصى حد يسمح به القانون، تُقدَّم TalentSouq «كما هي» و«حسب توفّرها» دون أي ضمانات ضمنية. ولا تتحمّل TalentSouq المسؤولية عن أي خسائر غير مباشرة أو عَرَضية أو خاصة أو تبعية أو عقابية، أو عن الأرباح أو الفرص الفائتة، أو عن تصرفات المستخدمين. وتقتصر مسؤوليتنا الإجمالية على 500 درهم إماراتي أو قيمة الرسوم التي دفعتها لنا خلال الاثني عشر شهرًا السابقة للمطالبة، أيهما أكبر. ولا تسري هذه الحدود حيث يحظرها القانون.
 
-## 9. Governing law and changes — القانون الواجب التطبيق والتعديلات
+## 10. Governing law and changes — القانون الواجب التطبيق والتعديلات
 
 These Terms are governed by the laws of the United Arab Emirates, without regard to conflict-of-law rules, subject to mandatory consumer protections that apply where you live. We may update these Terms and will post the revised date. Material changes may also be communicated in the service.
 
 > تخضع هذه الشروط لقوانين دولة الإمارات العربية المتحدة، دون اعتبار لقواعد تنازع القوانين، ومع مراعاة أحكام حماية المستهلك الإلزامية المعمول بها في مكان إقامتك. وقد نُحدّث هذه الشروط وسننشر تاريخ التحديث، كما قد نُعلن عن التعديلات الجوهرية داخل الخدمة.
 
-## 10. Contact — التواصل
+## 11. Contact — التواصل
 
 Questions can be sent to privacy@talentsouq.it.com. Triovate Management Consultancies L.L.C, Dubai, United Arab Emirates.
 
@@ -151,4 +163,6 @@ Questions can be sent to privacy@talentsouq.it.com. Triovate Management Consulta
 1. **Syria.** The English text was written for the UAE. Please advise whether Syrian users need different wording on governing law, consumer protection, or data transfers.
 2. **Age.** Both documents use 16 as the minimum age. Please confirm that suits the UAE and Syria.
 3. **"Organization plans".** Purchases happen on the website only, never in the app. The text reflects that.
-4. **Once approved,** Claude adds the Arabic to the website's /privacy and /terms pages, which already switch language with the site.
+4. **AI features (please check).** CV Match, CV import and TalentAI send CV and profile text to Anthropic (AI model) and Voyage AI (matching), both in the US. The Terms (section 8) name them, but the **Privacy Policy section 3 ("When data is shared") does not yet**, in English or Arabic. Please advise on wording for both languages, including the international transfer.
+5. **Hosting.** Our database is hosted by Supabase in Zurich, Switzerland (no Middle East region available). Please confirm this is acceptable for UAE and Syrian users, or what we need to add.
+6. **Once approved,** Claude adds the Arabic to the website's /privacy and /terms pages, which already switch language with the site.
