@@ -187,7 +187,7 @@ Current hosted test/UAT wiring:
 - Supabase project: `TalentSouq`, ref `mosozzwqubqrbarrpijn`, URL `https://mosozzwqubqrbarrpijn.supabase.co`.
 - Deployed Edge Functions: `send-push`, `create-checkout-session`, `create-portal-session`, `stripe-webhook`.
 - Stripe test mode: `TalentSouq Pro` product, monthly/yearly prices, hosted checkout, customer portal, and webhook secrets configured in Supabase.
-- Admin dashboard: deployed on Vercel at `https://talentsouq-admin.vercel.app`.
+- Admin dashboard: deployed on Vercel at `https://karehan-admin.vercel.app`.
 
 ### Production release
 
