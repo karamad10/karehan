@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy Policy · TalentSouq" };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="11 August 2026">
+    <LegalPage title="Privacy Policy" updated="16 December 2026">
       <p>TalentSouq (TalentSouq, we, us) is operated by Triovate Management Consultancies L.L.C, a company licensed in Dubai, United Arab Emirates. This policy explains what data we collect, why we use it, and the choices available to you.</p>
 
       <section><h2>1. Data we collect</h2><ul>
@@ -21,7 +21,7 @@ export default function PrivacyPage() {
         <li>Process employer subscriptions, maintain plan entitlements, comply with law, and enforce our Terms.</li>
       </ul></section>
 
-      <section><h2>3. When data is shared</h2><p>Recruitment content is shared with other users only as the service requires—for example, an employer can see information a seeker submits with an application, and seekers can see published employer and job information. We use Supabase for authentication, database, and file storage; Stripe for payment processing; Expo for push delivery; and Sentry for crash diagnostics. We do not sell personal data or share it for third-party advertising.</p></section>
+      <section><h2>3. When data is shared</h2><p>Recruitment content is shared with other users only as the service requires—for example, an employer can see information a seeker submits with an application, and seekers can see published employer and job information. We use Supabase for authentication, database, and file storage; Resend for email; Stripe for payment processing; Expo for push delivery; and Sentry for crash diagnostics. When you use our AI features (such as CV import, CV Match, TalentAI, and job matching), the CV, profile, and job text involved is sent to Anthropic, which reads and summarises it, and to Voyage AI, which turns it into data used to match people with jobs. Both are based in the United States and process this data only to provide these features to us. We do not sell personal data or share it for third-party advertising.</p></section>
 
       <section><h2>4. Legal bases and international transfers</h2><p>Depending on where you live, we process data to perform our contract with you, pursue legitimate interests such as security and service improvement, comply with legal obligations, and act on consent where required. Service providers may process data outside your country. Where applicable, we use contractual and other safeguards required for international transfers.</p></section>
 
