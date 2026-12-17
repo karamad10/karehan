@@ -157,17 +157,25 @@ function arabicCount(n: number, forms: ArabicForms): string {
 }
 const AR_DAYS: ArabicForms = { one: "أمس", two: "منذ يومين", few: "منذ {n} أيام", many: "منذ {n} يوماً", other: "منذ {n} يوم" };
 const AR_YEARS: ArabicForms = { one: "سنة", two: "سنتان", few: "{n} سنوات", many: "{n} سنة", other: "{n} سنة" };
+const AR_JOBS: ArabicForms = { one: "وظيفة جديدة", two: "وظيفتان جديدتان", few: "{n} وظائف جديدة", many: "{n} وظيفة جديدة", other: "{n} وظيفة جديدة" };
 
-/** "Today", "1d" … "6d", then "15 Nov" (UAE dates). */
-export function ageLabel(createdAt: string, now: number, lang: Lang): string {
+/** "Posted today", "Posted yesterday", "Posted 3 days ago"; past four weeks, "Posted 15 Nov" (UAE dates). */
+export function postedLabel(createdAt: string, now: number, lang: Lang): string {
   const days = Math.round((Date.parse(uaeDate(now)) - Date.parse(uaeDate(Date.parse(createdAt)))) / DAY_MS);
-  if (days <= 0) return lang === "ar" ? "اليوم" : "Today";
-  if (days < 7) return lang === "ar" ? arabicCount(days, AR_DAYS) : `${days}d`;
-  return new Intl.DateTimeFormat(lang === "ar" ? "ar-AE-u-nu-latn" : "en-GB", {
+  if (lang === "ar") {
+    if (days <= 0) return "نُشرت اليوم";
+    if (days < 28) return `نُشرت ${arabicCount(days, AR_DAYS)}`;
+  } else {
+    if (days <= 0) return "Posted today";
+    if (days === 1) return "Posted yesterday";
+    if (days < 28) return `Posted ${days} days ago`;
+  }
+  const date = new Intl.DateTimeFormat(lang === "ar" ? "ar-AE-u-nu-latn" : "en-GB", {
     day: "numeric",
     month: "short",
     timeZone: "Asia/Dubai",
   }).format(new Date(createdAt));
+  return lang === "ar" ? `نُشرت في ${date}` : `Posted ${date}`;
 }
 
 /** "3–6 years", "5+ years", "Up to 2 years", or null when the job gives none. */
@@ -192,16 +200,31 @@ function compact(v: number): string {
   return v >= 1000 ? `${Math.round(v / 100) / 10}k`.replace(".0k", "k") : String(v);
 }
 
-/** Same wording as the website (labels.ts salaryLabel); null when not published. */
+/** "AED 12k–15k / month"; null when the employer didn't publish a salary. */
 export function salaryLabel(min: number | null, max: number | null, currency: string | null, period: string | null, lang: Lang): string | null {
   const cur = currency || "AED";
   const lo = min && min > 0 ? min : null;
   const hi = max && max > 0 ? max : null;
   if (!lo && !hi) return null;
-  const per = period === "year" ? (lang === "ar" ? " سنوياً" : " / year") : "";
+  const per =
+    period === "year" ? (lang === "ar" ? " سنوياً" : " / year")
+    : period === "month" ? (lang === "ar" ? " شهرياً" : " / month")
+    : "";
   if (lo && hi) return (lo === hi ? `${cur} ${compact(lo)}` : `${cur} ${compact(lo)}–${compact(hi)}`) + per;
   if (lo) return (lang === "ar" ? `من ${cur} ${compact(lo)}` : `From ${cur} ${compact(lo)}`) + per;
   return (lang === "ar" ? `حتى ${cur} ${compact(hi!)}` : `Up to ${cur} ${compact(hi!)}`) + per;
+}
+
+const EMPLOYMENT: Record<string, [string, string]> = {
+  full_time: ["Full-time", "دوام كامل"],
+  part_time: ["Part-time", "دوام جزئي"],
+  contract: ["Contract", "عقد مؤقت"],
+  freelance: ["Freelance", "عمل حر"],
+};
+
+export function employmentLabel(type: string | null | undefined, lang: Lang): string | null {
+  const pair = type ? EMPLOYMENT[type] : undefined;
+  return pair ? pair[lang === "ar" ? 1 : 0] : null;
 }
 
 /** "Dubai, UAE" style, with the country's short form. */
@@ -229,43 +252,92 @@ export function companyLabel(job: { companyName: string | null; isConfidential: 
   return name ?? (lang === "ar" ? "شركة" : "A company");
 }
 
+const SMALL_WORDS = new Set(["a", "an", "and", "as", "at", "by", "for", "in", "of", "on", "or", "the", "to", "with", "&"]);
+
+/**
+ * Job titles in one consistent style: "senior manager accountant" →
+ * "Senior Manager Accountant", "SENIOR ACCOUNTANT" → "Senior Accountant".
+ * Short words stay small ("Head of HR"), acronyms and brand spellings stay as
+ * typed (HR, IFRS, iOS). Arabic titles are left alone.
+ */
+export function tidyTitle(title: string): string {
+  const t = title.replace(/\s+/g, " ").trim();
+  if (!/[a-z]/i.test(t)) return t;
+  const allCaps = t === t.toUpperCase();
+  return t
+    .split(" ")
+    .map((w, i) => {
+      const lower = w.toLowerCase();
+      if (i > 0 && SMALL_WORDS.has(lower)) return lower;
+      if (allCaps) {
+        // In a title typed all in capitals, short words are most likely acronyms (HR, IT, CFO).
+        if (w.replace(/[^A-Z]/g, "").length <= 3) return w;
+        w = lower;
+      } else if (/[A-Z]/.test(w.slice(1))) {
+        return w;
+      }
+      return w.replace(/(^|[-/(])([a-z])/g, (_m, p: string, c: string) => p + c.toUpperCase());
+    })
+    .join(" ");
+}
+
+// ── Company logos ───────────────────────────────────────────────────────────
+/** Width and height from the first bytes of a PNG, JPEG, GIF or WebP; null for anything else. */
+export function imageSize(b: Uint8Array): { width: number; height: number } | null {
+  const u16be = (i: number) => (b[i] << 8) | b[i + 1];
+  const u16le = (i: number) => b[i] | (b[i + 1] << 8);
+  const u24le = (i: number) => b[i] | (b[i + 1] << 8) | (b[i + 2] << 16);
+  const u32be = (i: number) => ((b[i] << 24) >>> 0) + (b[i + 1] << 16) + (b[i + 2] << 8) + b[i + 3];
+  const ok = (w: number, h: number) => (w > 0 && h > 0 ? { width: w, height: h } : null);
+  if (b.length >= 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return ok(u32be(16), u32be(20));
+  if (b.length >= 10 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return ok(u16le(6), u16le(8));
+  if (b.length >= 30 && b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) {
+    const kind = String.fromCharCode(b[12], b[13], b[14], b[15]);
+    if (kind === "VP8 ") return ok(u16le(26) & 0x3fff, u16le(28) & 0x3fff);
+    if (kind === "VP8L") {
+      const bits = b[21] | (b[22] << 8) | (b[23] << 16) | (b[24] << 24);
+      return ok((bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1);
+    }
+    if (kind === "VP8X") return ok(u24le(24) + 1, u24le(27) + 1);
+    return null;
+  }
+  if (b.length >= 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) return null;
+      const marker = b[i + 1];
+      if (marker === 0xff) { i++; continue; }
+      // Start-of-frame markers carry the size; C4, C8 and CC are other tables.
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) return ok(u16be(i + 7), u16be(i + 5));
+      i += 2 + u16be(i + 2);
+    }
+  }
+  return null;
+}
+
+/** The size to show a logo at so all of it fits in a `box`-pixel square, never cropped or stretched. */
+export function fitLogo(width: number, height: number, box: number): { width: number; height: number } {
+  const scale = box / Math.max(width, height);
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+
 // ── Subject ─────────────────────────────────────────────────────────────────
 function clip(s: string, n: number): string {
   const t = s.replace(/\s+/g, " ").trim();
   return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
 }
 
-const SUBJECT_MAX = 110;
-
-/** Titles are clipped at 40 characters, tighter when needed so the whole subject stays under 110. */
-export function subjectFor(titles: string[], frequency: Frequency, lang: Lang): string {
-  // Two jobs with the same title are named once ("Accountant, Accountant" reads as a bug).
-  const seen = new Set<string>();
-  const distinct = titles.filter((x) => {
-    const k = x.trim().toLowerCase();
-    return seen.has(k) ? false : (seen.add(k), true);
-  });
-  const build = (n: number): string => {
-    const t = distinct.map((x) => clip(x, n));
-    const one = titles.length === 1;
-    const onlyOneName = !one && t.length === 1;
-    if (lang === "ar") {
-      const when = frequency === "weekly" ? "هذا الأسبوع" : "اليوم";
-      if (one) return `وظيفة جديدة تناسبك: ${t[0]}`;
-      if (onlyOneName) return `وظائف تناسبك ${when}: ${t[0]} والمزيد`;
-      if (titles.length === 2) return `وظائف تناسبك ${when}: ${t[0]} و${t[1]}`;
-      return `وظائف تناسبك ${when}: ${t[0]}، ${t[1]} والمزيد`;
-    }
-    const when = frequency === "weekly" ? "weekly" : "daily";
-    if (one) return `New job match: ${t[0]}`;
-    if (onlyOneName) return `Your ${when} job matches: ${t[0]} & more jobs`;
-    if (titles.length === 2) return `Your ${when} job matches: ${t[0]} & ${t[1]}`;
-    return `Your ${when} job matches: ${t[0]}, ${t[1]} & more jobs`;
-  };
-  let n = 40;
-  let out = build(n);
-  while (out.length >= SUBJECT_MAX && n > 12) out = build(--n);
-  return out;
+/** "Sherihan, 2 new jobs match your profile" (team review, 17 Dec 2026). */
+export function subjectFor(count: number, firstName: string | null, frequency: Frequency, lang: Lang): string {
+  const name = firstName?.trim() ? clip(firstName, 30) : null;
+  if (lang === "ar") {
+    const jobs = arabicCount(count, AR_JOBS);
+    const when = frequency === "weekly" ? " هذا الأسبوع" : "";
+    return name ? `${name}، ${jobs} تناسب ملفك${when}` : `${jobs} تناسب ملفك${when}`;
+  }
+  const jobs = count === 1 ? "1 new job matches" : `${count} new jobs match`;
+  const when = frequency === "weekly" ? " this week" : "";
+  return name ? `${name}, ${jobs} your profile${when}` : `${jobs[0].toUpperCase()}${jobs.slice(1)} your profile${when}`;
 }
 
 // ── The email ───────────────────────────────────────────────────────────────
@@ -275,6 +347,9 @@ export type EmailJob = {
   companyName: string | null;
   isConfidential: boolean;
   logoUrl: string | null;
+  /** The logo's own size; without it the card shows the company's initial instead (no way to fit it safely). */
+  logoWidth?: number | null;
+  logoHeight?: number | null;
   experienceMin: number | null;
   experienceMax: number | null;
   locationText: string | null;
@@ -283,6 +358,7 @@ export type EmailJob = {
   salaryMax: number | null;
   salaryCurrency: string | null;
   salaryPeriod: string | null;
+  employmentType?: string | null;
   createdAt: string;
   easyApply: boolean;
 };
@@ -300,92 +376,140 @@ export type EmailInput = {
   iosUrl: string;
   androidUrl: string;
   logoUrl: string;
-  nudge: boolean;
-  /** The candidate's first job match email: it opens by saying why it came and how to stop it. */
+  /** Profile completeness, 0–100; under 70 the profile box says how complete it is. */
+  completeness?: number | null;
+  /** The candidate's first job match email: it opens by saying why it came. */
   first?: boolean;
   now: number;
 };
 
-const C = { paper: "#F3F3F1", card: "#FFFFFF", ink: "#0F3D35", muted: "#46605A", line: "#E2E6E4", orange: "#EA7C20", tint: "#FCE8D6", onTint: "#8A4508" };
+// TalentSouq brand: forest green ink, warm paper, orange accent.
+const C = {
+  paper: "#F3F3F1",
+  card: "#FFFFFF",
+  ink: "#0F3D35",
+  body: "#1F2D2A",
+  muted: "#5A6B67",
+  line: "#E2E6E4",
+  orange: "#EA7C20",
+  tint: "#E8F0ED",
+  chip: "#F1F4F3",
+};
+const FONT = "Inter,'Helvetica Neue',Helvetica,Arial,sans-serif";
+const font = (weight: number, size: number, line: number) => `font-family:${FONT};font-weight:${weight};font-size:${size}px;line-height:${line}px`;
+
+const SUPPORT_EMAIL = "support@talentsouq.it.com";
+const ADDRESS = "Triovate Management Consultancies L.L.C · Office 08, Sheikh Shuaib R-190SH, Bur Dubai, Dubai, UAE";
+const LOGO_BOX = 46;
 
 function esc(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
+function track(url: string, sendId: string): string {
+  return `${url}${url.includes("?") ? "&" : "?"}src=email&s=${encodeURIComponent(sendId)}`;
+}
+
 export function jobUrl(siteUrl: string, jobId: string, sendId: string): string {
-  return `${siteUrl}/jobs/${encodeURIComponent(jobId)}?src=email&s=${encodeURIComponent(sendId)}`;
+  return track(`${siteUrl}/jobs/${encodeURIComponent(jobId)}`, sendId);
 }
 
 const T = {
   en: {
-    greeting: (n: string | null) => (n ? `Hi ${n}, here are job opportunities for you` : "Hi there, here are job opportunities for you"),
-    preheader: (n: number) => (n === 1 ? "1 new job picked for your profile" : `${n} new jobs picked for your profile`),
+    hello: (n: string | null) => (n ? `Hi ${n},` : "Hi there,"),
+    lead: (count: number, weekly: boolean) =>
+      `${count === 1 ? "We found a new job that matches" : `We found ${count} new jobs that match`} your profile${weekly ? " this week" : ""}.`,
+    preheader: (count: number) => (count === 1 ? "A new job picked for your profile, with salary and location." : `${count} new jobs picked for your profile, with salary and location.`),
     easy: "Easy Apply",
     view: "View job",
-    seeAll: "See all your matches",
-    nudge: "Add your skills and experience to get better matches.",
-    nudgeLink: "Complete your profile",
-    why: "You're getting this because job match emails are on for your TalentSouq account.",
-    intro: "You're receiving job matches based on your TalentSouq profile.",
-    introOff: "Turn them off",
-    manage: "Manage email settings",
+    explore: "Explore more jobs",
+    profileTitle: "Better profile. Better matches.",
+    profileBody: "Keep your profile updated to receive more relevant opportunities.",
+    profilePct: (p: number) => `Your profile is ${p}% complete.`,
+    profileCta: "Update my profile",
+    intro: "You're receiving job matches based on your TalentSouq profile. You can change or stop them at the bottom of this email.",
+    apps: "Get the TalentSouq app",
+    why: "You're getting this email because job match emails are on for your TalentSouq account.",
+    manage: "Manage notification preferences",
     unsub: "Unsubscribe",
-    apps: "Get the app",
+    privacy: "Privacy policy",
+    contact: "Questions? Email us at",
+    rights: (y: number) => `© ${y} TalentSouq. All rights reserved.`,
+    iosAlt: "Download on the App Store",
+    androidAlt: "Get it on Google Play",
   },
   ar: {
-    greeting: (n: string | null) => (n ? `مرحباً ${n}، إليك فرص عمل تناسبك` : "مرحباً، إليك فرص عمل تناسبك"),
-    preheader: (n: number) => (n === 1 ? "وظيفة جديدة مختارة لملفك" : `${n} وظائف جديدة مختارة لملفك`),
+    hello: (n: string | null) => (n ? `مرحباً ${n}،` : "مرحباً،"),
+    lead: (count: number, weekly: boolean) => `وجدنا ${arabicCount(count, AR_JOBS)} تناسب ملفك${weekly ? " هذا الأسبوع" : ""}.`,
+    preheader: (count: number) => `${arabicCount(count, AR_JOBS)} مختارة لملفك، مع الراتب والموقع.`,
     easy: "تقديم سريع",
     view: "عرض الوظيفة",
-    seeAll: "عرض كل الوظائف المناسبة",
-    nudge: "أضف مهاراتك وخبراتك لتحصل على وظائف أنسب.",
-    nudgeLink: "أكمل ملفك",
+    explore: "استكشف المزيد من الوظائف",
+    profileTitle: "ملف أفضل. وظائف أنسب.",
+    profileBody: "حدّث ملفك باستمرار لتصلك فرص أكثر ملاءمة.",
+    profilePct: (p: number) => `اكتمل ملفك بنسبة ${p}%.`,
+    profileCta: "تحديث ملفي",
+    intro: "تصلك هذه الوظائف بناءً على ملفك في TalentSouq. يمكنك تغييرها أو إيقافها من أسفل هذه الرسالة.",
+    apps: "حمّل تطبيق TalentSouq",
     why: "تصلك هذه الرسالة لأن رسائل الوظائف المناسبة مفعّلة في حسابك على TalentSouq.",
-    intro: "تصلك هذه الوظائف بناءً على ملفك في TalentSouq.",
-    introOff: "إيقافها",
-    manage: "إدارة إعدادات البريد",
+    manage: "إدارة إعدادات الإشعارات",
     unsub: "إلغاء الاشتراك",
-    apps: "حمّل التطبيق",
+    privacy: "سياسة الخصوصية",
+    contact: "لديك سؤال؟ راسلنا على",
+    rights: (y: number) => `© ${y} TalentSouq. جميع الحقوق محفوظة.`,
+    iosAlt: "حمّل من App Store",
+    androidAlt: "احصل عليه من Google Play",
   },
 } as const;
 
-const ADDRESS = "Triovate Management Consultancies L.L.C · Office 08, Sheikh Shuaib R-190SH, Bur Dubai, Dubai, UAE";
+/** A button that renders as a button in Outlook too (the colour sits on the cell, not only the link). */
+function button(href: string, label: string, kind: "solid" | "outline", cls = "", side?: "left" | "right"): string {
+  const solid = kind === "solid";
+  return `<table role="presentation" cellpadding="0" cellspacing="0"${side ? ` align="${side}"` : ""} class="${cls}" style="border-collapse:separate"><tr><td align="center" style="border-radius:8px;background:${solid ? C.ink : C.card};border:1.5px solid ${C.ink}"><a href="${esc(href)}" style="display:block;padding:10px 20px;${font(600, 15, 20)};color:${solid ? "#FFFFFF" : C.ink};text-decoration:none;border-radius:8px;white-space:nowrap">${esc(label)}</a></td></tr></table>`;
+}
 
-function initialTile(name: string): string {
-  const letter = esc((name.trim()[0] ?? "•").toUpperCase());
-  return `<td width="44" valign="top" style="width:44px;padding:0"><div style="width:44px;height:44px;border-radius:6px;background:${C.line};color:${C.ink};font:600 18px/44px Arial,Helvetica,sans-serif;text-align:center">${letter}</div></td>`;
+function logoCell(j: EmailJob, company: string): string {
+  const frame = (inner: string, bg: string) =>
+    `<td width="${LOGO_BOX + 10}" valign="top" style="width:${LOGO_BOX + 10}px;padding:0"><table role="presentation" width="${LOGO_BOX + 10}" cellpadding="0" cellspacing="0" style="width:${LOGO_BOX + 10}px;border:1px solid ${C.line};border-radius:10px;background:${bg};border-collapse:separate"><tr><td align="center" valign="middle" height="${LOGO_BOX + 8}" style="height:${LOGO_BOX + 8}px;padding:0">${inner}</td></tr></table></td>`;
+  if (j.logoUrl && j.logoWidth && j.logoHeight) {
+    const fit = fitLogo(j.logoWidth, j.logoHeight, LOGO_BOX);
+    return frame(`<img src="${esc(j.logoUrl)}" width="${fit.width}" height="${fit.height}" alt="" style="display:block;width:${fit.width}px;height:${fit.height}px;border:0;margin:0 auto">`, C.card);
+  }
+  // No logo (or one we couldn't measure): the company's initial, never "C" for "Client of".
+  const letter = esc(((j.companyName?.trim() || company).trim()[0] ?? "•").toUpperCase());
+  return frame(`<span style="${font(700, 20, 24)};color:${C.ink}">${letter}</span>`, C.tint);
 }
 
 function jobCard(j: EmailJob, input: EmailInput): string {
   const { lang } = input;
   const t = T[lang];
   const align = lang === "ar" ? "right" : "left";
+  const far = lang === "ar" ? "left" : "right";
   const gap = lang === "ar" ? "padding-right:14px" : "padding-left:14px";
   const company = companyLabel(j, lang);
-  const logo = j.logoUrl
-    ? `<td width="44" valign="top" style="width:44px;padding:0"><img src="${esc(j.logoUrl)}" width="44" height="44" alt="" style="display:block;width:44px;height:44px;border-radius:6px;object-fit:cover;border:0"></td>`
-    : initialTile(j.companyName?.trim() || company); // the agency's initial, never "C" for "Client of"
-  const facts = [
-    experienceLabel(j.experienceMin, j.experienceMax, lang),
-    placeLabel(j.locationText, j.locationMode, lang),
-    salaryLabel(j.salaryMin, j.salaryMax, j.salaryCurrency, j.salaryPeriod, lang),
-  ].filter(Boolean) as string[];
-  const badge = j.easyApply
-    ? `<span style="display:inline-block;padding:3px 8px;border-radius:4px;background:${C.tint};color:${C.onTint};font:500 12px/16px Arial,Helvetica,sans-serif">${t.easy}</span>&nbsp;&nbsp;`
-    : "";
-  const href = esc(jobUrl(input.siteUrl, j.id, input.sendId));
+  const place = placeLabel(j.locationText, j.locationMode, lang);
+  const salary = salaryLabel(j.salaryMin, j.salaryMax, j.salaryCurrency, j.salaryPeriod, lang);
+  const chips = [employmentLabel(j.employmentType, lang), experienceLabel(j.experienceMin, j.experienceMax, lang)].filter(Boolean) as string[];
+  const href = jobUrl(input.siteUrl, j.id, input.sendId);
+  const chip = (s: string) =>
+    `<span style="display:inline-block;margin:0 0 6px 0;padding:4px 10px;border-radius:999px;background:${C.chip};color:${C.body};${font(500, 13, 18)}">${esc(s)}</span>`;
   return `
-<tr><td style="padding:0 0 12px 0">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.card};border-radius:6px">
-    <tr><td style="padding:18px 20px">
+<tr><td style="padding:0 0 14px 0">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.card};border:1px solid ${C.line};border-radius:12px;border-collapse:separate">
+    <tr><td class="card-pad" style="padding:20px 22px 18px 22px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-        ${logo}
+        ${logoCell(j, company)}
         <td valign="top" style="${gap};text-align:${align}">
-          <a href="${href}" style="color:${C.ink};text-decoration:none;font:600 17px/23px Arial,Helvetica,sans-serif">${esc(j.title)}</a>
-          <div style="color:${C.muted};font:400 14px/20px Arial,Helvetica,sans-serif;padding-top:2px">${esc(company)}</div>
-          ${facts.length ? `<div style="color:${C.muted};font:400 13px/19px Arial,Helvetica,sans-serif;padding-top:6px">${facts.map(esc).join(" &nbsp;·&nbsp; ")}</div>` : ""}
-          <div style="padding-top:10px;font:400 12px/16px Arial,Helvetica,sans-serif;color:${C.muted}">${badge}${esc(ageLabel(j.createdAt, input.now, lang))}</div>
+          <a href="${esc(href)}" style="color:${C.ink};text-decoration:none;${font(700, 18, 24)}">${esc(tidyTitle(j.title))}</a>
+          <div style="padding-top:3px;color:${C.body};${font(600, 14, 20)}">${esc(company)}</div>
+          ${place ? `<div style="padding-top:2px;color:${C.muted};${font(400, 14, 20)}">${esc(place)}</div>` : ""}
         </td>
+      </tr></table>
+      ${salary ? `<div style="padding-top:14px;text-align:${align};color:${C.ink};${font(700, 16, 22)}">${esc(salary)}</div>` : ""}
+      ${chips.length ? `<div style="padding-top:${salary ? 8 : 14}px;text-align:${align}">${chips.map(chip).join("&nbsp; ")}</div>` : ""}
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:10px;border-top:1px solid ${C.line}"><tr>
+        <td class="stack" valign="middle" style="padding-top:14px;text-align:${align};color:${C.muted};${font(400, 13, 18)}">${esc(postedLabel(j.createdAt, input.now, lang))}</td>
+        <td class="stack stack-btn" valign="middle" align="${far}" style="padding-top:14px;text-align:${far}">${button(href, j.easyApply ? t.easy : t.view, j.easyApply ? "solid" : "outline", "btn", far)}</td>
       </tr></table>
     </td></tr>
   </table>
@@ -397,55 +521,95 @@ export function renderEmail(input: EmailInput): { subject: string; html: string;
   const t = T[lang];
   const dir = lang === "ar" ? "rtl" : "ltr";
   const align = lang === "ar" ? "right" : "left";
-  const subject = subjectFor(input.jobs.map((j) => j.title), input.frequency, lang);
   const name = input.firstName?.trim() || null;
+  const weekly = input.frequency === "weekly";
+  const subject = subjectFor(input.jobs.length, name, input.frequency, lang);
+  const year = new Date(input.now).getUTCFullYear();
+  const exploreUrl = track(`${input.siteUrl}/jobs`, input.sendId);
+  const profileUrl = track(`${input.siteUrl}/seeker/profile`, input.sendId);
+  const privacyUrl = `${input.siteUrl}/privacy`;
+  const pct = typeof input.completeness === "number" && input.completeness < 70 ? Math.max(0, Math.round(input.completeness)) : null;
+  // Apple publishes the Arabic badge only through its badge tool; the website uses the English one for both too.
+  const iosBadge = `${input.siteUrl}/badges/app-store-en.png`;
+  const androidBadge = `${input.siteUrl}/badges/google-play-${lang}.png`;
+  const link = (href: string, label: string) => `<a href="${esc(href)}" style="color:${C.ink};text-decoration:underline">${esc(label)}</a>`;
 
   const html = `<!DOCTYPE html>
-<html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(subject)}</title></head>
-<body style="margin:0;padding:0;background:${C.paper}">
+<html lang="${lang}" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>${esc(subject)}</title>
+<style>
+  @media only screen and (max-width:480px) {
+    .outer { padding:16px 8px !important; }
+    .card-pad { padding:16px 16px 14px 16px !important; }
+    .stack { display:block !important; width:100% !important; text-align:${align} !important; }
+    .stack-btn { padding-top:12px !important; }
+    .btn { width:100% !important; }
+    .badge { margin-bottom:8px !important; }
+  }
+</style></head>
+<body style="margin:0;padding:0;background:${C.paper};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(t.preheader(input.jobs.length))}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.paper}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.paper}"><tr><td class="outer" align="center" style="padding:28px 12px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" dir="${dir}" style="width:100%;max-width:600px">
-  <tr><td style="padding:4px 4px 20px 4px">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-      <td style="text-align:${align}"><a href="${esc(input.siteUrl)}"><img src="${esc(input.logoUrl)}" width="160" alt="TalentSouq" style="display:block;width:160px;height:auto;border:0"></a></td>
-      <td style="text-align:${lang === "ar" ? "left" : "right"};font:500 12px/18px Arial,Helvetica,sans-serif;color:${C.muted};white-space:nowrap">
-        ${t.apps}: <a href="${esc(input.iosUrl)}" style="color:${C.ink}">App Store</a> · <a href="${esc(input.androidUrl)}" style="color:${C.ink}">Google Play</a>
-      </td>
-    </tr></table>
-  </td></tr>
-  ${input.first ? `<tr><td style="padding:0 4px 12px 4px;text-align:${align};color:${C.muted};font:400 14px/20px Arial,Helvetica,sans-serif">${t.intro} <a href="${esc(input.unsubscribeUrl)}" style="color:${C.ink}">${t.introOff}</a></td></tr>` : ""}
-  <tr><td style="padding:0 4px 16px 4px;text-align:${align};color:${C.ink};font:600 20px/28px Arial,Helvetica,sans-serif">${esc(t.greeting(name))}</td></tr>
+  <tr><td style="padding:0 4px 22px 4px;text-align:${align}"><a href="${esc(input.siteUrl)}"><img src="${esc(input.logoUrl)}" width="168" alt="TalentSouq" style="display:inline-block;width:168px;height:auto;border:0"></a></td></tr>
+  <tr><td style="padding:0 4px 4px 4px;text-align:${align};color:${C.ink};${font(700, 24, 32)}">${esc(t.hello(name))}</td></tr>
+  <tr><td style="padding:0 4px 20px 4px;text-align:${align};color:${C.body};${font(400, 16, 24)}">${esc(t.lead(input.jobs.length, weekly))}</td></tr>
+  ${input.first ? `<tr><td style="padding:0 4px 18px 4px;text-align:${align};color:${C.muted};${font(400, 13, 19)}">${esc(t.intro)}</td></tr>` : ""}
   <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${input.jobs.map((j) => jobCard(j, input)).join("")}</table></td></tr>
-  ${input.more ? `<tr><td align="center" style="padding:8px 0 4px 0"><a href="${esc(`${input.siteUrl}/jobs?src=email&s=${encodeURIComponent(input.sendId)}`)}" style="display:inline-block;padding:12px 22px;border-radius:6px;background:${C.ink};color:#FFFFFF;text-decoration:none;font:600 15px/20px Arial,Helvetica,sans-serif">${t.seeAll}</a></td></tr>` : ""}
-  ${input.nudge ? `<tr><td style="padding:16px 4px 0 4px;text-align:${align};color:${C.muted};font:400 14px/20px Arial,Helvetica,sans-serif">${t.nudge} <a href="${esc(input.siteUrl)}/download" style="color:${C.ink}">${t.nudgeLink}</a></td></tr>` : ""}
-  <tr><td style="padding:28px 4px 8px 4px;border-top:1px solid ${C.line};text-align:${align};color:${C.muted};font:400 12px/18px Arial,Helvetica,sans-serif">
-    ${t.why}<br>
-    <a href="${esc(input.preferencesUrl)}" style="color:${C.ink}">${t.manage}</a> · <a href="${esc(input.unsubscribeUrl)}" style="color:${C.ink}">${t.unsub}</a><br><br>
-    <span dir="ltr">${esc(ADDRESS)}</span>
+  <tr><td align="center" style="padding:6px 0 26px 0">${button(exploreUrl, t.explore, "outline")}</td></tr>
+  <tr><td style="padding:0 0 28px 0">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.tint};border-radius:12px;border-collapse:separate"><tr><td style="padding:22px;text-align:${align}">
+      <div style="color:${C.ink};${font(700, 17, 24)}">${esc(t.profileTitle)}</div>
+      <div style="padding:6px 0 16px 0;color:${C.body};${font(400, 15, 22)}">${esc(t.profileBody)}${pct !== null ? ` <strong>${esc(t.profilePct(pct))}</strong>` : ""}</div>
+      ${button(profileUrl, t.profileCta, "solid")}
+    </td></tr></table>
+  </td></tr>
+  <tr><td style="padding:24px 4px 8px 4px;border-top:1px solid ${C.line};text-align:${align}">
+    <div style="padding-bottom:10px;color:${C.ink};${font(600, 14, 20)}">${esc(t.apps)}</div>
+    <a href="${esc(input.iosUrl)}" class="badge" style="display:inline-block;text-decoration:none"><img src="${esc(iosBadge)}" width="120" height="40" alt="${esc(t.iosAlt)}" style="display:inline-block;width:120px;height:40px;border:0"></a>&nbsp;&nbsp;<a href="${esc(input.androidUrl)}" class="badge" style="display:inline-block;text-decoration:none"><img src="${esc(androidBadge)}" width="134" height="40" alt="${esc(t.androidAlt)}" style="display:inline-block;width:134px;height:40px;border:0"></a>
+  </td></tr>
+  <tr><td style="padding:18px 4px 32px 4px;text-align:${align};color:${C.muted};${font(400, 12, 19)}">
+    ${esc(t.why)}<br>
+    ${link(input.preferencesUrl, t.manage)} &nbsp;·&nbsp; ${link(input.unsubscribeUrl, t.unsub)} &nbsp;·&nbsp; ${link(privacyUrl, t.privacy)}<br><br>
+    ${esc(t.contact)} ${link(`mailto:${SUPPORT_EMAIL}`, SUPPORT_EMAIL)}<br>
+    <span dir="ltr">${esc(ADDRESS)}</span><br>
+    ${esc(t.rights(year))}
   </td></tr>
 </table>
 </td></tr></table>
 </body></html>`;
 
   const lines = [
-    ...(input.first ? [`${t.intro} ${t.introOff}: ${input.unsubscribeUrl}`, ""] : []),
-    t.greeting(name),
+    t.hello(name),
+    t.lead(input.jobs.length, weekly),
     "",
+    ...(input.first ? [t.intro, ""] : []),
     ...input.jobs.flatMap((j) => [
-      j.title,
-      companyLabel(j, lang),
-      [experienceLabel(j.experienceMin, j.experienceMax, lang), placeLabel(j.locationText, j.locationMode, lang), salaryLabel(j.salaryMin, j.salaryMax, j.salaryCurrency, j.salaryPeriod, lang)].filter(Boolean).join(" · "),
-      [j.easyApply ? t.easy : null, ageLabel(j.createdAt, input.now, lang)].filter(Boolean).join(" · "),
-      jobUrl(input.siteUrl, j.id, input.sendId),
+      tidyTitle(j.title),
+      [companyLabel(j, lang), placeLabel(j.locationText, j.locationMode, lang)].filter(Boolean).join(" · "),
+      [
+        salaryLabel(j.salaryMin, j.salaryMax, j.salaryCurrency, j.salaryPeriod, lang),
+        employmentLabel(j.employmentType, lang),
+        experienceLabel(j.experienceMin, j.experienceMax, lang),
+      ].filter(Boolean).join(" · "),
+      postedLabel(j.createdAt, input.now, lang),
+      `${j.easyApply ? t.easy : t.view}: ${jobUrl(input.siteUrl, j.id, input.sendId)}`,
       "",
     ]),
-    input.nudge ? `${t.nudge}\n` : "",
+    `${t.explore}: ${exploreUrl}`,
+    "",
+    t.profileTitle,
+    pct !== null ? `${t.profileBody} ${t.profilePct(pct)}` : t.profileBody,
+    `${t.profileCta}: ${profileUrl}`,
+    "",
+    `${t.apps}: App Store ${input.iosUrl} · Google Play ${input.androidUrl}`,
+    "",
     t.why,
     `${t.manage}: ${input.preferencesUrl}`,
     `${t.unsub}: ${input.unsubscribeUrl}`,
-    "",
+    `${t.privacy}: ${privacyUrl}`,
+    `${t.contact} ${SUPPORT_EMAIL}`,
     ADDRESS,
+    t.rights(year),
   ];
   return { subject, html, text: lines.join("\n") };
 }

@@ -18,7 +18,9 @@ import { resolveWeights, RELEVANT_MIN, scoreMatch, type MatchCandidate, type Mat
 import {
   cityBonus,
   countryOf,
+  fitLogo,
   hasEnoughToMatch,
+  imageSize,
   isDue,
   locationAllowed,
   pickJobs,
@@ -34,7 +36,6 @@ import {
 const PAGE = 100;
 const GAP_MS = 120;
 const JOB_WINDOW_DAYS = 30;
-const NUDGE_BELOW = 70;
 const SITE = (Deno.env.get("PUBLIC_SITE_URL") ?? "https://talentsouq.it.com").replace(/\/$/, "");
 const FROM = Deno.env.get("JOB_MATCH_EMAIL_FROM") ?? "TalentSouq <jobs@talentsouq.it.com>";
 const REPLY_TO = "support@talentsouq.it.com";
@@ -89,6 +90,7 @@ type JobRow = {
   salary_max: number | null;
   salary_currency: string | null;
   salary_period: string | null;
+  employment_type: string | null;
   experience_min: number | null;
   experience_max: number | null;
   experience_level: MatchTarget["experienceLevel"];
@@ -129,7 +131,7 @@ async function loadJobs(admin: ReturnType<typeof adminClient>, now: number) {
   const { data, error } = await admin
     .from("jobs")
     .select(
-      "id, title, title_ar, location_text, location_mode, salary_min, salary_max, salary_currency, salary_period, experience_min, experience_max, experience_level, education_level_required, apply_url, is_confidential, created_at, employer_profiles(company_name, logo_url), job_skills(skills(name))",
+      "id, title, title_ar, location_text, location_mode, salary_min, salary_max, salary_currency, salary_period, employment_type, experience_min, experience_max, experience_level, education_level_required, apply_url, is_confidential, created_at, employer_profiles(company_name, logo_url), job_skills(skills(name))",
     )
     .eq("status", "active")
     .eq("hidden_by_admin", false)
@@ -159,8 +161,41 @@ async function loadJobs(admin: ReturnType<typeof adminClient>, now: number) {
   }));
 }
 
+type Logo = { url: string; width: number; height: number } | null;
+
+/**
+ * A company logo ready for the email: a small copy from Supabase's image
+ * service (fitted inside a square, never cropped; format=origin because Outlook cannot show the WebP it would otherwise send) and its real size, so the
+ * card can show all of it at the right shape. Email apps ignore CSS like
+ * object-fit, so the size has to be known up front. Null when the logo can't
+ * be fetched or measured: the card then shows the company's initial.
+ */
+async function measureLogo(url: string): Promise<Logo> {
+  try {
+    const small = url.includes("/storage/v1/object/public/")
+      ? `${url.replace("/storage/v1/object/public/", "/storage/v1/render/image/public/")}${url.includes("?") ? "&" : "?"}width=184&height=184&resize=contain&format=origin`
+      : url;
+    const res = await fetch(small, { signal: AbortSignal.timeout(4000) });
+    if (!res.ok) return null;
+    const size = imageSize(new Uint8Array(await res.arrayBuffer()));
+    return size ? { url: small, ...size } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One measurement per logo per run, however many candidates see it. */
+function logoCache() {
+  const seen = new Map<string, Promise<Logo>>();
+  return (url: string | null | undefined): Promise<Logo> => {
+    if (!url) return Promise.resolve(null);
+    if (!seen.has(url)) seen.set(url, measureLogo(url));
+    return seen.get(url)!;
+  };
+}
+
 /** The company the card shows: the employer, or for a confidential posting the agency ("Client of …") with its logo. */
-function asEmailJob(j: JobRow, lang: Lang): EmailJob {
+function asEmailJob(j: JobRow, lang: Lang, logo: Logo): EmailJob {
   const agency = j.employer_profiles;
   return {
     id: j.id,
@@ -168,7 +203,9 @@ function asEmailJob(j: JobRow, lang: Lang): EmailJob {
     title: lang === "ar" && j.title_ar?.trim() ? j.title_ar.trim() : j.title,
     companyName: agency?.company_name ?? null,
     isConfidential: j.is_confidential,
-    logoUrl: agency?.logo_url ?? null,
+    logoUrl: logo?.url ?? null,
+    logoWidth: logo?.width ?? null,
+    logoHeight: logo?.height ?? null,
     experienceMin: j.experience_min,
     experienceMax: j.experience_max,
     locationText: j.location_text,
@@ -177,6 +214,7 @@ function asEmailJob(j: JobRow, lang: Lang): EmailJob {
     salaryMax: j.salary_max,
     salaryCurrency: j.salary_currency,
     salaryPeriod: j.salary_period,
+    employmentType: j.employment_type,
     createdAt: j.created_at,
     easyApply: !j.apply_url,
   };
@@ -285,6 +323,7 @@ Deno.serve(async (req) => {
     const alreadySent = new Set((sentToday ?? []).map((r: { user_id: string }) => r.user_id));
 
     const jobs = await loadJobs(admin, now);
+    const logoFor = logoCache();
     const stats = { seekers: seekers.length, sent: 0, noMatches: 0, skipped: 0, failed: 0 };
     const previews: { userId: string; subject: string; html: string; jobs: number }[] = [];
 
@@ -349,7 +388,7 @@ Deno.serve(async (req) => {
         const lang: Lang = s.language === "ar" ? "ar" : "en";
         const token = preview ? "preview" : await tokenFor(admin, s.id, prefs?.unsubscribe_token);
         const unsubscribeUrl = `${supabaseUrl}/functions/v1/email-unsubscribe?t=${encodeURIComponent(token)}`;
-        const emailJobs = picks.map((x) => asEmailJob(x.job, lang));
+        const emailJobs = await Promise.all(picks.map(async (x) => asEmailJob(x.job, lang, await logoFor(x.job.employer_profiles?.logo_url))));
         const render = (sendId: string) =>
           renderEmail({
             lang,
@@ -364,7 +403,7 @@ Deno.serve(async (req) => {
             iosUrl: settings.iosUrl,
             androidUrl: settings.androidUrl,
             logoUrl: `${SITE}/brand/email-logo.png`,
-            nudge: (p.completeness_pct ?? 0) < NUDGE_BELOW,
+            completeness: p.completeness_pct ?? 0,
             // Nothing emailed before: this is their first one.
             first: emailed.length === 0,
             now,
