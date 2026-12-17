@@ -2,8 +2,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ageLabel,
   companyLabel,
+  employmentLabel,
+  fitLogo,
+  imageSize,
   countryOf,
   experienceLabel,
   hasEnoughToMatch,
@@ -11,10 +13,12 @@ import {
   locationAllowed,
   pickJobs,
   placeLabel,
+  postedLabel,
   renderEmail,
   salaryLabel,
   shouldEmail,
   subjectFor,
+  tidyTitle,
   uaeDate,
   type EmailJob,
 } from "./job-match-email.ts";
@@ -102,14 +106,38 @@ test("pickJobs: threshold, known relevance, best first, newest breaks ties, cap"
   assert.equal(more, true);
 });
 
-test("ageLabel: Today, Nd, then the date", () => {
+test("postedLabel: today, yesterday, N days ago, then the date", () => {
   const now = Date.parse("2026-12-08T03:00:00Z");
-  assert.equal(ageLabel("2026-12-08T01:00:00Z", now, "en"), "Today");
-  assert.equal(ageLabel("2026-12-02T10:00:00Z", now, "en"), "6d");
-  assert.equal(ageLabel("2026-11-15T10:00:00Z", now, "en"), "15 Nov");
-  assert.equal(ageLabel("2026-12-07T10:00:00Z", now, "ar"), "أمس");
-  assert.equal(ageLabel("2026-12-05T10:00:00Z", now, "ar"), "منذ 3 أيام");
-  assert.match(ageLabel("2026-11-15T10:00:00Z", now, "ar"), /^15 /);
+  assert.equal(postedLabel("2026-12-08T01:00:00Z", now, "en"), "Posted today");
+  assert.equal(postedLabel("2026-12-07T10:00:00Z", now, "en"), "Posted yesterday");
+  assert.equal(postedLabel("2026-12-02T10:00:00Z", now, "en"), "Posted 6 days ago");
+  assert.equal(postedLabel("2026-11-05T10:00:00Z", now, "en"), "Posted 5 Nov");
+  assert.equal(postedLabel("2026-12-07T10:00:00Z", now, "ar"), "نُشرت أمس");
+  assert.equal(postedLabel("2026-12-05T10:00:00Z", now, "ar"), "نُشرت منذ 3 أيام");
+});
+
+test("tidyTitle: one capitalisation style, acronyms and Arabic kept", () => {
+  assert.equal(tidyTitle("Senior manager accountant"), "Senior Manager Accountant");
+  assert.equal(tidyTitle("SENIOR ACCOUNTANT"), "Senior Accountant");
+  assert.equal(tidyTitle("HEAD OF HR"), "Head of HR");
+  assert.equal(tidyTitle("head of HR"), "Head of HR");
+  assert.equal(tidyTitle("iOS developer"), "iOS Developer");
+  assert.equal(tidyTitle("full-stack engineer (remote)"), "Full-Stack Engineer (Remote)");
+  assert.equal(tidyTitle("  Audit   "), "Audit");
+  assert.equal(tidyTitle("مدير موارد بشرية"), "مدير موارد بشرية");
+});
+
+test("logos: size read from the file, fitted without cropping", () => {
+  const png = new Uint8Array(24);
+  png.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  png.set([0, 0, 5, 37], 16); // 1317
+  png.set([0, 0, 3, 46], 20); // 814
+  assert.deepEqual(imageSize(png), { width: 1317, height: 814 });
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 4, 0, 0, 0xff, 0xc0, 0, 17, 8, 0, 200, 1, 44, 3, 0, 0]);
+  assert.deepEqual(imageSize(jpg), { width: 300, height: 200 });
+  assert.equal(imageSize(new Uint8Array([1, 2, 3])), null);
+  assert.deepEqual(fitLogo(1317, 814, 46), { width: 46, height: 28 });
+  assert.deepEqual(fitLogo(100, 400, 46), { width: 12, height: 46 });
 });
 
 test("experience, salary, place and company labels", () => {
@@ -119,7 +147,12 @@ test("experience, salary, place and company labels", () => {
   assert.equal(experienceLabel(1, 1, "en"), "1 year");
   assert.equal(experienceLabel(null, null, "en"), null);
   assert.equal(experienceLabel(3, 6, "ar"), "3–6 سنوات خبرة");
-  assert.equal(salaryLabel(12000, 15000, "AED", "month", "en"), "AED 12k–15k");
+  assert.equal(salaryLabel(12000, 15000, "AED", "month", "en"), "AED 12k–15k / month");
+  assert.equal(salaryLabel(12000, 15000, "AED", "month", "ar"), "AED 12k–15k شهرياً");
+  assert.equal(salaryLabel(12000, 15000, "AED", "", "en"), "AED 12k–15k");
+  assert.equal(employmentLabel("full_time", "en"), "Full-time");
+  assert.equal(employmentLabel("contract", "ar"), "عقد مؤقت");
+  assert.equal(employmentLabel(null, "en"), null);
   assert.equal(salaryLabel(null, null, "AED", null, "en"), null);
   assert.equal(salaryLabel(120000, null, "SAR", "year", "en"), "From SAR 120k / year");
   assert.equal(placeLabel("Dubai, United Arab Emirates", "hybrid", "en"), "Dubai, UAE · Hybrid");
@@ -129,18 +162,13 @@ test("experience, salary, place and company labels", () => {
   assert.equal(companyLabel({ companyName: "Gulf Talent Partners", isConfidential: true }, "ar"), "عميل لدى Gulf Talent Partners");
 });
 
-test("subject lines", () => {
-  assert.equal(subjectFor(["Head of HR"], "daily", "en"), "New job match: Head of HR");
-  assert.equal(subjectFor(["Head of HR", "HR Manager"], "daily", "en"), "Your daily job matches: Head of HR & HR Manager");
-  assert.equal(subjectFor(["Head of HR", "Employee Relations Leader", "HRBP"], "daily", "en"), "Your daily job matches: Head of HR, Employee Relations Leader & more jobs");
-  assert.equal(subjectFor(["A", "B", "C"], "weekly", "en"), "Your weekly job matches: A, B & more jobs");
-  assert.equal(subjectFor(["مدير موارد بشرية", "محاسب"], "daily", "ar"), "وظائف تناسبك اليوم: مدير موارد بشرية ومحاسب");
-  // The same title twice is named once.
-  assert.equal(subjectFor(["Accountant", "accountant ", "Auditor"], "daily", "en"), "Your daily job matches: Accountant, Auditor & more jobs");
-  assert.equal(subjectFor(["Accountant", "Accountant"], "daily", "en"), "Your daily job matches: Accountant & more jobs");
-  assert.equal(subjectFor(["محاسب", "محاسب"], "daily", "ar"), "وظائف تناسبك اليوم: محاسب والمزيد");
-  const long = "Senior Manager of Strategic Workforce Planning and Organisational Design";
-  assert.ok(subjectFor([long, long, long], "daily", "en").length < 110);
+test("subject lines: name and count", () => {
+  assert.equal(subjectFor(2, "Sherihan", "daily", "en"), "Sherihan, 2 new jobs match your profile");
+  assert.equal(subjectFor(1, "Sherihan", "daily", "en"), "Sherihan, 1 new job matches your profile");
+  assert.equal(subjectFor(3, null, "daily", "en"), "3 new jobs match your profile");
+  assert.equal(subjectFor(5, "Layla", "weekly", "en"), "Layla, 5 new jobs match your profile this week");
+  assert.equal(subjectFor(2, "ليلى", "daily", "ar"), "ليلى، وظيفتان جديدتان تناسب ملفك");
+  assert.equal(subjectFor(3, null, "daily", "ar"), "3 وظائف جديدة تناسب ملفك");
 });
 
 const job = (over: Partial<EmailJob> = {}): EmailJob => ({
@@ -173,55 +201,75 @@ const base = {
   iosUrl: "https://talentsouq.it.com/download",
   androidUrl: "https://talentsouq.it.com/download",
   logoUrl: "https://talentsouq.it.com/brand/email-logo.png",
-  nudge: false,
   now: Date.parse("2026-12-08T03:00:00Z"),
 };
 
-test("renderEmail (English): card facts, Easy Apply only where it applies, links, footer", () => {
+test("renderEmail (English): personal subject, card facts, buttons, profile box, footer", () => {
   const { subject, html, text } = renderEmail({
     ...base,
     lang: "en",
-    jobs: [job(), job({ id: "job-2", title: "HR Manager", easyApply: false, isConfidential: true, companyName: "Gulf Talent", experienceMin: null, experienceMax: null })],
+    jobs: [
+      job({ title: "senior manager accountant", employmentType: "full_time", logoUrl: "https://x/logo.png", logoWidth: 1317, logoHeight: 814 }),
+      job({ id: "job-2", title: "HR Manager", easyApply: false, isConfidential: true, companyName: "Gulf Talent", experienceMin: null, experienceMax: null }),
+    ],
   });
-  assert.equal(subject, "Your daily job matches: Head of HR & HR Manager");
-  assert.match(html, /Hi Layla, here are job opportunities for you/);
+  assert.equal(subject, "Layla, 2 new jobs match your profile");
+  assert.match(html, /Hi Layla,/);
+  assert.match(html, /We found 2 new jobs that match your profile\./);
+  assert.match(html, />Senior Manager Accountant</);
   assert.match(html, /5–8 years/);
+  assert.match(html, /Full-time/);
   assert.match(html, /Dubai, UAE/);
-  assert.match(html, /AED 30k–40k/);
+  assert.match(html, /AED 30k–40k \/ month/);
+  assert.match(html, /Posted 2 days ago/);
   assert.match(html, /Client of Gulf Talent/);
+  // The wide logo keeps its shape: 46 wide, 28 high, nothing cropped.
+  assert.match(html, /<img src="https:\/\/x\/logo\.png" width="46" height="28"/);
+  assert.doesNotMatch(html, /object-fit/);
   // The confidential card's tile is the agency's initial, not "C" for "Client of".
-  assert.doesNotMatch(html, /text-align:center">C<\/div>/);
+  assert.match(html, />G<\/span>/);
   assert.equal((html.match(/>Easy Apply</g) ?? []).length, 1);
+  assert.equal((html.match(/>View job</g) ?? []).length, 1);
   assert.match(html, /https:\/\/talentsouq\.it\.com\/jobs\/job-1\?src=email&amp;s=send-1/);
+  assert.match(html, />Explore more jobs</);
+  assert.match(html, /Better profile\. Better matches\./);
+  assert.match(html, /seeker\/profile\?src=email/);
+  assert.match(html, />Update my profile</);
+  assert.doesNotMatch(html, /% complete/);
+  // Footer: store badges, unsubscribe, preferences, privacy, contact, copyright.
+  assert.match(html, /badges\/app-store-en\.png/);
+  assert.match(html, /badges\/google-play-en\.png/);
+  assert.match(html, /Manage notification preferences/);
   assert.match(html, /email-unsubscribe\?t=tok/);
+  assert.match(html, /\/privacy/);
+  assert.match(html, /support@talentsouq\.it\.com/);
   assert.match(html, /Sheikh Shuaib/);
-  assert.match(html, /dir="ltr"/);
-  assert.doesNotMatch(html, /See all your matches/);
+  assert.match(html, /© 2026 TalentSouq/);
+  // Unsubscribe lives only in the footer, after the jobs.
+  assert.ok(html.indexOf("email-unsubscribe") > html.indexOf("Explore more jobs"));
   assert.match(text, /Client of Gulf Talent/);
   assert.match(text, /Unsubscribe: https:/);
 });
 
-test("renderEmail (Arabic): RTL, Arabic strings, no-name greeting, see-all and nudge", () => {
-  const { subject, html } = renderEmail({ ...base, lang: "ar", firstName: null, more: true, nudge: true, jobs: [job()] });
-  assert.equal(subject, "وظيفة جديدة تناسبك: Head of HR");
+test("renderEmail (Arabic): RTL, Arabic strings, no-name greeting, profile percentage", () => {
+  const { subject, html } = renderEmail({ ...base, lang: "ar", firstName: null, completeness: 45, jobs: [job()] });
+  assert.equal(subject, "وظيفة جديدة تناسب ملفك");
   assert.match(html, /<html lang="ar" dir="rtl">/);
-  assert.match(html, /مرحباً، إليك فرص عمل تناسبك/);
+  assert.match(html, /مرحباً،/);
   assert.match(html, /تقديم سريع/);
-  assert.match(html, /عرض كل الوظائف المناسبة/);
-  assert.match(html, /أضف مهاراتك/);
+  assert.match(html, /استكشف المزيد من الوظائف/);
+  assert.match(html, /اكتمل ملفك بنسبة 45%/);
+  assert.match(html, /google-play-ar\.png/);
   assert.match(html, /إلغاء الاشتراك/);
 });
 
-test("renderEmail: the first email opens with why it came and a way to stop it", () => {
+test("renderEmail: the first email says why it came, without an unsubscribe link at the top", () => {
   const first = renderEmail({ ...base, lang: "en", first: true, jobs: [job()] });
-  assert.match(first.html, /You're receiving job matches based on your TalentSouq profile\. <a href="https:\/\/x\.supabase\.co\/functions\/v1\/email-unsubscribe\?t=tok"[^>]*>Turn them off<\/a>/);
-  assert.ok(first.html.indexOf("You're receiving") < first.html.indexOf("Hi Layla"));
-  assert.match(first.text, /^You're receiving job matches based on your TalentSouq profile\. Turn them off: https:/);
-  const ar = renderEmail({ ...base, lang: "ar", first: true, jobs: [job()] });
-  assert.match(ar.html, /تصلك هذه الوظائف بناءً على ملفك في TalentSouq\./);
-  assert.match(ar.html, />إيقافها</);
+  assert.match(first.html, /You&#39;re receiving job matches based on your TalentSouq profile\./);
+  assert.ok(first.html.indexOf("You&#39;re receiving") < first.html.indexOf("email-unsubscribe"));
+  assert.ok(first.html.indexOf("email-unsubscribe") > first.html.indexOf("Update my profile"));
   const later = renderEmail({ ...base, lang: "en", jobs: [job()] });
-  assert.doesNotMatch(later.html, /You're receiving/);
+  assert.doesNotMatch(later.html, /You&#39;re receiving/);
   assert.doesNotMatch(later.text, /You're receiving/);
 });
 

@@ -9,6 +9,16 @@ document differently, each decision is one setting or one string to change.
 
 ## 0. Final decisions
 
+**Revised 17 Dec 2026 (Sherehan's review, Notion task "The current version is not approved for production").**
+Where these differ from the table below, these win:
+- Subject: "{First name}, N new jobs match your profile" (§4.2 replaced; `subjectFor`).
+- Unsubscribe only in the footer; the first email's intro line no longer carries a link (#2).
+- Every card: company, location, salary with its frequency ("/ month"), employment type, experience, "Posted N days ago" (#18, #20), and a button: **Easy Apply** (solid) or **View job** (outline), both opening the job (the app when installed, via the `/jobs/*` app links).
+- Logos keep their shape: measured at send time and fitted inside the box (no cropping).
+- Job titles in one capitalisation style (`tidyTitle`).
+- Always: an "Explore more jobs" button and a "Better profile. Better matches." box with "Update my profile"; the completeness percentage shows when under 70 (#12).
+- Footer: official App Store / Google Play badges, notification preferences, unsubscribe, privacy policy, support email, address, copyright.
+
 | # | Topic | Decision |
 |---|---|---|
 | 1 | Who receives it | Candidates whose profile has a **job title (headline) or at least 3 skills**. |
