@@ -1,6 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.ADMIN_E2E_BASE_URL ?? "http://localhost:3000";
+// ADMIN_E2E_PORT lets the suite start its own admin server when another app
+// already owns :3000 (reuseExistingServer would otherwise test that app).
+const port = process.env.ADMIN_E2E_PORT ?? "3000";
+const baseURL = process.env.ADMIN_E2E_BASE_URL ?? `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -13,10 +16,14 @@ export default defineConfig({
   webServer: process.env.ADMIN_E2E_BASE_URL
     ? undefined
     : {
-        command: "pnpm dev",
+        // A production build by default: no dev overlay, same code paths users get.
+        // ADMIN_E2E_DEV=1 uses the dev server for faster local iteration.
+        command: process.env.ADMIN_E2E_DEV
+          ? `pnpm exec next dev --port ${port}`
+          : `pnpm exec next build && pnpm exec next start --port ${port}`,
         url: baseURL,
         reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
+        timeout: 300_000,
       },
   use: {
     baseURL,

@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "./support/test";
 import path from "node:path";
 
 const email = process.env.ADMIN_E2E_EMAIL;
@@ -49,41 +49,41 @@ test.describe("admin dashboard flows", () => {
   });
 
   test("walks every admin section and saves screenshots", async ({ page }, testInfo) => {
-    await expect(page.getByText("TalentSouq", { exact: true })).toBeVisible();
+    await expect(page.getByRole("complementary").getByText("TalentSouq", { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Users" })).toBeVisible();
-    await expect(page.getByText("Active jobs")).toBeVisible();
+    await expect(page.getByText("Active jobs / paused / closed")).toBeVisible();
     await capture(page, testInfo, "03-overview");
 
     await page.getByRole("link", { name: "Users" }).click();
-    await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
     await expect(page.getByPlaceholder("Search name or email")).toBeVisible();
     await capture(page, testInfo, "04-users");
 
     await page.getByPlaceholder("Search name or email").fill("admin");
     await page.getByRole("button", { name: "Filter" }).click();
     await expect(page).toHaveURL(/\/users\?/);
-    await expect(page.getByRole("heading", { name: "Users" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Users", level: 1 })).toBeVisible();
     await capture(page, testInfo, "05-users-filtered");
 
     await page.getByRole("link", { name: "Jobs" }).click();
-    await expect(page.getByRole("heading", { name: "Jobs" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Jobs", level: 1 })).toBeVisible();
     await expect(page.getByPlaceholder("Search title")).toBeVisible();
     await capture(page, testInfo, "06-jobs");
 
     await page.getByPlaceholder("Search title").fill("designer");
     await page.getByRole("button", { name: "Filter" }).click();
     await expect(page).toHaveURL(/\/jobs\?/);
-    await expect(page.getByRole("heading", { name: "Jobs" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Jobs", level: 1 })).toBeVisible();
     await capture(page, testInfo, "07-jobs-filtered");
 
     await page.getByRole("link", { name: "Content" }).click();
-    await expect(page.getByRole("heading", { name: "Content" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Job categories" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Custom skills awaiting review" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Custom skills", exact: true })).toBeVisible();
     await capture(page, testInfo, "08-content");
 
     await page.getByRole("link", { name: "Broadcasts" }).click();
-    await expect(page.getByRole("heading", { name: "Broadcasts" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Broadcasts", level: 1 })).toBeVisible();
     await expect(page.getByPlaceholder("Title")).toBeVisible();
     await expect(page.getByPlaceholder("Message")).toBeVisible();
     await capture(page, testInfo, "09-broadcasts");

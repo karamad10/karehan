@@ -31,8 +31,28 @@ LINK_FILE="$PROJECT_ROOT/supabase/.temp/project-ref"
 LINKED_REF="$(tr -d '[:space:]' < "$LINK_FILE")"
 [ "$LINKED_REF" = "$EXPECTED_SUPABASE_REF" ] || die "Refusing deploy: Supabase is linked to '$LINKED_REF', expected '$EXPECTED_SUPABASE_REF'."
 
-if [ -n "$(git status --porcelain)" ]; then
-  warn "The worktree has uncommitted changes. EAS will build the current workspace contents."
+# CI gate. GitHub's free plan can't make checks required on a private repo, so
+# the gate lives here: only a commit that is the latest main AND passed CI may
+# reach production. SKIP_CI_GATE=1 is for emergencies (say so in the runbook).
+say "Checking that this exact commit passed CI"
+if [ "${SKIP_CI_GATE:-0}" = "1" ]; then
+  warn "SKIP_CI_GATE=1: deploying WITHOUT a green CI run. Emergencies only."
+  if [ -n "$(git status --porcelain)" ]; then
+    warn "The worktree has uncommitted changes. EAS will build the current workspace contents."
+  fi
+else
+  command -v gh >/dev/null 2>&1 || die "The GitHub CLI (gh) is needed to check CI. Install it: brew install gh"
+  [ -z "$(git status --porcelain)" ] || die "Refusing deploy: uncommitted changes. Commit, push and wait for CI first."
+  git fetch --quiet origin main
+  HEAD_SHA="$(git rev-parse HEAD)"
+  [ "$HEAD_SHA" = "$(git rev-parse origin/main)" ] || die "Refusing deploy: HEAD ($HEAD_SHA) is not the latest origin/main. Check out main and pull."
+  CI_STATE="$(gh run list --workflow CI --commit "$HEAD_SHA" --limit 1 --json status,conclusion -q '.[0] | "\(.status)/\(.conclusion)"')"
+  case "$CI_STATE" in
+    completed/success) ok "CI passed on $HEAD_SHA." ;;
+    "") die "Refusing deploy: no CI run found for $HEAD_SHA yet." ;;
+    completed/*) die "Refusing deploy: CI finished as '${CI_STATE#completed/}' on $HEAD_SHA. Fix it first." ;;
+    *) die "Refusing deploy: CI is still running on $HEAD_SHA ($CI_STATE). Wait for it to finish." ;;
+  esac
 fi
 
 say "Verifying the TalentSouq production targets"
