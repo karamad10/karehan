@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireEmployer, requirePermission } from "@/lib/requireEmployer";
 import { supabaseServer } from "@/lib/supabaseServer";
+import { callRpc } from "@/lib/rpc";
 import { EmptyState, PageHeader, Panel, Pill } from "@/components/ui";
 import { PAGE, Pager } from "@/components/Pager";
 import { setApplicationStatus } from "./actions";
@@ -54,7 +55,7 @@ export default async function EmployerPeoplePage({
   let q = supabase
     .from("applications")
     .select(
-      "id, status, created_at, jobs!inner(id, title, employer_id), job_seeker_profiles!inner(profile_id, headline, location, profiles!inner(full_name, email))",
+      "id, status, created_at, jobs!inner(id, title, employer_id), job_seeker_profiles!inner(profile_id, headline, location, profiles!inner(full_name))",
       { count: "exact" },
     )
     .eq("jobs.employer_id", ctx.employerProfileId)
@@ -72,7 +73,17 @@ export default async function EmployerPeoplePage({
     supabase.from("jobs").select("id, title").eq("employer_id", ctx.employerProfileId).order("created_at", { ascending: false }),
   ]);
 
-  const rows = (data ?? []) as unknown as Row[];
+  // Applicants' emails only through this RPC (people who applied to you).
+  const seekerIds = ((data ?? []) as unknown as Row[]).map((r) => r.job_seeker_profiles?.profile_id).filter(Boolean) as string[];
+  const contactRows = seekerIds.length
+    ? await callRpc<{ seeker_id: string; email: string | null }>(supabase, "applicant_contacts", { p_seekers: seekerIds })
+    : [];
+  const emailOf = new Map(contactRows.map((c) => [c.seeker_id, c.email]));
+  const rows = ((data ?? []) as unknown as Row[]).map((r) =>
+    r.job_seeker_profiles?.profiles
+      ? { ...r, job_seeker_profiles: { ...r.job_seeker_profiles, profiles: { ...r.job_seeker_profiles.profiles, email: emailOf.get(r.job_seeker_profiles.profile_id) ?? null } } }
+      : r,
+  );
   const hasFilters = Boolean(sp.q || sp.status || sp.job);
 
   return (
