@@ -1,0 +1,22 @@
+import { call, describeStack, dropUsers, mock, service, standardContract, user, SERVICE_KEY, type TestUser } from "./contract";
+
+jest.setTimeout(60_000);
+
+/** Drafts a CV summary or bio for the signed-in user (Claude). */
+describeStack("ai-profile-assist", () => {
+  standardContract("ai-profile-assist", "user");
+
+  let seeker: TestUser;
+  beforeAll(async () => { seeker = await user("job_seeker"); });
+  afterAll(() => dropUsers(seeker));
+  beforeEach(() => mock.reset());
+
+  test("an unknown action is a 400", async () => {
+    expect((await call("ai-profile-assist", { token: seeker.token, body: { action: "poem" } })).status).toBe(400);
+  });
+
+  test("a bio draft comes back", async () => {
+    const res = await call("ai-profile-assist", { token: seeker.token, body: { action: "bio" } });
+    expect(res.status).toBe(200);
+  });
+});

@@ -54,7 +54,7 @@ Deno.serve(async (req) => {
     const userId = await userIdFromRequest(req);
     if (!userId) return jsonResponse({ error: "unauthorized" }, 401);
 
-    const { action } = await req.json();
+    const { action } = await req.json().catch(() => ({})); // broken JSON → 400 below, not a 500
     if (action !== "cv" && action !== "bio") return jsonResponse({ error: "bad action" }, 400);
 
     const admin = adminClient();

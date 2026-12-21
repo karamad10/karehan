@@ -1,4 +1,4 @@
-import { jsonResponse } from "../_shared/http.ts";
+import { jsonResponse, preflight } from "../_shared/http.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import { billingReturnUrl, TOPUP_PACKS, topupPriceIdFor } from "../_shared/billing.ts";
@@ -23,6 +23,8 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
  * client that opened checkout and walked away must not be credited.
  */
 Deno.serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
   try {
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
     if (!token) return jsonResponse({ error: "You need to sign in again." }, 401);
@@ -44,7 +46,6 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "That top-up pack is not available." }, 400);
     }
     const quantity = Number.isInteger(body?.quantity) ? Math.min(Math.max(body.quantity, 1), 20) : 1;
-    const price = topupPriceIdFor(packId);
 
     const { data: sub } = await admin
       .from("subscriptions")
@@ -59,6 +60,10 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "You need an active subscription before buying a top-up." }, 409);
     }
     if (!sub?.stripe_customer_id) return jsonResponse({ error: "This account has no billing profile yet." }, 400);
+
+    // Only now: a missing price secret is a setup problem, and shouldn't hide
+    // the "you need a subscription first" answer behind a 500.
+    const price = topupPriceIdFor(packId);
 
     const session = await stripe.checkout.sessions.create({
       mode: "payment",

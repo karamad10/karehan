@@ -108,7 +108,9 @@ PR 8 turns this list into `flow-inventory.yml`. CI then fails if a screen, page,
 | W5 | Security headers, 404 page | PW |
 | W6 | Maintenance banner (PR 3) | PW |
 
-## Edge functions (each gets a contract test file in PR 4)
+## Edge functions (covered: `supabase/tests/functions/<name>.contract.test.ts`, PR 4)
+
+Every file checks who may call the function (no token, forged service token, anon, wrong kind of user), that bad input is a 4xx and never a crash, and a happy path against the mocks where one exists without real payments.
 
 | Function | What it does | Extra checks |
 | --- | --- | --- |
@@ -138,7 +140,8 @@ PR 8 turns this list into `flow-inventory.yml`. CI then fails if a screen, page,
 
 ## Database and security (PR 4)
 
-- Row-level security matrix for **every** public table, discovered from the database. A new table with no rules fails the test.
-- Storage buckets: CVs private, logos public, only owners write.
+- Row-level security matrix for **every** public table, discovered from the database. A new table with no rules fails the test. Covered: `rls-matrix.integration.test.ts` (rules in `rls-matrix.ts`).
+- Personal and secret columns readable by anyone but their owner. Covered: same test; known exposures listed in `SENSITIVE_EXPOSED` (seeker email, phone, date of birth and CV path visible to any employer; fix follows PR 4).
+- Storage buckets: CVs private, logos public, only owners write. Covered: `storage.integration.test.ts`.
 - `is_test_data` and `is_demo` accounts never get emails, never show in stats, and are never visible to real users.
 - Scheduled jobs (pg_cron) and their kill switches.
