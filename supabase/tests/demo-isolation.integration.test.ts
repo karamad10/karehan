@@ -62,6 +62,19 @@ describe("demo isolation", () => {
     expect((self.data as { id: string } | null)?.id).toBe(demoSeeker.id);
   });
 
+  it("keeps a demo employer off the public Companies list (its career page is a 404)", async () => {
+    const demoEmployer = await demo("employer");
+    const slug = `demo-co-${demoEmployer.id.slice(0, 8)}`;
+    const { error } = await service()
+      .from("employer_profiles")
+      .update({ company_name: `Demo Co ${slug}`, career_page_enabled: true, career_page_slug: slug })
+      .eq("profile_id", demoEmployer.id);
+    if (error) throw error;
+    const { data } = await anon().rpc("public_companies");
+    expect((data as { career_page_slug: string | null }[]).map((c) => c.career_page_slug)).not.toContain(slug);
+    expect((await anon().rpc("public_career_page", { p_slug: slug })).data).toBeNull();
+  });
+
   it("keeps demo jobs off the public board", async () => {
     const demoEmployer = await demo("employer");
     const jobId = await postJob(demoEmployer);
