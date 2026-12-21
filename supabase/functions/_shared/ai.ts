@@ -2,8 +2,8 @@
 // and structured output, and Voyage for embeddings. Centralising these keeps the
 // request shapes, models, and error handling identical across functions.
 
-const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
-const VOYAGE_URL = "https://api.voyageai.com/v1/embeddings";
+import { providerUrl } from "./providers.ts";
+
 
 export const EMBEDDING_MODEL = "voyage-3"; // 1024 dims — matches the vector(1024) columns
 
@@ -80,7 +80,7 @@ export async function callClaude(p: ClaudeParams): Promise<string> {
   if (p.effort) outputConfig.effort = p.effort;
   if (p.schema) outputConfig.format = { type: "json_schema", schema: sanitizeSchema(p.schema) };
 
-  const res = await fetch(ANTHROPIC_URL, {
+  const res = await fetch(providerUrl("anthropic"), {
     method: "POST",
     ...(p.timeoutMs ? { signal: AbortSignal.timeout(p.timeoutMs) } : {}),
     headers: { "x-api-key": p.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -102,7 +102,7 @@ export async function callClaude(p: ClaudeParams): Promise<string> {
 
 /** Embed a single string with Voyage; returns the 1024-dim vector. */
 export async function embed(apiKey: string, text: string): Promise<number[]> {
-  const res = await fetch(VOYAGE_URL, {
+  const res = await fetch(providerUrl("voyage"), {
     method: "POST",
     headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
     body: JSON.stringify({ input: [text], model: EMBEDDING_MODEL, input_type: "document" }),

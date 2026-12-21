@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isServiceRoleRequest } from "../_shared/supabase.ts";
+import { providerUrl } from "../_shared/providers.ts";
 
 const PREF_FLAG: Record<string, "app_status_updates" | "new_applicants" | "billing_alerts"> = {
   status_update: "app_status_updates",
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
       to: t.token, sound: "default", title: notification.title, body: notification.body, data: notification.data ?? {},
     }));
     if (messages.length) {
-      const pushRes = await fetch("https://exp.host/--/api/v2/push/send", {
+      const pushRes = await fetch(providerUrl("expoPush"), {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(messages),
       });
       if (!pushRes.ok) {

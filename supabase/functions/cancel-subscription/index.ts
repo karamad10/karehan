@@ -2,9 +2,11 @@ import { jsonResponse } from "../_shared/http.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import { billingOrgFor } from "../_shared/org.ts";
+import { stripeHostOptions } from "../_shared/providers.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
+  ...stripeHostOptions(),
 });
 
 /**

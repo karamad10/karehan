@@ -4,9 +4,11 @@ import {
   computeTerm, isSoloTier, resolvePrice, resolveTopupPrice, tierLabel,
   type AnyTier, type BillingMode,
 } from "../_shared/billing.ts";
+import { stripeHostOptions } from "../_shared/providers.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
+  ...stripeHostOptions(),
 });
 const cryptoProvider = Stripe.createSubtleCryptoProvider();
 
