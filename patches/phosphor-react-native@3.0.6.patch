@@ -1,0 +1,12 @@
+diff --git a/src/lib/icon-base.tsx b/src/lib/icon-base.tsx
+index 28da945d155e294fb7408f4c5aff525767598465..7fac05782a3e00c91fb1b2e7365219e25db6e789 100644
+--- a/src/lib/icon-base.tsx
++++ b/src/lib/icon-base.tsx
+@@ -45,6 +45,7 @@ function IconBase({
+           }),
+         },
+       ]}
++      // @ts-ignore className is web-only; react-native-svg's SvgProps no longer declares it (runtime unchanged)
+       className={`${name}-${weight}__svg-icon-phosphor`}
+       testID={props.testID ?? `phosphor-react-native-${name}-${weight}`}
+       fill="currentColor"

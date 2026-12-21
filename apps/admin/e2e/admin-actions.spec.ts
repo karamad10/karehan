@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "./support/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import path from "node:path";
 import { adminE2EEnv, createAuthUser, deleteAuthUser, normalized, supabaseAdminForE2E } from "./support/supabase";
