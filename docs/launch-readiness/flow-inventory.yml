@@ -1,0 +1,455 @@
+# Which tests cover each screen, page, function and table.
+# Checked by scripts/coverage-guard.mjs in CI: every one needs an entry, and
+# every file named must exist. `pending:` keeps a known gap visible.
+# The flows behind these are described in FLOW-INVENTORY.md.
+
+mobile_screens:
+  "(auth)/forgot-password":
+    - apps/mobile/app/(auth)/__tests__/forgot-password.test.tsx
+  "(auth)/login":
+    - apps/mobile/app/(auth)/__tests__/login.test.tsx
+  "(auth)/role":
+    - apps/mobile/app/(auth)/__tests__/role.test.tsx
+  "(auth)/set-new-password":
+    - apps/mobile/app/(auth)/__tests__/set-new-password.test.tsx
+  "(auth)/sign-up":
+    - apps/mobile/app/(auth)/__tests__/sign-up.test.tsx
+  "(employer)/about":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/applicant":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/applicants":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/assessments":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/ats":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/billing":
+    - apps/mobile/app/(employer)/__tests__/billing.test.tsx
+  "(employer)/blocked-users":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/branding":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/c-about":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/c-contact":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/c-details":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/candidate-filters":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/command-center":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/companion-setup":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/company-setup":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/credits":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/feed":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/find-candidates":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/folders":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/follows-list":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/home":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/interviews":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/job-applicants":
+    - apps/mobile/app/(employer)/__tests__/job-applicants.test.tsx
+  "(employer)/jobs":
+    - apps/mobile/app/(employer)/__tests__/jobs.test.tsx
+  "(employer)/matches":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/members":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/message-thread":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/messages":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/my-posts":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/notification-settings":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/notifications":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/post-job":
+    - apps/mobile/app/(employer)/__tests__/post-job.test.tsx
+  "(employer)/profile":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/quick-hire":
+    - apps/mobile/app/(employer)/__tests__/quick-hire.test.tsx
+  "(employer)/response-manager":
+    pending: Maestro flow not written yet (PR 7)
+  "(employer)/user":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/about":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/applications":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/apply":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/blocked-users":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/companion-setup":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/cv-import":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/cv-match":
+    - apps/mobile/app/(seeker)/__tests__/cv-match.test.tsx
+  "(seeker)/cv-preview":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/cv-view":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/feed":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/follows-list":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/home":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/invites":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/job-detail":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/job-filters":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/jobs":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/matches":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/message-thread":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/messages":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/my-posts":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/notification-settings":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/notifications":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/p-about":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/p-details":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/p-education":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/p-experience":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/p-links":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/p-skills":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/profile":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/profile-setup":
+    pending: Maestro flow not written yet (PR 7)
+  "(seeker)/user":
+    pending: Maestro flow not written yet (PR 7)
+  "(suspended)/index":
+    pending: Maestro flow not written yet (PR 7)
+  "(verify)/verify-email":
+    - apps/mobile/app/(verify)/__tests__/verify-email.test.tsx
+  "+not-found":
+    pending: Maestro flow not written yet (PR 7)
+
+admin_pages:
+  "/":
+    - apps/admin/e2e/public-pages.spec.ts
+  "/analytics":
+    - apps/admin/e2e/dashboard-pages.spec.ts
+  "/auth/callback":
+    - apps/admin/e2e/public-pages.spec.ts
+  "/billing/return":
+    pending: unused; Stripe returns people to the website's copy (covered in the talentSouq repo's site-health.spec.ts)
+  "/broadcasts":
+    - apps/admin/e2e/dashboard-pages.spec.ts
+  "/careers/[slug]":
+    - apps/admin/e2e/public-pages.spec.ts
+  "/content":
+    - apps/admin/e2e/dashboard-pages.spec.ts
+  "/costs":
+    - apps/admin/e2e/dashboard-pages.spec.ts
+  "/employer":
+    - apps/admin/e2e/employer-console.spec.ts
+  "/employer/companies":
+    - apps/admin/e2e/employer-console.spec.ts
+  "/employer/people":
+    - apps/admin/e2e/employer-console.spec.ts
+  "/employer/recruiters":
+    - apps/admin/e2e/employer-console.spec.ts
+  "/health":
+    - apps/admin/e2e/app-switches.spec.ts
+    - apps/admin/e2e/dashboard-pages.spec.ts
+  "/invite":
+    - apps/admin/e2e/public-pages.spec.ts
+  "/jobs":
+    - apps/admin/e2e/dashboard-pages.spec.ts
+    - apps/admin/e2e/public-pages.spec.ts
+  "/jobs/[id]":
+    - apps/admin/e2e/public-pages.spec.ts
+  "/login":
+    - apps/admin/e2e/admin-actions.spec.ts
+    - apps/admin/e2e/admin-flows.spec.ts
+    - apps/admin/e2e/app-switches.spec.ts
+    - apps/admin/e2e/employer-console.spec.ts
+    - apps/admin/e2e/test-data.spec.ts
+  "/privacy":
+    - apps/admin/e2e/public-pages.spec.ts
+  "/reports":
+    - apps/admin/e2e/dashboard-pages.spec.ts
+    - apps/admin/e2e/moderation-and-settings.spec.ts
+  "/reset-password":
+    - apps/admin/e2e/public-pages.spec.ts
+  "/set-password":
+    - apps/admin/e2e/public-pages.spec.ts
+  "/settings":
+    - apps/admin/e2e/dashboard-pages.spec.ts
+    - apps/admin/e2e/moderation-and-settings.spec.ts
+  "/terms":
+    - apps/admin/e2e/public-pages.spec.ts
+  "/test-data":
+    - apps/admin/e2e/dashboard-pages.spec.ts
+    - apps/admin/e2e/test-data.spec.ts
+  "/testers":
+    - apps/admin/e2e/dashboard-pages.spec.ts
+  "/users":
+    - apps/admin/e2e/admin-flows.spec.ts
+    - apps/admin/e2e/app-switches.spec.ts
+    - apps/admin/e2e/dashboard-pages.spec.ts
+    - apps/admin/e2e/employer-console.spec.ts
+    - apps/admin/e2e/test-data.spec.ts
+
+edge_functions:
+  "ai-embed-job":
+    - supabase/tests/functions/ai-embed-job.contract.test.ts
+  "ai-parse-intent":
+    - supabase/tests/functions/ai-parse-intent.contract.test.ts
+  "ai-profile-assist":
+    - supabase/tests/functions/ai-profile-assist.contract.test.ts
+  "ai-recruiter-assist":
+    - supabase/tests/functions/ai-recruiter-assist.contract.test.ts
+  "ai-response-manager":
+    - supabase/tests/functions/ai-response-manager.contract.test.ts
+  "ai-run-match":
+    - supabase/tests/functions/ai-run-match.contract.test.ts
+  "ai-weekly-match":
+    - supabase/tests/functions/ai-weekly-match.contract.test.ts
+  "cancel-subscription":
+    - supabase/tests/functions/cancel-subscription.contract.test.ts
+  "create-checkout-session":
+    - supabase/tests/functions/create-checkout-session.contract.test.ts
+  "create-portal-session":
+    - supabase/tests/functions/create-portal-session.contract.test.ts
+  "create-topup-session":
+    - supabase/tests/functions/create-topup-session.contract.test.ts
+  "cv-access":
+    - supabase/tests/functions/cv-access.contract.test.ts
+  "cv-import":
+    - supabase/tests/functions/cv-import.contract.test.ts
+  "cv-match":
+    - supabase/tests/functions/cv-match.contract.test.ts
+  "email-unsubscribe":
+    - supabase/tests/functions/email-unsubscribe.contract.test.ts
+  "job-match-email":
+    - supabase/tests/functions/job-match-email.contract.test.ts
+  "job-news":
+    - supabase/tests/functions/job-news.contract.test.ts
+  "quick-hire":
+    - supabase/tests/functions/quick-hire.contract.test.ts
+  "resend-webhook":
+    - supabase/tests/functions/resend-webhook.contract.test.ts
+  "send-email":
+    - supabase/tests/functions/send-email.contract.test.ts
+  "send-push":
+    - supabase/tests/functions/send-push.contract.test.ts
+  "stripe-webhook":
+    - supabase/tests/functions/stripe-webhook.contract.test.ts
+  "upgrade-subscription":
+    - supabase/tests/functions/upgrade-subscription.contract.test.ts
+
+tables:
+  "ai_assist_outputs":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "ai_match_digests":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "ai_response_settings":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "app_feedback":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/invites.integration.test.ts
+  "app_settings":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/app-status.integration.test.ts
+    - supabase/tests/cv-match.integration.test.ts
+    - supabase/tests/job-match-emails.integration.test.ts
+  "app_settings_audit":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/app-status.integration.test.ts
+  "application_notes":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "applications":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/applications.integration.test.ts
+    - supabase/tests/interview-notification.integration.test.ts
+    - supabase/tests/invites.integration.test.ts
+  "assessment_templates":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "assessments":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "beta_testers":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "broadcasts":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "candidate_searches":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "candidate_unlocks":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/solo-tier.integration.test.ts
+  "certifications":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "client_companies":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/job-match-emails.integration.test.ts
+  "company_media":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/public-board.integration.test.ts
+  "content_reports":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/safety.integration.test.ts
+  "credit_plan_allowances":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "credit_topups":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "cv_extractions":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/cv-match.integration.test.ts
+  "cv_folder_items":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "cv_folders":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "education":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "email_preferences":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/job-match-emails.integration.test.ts
+  "employer_branding_grants":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/solo-tier.integration.test.ts
+  "employer_credits":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/payments.integration.test.ts
+    - supabase/tests/solo-tier.integration.test.ts
+  "employer_profiles":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/demo-isolation.integration.test.ts
+    - supabase/tests/employer-privacy.integration.test.ts
+    - supabase/tests/jobs.integration.test.ts
+  "follows":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/payments.integration.test.ts
+  "interview_feedback":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "interviews":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/interview-notification.integration.test.ts
+  "job_assignments":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "job_bookmarks":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/jobs.integration.test.ts
+  "job_categories":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "job_invites":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/invites.integration.test.ts
+  "job_match_email_jobs":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/job-match-emails.integration.test.ts
+  "job_match_email_sends":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/job-match-emails.integration.test.ts
+  "job_seeker_certifications":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "job_seeker_languages":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "job_seeker_profiles":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/applications.integration.test.ts
+    - supabase/tests/cv-match.integration.test.ts
+    - supabase/tests/demo-isolation.integration.test.ts
+  "job_seeker_skills":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/profiles.integration.test.ts
+  "job_skills":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "jobs":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/admin.integration.test.ts
+    - supabase/tests/demo-isolation.integration.test.ts
+    - supabase/tests/employer-privacy.integration.test.ts
+  "languages":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/app-status.integration.test.ts
+  "message_thread_reads":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "message_threads":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/safety.integration.test.ts
+  "messages":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/safety.integration.test.ts
+  "notification_preferences":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/notifications.integration.test.ts
+  "notifications":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/admin.integration.test.ts
+    - supabase/tests/interview-notification.integration.test.ts
+    - supabase/tests/invites.integration.test.ts
+  "organization_invites":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "organization_members":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/employer-privacy.integration.test.ts
+    - supabase/tests/payments.integration.test.ts
+    - supabase/tests/private-contacts.integration.test.ts
+  "organizations":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "plan_features":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "post_images":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "posts":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/jobs.integration.test.ts
+    - supabase/tests/safety.integration.test.ts
+  "profiles":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/admin.integration.test.ts
+    - supabase/tests/app-status.integration.test.ts
+    - supabase/tests/applications.integration.test.ts
+  "push_tokens":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/notifications.integration.test.ts
+  "role_permissions":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "saved_searches":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "skills":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/cv-match.integration.test.ts
+    - supabase/tests/profiles.integration.test.ts
+  "subscriptions":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/employer-privacy.integration.test.ts
+    - supabase/tests/payments.integration.test.ts
+    - supabase/tests/public-board.integration.test.ts
+  "user_blocks":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/safety.integration.test.ts
+  "work_experience":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/profiles.integration.test.ts

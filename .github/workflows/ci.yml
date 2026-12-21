@@ -15,6 +15,8 @@ jobs:
       - run: pnpm -r typecheck
       - run: pnpm -r lint
       - run: pnpm -r test
+      - name: Coverage guard (every screen, page, function and table has tests)
+        run: node scripts/coverage-guard.mjs && node --test scripts/coverage-guard.test.mjs
 
   # Pure-TypeScript modules shared by the Edge Functions (the match score). No
   # imports, so Node runs them directly: 23.6+ strips the types itself.
