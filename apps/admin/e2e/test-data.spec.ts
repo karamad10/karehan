@@ -51,7 +51,7 @@ test.describe("admin test-data clean-up", () => {
     await page.getByPlaceholder("Email").fill(email!);
     await page.getByPlaceholder("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({ timeout: 15_000 }); // Overview runs heavy aggregates
 
     await page.goto("/test-data");
     await page.locator('textarea[name="emails"]').fill(`${doomedEmail}\n${keptEmail}, nobody-${stamp}@example.com`);
@@ -79,7 +79,7 @@ test.describe("admin test-data clean-up", () => {
     await page.getByPlaceholder("Email").fill(email!);
     await page.getByPlaceholder("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({ timeout: 15_000 }); // Overview runs heavy aggregates
 
     await page.goto(`/users?q=${encodeURIComponent(keptEmail)}`);
     const row = page.locator("tr").filter({ hasText: keptEmail });

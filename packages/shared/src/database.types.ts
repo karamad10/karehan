@@ -184,17 +184,47 @@ export type Database = {
         Row: {
           key: string
           updated_at: string
+          updated_by: string | null
           value: Json
         }
         Insert: {
           key: string
           updated_at?: string
+          updated_by?: string | null
           value: Json
         }
         Update: {
           key?: string
           updated_at?: string
+          updated_by?: string | null
           value?: Json
+        }
+        Relationships: []
+      }
+      app_settings_audit: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          id: number
+          key: string
+          new_value: Json | null
+          old_value: Json | null
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: never
+          key: string
+          new_value?: Json | null
+          old_value?: Json | null
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          id?: never
+          key?: string
+          new_value?: Json | null
+          old_value?: Json | null
         }
         Relationships: []
       }
@@ -2764,6 +2794,7 @@ export type Database = {
           email: string
           email_confirmed: boolean
           full_name: string
+          last_seen_at: string
           last_sign_in_at: string
           note: string
           role: string
@@ -2842,6 +2873,7 @@ export type Database = {
         Args: { p_following: boolean; p_user: string }
         Returns: Json
       }
+      get_app_status: { Args: never; Returns: Json }
       get_or_create_direct_message_thread: {
         Args: { p_user_id: string }
         Returns: string

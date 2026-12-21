@@ -95,7 +95,7 @@ Each PR: branch from latest main, all checks green locally and in CI, then merge
 
 ### PR 3: safety switches (maintenance mode, forced update)
 - **Database:**
-  - `app_settings`: `maintenance_mode`, maintenance message in English and Arabic, `min_supported_version_ios`, `min_supported_version_android`, `latest_version`
+  - `app_settings` keys (as built): `maintenance` = `{enabled, message_en, message_ar}` and `app_versions` = `{min_ios, min_android, latest_ios, latest_android}`
   - `get_app_status()` readable by anyone; only admins can change it, and changes are audited
 - **App:**
   - a status gate at the root, checked on launch and whenever the app comes back to the foreground
@@ -104,8 +104,9 @@ Each PR: branch from latest main, all checks green locally and in CI, then merge
   - fails open: if the status can't be loaded, it doesn't block, and existing error handling applies
   - it's JavaScript only, so it reaches build 46 users by OTA
 - **Admin:** a switch on the Health page with a confirmation step, and a banner while maintenance is on.
-- **Website:** a banner while maintenance is on.
+- **Website:** a banner while maintenance is on. Moved to PR 6, because the website is a separate repo.
 - **Tests:** database tests and Playwright now; Maestro in PR 7.
+- **Version rule (needed from now on):** the app compares `Updates.runtimeVersion`, and `runtimeVersion` follows the app.json `version`. Every build so far is `1.0.0`. **Each new store build must bump app.json `version`.** Otherwise the minimum-version switch can't tell old builds from new ones, and OTAs can't target them separately.
 
 ### PR 4: database, security and edge function contract tests
 - Auto-discovered row-level security matrix covering anon, seeker, another seeker, employer, another company's employer and admin, for select, insert, update and delete on every public table. A table missing from the matrix fails.
@@ -211,7 +212,7 @@ Each PR: branch from latest main, all checks green locally and in CI, then merge
   - restore the database
   - rotate a leaked key
   - Stripe or email outage
-- `RELEASE-CHECKLIST.md`.
+- `RELEASE-CHECKLIST.md`. Step one: bump app.json `version` for every store build (see the PR 3 version rule). Only raise the admin "minimum version" once that build is live in the store.
 - The deploy script publishes OTAs as a staged rollout (10% first, then 100%), with a one-command rollback.
 
 ## Things only Karam can do (Notion tasks)
