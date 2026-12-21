@@ -5,9 +5,11 @@ import {
   billingReturnUrl, isAnyTier, isBillingMode, isSoloTier, priceIdForAny, TERM_MONTHS,
 } from "../_shared/billing.ts";
 import { billingOrgFor } from "../_shared/org.ts";
+import { stripeHostOptions } from "../_shared/providers.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
+  ...stripeHostOptions(),
 });
 
 Deno.serve(async (req) => {

@@ -363,5 +363,5 @@ Where the build differs from, or adds to, the sections above:
 - **Guard:** a trigger refuses a `client_company_id` that belongs to another organisation.
 - **Website:** `private.public_job_card` now returns `is_confidential`. Clicks from emails are logged server-side on the job page.
 - **App:** the start-up update check runs only in release builds (`Updates.isEnabled`); a download that finishes after 3 seconds applies on the next launch, never mid-session.
-- **Local testing:** `RESEND_API_URL` overrides the Resend endpoint so a local run can point at a mock.
+- **Local testing:** with local Supabase, the `E2E_MOCK_PROVIDERS_URL` secret points Resend (and the other outside services) at the mock server in `tools/e2e-mocks`; see `supabase/functions/_shared/providers.ts`. It is ignored outside a local stack.
 

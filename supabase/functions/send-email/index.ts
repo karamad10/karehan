@@ -1,4 +1,5 @@
 import { isServiceRoleRequest } from "../_shared/supabase.ts";
+import { providerUrl } from "../_shared/providers.ts";
 // Minimal transactional-email sender (Resend). Invoked by DB triggers via
 // net.http_post with { to, subject, html }. Auth is a shared secret header,
 // mirroring send-push. No-ops cleanly if RESEND_API_KEY isn't set so the app
@@ -22,7 +23,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ skipped: true }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
 
-    const res = await fetch("https://api.resend.com/emails", {
+    const res = await fetch(providerUrl("resend"), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({ from, to, subject, html }),

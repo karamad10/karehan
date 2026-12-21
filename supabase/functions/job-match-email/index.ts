@@ -31,6 +31,7 @@ import {
   type Lang,
   type LocationPrefs,
 } from "../_shared/job-match-email.ts";
+import { providerUrl } from "../_shared/providers.ts";
 
 /** Seekers per invocation: well inside the function time limit (~0.5 s each). */
 const PAGE = 100;
@@ -39,8 +40,6 @@ const JOB_WINDOW_DAYS = 30;
 const SITE = (Deno.env.get("PUBLIC_SITE_URL") ?? "https://talentsouq.it.com").replace(/\/$/, "");
 const FROM = Deno.env.get("JOB_MATCH_EMAIL_FROM") ?? "TalentSouq <jobs@talentsouq.it.com>";
 const REPLY_TO = "support@talentsouq.it.com";
-/** Overridable only so a local run can point at a mock. */
-const RESEND_URL = Deno.env.get("RESEND_API_URL") ?? "https://api.resend.com/emails";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -251,7 +250,7 @@ async function sendViaResend(apiKey: string, to: string, mail: { subject: string
 }
 
 async function sendOnce(apiKey: string, to: string, mail: { subject: string; html: string; text: string }, unsubscribeUrl: string) {
-  const res = await fetch(RESEND_URL, {
+  const res = await fetch(providerUrl("resend"), {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({

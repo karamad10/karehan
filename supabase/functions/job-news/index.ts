@@ -1,7 +1,7 @@
 import { corsHeaders, jsonResponse } from "../_shared/http.ts";
+import { providerUrl } from "../_shared/providers.ts";
 
-const FEED_URL = Deno.env.get("JOB_NEWS_RSS_URL")
-  ?? "https://news.google.com/rss/search?q=jobs%20hiring%20employment%20workforce&hl=en&gl=US&ceid=US:en";
+const FEED_URL = providerUrl("jobNews");
 
 function decodeXml(value: string) {
   return value

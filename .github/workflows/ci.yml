@@ -25,6 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - run: node --test supabase/functions/_shared/*.test.ts
+      - run: node --test tools/e2e-mocks/server.test.mjs
 
   database-integration:
     runs-on: ubuntu-latest
@@ -66,6 +67,18 @@ jobs:
               -e '/^NEXT_PUBLIC_/!d' \
               /tmp/supabase-env >> "$GITHUB_ENV"
       - run: pnpm --filter @talentsouq/db-tests test:integration
+      # The production-like test stack: every Edge Function served with fake
+      # keys, outside calls sent to tools/e2e-mocks and stripe-mock, database
+      # triggers wired to the functions. The smoke test proves the wiring.
+      - name: Start the E2E stack
+        run: |
+          bash scripts/e2e.sh up
+          cat .e2e/env >> "$GITHUB_ENV"
+      - name: E2E stack smoke test
+        run: node --test tools/e2e-mocks/stack.smoke.test.mjs
+      - name: Functions and mocks logs
+        if: failure()
+        run: tail -100 .e2e/functions.log .e2e/mocks.log || true
       - run: pnpm --filter @talentsouq/admin exec playwright install --with-deps chromium
       # Full suite against a production build of the admin site, signed in as a
       # seeded local admin (password from supabase/seed.sql), with data changes
