@@ -76,6 +76,10 @@ jobs:
           cat .e2e/env >> "$GITHUB_ENV"
       - name: E2E stack smoke test
         run: node --test tools/e2e-mocks/stack.smoke.test.mjs
+      # One contract file per Edge Function: who may call it, bad input is a
+      # 4xx, and the happy path works against the mocks.
+      - name: Edge Function contracts
+        run: pnpm --filter @talentsouq/db-tests test:functions
       - name: Functions and mocks logs
         if: failure()
         run: tail -100 .e2e/functions.log .e2e/mocks.log || true

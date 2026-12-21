@@ -1,4 +1,4 @@
-import { jsonResponse } from "../_shared/http.ts";
+import { jsonResponse, preflight } from "../_shared/http.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import { billingOrgFor } from "../_shared/org.ts";
@@ -26,6 +26,8 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
  * docs/specs/subscription-bundles.md.
  */
 Deno.serve(async (req) => {
+  const pre = preflight(req);
+  if (pre) return pre;
   try {
     const token = (req.headers.get("Authorization") ?? "").replace("Bearer ", "");
     if (!token) return jsonResponse({ error: "You need to sign in again." }, 401);

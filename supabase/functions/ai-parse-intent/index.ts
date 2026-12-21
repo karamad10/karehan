@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
     // `answers` is the guided questionnaire (persisted so the form re-populates
     // and the CV helper can reuse it); `intentText` is the natural-language
     // description assembled from it (what Claude parses).
-    const { audience, intentText, answers } = await req.json();
+    const { audience, intentText, answers } = await req.json().catch(() => ({})); // broken JSON → 400 below, not a 500
     if (audience !== "seeker" && audience !== "employer") return jsonResponse({ error: "bad audience" }, 400);
 
     const admin = adminClient();
