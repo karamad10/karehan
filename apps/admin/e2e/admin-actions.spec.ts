@@ -25,7 +25,7 @@ async function login(page: Page) {
   await page.getByPlaceholder("Email").fill(email);
   await page.getByPlaceholder("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({ timeout: 15_000 }); // Overview runs heavy aggregates
 }
 
 async function rowByText(page: Page, text: string) {

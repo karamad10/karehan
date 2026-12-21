@@ -22,8 +22,8 @@ PR 8 turns this list into `flow-inventory.yml`. CI then fails if a screen, page,
 | A4 | Forgot password, set new password from the email link | `(auth)/forgot-password`, `(auth)/set-new-password` | MA (Mailpit) |
 | A5 | Google and Apple sign-in | `(auth)/login` | Unit tests plus MAN (Google blocks automated logins) |
 | A6 | Suspended account is locked out, sees the suspended screen | `(suspended)/index` | MA, DB |
-| A7 | Maintenance screen (new, PR 3) | root gate | MA, DB, PW |
-| A8 | Update required, update available (new, PR 3) | root gate | MA, DB |
+| A7 | Maintenance screen (new, PR 3) | root gate | MA, DB (`app-status.integration.test.ts`), PW (`app-switches.spec.ts`), unit (`AppStatusGate.test.tsx`) |
+| A8 | Update required, update available (new, PR 3) | root gate | MA, DB (`app-status.integration.test.ts`), unit (`app-status.test.ts`, `AppStatusGate.test.tsx`) |
 | A9 | Deep links open the right screen (job, invite, password reset) | `+not-found`, `_layout` | MA, PW (link files) |
 | A10 | Delete account (store requirement) | profile settings | MA, DB |
 | A11 | Arabic and right-to-left layout on key screens | all | MA |
@@ -88,7 +88,7 @@ PR 8 turns this list into `flow-inventory.yml`. CI then fails if a screen, page,
 | AD6 | Reports (24-hour moderation) | `reports` | PW, DB |
 | AD7 | Content: categories, custom skills review | `content` | PW, DB |
 | AD8 | Broadcasts | `broadcasts` | PW, FN `send-push` |
-| AD9 | Health page plus maintenance and version switches (PR 3) | `health` | PW, DB |
+| AD9 | Health page plus maintenance and version switches (PR 3) | `health` | PW (`app-switches.spec.ts`), DB (audit trail) |
 | AD10 | Testers | `testers` | PW, DB |
 | AD11 | Test data clean-up | `test-data` | PW, DB |
 | AD12 | Employer console: companies, people, recruiters | `employer`, `employer/companies`, `employer/people`, `employer/recruiters` | PW, DB |

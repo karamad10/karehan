@@ -25,6 +25,7 @@ import { usePendingInvite } from "../src/employer/usePendingInvite";
 import { useI18n } from "../src/i18n/useI18n";
 import { useLanguageSync } from "../src/i18n/useLanguageSync";
 import { useStartupUpdate } from "../src/updates/useStartupUpdate";
+import { AppStatusGate } from "../src/updates/AppStatusGate";
 import { errorText } from "../src/lib/userError";
 
 Sentry.init({
@@ -125,11 +126,13 @@ function Guard() {
       />
     );
   }
+  // Maintenance mode and forced update (admin site > Health). Wraps every
+  // screen, the login screens included; fails open if the status can't load.
   return (
-    <>
+    <AppStatusGate>
       <Slot />
       <PushPrompt visible={push.needsPrompt} onAccept={push.accept} onDismiss={push.dismiss} />
-    </>
+    </AppStatusGate>
   );
 }
 

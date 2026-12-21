@@ -77,7 +77,7 @@ async function login(page: Page, who: { email: string; password: string }) {
 test("an employer signs in to their own console", async ({ page }) => {
   await login(page, alpha);
   await page.waitForURL("**/employer");
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({ timeout: 15_000 }); // Overview runs heavy aggregates
   await expect(page.getByText(`${alpha.fullName} Co`).first()).toBeVisible();
 });
 

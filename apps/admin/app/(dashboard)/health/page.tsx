@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { runHealthChecks, type Check, type CheckStatus } from "@/lib/health";
 import { PageHeader, Panel, Pill, EmptyState } from "@/components/ui";
+import { AppSwitches } from "./AppSwitches";
 
 export const dynamic = "force-dynamic"; // never cache — this page's whole job is "right now"
 
@@ -32,32 +34,49 @@ function summarize(checks: Check[]): { status: CheckStatus; text: string } {
   return { status: "ok", text: "All healthy" };
 }
 
-export default async function HealthPage() {
-  await requireAdmin();
+async function LiveChecks() {
   const report = await runHealthChecks();
-
   const groups = [
     { title: "Database & Backend", eyebrow: "Supabase", checks: report.core },
     { title: "Edge Functions", eyebrow: "Deno, invoked via HTTPS", checks: report.edgeFunctions },
     { title: "Public Web & Domain", eyebrow: "Legal pages, deep links, admin", checks: report.publicWeb },
   ];
-
   const overall = summarize([...report.core, ...report.edgeFunctions, ...report.publicWeb]);
+
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        <h2 className="text-sm font-bold uppercase tracking-wide text-muted">Live checks</h2>
+        <Pill tone={TONE[overall.status]}>{overall.text}</Pill>
+      </div>
+      {groups.map((g) => (
+        <Panel key={g.title} title={g.title} eyebrow={g.eyebrow}>
+          {g.checks.length ? g.checks.map((c) => <CheckRow key={c.name} check={c} />) : <EmptyState title="No checks configured" />}
+        </Panel>
+      ))}
+    </>
+  );
+}
+
+export default async function HealthPage({ searchParams }: { searchParams: Promise<{ switch?: string }> }) {
+  await requireAdmin();
+  const { switch: notice } = await searchParams;
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Live checks"
         title="System health"
-        description="Pings the database, every deployed Edge Function, and the public domain — run fresh on every load. A function is probed with an OPTIONS preflight, which Supabase answers before JWT verification, so nothing here sends a real email, push, or Stripe/Claude call."
-        actions={<Pill tone={TONE[overall.status]}>{overall.text}</Pill>}
+        description="App switches first, then pings of the database, every deployed Edge Function, and the public domain, run fresh on every load. A function is probed with an OPTIONS preflight, which Supabase answers before JWT verification, so nothing here sends a real email, push, or Stripe/Claude call."
       />
 
-      {groups.map((g) => (
-        <Panel key={g.title} title={g.title} eyebrow={g.eyebrow}>
-          {g.checks.length ? g.checks.map((c) => <CheckRow key={c.name} check={c} />) : <EmptyState title="No checks configured" />}
-        </Panel>
-      ))}
+      {/* The switches render straight away; the probes stream in after, so a slow or failing
+          dependency never delays turning maintenance on during an incident. */}
+      <AppSwitches notice={notice} />
+
+      <Suspense fallback={<Panel title="Running live checks…" eyebrow="Please wait"><EmptyState title="Pinging the database, functions and domain" /></Panel>}>
+        <LiveChecks />
+      </Suspense>
 
       <p className="text-xs text-muted">
         The public-web checks reflect known launch blockers — see <code>TODO.md</code> in the repo.

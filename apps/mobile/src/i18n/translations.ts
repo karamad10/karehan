@@ -9,6 +9,17 @@ export const languageNames: Record<Language, string> = {
 export const translations: Record<Language, Record<string, string>> = {
   en: {},
   ar: {
+    // ── Maintenance mode and forced update ──
+    "We'll be right back": "سنعود قريبًا",
+    "TalentSouq is down for a short update. Your data is safe. Please try again in a few minutes.":
+      "تطبيق TalentSouq متوقف لتحديث قصير. بياناتك في أمان. يُرجى المحاولة مرة أخرى بعد بضع دقائق.",
+    "Update required": "التحديث مطلوب",
+    "This version of TalentSouq is no longer supported. Please update to keep using the app.":
+      "لم يعد هذا الإصدار من TalentSouq مدعومًا. يُرجى التحديث لمواصلة استخدام التطبيق.",
+    "Update on the App Store": "حدّث من App Store",
+    "Update on Google Play": "حدّث من Google Play",
+    "A new version of TalentSouq is available.": "يتوفر إصدار جديد من TalentSouq.",
+    Update: "تحديث",
     // ── Phase 2: CV Match and Quick Hire ──
     "Match my CV": "طابق سيرتي الذاتية",
     "Quick Hire": "التوظيف السريع",
