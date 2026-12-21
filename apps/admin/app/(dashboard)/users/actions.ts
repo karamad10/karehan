@@ -9,8 +9,7 @@ export async function setUserStatus(formData: FormData) {
   const status = String(formData.get("status")); // "active" | "suspended"
   if (status !== "active" && status !== "suspended") return;
   await supabaseAdmin().from("profiles").update({ status }).eq("id", id);
-  revalidatePath("/users");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 /**
@@ -24,5 +23,5 @@ export async function setEmployerVerified(formData: FormData) {
   const id = String(formData.get("id"));
   const verified = String(formData.get("verified")) === "true";
   await supabaseAdmin().from("employer_profiles").update({ license_verified: verified }).eq("profile_id", id);
-  revalidatePath("/users");
+  revalidatePath("/", "layout");
 }

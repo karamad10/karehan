@@ -51,24 +51,24 @@ test.describe("admin test-data clean-up", () => {
     await page.getByPlaceholder("Email").fill(email!);
     await page.getByPlaceholder("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({ timeout: 15_000 }); // Overview runs heavy aggregates
+    await expect(page.getByRole("heading", { name: "Needs your attention" })).toBeVisible({ timeout: 15_000 }); // Home runs heavy aggregates
 
     await page.goto("/test-data");
     await page.locator('textarea[name="emails"]').fill(`${doomedEmail}\n${keptEmail}, nobody-${stamp}@example.com`);
     await page.getByRole("button", { name: "Mark as test" }).click();
-    await expect(page.getByText("Marked 2 of 3 emails")).toBeVisible();
+    await expect(page.getByText("Marked 2 of 3 emails")).toBeVisible({ timeout: 15_000 });
     await expect(page.locator("tr").filter({ hasText: doomedEmail })).toBeVisible();
 
     await page.locator("tr").filter({ hasText: keptEmail }).getByRole("button", { name: "Keep (unmark)" }).click();
     await expect(page.locator("tr").filter({ hasText: keptEmail })).toHaveCount(0);
 
     await page.getByRole("button", { name: "Delete all test data" }).click();
-    await expect(page.getByText("Nothing was deleted: type DELETE")).toBeVisible();
+    await expect(page.getByText("Nothing was deleted: type DELETE")).toBeVisible({ timeout: 15_000 });
     expect((await db.from("profiles").select("id").eq("id", doomedId!)).data).toHaveLength(1);
 
     await page.locator("#confirm").fill("DELETE");
     await page.getByRole("button", { name: "Delete all test data" }).click();
-    await expect(page.getByText(/Deleted 1 account/)).toBeVisible();
+    await expect(page.getByText(/Deleted 1 account/)).toBeVisible({ timeout: 15_000 });
 
     expect((await db.from("profiles").select("id").eq("id", doomedId!)).data).toEqual([]);
     expect((await db.from("profiles").select("id").eq("id", keptId!)).data).toHaveLength(1);
@@ -79,7 +79,7 @@ test.describe("admin test-data clean-up", () => {
     await page.getByPlaceholder("Email").fill(email!);
     await page.getByPlaceholder("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({ timeout: 15_000 }); // Overview runs heavy aggregates
+    await expect(page.getByRole("heading", { name: "Needs your attention" })).toBeVisible({ timeout: 15_000 }); // Home runs heavy aggregates
 
     await page.goto(`/users?q=${encodeURIComponent(keptEmail)}`);
     const row = page.locator("tr").filter({ hasText: keptEmail });

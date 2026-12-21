@@ -10,7 +10,7 @@ export async function createCategory(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
   await supabaseAdmin().from("job_categories").insert({ name, name_normalized: norm(name) });
-  revalidatePath("/content");
+  revalidatePath("/", "layout");
 }
 
 export async function renameCategory(formData: FormData) {
@@ -19,7 +19,7 @@ export async function renameCategory(formData: FormData) {
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
   await supabaseAdmin().from("job_categories").update({ name, name_normalized: norm(name) }).eq("id", id);
-  revalidatePath("/content");
+  revalidatePath("/", "layout");
 }
 
 export async function deleteCategory(formData: FormData) {
@@ -31,13 +31,13 @@ export async function deleteCategory(formData: FormData) {
   const { count } = await db.from("jobs").select("*", { count: "exact", head: true }).eq("category", cat.name);
   if ((count ?? 0) > 0) return; // in use; no-op
   await db.from("job_categories").delete().eq("id", id);
-  revalidatePath("/content");
+  revalidatePath("/", "layout");
 }
 
 export async function promoteSkill(formData: FormData) {
   await requireAdmin();
   await supabaseAdmin().from("skills").update({ is_custom: false }).eq("id", String(formData.get("id")));
-  revalidatePath("/content");
+  revalidatePath("/", "layout");
 }
 
 export async function deleteSkill(formData: FormData) {
@@ -47,5 +47,5 @@ export async function deleteSkill(formData: FormData) {
   const { count } = await db.from("job_seeker_skills").select("*", { count: "exact", head: true }).eq("skill_id", id);
   if ((count ?? 0) > 0) return; // referenced; no-op
   await db.from("skills").delete().eq("id", id).eq("is_custom", true);
-  revalidatePath("/content");
+  revalidatePath("/", "layout");
 }

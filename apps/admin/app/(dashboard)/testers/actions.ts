@@ -26,7 +26,7 @@ export async function addTesters(formData: FormData) {
       { onConflict: "email", ignoreDuplicates: true },
     );
   if (error) redirect(`/testers?error=${encodeURIComponent(error.message)}`);
-  revalidatePath("/testers");
+  revalidatePath("/", "layout");
   redirect(`/testers?added=${emails.length}`);
 }
 
@@ -35,5 +35,5 @@ export async function removeTester(formData: FormData) {
   const email = String(formData.get("email") ?? "");
   if (!email) return;
   await supabaseAdmin().from("beta_testers").delete().eq("email", email);
-  revalidatePath("/testers");
+  revalidatePath("/", "layout");
 }

@@ -13,62 +13,114 @@
 
   body {
     min-height: 100vh;
-    background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 22rem),
-      #F3EDE3;
-    color: #241F18;
-    font-feature-settings: "tnum";
+    background: #F3F3F1;
+    color: #0F3D35;
+    font-family: var(--font-sans), Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
   }
 
-  a,
-  button,
-  input,
-  select,
-  textarea {
-    outline-color: #2B3A67;
+  h1, h2, h3 {
+    font-family: var(--font-display), var(--font-sans), Arial, sans-serif;
+    font-weight: 500;
+    letter-spacing: -0.02em;
   }
 
-  input,
-  select,
-  textarea {
-    background: #FFFFFF;
+  ::selection {
+    background: #FBE1CB;
+    color: #0F3D35;
+  }
+
+  :focus-visible {
+    outline: 2px solid #1D7F69;
+    outline-offset: 2px;
+  }
+
+  /* The website's icons: lucide at a light 1.5 stroke. */
+  svg.lucide {
+    stroke-width: 1.5;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }
 
 @layer components {
+  /* Fields as on the website: white, fine border, green focus halo. */
   .field {
-    @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink shadow-sm transition focus:border-indigo focus:ring-2 focus:ring-indigo/15;
+    @apply w-full rounded-md border border-field bg-surface px-3 py-2.5 text-sm text-ink transition placeholder:text-subtle/70 focus:border-focus focus:outline-none focus:ring-[3px] focus:ring-focusRing;
+  }
+
+  .field-label {
+    @apply block text-sm font-medium text-ink;
+  }
+
+  .field-hint {
+    @apply mt-1 block text-xs text-muted;
   }
 
   .btn-primary {
-    @apply inline-flex min-h-10 items-center justify-center rounded-lg bg-indigo px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigoDeep focus:ring-2 focus:ring-indigo/25;
+    @apply relative inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white transition hover:bg-primaryDeep disabled:cursor-not-allowed disabled:opacity-60;
   }
 
+  /* Refresh: an outline in the brand green, no fill. */
   .btn-secondary {
-    @apply inline-flex min-h-10 items-center justify-center rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-ink shadow-sm transition hover:border-indigo/35 hover:text-indigo focus:ring-2 focus:ring-indigo/15;
+    @apply relative inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-primary bg-transparent px-4 py-2 text-sm font-medium text-primary transition hover:bg-primaryTint disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-ghost {
+    @apply relative inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-muted transition hover:bg-slateTint hover:text-ink disabled:opacity-60;
   }
 
   .btn-danger {
-    @apply inline-flex min-h-9 items-center justify-center rounded-lg border border-danger/20 bg-dangerTint px-3 py-1.5 text-xs font-bold text-danger transition hover:border-danger/40;
+    @apply relative inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-danger/30 bg-dangerTint px-3 py-1.5 text-sm font-medium text-danger transition hover:border-danger/60 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .btn-sm {
+    @apply min-h-8 px-3 py-1 text-xs;
+  }
+
+  /* Sentence-case eyebrow led by the orange dot, as on the website. */
+  .eyebrow {
+    @apply flex items-center gap-2 text-[13px] font-medium text-muted;
+  }
+
+  .eyebrow::before {
+    content: "";
+    @apply h-1.5 w-1.5 flex-none rounded-full bg-accent;
   }
 
   .admin-table {
-    @apply w-full min-w-[760px] text-sm;
+    @apply w-full min-w-[640px] text-sm;
   }
 
   .admin-table thead tr {
-    @apply border-b border-line bg-paper/55 text-left text-[11px] uppercase tracking-wide text-muted;
+    @apply border-b border-line text-left text-xs text-muted;
   }
 
   .admin-table th {
-    @apply px-4 py-3 font-bold;
+    @apply px-4 py-3 font-medium;
   }
 
   .admin-table td {
-    @apply border-b border-line px-4 py-3 align-middle;
+    @apply border-b border-lineSoft px-4 py-3 align-middle;
+  }
+
+  .admin-table tbody tr:last-child td {
+    @apply border-b-0;
   }
 
   .admin-table tbody tr {
-    @apply transition hover:bg-paper/45;
+    @apply transition-colors hover:bg-paper/70;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
   }
 }

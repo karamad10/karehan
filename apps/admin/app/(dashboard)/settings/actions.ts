@@ -11,7 +11,7 @@ export async function setGenderPreferenceEnabled(formData: FormData) {
   await supabaseAdmin()
     .from("app_settings")
     .upsert({ key: "gender_preference_enabled", value: enabled, updated_at: new Date().toISOString() });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 /** The Phase 2 switches an admin may flip. Anything else posted here is ignored. */
@@ -25,7 +25,7 @@ export async function setPhase2Switch(formData: FormData) {
   await supabaseAdmin()
     .from("app_settings")
     .upsert({ key, value: enabled, updated_at: new Date().toISOString() });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 const WEIGHT_KEYS = ["skills", "qualifications", "location_visa", "salary", "activity"] as const;
@@ -46,7 +46,7 @@ export async function setMatchWeights(formData: FormData) {
   await supabaseAdmin()
     .from("app_settings")
     .upsert({ key: "match_weights", value: weights, updated_at: new Date().toISOString() });
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 /**
@@ -89,5 +89,5 @@ export async function setJobMatchEmailSettings(formData: FormData) {
       { key: "android_store_url", value: url("android_store_url"), updated_at: now },
     ]);
   if (error) throw new Error(`Couldn't save job match email settings: ${error.message}`);
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }

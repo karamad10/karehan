@@ -17,6 +17,8 @@ export const test = base.extend<{ pageErrorGuard: void }>({
   pageErrorGuard: [
     async ({ page }, use, testInfo) => {
       const problems: string[] = [];
+      // Buttons for hard-to-undo actions ask "Are you sure?" first; tests always say yes.
+      page.on("dialog", (dialog) => void dialog.accept());
       page.on("pageerror", (error) => problems.push(`pageerror on ${page.url()}: ${error.message}`));
       page.on("console", (message) => {
         if (message.type() !== "error") return;

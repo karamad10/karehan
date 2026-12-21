@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { EmptyState, KpiCard, PageHeader, Panel, Pill } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
+import { EmptyState, KpiCard, Notice, PageHeader, Panel, Pill } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
+import { fmtDate, ROLE_LABEL } from "@/lib/format";
 import { markEmails, purgeTestData, setTestAccount, setTestJob } from "./actions";
 
 type AccountRow = { id: string; full_name: string | null; email: string; role: string; created_at: string; test_data_label: string | null };
@@ -53,28 +54,28 @@ export default async function TestDataPage({ searchParams }: { searchParams: Pro
   const markedJobs = markedJobCount ?? 0;
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow="Launch clean-up"
+        eyebrow="Behind the scenes"
         title="Test data"
         description="Mark test accounts and test jobs, then delete them all in one go when you are ready to go live."
       />
 
       {sp.deleted ? (
-        <div className="rounded-lg border border-line bg-surface px-4 py-3 text-sm">
+        <Notice tone="ok">
           Deleted {sp.deleted} account{sp.deleted === "1" ? "" : "s"}, {sp.jobs} job{sp.jobs === "1" ? "" : "s"} and {sp.files} uploaded file{sp.files === "1" ? "" : "s"}.
-        </div>
+        </Notice>
       ) : null}
       {sp.marked ? (
-        <div className="rounded-lg border border-line bg-surface px-4 py-3 text-sm">
+        <Notice tone="ok">
           Marked {sp.marked} of {sp.asked ?? sp.marked} email{sp.asked === "1" ? "" : "s"}
           {Number(sp.asked ?? 0) > Number(sp.marked) ? " — the rest were not found or are admin accounts." : "."}
-        </div>
+        </Notice>
       ) : null}
       {sp.error ? (
-        <div className="rounded-lg border border-danger/40 bg-surface px-4 py-3 text-sm text-danger">
+        <Notice tone="danger">
           {sp.error === "confirm" ? "Nothing was deleted: type DELETE in the box to confirm." : `Nothing was deleted: ${sp.error}`}
-        </div>
+        </Notice>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-3">
@@ -93,10 +94,10 @@ export default async function TestDataPage({ searchParams }: { searchParams: Pro
           />
           <p className="text-xs text-muted">
             One per line or comma separated. Marked accounts and their jobs leave the public website immediately; nothing is deleted
-            until step 3. Admin accounts are skipped. You can also mark accounts one by one on the Users page.
+            until step 3. Admin accounts are skipped. You can also mark accounts one by one on the People page.
           </p>
           <div>
-            <button className="btn-primary">Mark as test</button>
+            <SubmitButton pendingText="Marking…" doneText={null}>Mark as test</SubmitButton>
           </div>
         </form>
       </Panel>
@@ -104,7 +105,7 @@ export default async function TestDataPage({ searchParams }: { searchParams: Pro
       <Panel title="Marked accounts" eyebrow={`Step 2 · ${marked.toLocaleString()} marked`}>
         {accounts.length === 0 ? <EmptyState title="No accounts are marked as test data" /> : null}
         {accounts.length ? (
-          <div className="overflow-x-auto rounded-lg border border-line">
+          <div className="-mx-5 overflow-x-auto">
             <table className="admin-table">
               <thead>
                 <tr><th>Name</th><th>Email</th><th>Role</th><th>Label</th><th>Joined</th><th className="text-right">Action</th></tr>
@@ -112,16 +113,16 @@ export default async function TestDataPage({ searchParams }: { searchParams: Pro
               <tbody>
                 {accounts.map((a) => (
                   <tr key={a.id}>
-                    <td className="font-semibold">{a.full_name ?? "Unnamed user"}</td>
+                    <td className="font-medium">{a.full_name ?? "Unnamed user"}</td>
                     <td className="text-muted">{a.email}</td>
-                    <td className="capitalize">{a.role.replace("_", " ")}</td>
+                    <td>{ROLE_LABEL[a.role] ?? a.role}</td>
                     <td>{a.test_data_label ? <Pill tone="mut">{a.test_data_label}</Pill> : <span className="text-muted">—</span>}</td>
-                    <td className="text-muted">{fmtDate(a.created_at)}</td>
+                    <td className="whitespace-nowrap text-muted">{fmtDate(a.created_at)}</td>
                     <td className="text-right">
                       <form action={setTestAccount}>
                         <input type="hidden" name="id" value={a.id} />
                         <input type="hidden" name="mark" value="false" />
-                        <button className="btn-secondary min-h-9 px-3 py-1.5 text-xs">Keep (unmark)</button>
+                        <SubmitButton tone="ghost" size="sm" pendingText="Saving…" doneText={null}>Keep (unmark)</SubmitButton>
                       </form>
                     </td>
                   </tr>
@@ -136,7 +137,7 @@ export default async function TestDataPage({ searchParams }: { searchParams: Pro
       <Panel title="Live jobs on unmarked accounts" eyebrow="What the public website shows">
         {liveJobs.length === 0 ? <EmptyState title="No live jobs on unmarked accounts" /> : null}
         {liveJobs.length ? (
-          <div className="overflow-x-auto rounded-lg border border-line">
+          <div className="-mx-5 overflow-x-auto">
             <table className="admin-table">
               <thead>
                 <tr><th>Job</th><th>Account</th><th>Posted</th><th className="text-right">Action</th></tr>
@@ -144,14 +145,14 @@ export default async function TestDataPage({ searchParams }: { searchParams: Pro
               <tbody>
                 {liveJobs.map((j) => (
                   <tr key={j.id}>
-                    <td className="font-semibold">{j.title}</td>
+                    <td className="font-medium">{j.title}</td>
                     <td className="text-muted">{j.email}</td>
-                    <td className="text-muted">{fmtDate(j.created_at)}</td>
+                    <td className="whitespace-nowrap text-muted">{fmtDate(j.created_at)}</td>
                     <td className="text-right">
                       <form action={setTestJob}>
                         <input type="hidden" name="id" value={j.id} />
                         <input type="hidden" name="mark" value="true" />
-                        <button className="btn-secondary min-h-9 px-3 py-1.5 text-xs">Mark job as test</button>
+                        <SubmitButton tone="ghost" size="sm" pendingText="Marking…" doneText={null}>Mark job as test</SubmitButton>
                       </form>
                     </td>
                   </tr>
@@ -162,20 +163,20 @@ export default async function TestDataPage({ searchParams }: { searchParams: Pro
         ) : null}
         <p className="mt-3 text-xs text-muted">
           Mark a single job when a real account posted a test job. To remove a whole test account, mark the account in step 1 or on the{" "}
-          <Link href="/users" className="font-semibold text-ink underline">Users</Link> page.
+          <Link href="/users" className="font-medium text-ink underline">People</Link> page.
         </p>
       </Panel>
 
-      <Panel title="Delete all test data" eyebrow="Step 3 · cannot be undone" className="border-danger/40">
+      <Panel title="Delete all test data" eyebrow="Step 3 · cannot be undone" className="ring-1 ring-danger/30">
         <form action={purgeTestData} className="grid gap-3">
           <p className="text-sm text-ink">
             Permanently deletes {marked.toLocaleString()} marked account{marked === 1 ? "" : "s"} — with their profiles, jobs, applications,
             messages and uploaded files — and every job marked as test. Admin accounts are never deleted.
           </p>
-          <label className="text-xs font-semibold text-muted" htmlFor="confirm">Type DELETE to confirm</label>
+          <label className="field-label" htmlFor="confirm">Type DELETE to confirm</label>
           <input id="confirm" name="confirm" autoComplete="off" className="field max-w-xs font-mono" placeholder="DELETE" />
           <div>
-            <button className="btn-danger" disabled={marked === 0 && markedJobs === 0}>Delete all test data</button>
+            <SubmitButton tone="danger" pendingText="Deleting…" doneText={null} disabled={marked === 0 && markedJobs === 0}>Delete all test data</SubmitButton>
           </div>
         </form>
       </Panel>

@@ -32,11 +32,12 @@ export const config = {
   // Universal Links association files) MUST stay public — Apple forbids a
   // redirect on the AASA, and recipients without the app need the fallback
   // page (audit #17).
+  // `brand/` holds the logo the sign-in pages show before anyone is signed in.
   // `reset-password` (requesting the link) and `auth/callback` (exchanging the
   // recovery code) must also be reachable without a session, or an employer
   // who has never set a password can never start the flow. `set-password`
   // stays gated: the recovery link establishes a session before it is reached.
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|login$|reset-password$|auth/callback|jobs|careers|invite|privacy$|terms$|\\.well-known).*)",
+    "/((?!_next/static|_next/image|favicon.ico|brand/|login$|reset-password$|auth/callback|jobs|careers|invite|privacy$|terms$|\\.well-known).*)",
   ],
 };

@@ -98,7 +98,7 @@ export default async function EmployerOverviewPage() {
           )}
         </Panel>
 
-        <Panel title="Latest applicants" eyebrow="Newest first" actions={<Link href="/employer/people" className="text-sm font-semibold text-indigo">View all</Link>}>
+        <Panel title="Latest applicants" eyebrow="Newest first" actions={<Link href="/employer/people" className="text-sm font-semibold text-primary">View all</Link>}>
           {recent.length ? (
             <ul className="m-0 list-none space-y-2 p-0">
               {recent.map((a) => (
@@ -117,9 +117,9 @@ export default async function EmployerOverviewPage() {
       </div>
 
       {!employerProfileId ? (
-        <div className="mt-4 rounded-xl border border-ochre/30 bg-ochreTint px-4 py-3 text-sm text-ink">
+        <div className="mt-4 rounded-xl border border-accentDeep/30 bg-accentTint px-4 py-3 text-sm text-ink">
           This organization has no company profile yet. Add one under{" "}
-          <Link href="/employer/companies" className="font-semibold text-indigo">
+          <Link href="/employer/companies" className="font-semibold text-primary">
             Companies
           </Link>
           .

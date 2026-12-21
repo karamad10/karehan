@@ -1,10 +1,13 @@
+import Link from "next/link";
+import { Briefcase, Info, Search, Star } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { EmptyState, KpiCard, PageHeader, Panel, Pill } from "@/components/ui";
+import { EmptyState, PageHeader, Panel, Pill } from "@/components/ui";
+import { FilterTabs } from "@/components/FilterTabs";
 import { Pager, PAGE } from "@/components/Pager";
+import { SubmitButton } from "@/components/SubmitButton";
 import { setJobHidden, setJobStatus } from "./actions";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { fmtDate } from "@/lib/format";
-import Link from "next/link";
+import { fmtAgo, fmtDate } from "@/lib/format";
 
 type JobRow = {
   id: string;
@@ -12,116 +15,160 @@ type JobRow = {
   status: string;
   is_featured: boolean;
   hidden_by_admin: boolean;
-  employer_id: string;
+  moderation_reason: string | null;
   created_at: string;
   category: string | null;
   location_text: string | null;
   application_deadline: string;
+  employer_profiles: { company_name: string | null } | null;
 };
 
-async function metricCount(table: string, build?: (q: ReturnType<ReturnType<typeof supabaseAdmin>["from"]>) => ReturnType<ReturnType<typeof supabaseAdmin>["from"]>) {
-  const db = supabaseAdmin();
+type Params = { q?: string; status?: string; featured?: string; hidden?: string; page?: string };
+
+async function countWhere(build: (q: ReturnType<ReturnType<typeof supabaseAdmin>["from"]>) => unknown) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let q: any = db.from(table as "jobs").select("*", { count: "exact", head: true });
-  if (build) q = build(q);
+  const q: any = build(supabaseAdmin().from("jobs").select("id", { count: "exact", head: true }));
   const { count } = await q;
-  return count ?? 0;
+  return (count as number | null) ?? 0;
 }
 
-export default async function JobsPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; featured?: string; hidden?: string; page?: string }> }) {
+const STATUS_LABEL: Record<string, string> = { active: "Open", paused: "Paused", closed: "Closed", draft: "Draft" };
+
+export default async function JobsPage({ searchParams }: { searchParams: Promise<Params> }) {
   await requireAdmin();
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page ?? 1));
   const db = supabaseAdmin();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let q: any = db.from("jobs").select("id, title, status, is_featured, hidden_by_admin, employer_id, created_at, category, location_text, application_deadline", { count: "exact" }).order("created_at", { ascending: false });
-  if (sp.q) q = q.ilike("title", `%${sp.q}%`);
+  let q: any = db
+    .from("jobs")
+    .select("id, title, status, is_featured, hidden_by_admin, moderation_reason, created_at, category, location_text, application_deadline, employer_profiles(company_name)", { count: "exact" })
+    .order("created_at", { ascending: false });
+  if (sp.q) q = q.ilike("title", `%${sp.q.replace(/[%,()*"\\]/g, "")}%`);
   if (sp.status) q = q.eq("status", sp.status);
+  if (sp.status === "active") q = q.eq("hidden_by_admin", false);
   if (sp.featured === "true") q = q.eq("is_featured", true);
   if (sp.hidden === "true") q = q.eq("hidden_by_admin", true);
   q = q.range((page - 1) * PAGE, page * PAGE - 1);
-  const [{ data: rawRows, count }, totalJobs, activeJobs, pausedJobs, closedJobs, featuredJobs, hiddenJobs] = await Promise.all([
+
+  const [{ data: rawRows, count }, all, live, paused, closed, featured, hidden] = await Promise.all([
     q,
-    metricCount("jobs"),
-    metricCount("jobs", (query) => query.eq("status", "active").eq("hidden_by_admin", false)),
-    metricCount("jobs", (query) => query.eq("status", "paused")),
-    metricCount("jobs", (query) => query.eq("status", "closed")),
-    metricCount("jobs", (query) => query.eq("is_featured", true)),
-    metricCount("jobs", (query) => query.eq("hidden_by_admin", true)),
+    countWhere((x) => x),
+    countWhere((x) => x.eq("status", "active").eq("hidden_by_admin", false)),
+    countWhere((x) => x.eq("status", "paused")),
+    countWhere((x) => x.eq("status", "closed")),
+    countWhere((x) => x.eq("is_featured", true)),
+    countWhere((x) => x.eq("hidden_by_admin", true)),
   ]);
-  const rows = (rawRows ?? []) as JobRow[];
-  const filtered = count ?? 0;
-  const hasFilters = Boolean(sp.q || sp.status || sp.featured || sp.hidden);
+  const rows = (rawRows ?? []) as unknown as JobRow[];
+  const found = count ?? 0;
+  const tab = sp.hidden === "true" ? "hidden" : sp.featured === "true" ? "featured" : sp.status ?? "all";
+  const clearHref = tab === "all" ? "/jobs" : tab === "hidden" ? "/jobs?hidden=true" : tab === "featured" ? "/jobs?featured=true" : `/jobs?status=${tab}`;
+  const withQ = (base: string) => (sp.q ? `${base}${base.includes("?") ? "&" : "?"}q=${encodeURIComponent(sp.q)}` : base);
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow="Listing control"
+        eyebrow="Day to day"
         title="Jobs"
-        description="Review live inventory, featured listings, and moderation actions."
+        description="Every job posted on TalentSouq. Hide a job that breaks the rules, or close one that's no longer hiring."
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <KpiCard label="Total" value={totalJobs.toLocaleString()} sub="All listings" />
-        <KpiCard label="Active" value={activeJobs.toLocaleString()} sub="Visible in marketplace" tone="emerald" />
-        <KpiCard label="Paused" value={pausedJobs.toLocaleString()} sub="Temporarily stopped" />
-        <KpiCard label="Featured" value={featuredJobs.toLocaleString()} sub="Boosted listings" tone="ochre" />
-        <KpiCard label="Hidden" value={hiddenJobs.toLocaleString()} sub={`${closedJobs} closed`} tone={hiddenJobs > 0 ? "danger" : "default"} />
-      </div>
+      <FilterTabs
+        label="Show"
+        tabs={[
+          { href: withQ("/jobs"), label: "All jobs", count: all, active: tab === "all" },
+          { href: withQ("/jobs?status=active"), label: "Live in the app", count: live, active: tab === "active" },
+          { href: withQ("/jobs?status=paused"), label: "Paused", count: paused, active: tab === "paused" },
+          { href: withQ("/jobs?status=closed"), label: "Closed", count: closed, active: tab === "closed" },
+          { href: withQ("/jobs?featured=true"), label: "Featured", count: featured, active: tab === "featured" },
+          { href: withQ("/jobs?hidden=true"), label: "Hidden by us", count: hidden, active: tab === "hidden" },
+        ]}
+      />
 
-      <Panel title="Listings" eyebrow={`${filtered.toLocaleString()} result${filtered === 1 ? "" : "s"}`}>
-        <form className="mb-4 grid gap-3 xl:grid-cols-[minmax(240px,1fr)_170px_170px_170px_auto_auto]">
-          <input name="q" defaultValue={sp.q} placeholder="Search title" className="field" />
-          <select name="status" defaultValue={sp.status ?? ""} className="field">
-            <option value="">Any status</option><option value="active">Active</option><option value="paused">Paused</option><option value="closed">Closed</option>
-          </select>
-          <select name="featured" defaultValue={sp.featured ?? ""} className="field"><option value="">Featured: any</option><option value="true">Featured only</option></select>
-          <select name="hidden" defaultValue={sp.hidden ?? ""} className="field"><option value="">Hidden: any</option><option value="true">Hidden only</option></select>
-          <button className="btn-primary">Filter</button>
-          {hasFilters ? <Link href="/jobs" className="btn-secondary">Clear</Link> : null}
-        </form>
-
-        {rows.length === 0 ? <EmptyState title="No jobs match this view" /> : null}
-        <div className="overflow-x-auto rounded-lg border border-line">
-          <table className="admin-table">
-            <thead>
-              <tr><th>Title</th><th>Category</th><th>Status</th><th>Flags</th><th>Deadline</th><th>Posted</th><th className="text-right">Actions</th></tr>
-            </thead>
-            <tbody>
-              {rows.map((j) => (
-                <tr key={j.id}>
-                  <td>
-                    <div className="font-semibold">{j.title}</div>
-                    <div className="text-xs text-muted">{j.location_text ?? "No location"}</div>
-                  </td>
-                  <td className="text-muted">{j.category ?? "Uncategorized"}</td>
-                  <td><Pill tone={j.status === "active" ? "ok" : j.status === "paused" ? "warn" : "mut"}>{j.status}</Pill></td>
-                  <td className="space-x-1">
-                    {j.is_featured ? <Pill tone="warn">featured</Pill> : null}
-                    {j.hidden_by_admin ? <Pill tone="danger">hidden</Pill> : null}
-                    {!j.is_featured && !j.hidden_by_admin ? <span className="text-xs text-muted">None</span> : null}
-                  </td>
-                  <td className="text-muted">{fmtDate(j.application_deadline)}</td>
-                  <td className="text-muted">{fmtDate(j.created_at)}</td>
-                  <td className="text-right">
-                    <div className="flex justify-end gap-2">
-                      <form action={setJobHidden}>
-                        <input type="hidden" name="id" value={j.id} /><input type="hidden" name="hidden" value={(!j.hidden_by_admin).toString()} />
-                        <button className={j.hidden_by_admin ? "btn-secondary min-h-9 px-3 py-1.5 text-xs" : "btn-danger"}>{j.hidden_by_admin ? "Unhide" : "Hide"}</button>
-                      </form>
-                      <form action={setJobStatus}>
-                        <input type="hidden" name="id" value={j.id} /><input type="hidden" name="status" value={j.status === "closed" ? "active" : "closed"} />
-                        <button className="btn-secondary min-h-9 px-3 py-1.5 text-xs">{j.status === "closed" ? "Reopen" : "Close"}</button>
-                      </form>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <Panel
+        title={sp.q ? `Results for “${sp.q}”` : "Job listings"}
+        icon={Briefcase}
+        description={`${found.toLocaleString()} job${found === 1 ? "" : "s"}`}
+        actions={
+          <form className="flex gap-2" role="search">
+            {sp.status ? <input type="hidden" name="status" value={sp.status} /> : null}
+            {sp.featured ? <input type="hidden" name="featured" value={sp.featured} /> : null}
+            {sp.hidden ? <input type="hidden" name="hidden" value={sp.hidden} /> : null}
+            <label className="relative">
+              <span className="sr-only">Search title</span>
+              <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-subtle" />
+              <input name="q" defaultValue={sp.q} placeholder="Search title" className="field w-64 pl-9 sm:w-72" />
+            </label>
+            <button className="btn-primary">Search</button>
+            {sp.q ? <Link href={clearHref} className="btn-ghost">Clear</Link> : null}
+          </form>
+        }
+        bodyClassName="p-0"
+      >
+        <div className="flex items-start gap-2 border-b border-lineSoft bg-paper/60 px-5 py-3 text-sm text-muted">
+          <Info size={16} className="mt-0.5 flex-none" aria-hidden="true" />
+          <span><strong className="font-medium text-ink">Hide</strong> takes a job out of the app (only we can undo it). <strong className="font-medium text-ink">Close</strong> stops new applications, as if the employer closed it.</span>
+        </div>
+        {rows.length === 0 ? (
+          <div className="p-5"><EmptyState title="No jobs here" icon={Search}>Try a shorter search, or another tab.</EmptyState></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="admin-table">
+              <thead>
+                <tr><th>Job</th><th>Status</th><th>Apply by</th><th>Posted</th><th className="text-right">Actions</th></tr>
+              </thead>
+              <tbody>
+                {rows.map((j) => (
+                  <tr key={j.id}>
+                    <td>
+                      <div className="flex flex-wrap items-center gap-2 font-medium">
+                        {j.title}
+                        {j.is_featured ? <span className="inline-flex items-center gap-1 text-xs text-onPrimaryTint"><Star size={13} aria-hidden="true" />featured</span> : null}
+                      </div>
+                      <div className="text-sm text-muted">
+                        {[j.employer_profiles?.company_name, j.location_text, j.category].filter(Boolean).join(" · ") || "No details"}
+                      </div>
+                      {j.hidden_by_admin && j.moderation_reason ? <div className="mt-1 text-xs text-danger">Hidden: {j.moderation_reason}</div> : null}
+                    </td>
+                    <td>
+                      <div className="flex flex-wrap gap-1">
+                        {j.hidden_by_admin ? <Pill tone="danger">Hidden</Pill> : null}
+                        <Pill tone={j.status === "active" ? "ok" : j.status === "paused" ? "warn" : "mut"}>{STATUS_LABEL[j.status] ?? j.status}</Pill>
+                      </div>
+                    </td>
+                    <td className="whitespace-nowrap text-sm text-muted">{fmtDate(j.application_deadline)}</td>
+                    <td className="whitespace-nowrap text-sm text-muted" title={fmtDate(j.created_at)}>{fmtAgo(j.created_at)}</td>
+                    <td>
+                      <div className="flex justify-end gap-1.5">
+                        <form action={setJobStatus}>
+                          <input type="hidden" name="id" value={j.id} />
+                          <input type="hidden" name="status" value={j.status === "closed" ? "active" : "closed"} />
+                          <SubmitButton tone="ghost" size="sm" pendingText={j.status === "closed" ? "Reopening…" : "Closing…"} doneText={null}>
+                            {j.status === "closed" ? "Reopen" : "Close"}
+                          </SubmitButton>
+                        </form>
+                        <form action={setJobHidden}>
+                          <input type="hidden" name="id" value={j.id} />
+                          <input type="hidden" name="hidden" value={(!j.hidden_by_admin).toString()} />
+                          {j.hidden_by_admin ? (
+                            <SubmitButton tone="secondary" size="sm" pendingText="Showing…" doneText={null}>Unhide</SubmitButton>
+                          ) : (
+                            <SubmitButton tone="danger" size="sm" pendingText="Hiding…" doneText={null}>Hide</SubmitButton>
+                          )}
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="px-5 pb-5">
+          <Pager page={page} count={found} params={sp} base="/jobs" />
         </div>
       </Panel>
-      <Pager page={page} count={count ?? 0} params={sp} base="/jobs" />
     </div>
   );
 }

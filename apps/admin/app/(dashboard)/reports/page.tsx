@@ -1,8 +1,10 @@
-import Link from "next/link";
+import { CheckCircle2, Clock, Flag, TriangleAlert } from "lucide-react";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { EmptyState, KpiCard, PageHeader, Panel, Pill } from "@/components/ui";
-import { fmtDate } from "@/lib/format";
+import { EmptyState, Notice, PageHeader, Pill } from "@/components/ui";
+import { FilterTabs } from "@/components/FilterTabs";
+import { SubmitButton } from "@/components/SubmitButton";
+import { fmtAgo, fmtDateTime, ROLE_LABEL } from "@/lib/format";
 import { dismissReport, removeContent, suspendUser } from "./actions";
 
 type Report = {
@@ -38,7 +40,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const status = sp.status === "actioned" || sp.status === "dismissed" ? sp.status : "open";
   const db = supabaseAdmin();
 
-  const [{ data: raw }, openCount, overdueCount, actionedCount] = await Promise.all([
+  const [{ data: raw }, openCount, overdueCount, actionedCount, dismissedCount] = await Promise.all([
     db.from("content_reports").select("*").eq("status", status).order("created_at", { ascending: true }).limit(300),
     db.from("content_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
     db
@@ -47,6 +49,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       .eq("status", "open")
       .lt("created_at", dayAgoISO()),
     db.from("content_reports").select("id", { count: "exact", head: true }).eq("status", "actioned"),
+    db.from("content_reports").select("id", { count: "exact", head: true }).eq("status", "dismissed"),
   ]);
   const reports = (raw ?? []) as Report[];
 
@@ -81,92 +84,104 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     return p ? p.full_name || p.id.slice(0, 8) : "Deleted user";
   };
 
+  const overdue = overdueCount.count ?? 0;
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow="Trust & safety"
+        eyebrow="Day to day"
         title="Reports"
-        description="Posts, messages, profiles and jobs people reported from the app. Act on every report within 24 hours: remove the content, suspend the user, or dismiss it."
+        description="Posts, messages, profiles and jobs that people reported in the app. For each one: hide or delete it, suspend the person, or dismiss the report if it's fine."
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <KpiCard label="Open" value={(openCount.count ?? 0).toLocaleString()} sub="Waiting for review" tone={(openCount.count ?? 0) > 0 ? "ochre" : "default"} />
-        <KpiCard label="Over 24 hours" value={(overdueCount.count ?? 0).toLocaleString()} sub="Act on these first" tone={(overdueCount.count ?? 0) > 0 ? "danger" : "default"} />
-        <KpiCard label="Actioned" value={(actionedCount.count ?? 0).toLocaleString()} sub="Content removed or user suspended" tone="emerald" />
-      </div>
+      {status === "open" && overdue > 0 ? (
+        <Notice tone="danger" icon={TriangleAlert}>
+          <strong className="font-medium">{overdue} report{overdue === 1 ? " has" : "s have"} waited more than 24 hours.</strong> The app stores expect us to act within a day, so please start with the ones marked &ldquo;over 24 hours&rdquo;.
+        </Notice>
+      ) : null}
 
-      <Panel title={status === "open" ? "Open reports" : status === "actioned" ? "Actioned" : "Dismissed"} eyebrow={`${list.length} item${list.length === 1 ? "" : "s"}`}>
-        <div className="mb-4 flex gap-2">
-          {(["open", "actioned", "dismissed"] as const).map((s) => (
-            <Link key={s} href={s === "open" ? "/reports" : `/reports?status=${s}`} className={s === status ? "btn-primary" : "btn-secondary"}>
-              {s[0].toUpperCase() + s.slice(1)}
-            </Link>
-          ))}
+      <FilterTabs
+        label="Show"
+        tabs={[
+          { href: "/reports", label: "Waiting", count: openCount.count ?? 0, active: status === "open" },
+          { href: "/reports?status=actioned", label: "Acted on", count: actionedCount.count ?? 0, active: status === "actioned" },
+          { href: "/reports?status=dismissed", label: "Dismissed", count: dismissedCount.count ?? 0, active: status === "dismissed" },
+        ]}
+      />
+
+      {list.length === 0 ? (
+        <div className="rounded-md bg-surface p-5 shadow-card">
+          <EmptyState title={status === "open" ? "Nothing to review" : "None yet"} icon={status === "open" ? CheckCircle2 : Flag}>
+            {status === "open" ? "When someone reports something in the app, it shows up here." : null}
+          </EmptyState>
         </div>
+      ) : null}
 
-        {list.length === 0 ? <EmptyState title={status === "open" ? "Nothing to review" : "None yet"} /> : null}
-        <div className="space-y-3">
-          {list.map((g) => {
-            const p = preview.get(g.key);
-            const owner = g.userId ? who.get(g.userId) : undefined;
-            const overdue = status === "open" && hoursSince(g.oldest) > 24;
-            const canRemove = g.type === "post" || g.type === "job" || g.type === "message";
-            const hidden = { type: g.type, id: g.id, user: g.userId ?? "" };
-            return (
-              <div key={g.key} className="rounded-lg border border-line p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Pill tone="info">{TYPE_LABEL[g.type]}</Pill>
-                  <Pill tone="warn">{`${g.reports.length} report${g.reports.length === 1 ? "" : "s"}`}</Pill>
-                  {overdue ? <Pill tone="danger">over 24 h</Pill> : null}
-                  {p?.hidden ? <Pill tone="mut">hidden</Pill> : null}
-                  {owner?.status === "suspended" ? <Pill tone="danger">user suspended</Pill> : null}
-                  <span className="text-xs text-muted">First reported {fmtDate(g.oldest)}</span>
-                </div>
-                <div className="mt-2 text-sm">
-                  <span className="text-muted">By </span>
-                  <span className="font-semibold">{name(g.userId)}</span>
-                  {owner ? <span className="text-muted">{` · ${owner.role.replace("_", " ")}`}</span> : null}
-                </div>
-                {p ? (
-                  <blockquote className="mt-2 whitespace-pre-wrap rounded-md bg-paper p-3 text-sm">{p.text}</blockquote>
-                ) : g.type === "message" || g.type === "post" ? (
-                  <p className="mt-2 text-sm text-muted">Already deleted.</p>
-                ) : null}
-                <ul className="mt-3 space-y-1 text-sm">
-                  {g.reports.map((r) => (
-                    <li key={r.id}>
-                      <span className="font-semibold">{r.reason}</span>
-                      <span className="text-muted">{` from ${name(r.reporter_id)} · ${fmtDate(r.created_at)}`}</span>
-                      {r.details ? <span>{` — ${r.details}`}</span> : null}
-                      {r.admin_note && status !== "open" ? <span className="text-muted">{` (${r.admin_note})`}</span> : null}
-                    </li>
-                  ))}
-                </ul>
-                {status === "open" ? (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {canRemove ? (
-                      <form action={removeContent}>
-                        <Fields {...hidden} />
-                        <button className="btn-danger">{g.type === "message" ? "Delete message" : `Hide ${TYPE_LABEL[g.type].toLowerCase()}`}</button>
-                      </form>
-                    ) : null}
-                    {g.userId && owner?.status !== "suspended" ? (
-                      <form action={suspendUser}>
-                        <Fields {...hidden} />
-                        <button className="btn-danger">Suspend user</button>
-                      </form>
-                    ) : null}
-                    <form action={dismissReport}>
-                      <Fields {...hidden} />
-                      <button className="btn-secondary min-h-9 px-3 py-1.5 text-xs">Dismiss</button>
-                    </form>
-                  </div>
-                ) : null}
+      <div className="flex flex-col gap-4">
+        {list.map((g) => {
+          const p = preview.get(g.key);
+          const owner = g.userId ? who.get(g.userId) : undefined;
+          const late = status === "open" && hoursSince(g.oldest) > 24;
+          const canRemove = g.type === "post" || g.type === "job" || g.type === "message";
+          const hidden = { type: g.type, id: g.id, user: g.userId ?? "" };
+          return (
+            <article key={g.key} className={`rounded-md bg-surface p-5 shadow-card ${late ? "ring-1 ring-danger/40" : ""}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <Pill tone="info">{TYPE_LABEL[g.type]}</Pill>
+                <span className="text-sm font-medium">{`Reported ${g.reports.length} time${g.reports.length === 1 ? "" : "s"}`}</span>
+                {late ? <Pill tone="danger">over 24 hours</Pill> : null}
+                {p?.hidden ? <Pill tone="mut">already hidden</Pill> : null}
+                {owner?.status === "suspended" ? <Pill tone="danger">person suspended</Pill> : null}
+                <span className="ml-auto inline-flex items-center gap-1 text-sm text-muted"><Clock size={14} aria-hidden="true" />first reported {fmtAgo(g.oldest)}</span>
               </div>
-            );
-          })}
-        </div>
-      </Panel>
+              <div className="mt-3 text-sm">
+                <span className="text-muted">Written by </span>
+                <span className="font-medium">{name(g.userId)}</span>
+                {owner ? <span className="text-muted">{` · ${ROLE_LABEL[owner.role] ?? owner.role}`}</span> : null}
+              </div>
+              {p ? (
+                <blockquote className="mt-2 whitespace-pre-wrap rounded-md border-l-2 border-accent bg-paper p-3 text-[15px]">{p.text}</blockquote>
+              ) : g.type === "message" || g.type === "post" ? (
+                <p className="mt-2 text-sm text-muted">Already deleted.</p>
+              ) : null}
+              <div className="mt-3 text-sm text-muted">Why people reported it:</div>
+              <ul className="mt-1 space-y-1 text-sm">
+                {g.reports.map((r) => (
+                  <li key={r.id}>
+                    <span className="font-medium">{r.reason}</span>
+                    <span className="text-muted">{` · ${name(r.reporter_id)} · ${fmtDateTime(r.created_at)}`}</span>
+                    {r.details ? <span>{` — “${r.details}”`}</span> : null}
+                    {r.admin_note && status !== "open" ? <span className="text-muted">{` (${r.admin_note})`}</span> : null}
+                  </li>
+                ))}
+              </ul>
+              {status === "open" ? (
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-lineSoft pt-4">
+                  {canRemove ? (
+                    <form action={removeContent}>
+                      <Fields {...hidden} />
+                      <SubmitButton tone="danger" pendingText="Removing…" doneText={null} confirm={g.type === "message" ? "Delete this message for everyone? This can't be undone." : `Hide this ${TYPE_LABEL[g.type].toLowerCase()} from the app?`}>
+                        {g.type === "message" ? "Delete message" : `Hide ${TYPE_LABEL[g.type].toLowerCase()}`}
+                      </SubmitButton>
+                    </form>
+                  ) : null}
+                  {g.userId && owner?.status !== "suspended" ? (
+                    <form action={suspendUser}>
+                      <Fields {...hidden} />
+                      <SubmitButton tone="danger" pendingText="Suspending…" doneText={null} confirm={`Suspend ${name(g.userId)}? They won't be able to use the app until someone reactivates them on the People page.`}>
+                        Suspend person
+                      </SubmitButton>
+                    </form>
+                  ) : null}
+                  <form action={dismissReport}>
+                    <Fields {...hidden} />
+                    <SubmitButton tone="secondary" pendingText="Dismissing…" doneText={null}>It&rsquo;s fine, dismiss</SubmitButton>
+                  </form>
+                </div>
+              ) : null}
+            </article>
+          );
+        })}
+      </div>
     </div>
   );
 }
