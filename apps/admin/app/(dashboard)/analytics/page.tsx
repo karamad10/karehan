@@ -1,7 +1,8 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { bucketByDay, trendDelta, topCounts, summarizeByStatus, estimateMrr, countByTier } from "@talentsouq/shared";
+import { Building2, CreditCard, FileText, Filter, MapPin, TrendingUp, Users, FolderTree, Briefcase } from "lucide-react";
 import { BreakdownBar, DeltaPill, EmptyState, KpiCard, PageHeader, Panel, StatRow } from "@/components/ui";
-import { AreaChart, Columns, Funnel, CHART } from "@/components/charts";
+import { AreaChart, Columns, Donut, Funnel, CHART } from "@/components/charts";
 import { RangeTabs } from "@/components/RangeTabs";
 import { fmtMoney } from "@/lib/format";
 import { requireAdmin } from "@/lib/requireAdmin";
@@ -32,8 +33,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     db.from("applications").select("created_at, status").gte("created_at", windowStart),
     db.from("applications").select("status"),
     db.from("jobs").select("category, location_text, employer_id, employer_profiles(company_name)").eq("status", "active"),
-    db.from("subscriptions").select("status, plan, billing_cycle"),
+    db.from("subscriptions").select("status, plan, billing_cycle, cancel_at_period_end"),
   ]);
+  const { count: employerCount } = await db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "employer");
 
   type U = { created_at: string; role: string };
   type A = { created_at: string; status: string | null };
@@ -69,7 +71,9 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   // Funnel + subscriptions.
   const appByStatus = summarizeByStatus((aMeta ?? []) as { status: string | null }[], "status");
   const funnelSteps = ["submitted", "under_review", "shortlisted", "hired"].map((s) => ({ label: s, value: appByStatus[s] ?? 0 }));
-  const subs = (subsRaw ?? []) as { status: string | null; plan: string | null; billing_cycle: string | null }[];
+  const subs = (subsRaw ?? []) as { status: string | null; plan: string | null; billing_cycle: string | null; cancel_at_period_end: boolean | null }[];
+  const subByStatus = summarizeByStatus(subs, "status");
+  const canceling = subs.filter((x) => x.cancel_at_period_end).length;
   const tiers = countByTier(subs);
   const paidCount = tiers.total;
   // Per-tier, for the same reason as the overview: Basic and Premium are not
@@ -106,92 +110,95 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const maxEmp = Math.max(...topEmployers.map((c) => c.count), 1);
   const appsPerJob = jobMetaRows.length > 0 ? (((aMeta ?? []).length) / jobMetaRows.length).toFixed(1) : "0";
 
+  const freeEmployers = Math.max((employerCount ?? 0) - paidCount, 0);
+
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Deep dive"
-        title="Analytics"
-        description="Growth, engagement, conversion, and revenue trends across the marketplace."
+        eyebrow="Grow"
+        title="Insights"
+        description={`How TalentSouq is growing: new people, jobs, applications and money over the last ${range} days, compared with the ${range} days before.`}
         actions={<RangeTabs range={range} />}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label={`New users · ${range}d`} value={uP.current.toLocaleString()} delta={trendDelta(uP.current, uP.previous)} spark={view(usersDaily).map((b) => b.count)} sparkColor={CHART.indigo} sub={`vs ${uP.previous} prior ${range}d`} />
-        <KpiCard label={`Jobs posted · ${range}d`} value={jP.current.toLocaleString()} delta={trendDelta(jP.current, jP.previous)} spark={view(jobsDaily).map((b) => b.count)} sparkColor={CHART.emerald} sub={`vs ${jP.previous} prior ${range}d`} />
-        <KpiCard label={`Applications · ${range}d`} value={aP.current.toLocaleString()} delta={trendDelta(aP.current, aP.previous)} spark={view(appsDaily).map((b) => b.count)} sparkColor={CHART.violet} sub={`vs ${aP.previous} prior ${range}d`} />
-        <KpiCard label="Est. MRR" value={fmtMoney(mrr)} sub={`${tiers.basic} Basic · ${tiers.premium} Premium`} accent />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard icon={Users} label="New people" value={uP.current.toLocaleString()} delta={uP.previous > 0 ? trendDelta(uP.current, uP.previous) : undefined} spark={view(usersDaily).map((b) => b.count)} sub={`${uP.previous} in the ${range} days before`} />
+        <KpiCard icon={Briefcase} label="Jobs posted" value={jP.current.toLocaleString()} delta={jP.previous > 0 ? trendDelta(jP.current, jP.previous) : undefined} spark={view(jobsDaily).map((b) => b.count)} sparkColor={CHART.sage} sub={`${jP.previous} in the ${range} days before`} />
+        <KpiCard icon={FileText} label="Applications" value={aP.current.toLocaleString()} delta={aP.previous > 0 ? trendDelta(aP.current, aP.previous) : undefined} spark={view(appsDaily).map((b) => b.count)} sparkColor={CHART.accent} sub={`${aP.previous} in the ${range} days before`} />
+        <KpiCard icon={CreditCard} label="Monthly income (estimate)" value={fmtMoney(mrr)} sub={`${tiers.basic} Basic · ${tiers.premium} Premium plans`} accent />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard label="Apps / active job" value={appsPerJob} sub="engagement ratio" />
-        <KpiCard label="Hire rate" value={`${pct(hiresRange, (aMeta ?? []).length)}%`} sub={`${hiresRange} hires all-time`} />
-        <KpiCard label="Avg apps / day" value={(appsInRange / range).toFixed(1)} sub={`over ${range} days`} />
-        <KpiCard label="Paid conversion" value={`${pct(paidCount, Math.max(1, [...empCounts.keys()].length || paidCount))}%`} sub="of active employers" />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard label="Applications per live job" value={appsPerJob} sub="How much interest each job gets" />
+        <KpiCard label="Hire rate" value={`${pct(hiresRange, (aMeta ?? []).length)}%`} sub={`${hiresRange} people hired so far`} />
+        <KpiCard label="Applications a day" value={(appsInRange / range).toFixed(1)} sub={`Average over ${range} days`} />
+        <KpiCard label="Employers who pay" value={`${pct(paidCount, Math.max(1, employerCount ?? 0))}%`} sub={`${paidCount} of ${employerCount ?? 0} employers`} />
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="User growth" eyebrow={`Seekers vs employers · ${range}d`} actions={<DeltaPill trend={trendDelta(uP.current, uP.previous)} />}>
-          <div className="mb-1 text-xs font-semibold text-muted">Seekers</div>
-          <AreaChart data={view(seekersDaily).map((b) => b.count)} labels={labels} color={CHART.emerald} height={150} />
-          <div className="mt-3 mb-1 text-xs font-semibold text-muted">Employers</div>
-          <AreaChart data={view(employersDaily).map((b) => b.count)} labels={labels} color={CHART.indigo} height={150} />
+        <Panel title="New people" icon={TrendingUp} description="Each day" actions={uP.previous > 0 ? <DeltaPill trend={trendDelta(uP.current, uP.previous)} suffix="" /> : undefined}>
+          <div className="mb-1 text-sm text-muted">Job seekers</div>
+          <AreaChart data={view(seekersDaily).map((b) => b.count)} labels={labels} color={CHART.primary} height={150} />
+          <div className="mb-1 mt-4 text-sm text-muted">Employers</div>
+          <AreaChart data={view(employersDaily).map((b) => b.count)} labels={labels} color={CHART.accent} height={150} />
         </Panel>
-        <Panel title="Applications" eyebrow={`Daily · ${range}d`} actions={<DeltaPill trend={trendDelta(aP.current, aP.previous)} />}>
-          <AreaChart data={view(appsDaily).map((b) => b.count)} labels={labels} color={CHART.violet} height={180} />
-          <div className="mt-4">
-            <div className="mb-2 text-xs font-semibold text-muted">By weekday</div>
-            <Columns items={dowItems} color={CHART.violet} />
+        <Panel title="Applications" icon={FileText} description="Each day" actions={aP.previous > 0 ? <DeltaPill trend={trendDelta(aP.current, aP.previous)} suffix="" /> : undefined}>
+          <AreaChart data={view(appsDaily).map((b) => b.count)} labels={labels} color={CHART.accent} height={180} />
+          <div className="mt-5">
+            <div className="mb-2 text-sm text-muted">Busiest days of the week</div>
+            <Columns items={dowItems} color={CHART.sage} />
           </div>
         </Panel>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="Jobs posted" eyebrow={`Daily · ${range}d`} actions={<DeltaPill trend={trendDelta(jP.current, jP.previous)} />}>
-          <AreaChart data={view(jobsDaily).map((b) => b.count)} labels={labels} color={CHART.emerald} height={200} />
+        <Panel title="Jobs posted" icon={Briefcase} description="Each day" actions={jP.previous > 0 ? <DeltaPill trend={trendDelta(jP.current, jP.previous)} suffix="" /> : undefined}>
+          <AreaChart data={view(jobsDaily).map((b) => b.count)} labels={labels} color={CHART.sage} height={200} />
         </Panel>
-        <Panel title="Hiring funnel" eyebrow="All applications">
-          <Funnel steps={funnelSteps} color={CHART.indigo} />
-          <div className="mt-4 border-t border-line pt-3">
-            <StatRow label="Conversion to hire" value={`${pct(appByStatus.hired ?? 0, appByStatus.submitted ?? 0)}%`} tone="info" />
+        <Panel title="From application to hire" icon={Filter} description="Every application ever, by how far it got">
+          <Funnel steps={funnelSteps.map((f) => ({ ...f, label: labelStatus(f.label) }))} color={CHART.primary} />
+          <div className="mt-4 border-t border-lineSoft pt-3">
+            <StatRow label="Applications that ended in a hire" value={`${pct(appByStatus.hired ?? 0, appByStatus.submitted ?? 0)}%`} tone="info" />
+            <StatRow label="Rejected" value={(appByStatus.rejected ?? 0).toLocaleString()} />
           </div>
         </Panel>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-3">
-        <Panel title="Top categories" eyebrow="Active jobs">
-          {topCategories.length === 0 ? <EmptyState title="No active jobs" /> : topCategories.map((c) => (
-            <BreakdownBar key={c.label} label={c.label} value={c.count} max={maxCat} color={CHART.teal} />
+      <section id="money" className="grid gap-5 xl:grid-cols-2">
+        <Panel title="Employer plans" icon={CreditCard} description="Who pays, and who's on the free plan">
+          <Donut
+            centerLabel={`${paidCount}`}
+            centerSub="paying"
+            segments={[
+              { label: "Paying", value: subByStatus.active ?? 0, color: CHART.primary },
+              { label: "On a free trial", value: subByStatus.trialing ?? 0, color: CHART.accent },
+              { label: "Payment failed", value: subByStatus.past_due ?? 0, color: CHART.danger },
+              { label: "Free plan", value: freeEmployers, color: CHART.line },
+            ]}
+          />
+          <div className="mt-3 border-t border-lineSoft pt-3">
+            <StatRow label="Cancelling at the end of their period" value={canceling} tone={canceling > 0 ? "warn" : "mut"} />
+          </div>
+        </Panel>
+        <Panel title="Top employers" icon={Building2} description="Most live jobs">
+          {topEmployers.length === 0 ? <EmptyState title="No live jobs" /> : topEmployers.map((e) => (
+            <BreakdownBar key={e.name} label={e.name} value={e.count} max={maxEmp} color={CHART.accent} />
           ))}
         </Panel>
-        <Panel title="Top locations" eyebrow="Active jobs">
-          {topLocations.length === 0 ? <EmptyState title="No active jobs" /> : topLocations.map((c) => (
-            <BreakdownBar key={c.label} label={c.label} value={c.count} max={maxLoc} color={CHART.sky} />
+      </section>
+
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Panel title="Top categories" icon={FolderTree} description="Live jobs by category">
+          {topCategories.length === 0 ? <EmptyState title="No live jobs" /> : topCategories.map((c) => (
+            <BreakdownBar key={c.label} label={c.label} value={c.count} max={maxCat} color={CHART.primary} />
           ))}
         </Panel>
-        <Panel title="Top employers" eyebrow="By active listings">
-          {topEmployers.length === 0 ? <EmptyState title="No active jobs" /> : topEmployers.map((e) => (
-            <BreakdownBar key={e.name} label={e.name} value={e.count} max={maxEmp} color={CHART.violet} />
+        <Panel title="Top places" icon={MapPin} description="Live jobs by location">
+          {topLocations.length === 0 ? <EmptyState title="No live jobs" /> : topLocations.map((c) => (
+            <BreakdownBar key={c.label} label={c.label} value={c.count} max={maxLoc} color={CHART.sage} />
           ))}
         </Panel>
       </div>
-
-      <Panel title="Applications by status" eyebrow="Pipeline">
-        <div className="grid gap-3 md:grid-cols-5">
-          {["submitted", "under_review", "shortlisted", "rejected", "hired"].map((s) => {
-            const value = appByStatus[s] ?? 0;
-            const maxApps = Math.max(...["submitted", "under_review", "shortlisted", "rejected", "hired"].map((k) => appByStatus[k] ?? 0), 1);
-            return (
-              <div key={s} className="rounded-lg border border-line bg-paper/40 p-3">
-                <div className="text-2xl font-semibold">{value}</div>
-                <div className="mt-1 text-xs font-medium capitalize text-muted">{labelStatus(s)}</div>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-line">
-                  <span className="block h-full rounded-full bg-violet" style={{ width: `${Math.min(100, pct(value, maxApps))}%` }} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </Panel>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabaseServer";
+import { AuthMessage, AuthShell } from "@/components/AuthShell";
+import { SubmitButton } from "@/components/SubmitButton";
 import { setPasswordAction } from "./actions";
 
 const MESSAGES: Record<string, string> = {
@@ -18,15 +20,22 @@ export default async function SetPasswordPage({ searchParams }: { searchParams: 
   if (!user) redirect("/reset-password?error=expired");
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <form action={setPasswordAction} className="w-full max-w-sm bg-surface border border-line rounded-2xl p-6 space-y-4">
-        <h1 className="text-2xl font-semibold text-indigoDeep">Choose a password</h1>
-        <p className="text-sm text-muted">Setting a password for {user.email}.</p>
-        {error && MESSAGES[error] ? <p className="text-sm text-danger">{MESSAGES[error]}</p> : null}
-        <input name="password" type="password" required minLength={8} placeholder="New password" className="w-full border border-line rounded-lg px-3 py-2" />
-        <input name="confirm" type="password" required minLength={8} placeholder="Confirm password" className="w-full border border-line rounded-lg px-3 py-2" />
-        <button type="submit" className="w-full bg-indigo text-white rounded-lg py-2.5 font-semibold">Save password</button>
+    <AuthShell title="Choose a password" intro={`Setting a password for ${user.email}.`}>
+      <form action={setPasswordAction} className="space-y-4">
+        {error && MESSAGES[error] ? <AuthMessage tone="error">{MESSAGES[error]}</AuthMessage> : null}
+        <label className="block">
+          <span className="field-label">New password</span>
+          <input name="password" type="password" required minLength={8} autoComplete="new-password" placeholder="New password" className="field" />
+          <span className="field-hint">At least 8 characters.</span>
+        </label>
+        <label className="block">
+          <span className="field-label">Confirm password</span>
+          <input name="confirm" type="password" required minLength={8} autoComplete="new-password" placeholder="Confirm password" className="field" />
+        </label>
+        <SubmitButton className="w-full" pendingText="Saving…" doneText={null}>
+          Save password
+        </SubmitButton>
       </form>
-    </div>
+    </AuthShell>
   );
 }

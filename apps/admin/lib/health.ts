@@ -89,12 +89,15 @@ async function checkEdgeFunction(name: string, baseUrl: string): Promise<Check> 
       }),
     );
     if (result.status === 204 || result.status === 200) {
-      return { name, status: "ok", detail: `${result.status}`, latencyMs: ms };
+      return { name, status: "ok", detail: "Answering", latencyMs: ms };
     }
-    // Any HTTP response at all (401, 404...) still means the function
-    // container is up and answering — just not the exact status a healthy
-    // preflight returns. A dropped connection is scored separately below.
-    return { name, status: "warn", detail: `Unexpected status ${result.status}`, latencyMs: ms };
+    // Functions that don't handle browser preflights answer OPTIONS with their own
+    // sign-in check (401/400). That still proves the function is deployed and
+    // running, so it's healthy. Only 404 (not deployed) and 5xx (crashing) are not.
+    if (result.status === 401 || result.status === 400 || result.status === 403 || result.status === 405) {
+      return { name, status: "ok", detail: `Answering (${result.status}: asks for sign-in)`, latencyMs: ms };
+    }
+    return { name, status: result.status === 404 ? "down" : "warn", detail: `Unexpected status ${result.status}`, latencyMs: ms };
   } catch (err) {
     if (isNetworkFailure(err)) {
       return { name, status: "down", detail: "Unreachable — timed out or connection refused" };
@@ -171,7 +174,7 @@ export async function runHealthChecks(): Promise<HealthReport> {
       checkUrl("talentsouq.it.com/terms", "https://talentsouq.it.com/terms"),
       checkWellKnown(".well-known/apple-app-site-association", "https://talentsouq.it.com/.well-known/apple-app-site-association"),
       checkWellKnown(".well-known/assetlinks.json", "https://talentsouq.it.com/.well-known/assetlinks.json"),
-      checkUrl("Admin (Vercel)", "https://karehan-admin.vercel.app/"),
+      checkUrl("Admin (Vercel)", "https://karehan-admin.vercel.app/login"), // "/" always redirects to sign-in
     ]),
   ]);
 

@@ -145,7 +145,7 @@ export default async function CareerPage(
               <li key={job.id}>
                 <a
                   href={`/jobs/${job.id}`}
-                  className="block rounded-2xl border border-line bg-white p-5 shadow-sm transition hover:border-indigo"
+                  className="block rounded-2xl border border-line bg-white p-5 shadow-sm transition hover:border-primary"
                 >
                   <span className="block font-semibold text-ink">{job.title}</span>
                   <span className="mt-1 block text-sm text-muted">
@@ -216,12 +216,12 @@ export default async function CareerPage(
 
       <footer className="mt-14 border-t border-line pt-6 text-sm text-muted">
         {company.website ? (
-          <a href={company.website} rel="noopener noreferrer nofollow" target="_blank" className="text-indigo underline">
+          <a href={company.website} rel="noopener noreferrer nofollow" target="_blank" className="text-primary underline">
             {company.website}
           </a>
         ) : null}
         <p className="mt-2">
-          Powered by <Link href="/" className="text-indigo underline">TalentSouq</Link> — by Triovate
+          Powered by <Link href="/" className="text-primary underline">TalentSouq</Link> — by Triovate
         </p>
       </footer>
     </main>

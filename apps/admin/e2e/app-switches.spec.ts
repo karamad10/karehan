@@ -16,7 +16,7 @@ async function login(page: Page) {
   await page.getByPlaceholder("Email").fill(email!);
   await page.getByPlaceholder("Password").fill(password!);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({ timeout: 15_000 }); // Overview runs heavy aggregates
+  await expect(page.getByRole("heading", { name: "Needs your attention" })).toBeVisible({ timeout: 15_000 }); // Home runs heavy aggregates
 }
 
 type Status = { maintenance: { enabled: boolean; message_en?: string; message_ar?: string }; versions: Record<string, string> };
@@ -56,14 +56,14 @@ test.describe("admin app switches", () => {
     // Without the confirmation tick nothing changes.
     await panel.getByLabel("Message (English)").fill(message);
     await panel.getByRole("button", { name: "Turn maintenance on" }).click();
-    await expect(panel.getByRole("status")).toContainText("tick the confirmation box");
+    await expect(panel.getByRole("status")).toContainText("tick the confirmation box", { timeout: 15_000 });
     expect((await appStatus(db)).maintenance.enabled).toBe(false);
 
     // With it, maintenance goes on and the RPC the mobile app polls says so, with the message.
     await panel.getByLabel("Message (English)").fill(message);
     await panel.getByLabel("I understand this locks all users out of the app").check();
     await panel.getByRole("button", { name: "Turn maintenance on" }).click();
-    await expect(panel.getByRole("status")).toContainText("Maintenance is ON");
+    await expect(panel.getByRole("status")).toContainText("Maintenance is ON", { timeout: 15_000 });
     await expect(page.getByTestId("maintenance-banner")).toContainText("Maintenance mode is ON");
     const on = await appStatus(db);
     expect(on.maintenance).toMatchObject({ enabled: true, message_en: message });
@@ -75,7 +75,7 @@ test.describe("admin app switches", () => {
     // Turning it off needs no tick, and is recorded with the admin's email.
     await page.goto("/health");
     await page.locator("#app-switches").getByRole("button", { name: "Turn maintenance off" }).click();
-    await expect(panel.getByRole("status")).toContainText("Maintenance is off");
+    await expect(panel.getByRole("status")).toContainText("Maintenance is off", { timeout: 15_000 });
     await expect(page.getByTestId("maintenance-banner")).toHaveCount(0);
     expect((await appStatus(db)).maintenance.enabled).toBe(false);
 
@@ -94,13 +94,13 @@ test.describe("admin app switches", () => {
     await panel.getByLabel("iOS latest").fill("1.5.0");
     await panel.getByLabel("The new build is live in the stores").check();
     await panel.getByRole("button", { name: "Save versions" }).click();
-    await expect(panel.getByRole("status")).toContainText("minimum version can't be higher");
+    await expect(panel.getByRole("status")).toContainText("minimum version can't be higher", { timeout: 15_000 });
 
     // A valid change without the tick is refused too.
     await panel.getByLabel("iOS minimum").fill("1.1.0");
     await panel.getByLabel("iOS latest").fill("1.2.0");
     await panel.getByRole("button", { name: "Save versions" }).click();
-    await expect(panel.getByRole("status")).toContainText("tick the confirmation box");
+    await expect(panel.getByRole("status")).toContainText("tick the confirmation box", { timeout: 15_000 });
     expect((await appStatus(db)).versions.min_ios).not.toBe("1.1.0");
 
     // With the tick it saves, and the app sees it.
@@ -108,7 +108,7 @@ test.describe("admin app switches", () => {
     await panel.getByLabel("iOS latest").fill("1.2.0");
     await panel.getByLabel("The new build is live in the stores").check();
     await panel.getByRole("button", { name: "Save versions" }).click();
-    await expect(panel.getByRole("status")).toContainText("App versions saved");
+    await expect(panel.getByRole("status")).toContainText("App versions saved", { timeout: 15_000 });
     expect((await appStatus(db)).versions).toMatchObject({ min_ios: "1.1.0", latest_ios: "1.2.0" });
     await expect(panel.getByLabel("iOS minimum")).toHaveValue("1.1.0");
     await expect(page.locator("#app-switches tr").filter({ hasText: "iOS min 1.1.0 / latest 1.2.0" }).first()).toContainText(email!);

@@ -15,7 +15,10 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 function done(status: string): never {
   revalidatePath("/", "layout");
-  redirect(`/health?switch=${encodeURIComponent(status)}#app-switches`);
+  // `at` gives the technical-checks section a fresh key, so the page shows its
+  // "Running checks…" placeholder at once instead of holding the button on
+  // "Saving…" until every slow probe has answered.
+  redirect(`/health?switch=${encodeURIComponent(status)}&at=${Date.now()}#app-switches`);
 }
 
 const maintenanceSchema = z.object({

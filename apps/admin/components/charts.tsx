@@ -2,15 +2,24 @@
 // safe to render directly in React Server Components.
 
 export const CHART = {
-  indigo: "#2B3A67",
-  emerald: "#1F6F5C",
-  ochre: "#BC8118",
-  violet: "#6D5BD0",
-  teal: "#2A9D8F",
-  sky: "#3B82C4",
-  rose: "#C2557A",
-  muted: "#94897A",
-  line: "#EBE4D7",
+  // The website's palette: forest first, orange as the second voice, then quiet supporting tones.
+  primary: "#0F3D35",
+  accent: "#EA7C20",
+  sage: "#5E8C7C",
+  sand: "#C99A6B",
+  slate: "#7C8F8A",
+  success: "#177344",
+  danger: "#B42318",
+  muted: "#46605A",
+  line: "#E2E6E4",
+  // Older names, kept so existing charts pick up the new palette.
+  indigo: "#0F3D35",
+  emerald: "#5E8C7C",
+  ochre: "#EA7C20",
+  violet: "#C99A6B",
+  teal: "#5E8C7C",
+  sky: "#7C8F8A",
+  rose: "#C99A6B",
 } as const;
 
 function niceMax(v: number) {
@@ -128,7 +137,7 @@ export function Donut({
               return el;
             })}
         </g>
-        <text x="50%" y="47%" textAnchor="middle" fontSize="26" fontWeight="700" fill="#241F18">{centerLabel ?? total}</text>
+        <text x="50%" y="47%" textAnchor="middle" fontSize="26" fontWeight="500" fill="#0F3D35" fontFamily="var(--font-display)">{centerLabel ?? total}</text>
         {centerSub ? <text x="50%" y="62%" textAnchor="middle" fontSize="11" fill={CHART.muted}>{centerSub}</text> : null}
       </svg>
       <ul className="space-y-1.5 text-sm">
@@ -159,7 +168,7 @@ export function Funnel({ steps, color = CHART.indigo }: { steps: Array<{ label: 
               <span className="text-muted">{s.value} · {conv}%</span>
             </div>
             <div className="h-7 overflow-hidden rounded-lg bg-line">
-              <div className="flex h-full items-center rounded-lg px-2 text-xs font-bold text-white" style={{ width: `${widthPct}%`, background: color, opacity: 1 - i * 0.13 }}>
+              <div className="flex h-full items-center rounded-sm px-2 text-xs font-medium text-white" style={{ width: `${widthPct}%`, background: color, opacity: 1 - i * 0.13 }}>
                 {s.value}
               </div>
             </div>

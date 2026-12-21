@@ -28,8 +28,7 @@ function read(formData: FormData) {
 }
 
 function refresh() {
-  revalidatePath("/reports");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 /** Remove the reported content: hide a post or job, delete a message. */
@@ -58,7 +57,7 @@ export async function suspendUser(formData: FormData) {
   if (!targetUserId) return;
   await supabaseAdmin().from("profiles").update({ status: "suspended" }).eq("id", targetUserId);
   await closeReports(targetType, targetId, "actioned", "User suspended");
-  revalidatePath("/users");
+  revalidatePath("/", "layout");
   refresh();
 }
 

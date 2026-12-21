@@ -27,7 +27,7 @@ export default async function BillingReturnPage(
   return (
     <main className="mx-auto min-h-screen max-w-xl px-5 py-16 sm:px-8">
       <article className="rounded-2xl border border-line bg-white p-6 shadow-sm sm:p-10">
-        <p className="text-sm font-semibold text-indigo">TalentSouq</p>
+        <p className="text-sm font-semibold text-primary">TalentSouq</p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight text-ink">
           {canceled ? "Checkout canceled" : "You're all set"}
         </h1>
@@ -42,16 +42,16 @@ export default async function BillingReturnPage(
         <p className="mt-6">
           <a
             href={deepLink}
-            className="inline-block rounded-lg bg-indigo px-6 py-3 font-semibold text-white no-underline"
+            className="inline-block rounded-lg bg-primary px-6 py-3 font-semibold text-white no-underline"
           >
             Open the app
           </a>
         </p>
         <p className="mt-6 text-sm text-muted">
           On a computer? Just open TalentSouq on your phone —{" "}
-          <a href={APP_STORE_URL} className="text-indigo underline">iPhone</a>
+          <a href={APP_STORE_URL} className="text-primary underline">iPhone</a>
           {" · "}
-          <a href={PLAY_STORE_URL} className="text-indigo underline">Android</a>.
+          <a href={PLAY_STORE_URL} className="text-primary underline">Android</a>.
           {canceled ? "" : " A subscription can take a few seconds to appear."}
         </p>
       </article>

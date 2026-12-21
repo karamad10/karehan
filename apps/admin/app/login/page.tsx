@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AuthMessage, AuthShell } from "@/components/AuthShell";
+import { SubmitButton } from "@/components/SubmitButton";
 import { signInAction } from "./actions";
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; updated?: string }> }) {
@@ -10,18 +12,25 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         ? "Invalid email or password."
         : null;
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <form action={signInAction} className="w-full max-w-sm bg-surface border border-line rounded-2xl p-6 space-y-4">
-        <h1 className="text-2xl font-semibold text-indigoDeep">TalentSouq Admin</h1>
-        {msg ? <p className="text-sm text-danger">{msg}</p> : null}
-        {updated ? <p className="text-sm text-emerald">Password saved. Sign in with it below.</p> : null}
-        <input name="email" type="email" required placeholder="Email" className="w-full border border-line rounded-lg px-3 py-2" />
-        <input name="password" type="password" required placeholder="Password" className="w-full border border-line rounded-lg px-3 py-2" />
-        <button type="submit" className="w-full bg-indigo text-white rounded-lg py-2.5 font-semibold">Sign in</button>
-        <Link href="/reset-password" className="block text-center text-sm text-indigo">
+    <AuthShell eyebrow="Admin" title="TalentSouq Admin" intro="Sign in to look after the app.">
+      <form action={signInAction} className="space-y-4">
+        {msg ? <AuthMessage tone="error">{msg}</AuthMessage> : null}
+        {updated ? <AuthMessage tone="ok">Password saved. Sign in with it below.</AuthMessage> : null}
+        <label className="block">
+          <span className="field-label">Email</span>
+          <input name="email" type="email" required autoComplete="email" placeholder="Email" className="field" />
+        </label>
+        <label className="block">
+          <span className="field-label">Password</span>
+          <input name="password" type="password" required autoComplete="current-password" placeholder="Password" className="field" />
+        </label>
+        <SubmitButton className="w-full" pendingText="Signing in…" doneText={null}>
+          Sign in
+        </SubmitButton>
+        <Link href="/reset-password" className="block text-center text-sm text-primary hover:underline">
           Forgot password, or never set one?
         </Link>
       </form>
-    </div>
+    </AuthShell>
   );
 }

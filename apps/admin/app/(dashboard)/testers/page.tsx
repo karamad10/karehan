@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { requireAdmin } from "@/lib/requireAdmin";
-import { EmptyState, KpiCard, PageHeader, Panel, Pill } from "@/components/ui";
+import { EmptyState, KpiCard, Notice, PageHeader, Panel, Pill } from "@/components/ui";
+import { SubmitButton } from "@/components/SubmitButton";
 import { fmtDate } from "@/lib/format";
 import { addTesters, removeTester } from "./actions";
 
@@ -47,20 +48,20 @@ export default async function TestersPage({ searchParams }: { searchParams: Prom
   const noAccount = testers.length - withAccount.length;
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow="Closed testing"
+        eyebrow="Behind the scenes"
         title="Testers"
         description="Who you invited, and whether they have signed up in the app with the same email. Google Play shows only the number who opted in (Play Console → Dashboard), never who."
       />
 
       {sp.added ? (
-        <div className="rounded-lg border border-line bg-surface px-4 py-3 text-sm">
+        <Notice tone="ok">
           {sp.added === "0" ? "No valid emails found." : `Saved ${sp.added} email${sp.added === "1" ? "" : "s"} (already listed ones are kept as they were).`}
-        </div>
+        </Notice>
       ) : null}
       {sp.error || error ? (
-        <div className="rounded-lg border border-danger/40 bg-surface px-4 py-3 text-sm text-danger">{sp.error ?? error?.message}</div>
+        <Notice tone="danger">{sp.error ?? error?.message}</Notice>
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-4">
@@ -73,7 +74,7 @@ export default async function TestersPage({ searchParams }: { searchParams: Prom
       <Panel title="Invited testers" eyebrow={`${testers.length} on the list`}>
         {testers.length === 0 ? <EmptyState title="No testers yet">Add the emails from Play Console or TestFlight below.</EmptyState> : null}
         {testers.length ? (
-          <div className="overflow-x-auto rounded-lg border border-line">
+          <div className="-mx-5 overflow-x-auto">
             <table className="admin-table">
               <thead>
                 <tr>
@@ -83,7 +84,7 @@ export default async function TestersPage({ searchParams }: { searchParams: Prom
               <tbody>
                 {testers.map((t) => (
                   <tr key={t.email}>
-                    <td className="font-semibold">{t.email}</td>
+                    <td className="font-medium">{t.email}</td>
                     <td className="text-muted">{STORE_LABEL[t.store] ?? t.store}</td>
                     <td>
                       {!t.user_id ? (
@@ -95,13 +96,13 @@ export default async function TestersPage({ searchParams }: { searchParams: Prom
                       )}
                     </td>
                     <td className="text-muted">{t.full_name ?? "—"}</td>
-                    <td className="text-muted">{fmtDate(t.signed_up_at)}</td>
+                    <td className="whitespace-nowrap text-muted">{fmtDate(t.signed_up_at)}</td>
                     <td className={t.last_seen_at ? "" : "text-muted"}>{t.user_id ? ago(t.last_seen_at) : "—"}</td>
                     <td className="text-muted">{t.devices?.length ? t.devices.map((d) => (d === "ios" ? "iPhone" : d === "android" ? "Android" : d === "web" ? "Website" : d)).join(", ") : "—"}</td>
                     <td className="text-right">
                       <form action={removeTester}>
                         <input type="hidden" name="email" value={t.email} />
-                        <button className="btn-secondary min-h-9 px-3 py-1.5 text-xs">Remove</button>
+                        <SubmitButton tone="ghost" size="sm" pendingText="Removing…" doneText={null}>Remove</SubmitButton>
                       </form>
                     </td>
                   </tr>
@@ -124,7 +125,7 @@ export default async function TestersPage({ searchParams }: { searchParams: Prom
               <option value="testflight">TestFlight</option>
               <option value="both">Both</option>
             </select>
-            <button className="btn-primary">Add testers</button>
+            <SubmitButton pendingText="Adding…" doneText={null}>Add testers</SubmitButton>
           </div>
           <p className="text-xs text-muted">One per line or comma separated. This list is only for you; it does not invite anyone.</p>
         </form>

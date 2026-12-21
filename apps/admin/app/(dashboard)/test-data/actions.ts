@@ -11,10 +11,7 @@ const USER_BUCKETS = ["avatars", "company-logos", "company-media", "cvs", "post-
 const CONFIRM_WORD = "DELETE";
 
 function refresh() {
-  revalidatePath("/test-data");
-  revalidatePath("/users");
-  revalidatePath("/jobs");
-  revalidatePath("/");
+  revalidatePath("/", "layout");
 }
 
 /** Mark or unmark one account (Users page and this page). Admin accounts can never be marked. */

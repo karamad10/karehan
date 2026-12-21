@@ -33,5 +33,5 @@ export async function sendBroadcast(formData: FormData) {
     sent += inserted?.length ?? 0;
   }
   await db.from("broadcasts").insert({ title, body, segment, sent_count: sent, created_by: admin.id });
-  revalidatePath("/broadcasts");
+  revalidatePath("/", "layout");
 }

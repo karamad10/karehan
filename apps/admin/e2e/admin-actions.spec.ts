@@ -16,7 +16,7 @@ function screenshotPath(testInfo: TestInfo, name: string) {
 }
 
 async function capture(page: Page, testInfo: TestInfo, name: string) {
-  await page.screenshot({ path: screenshotPath(testInfo, name), fullPage: true });
+  await page.screenshot({ path: screenshotPath(testInfo, name), fullPage: true, caret: "initial" });
 }
 
 async function login(page: Page) {
@@ -25,7 +25,7 @@ async function login(page: Page) {
   await page.getByPlaceholder("Email").fill(email);
   await page.getByPlaceholder("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible({ timeout: 15_000 }); // Overview runs heavy aggregates
+  await expect(page.getByRole("heading", { name: "Needs your attention" })).toBeVisible({ timeout: 15_000 }); // Home runs heavy aggregates
 }
 
 async function rowByText(page: Page, text: string) {
@@ -126,36 +126,36 @@ test.describe("admin seeded action flows", () => {
   });
 
   test("filters users and toggles a seeded user suspension", async ({ page }, testInfo) => {
-    await page.getByRole("link", { name: "Users" }).click();
+    await page.getByRole("link", { name: "People", exact: true }).click();
     await page.getByPlaceholder("Search name or email").fill(seeded.seekerName);
-    await page.getByRole("button", { name: "Filter" }).click();
+    await page.getByRole("button", { name: "Search" }).click();
     const row = await rowByText(page, seeded.seekerEmail);
-    await expect(row.getByText("active")).toBeVisible();
+    await expect(row.getByText("Active", { exact: true })).toBeVisible();
     await capture(page, testInfo, "11-seeded-user-active");
 
     await row.getByRole("button", { name: "Suspend" }).click();
     const suspendedRow = await rowByText(page, seeded.seekerEmail);
-    await expect(suspendedRow.getByText("suspended")).toBeVisible();
+    await expect(suspendedRow.getByText("Suspended", { exact: true })).toBeVisible();
     await expect(suspendedRow.getByRole("button", { name: "Reactivate" })).toBeVisible();
     await capture(page, testInfo, "12-seeded-user-suspended");
 
     await suspendedRow.getByRole("button", { name: "Reactivate" }).click();
     const activeRow = await rowByText(page, seeded.seekerEmail);
-    await expect(activeRow.getByText("active")).toBeVisible();
+    await expect(activeRow.getByText("Active", { exact: true })).toBeVisible();
     await capture(page, testInfo, "13-seeded-user-reactivated");
   });
 
   test("filters jobs and toggles hide plus close/reopen actions", async ({ page }, testInfo) => {
-    await page.getByRole("link", { name: "Jobs" }).click();
+    await page.getByRole("link", { name: "Jobs", exact: true }).click();
     await page.getByPlaceholder("Search title").fill(seeded.jobTitle);
-    await page.getByRole("button", { name: "Filter" }).click();
+    await page.getByRole("button", { name: "Search" }).click();
     const row = await rowByText(page, seeded.jobTitle);
-    await expect(row.getByText("active")).toBeVisible();
+    await expect(row.getByText("Open", { exact: true })).toBeVisible();
     await capture(page, testInfo, "14-seeded-job-active");
 
     await row.getByRole("button", { name: "Hide" }).click();
     const hiddenRow = await rowByText(page, seeded.jobTitle);
-    await expect(hiddenRow.getByText("hidden")).toBeVisible();
+    await expect(hiddenRow.getByText("Hidden", { exact: true })).toBeVisible();
     await expect(hiddenRow.getByRole("button", { name: "Unhide" })).toBeVisible();
     await capture(page, testInfo, "15-seeded-job-hidden");
 
@@ -165,18 +165,18 @@ test.describe("admin seeded action flows", () => {
 
     await unhiddenRow.getByRole("button", { name: "Close" }).click();
     const closedRow = await rowByText(page, seeded.jobTitle);
-    await expect(closedRow.getByText("closed")).toBeVisible();
+    await expect(closedRow.getByText("Closed", { exact: true })).toBeVisible();
     await expect(closedRow.getByRole("button", { name: "Reopen" })).toBeVisible();
     await capture(page, testInfo, "16-seeded-job-closed");
 
     await closedRow.getByRole("button", { name: "Reopen" }).click();
     const reopenedRow = await rowByText(page, seeded.jobTitle);
-    await expect(reopenedRow.getByText("active")).toBeVisible();
+    await expect(reopenedRow.getByText("Open", { exact: true })).toBeVisible();
     await capture(page, testInfo, "17-seeded-job-reopened");
   });
 
   test("creates renames and deletes a category", async ({ page }, testInfo) => {
-    await page.getByRole("link", { name: "Content" }).click();
+    await page.getByRole("link", { name: /^Skills & categories/ }).click();
     await page.getByPlaceholder("New category").fill(seeded.categoryName);
     await page.getByRole("button", { name: "Add" }).click();
     let input = await categoryInputByValue(page, seeded.categoryName);
@@ -194,13 +194,13 @@ test.describe("admin seeded action flows", () => {
   });
 
   test("promotes and deletes custom skills awaiting review", async ({ page }, testInfo) => {
-    await page.getByRole("link", { name: "Content" }).click();
+    await page.getByRole("link", { name: /^Skills & categories/ }).click();
     await expect(page.getByText(seeded.promotedSkill)).toBeVisible();
     await expect(page.getByText(seeded.deletedSkill)).toBeVisible();
     await capture(page, testInfo, "21-custom-skills-pending");
 
     const promoteRow = await listItemByText(page, seeded.promotedSkill);
-    await promoteRow.getByRole("button", { name: "Promote" }).click();
+    await promoteRow.getByRole("button", { name: "Keep" }).click();
     await expect(page.getByText(seeded.promotedSkill)).toHaveCount(0);
     await capture(page, testInfo, "22-custom-skill-promoted");
 
@@ -211,13 +211,13 @@ test.describe("admin seeded action flows", () => {
   });
 
   broadcastTest("sends a broadcast to seekers and records history", async ({ page }, testInfo) => {
-    await page.getByRole("link", { name: "Broadcasts" }).click();
+    await page.getByRole("link", { name: "Announcements", exact: true }).click();
     await page.getByPlaceholder("Title").fill(seeded.broadcastTitle);
     await page.getByPlaceholder("Message").fill(`Temporary broadcast for ${runId}`);
     await page.locator('select[name="segment"]').selectOption("seekers");
     await page.getByRole("button", { name: "Send broadcast" }).click();
     const row = await rowByText(page, seeded.broadcastTitle);
-    await expect(row.getByText("seekers")).toBeVisible();
+    await expect(row.getByText("Job seekers")).toBeVisible();
     await capture(page, testInfo, "24-broadcast-sent");
   });
 });
