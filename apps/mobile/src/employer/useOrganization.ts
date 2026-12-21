@@ -78,19 +78,24 @@ export function useOrgMembers() {
     queryKey: ["org-members", organizationId],
     enabled: !!organizationId,
     queryFn: async (): Promise<OrgMember[]> => {
-      const { data, error } = await supabase
-        .from("organization_members")
-        .select("user_id, role, created_at, profiles(full_name, avatar_url, email)")
-        .eq("organization_id", organizationId!)
-        .order("created_at", { ascending: true });
+      const [{ data, error }, { data: emails }] = await Promise.all([
+        supabase
+          .from("organization_members")
+          .select("user_id, role, created_at, profiles(full_name, avatar_url)")
+          .eq("organization_id", organizationId!)
+          .order("created_at", { ascending: true }),
+        // Emails only through this RPC (members of your own company).
+        supabase.rpc("org_member_emails", { p_org: organizationId! }),
+      ]);
       if (error) throw error;
+      const emailOf = new Map((emails ?? []).map((e) => [e.user_id, e.email]));
       return (data ?? []).map((m: any) => ({
         user_id: m.user_id,
         role: m.role,
         created_at: m.created_at,
         full_name: m.profiles?.full_name ?? null,
         avatar_url: m.profiles?.avatar_url ?? null,
-        email: m.profiles?.email ?? null,
+        email: emailOf.get(m.user_id) ?? null,
       }));
     },
   });

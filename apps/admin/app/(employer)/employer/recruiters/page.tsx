@@ -1,5 +1,6 @@
 import { requireEmployer } from "@/lib/requireEmployer";
 import { supabaseServer } from "@/lib/supabaseServer";
+import { callRpc } from "@/lib/rpc";
 import { EmptyState, PageHeader, Panel, Pill } from "@/components/ui";
 import { inviteMember, removeMember, revokeInvite, setMemberRole } from "./actions";
 
@@ -23,10 +24,10 @@ export default async function EmployerRecruitersPage() {
   const canManage = ctx.permissions.has("org.manage_members");
   const supabase = await supabaseServer();
 
-  const [{ data: memberRows }, { data: inviteRows }] = await Promise.all([
+  const [{ data: memberRows }, { data: inviteRows }, emailRows] = await Promise.all([
     supabase
       .from("organization_members")
-      .select("user_id, role, created_at, profiles!inner(full_name, email)")
+      .select("user_id, role, created_at, profiles!inner(full_name)")
       .eq("organization_id", ctx.orgId)
       .order("created_at", { ascending: true }),
     // Only org admins can read invites (RLS), so this is empty for everyone else.
@@ -36,9 +37,15 @@ export default async function EmployerRecruitersPage() {
       .eq("organization_id", ctx.orgId)
       .is("accepted_at", null)
       .order("created_at", { ascending: false }),
+    // Emails only through this RPC (members of your own company).
+    callRpc<{ user_id: string; email: string | null }>(supabase, "org_member_emails", { p_org: ctx.orgId }),
   ]);
 
-  const members = (memberRows ?? []) as unknown as Member[];
+  const emailOf = new Map(emailRows.map((e) => [e.user_id, e.email]));
+  const members = ((memberRows ?? []) as unknown as Member[]).map((m) => ({
+    ...m,
+    profiles: m.profiles ? { ...m.profiles, email: emailOf.get(m.user_id) ?? null } : null,
+  }));
   const invites = (inviteRows ?? []) as unknown as Invite[];
 
   return (

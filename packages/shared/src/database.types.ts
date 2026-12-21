@@ -3025,6 +3025,18 @@ export type Database = {
         }
       }
       unlock_candidate: { Args: { p_seeker: string }; Returns: boolean }
+      my_private_details: {
+        Args: never
+        Returns: { email: string | null; phone: string | null; date_of_birth: string | null; cv_url: string | null; cv_file_name: string | null }[]
+      }
+      org_member_emails: {
+        Args: { p_org: string }
+        Returns: { user_id: string; email: string | null }[]
+      }
+      applicant_contacts: {
+        Args: { p_seekers: string[] }
+        Returns: { seeker_id: string; email: string | null; phone: string | null; cv_url: string | null }[]
+      }
     }
     Enums: {
       account_status: "active" | "suspended"

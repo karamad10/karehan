@@ -53,15 +53,22 @@ Deno.serve(async (req) => {
 
     // The employer must already be able to see this candidate. Read as the
     // caller so RLS decides it, not this function.
-    const { data: profile, error: visibleError } = await asUser
+    const { data: visible, error: visibleError } = await asUser
       .from("job_seeker_profiles")
-      .select("profile_id, cv_url")
+      .select("profile_id")
       .eq("profile_id", seekerId)
       .maybeSingle();
     if (visibleError) return jsonResponse({ error: visibleError.message }, 403);
-    if (!profile) return jsonResponse({ error: "This candidate is no longer available." }, 404);
+    if (!visible) return jsonResponse({ error: "This candidate is no longer available." }, 404);
 
-    const path = typeof profile.cv_url === "string" ? profile.cv_url.trim() : "";
+    // The CV path is read with the service role: clients may no longer read
+    // that column directly (migration 20261222090000).
+    const { data: profile } = await admin
+      .from("job_seeker_profiles")
+      .select("cv_url")
+      .eq("profile_id", seekerId)
+      .maybeSingle();
+    const path = typeof profile?.cv_url === "string" ? profile.cv_url.trim() : "";
     if (!path) {
       return jsonResponse(
         { error: "This candidate hasn't uploaded a CV yet. You have not been charged." },

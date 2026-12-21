@@ -15,12 +15,10 @@ export function useApplicant(applicationId?: string) {
       let cvUrl: string | undefined;
       let cvMissing = false;
       if (app?.seeker_id) {
-        const { data: seeker } = await supabase
-          .from("job_seeker_profiles")
-          .select("cv_url")
-          .eq("profile_id", app.seeker_id)
-          .maybeSingle();
-        const path = seeker?.cv_url ?? null;
+        // Contact details and the CV path of applicants come only through
+        // this RPC; direct reads of those columns are being switched off.
+        const { data: contacts } = await supabase.rpc("applicant_contacts", { p_seekers: [app.seeker_id] });
+        const path = contacts?.[0]?.cv_url ?? null;
         if (path) {
           const { data: signed } = await supabase.storage.from("cvs").createSignedUrl(path, 120);
           cvUrl = signed?.signedUrl;
