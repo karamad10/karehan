@@ -1,5 +1,6 @@
 import { corsHeaders, jsonResponse } from "../_shared/http.ts";
 import { providerUrl } from "../_shared/providers.ts";
+import { withOps } from "../_shared/ops.ts";
 
 const FEED_URL = providerUrl("jobNews");
 
@@ -22,7 +23,7 @@ function readTag(block: string, tag: string) {
   return match ? stripHtml(match[1]) : null;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("job-news", async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders });
   }
@@ -55,4 +56,4 @@ Deno.serve(async (req) => {
   } catch (error) {
     return jsonResponse({ error: String(error) }, 500);
   }
-});
+}));

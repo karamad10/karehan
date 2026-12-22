@@ -17,6 +17,7 @@ import { jsonResponse, preflight } from "../_shared/http.ts";
 import { adminClient, userClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { currentOrg } from "../_shared/org.ts";
 import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
+import { withOps } from "../_shared/ops.ts";
 
 const REPLY_SCHEMA = {
   type: "object",
@@ -105,7 +106,7 @@ async function deliverAcknowledgement(
   return jsonResponse({ acknowledged: true, threadId });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("ai-response-manager", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
@@ -284,4 +285,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return jsonResponse({ error: String(e) }, 500);
   }
-});
+}));

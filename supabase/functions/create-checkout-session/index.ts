@@ -6,13 +6,14 @@ import {
 } from "../_shared/billing.ts";
 import { billingOrgFor } from "../_shared/org.ts";
 import { stripeHostOptions } from "../_shared/providers.ts";
+import { withOps } from "../_shared/ops.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
   ...stripeHostOptions(),
 });
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("create-checkout-session", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
   try {
@@ -116,4 +117,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return jsonResponse({ error: String(e) }, 500);
   }
-});
+}));

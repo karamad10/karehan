@@ -102,14 +102,31 @@ export async function callClaude(p: ClaudeParams): Promise<string> {
 
 /** Embed a single string with Voyage; returns the 1024-dim vector. */
 export async function embed(apiKey: string, text: string): Promise<number[]> {
-  const res = await fetch(providerUrl("voyage"), {
-    method: "POST",
-    headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
-    body: JSON.stringify({ input: [text], model: EMBEDDING_MODEL, input_type: "document" }),
-  });
-  if (!res.ok) throw new Error(`voyage ${res.status}: ${await res.text()}`);
-  const body = await res.json();
-  const vec = body?.data?.[0]?.embedding;
-  if (!Array.isArray(vec)) throw new Error("voyage returned no embedding");
+  const [vec] = await embedMany(apiKey, [text]);
   return vec;
+}
+
+/**
+ * Embed several texts in one Voyage request. The free tier allows 3 requests a
+ * minute, so one request per job silently dropped all but three jobs in a
+ * backfill. Batches of 32 keep each request well under the token limit.
+ */
+export async function embedMany(apiKey: string, texts: string[]): Promise<number[][]> {
+  const out: number[][] = [];
+  for (let i = 0; i < texts.length; i += 32) {
+    const batch = texts.slice(i, i + 32);
+    const res = await fetch(providerUrl("voyage"), {
+      method: "POST",
+      headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+      body: JSON.stringify({ input: batch, model: EMBEDDING_MODEL, input_type: "document" }),
+    });
+    if (!res.ok) throw new Error(`voyage ${res.status}: ${await res.text()}`);
+    const body = await res.json();
+    const rows: { index: number; embedding: number[] }[] = body?.data ?? [];
+    if (rows.length !== batch.length || rows.some((r) => !Array.isArray(r.embedding))) {
+      throw new Error("voyage returned no embedding");
+    }
+    rows.sort((a, b) => a.index - b.index).forEach((r) => out.push(r.embedding));
+  }
+  return out;
 }

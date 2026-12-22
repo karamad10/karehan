@@ -266,6 +266,9 @@ edge_functions:
     - supabase/tests/functions/job-news.contract.test.ts
   "quick-hire":
     - supabase/tests/functions/quick-hire.contract.test.ts
+  "ops-health":
+    - supabase/tests/functions/ops-health.contract.test.ts
+    - supabase/functions/_shared/ops-health.test.ts
   "resend-webhook":
     - supabase/tests/functions/resend-webhook.contract.test.ts
   "send-email":
@@ -378,6 +381,9 @@ tables:
   "job_match_email_sends":
     - supabase/tests/rls-matrix.integration.test.ts
     - supabase/tests/job-match-emails.integration.test.ts
+  "ops_events":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/functions/ops-health.contract.test.ts
   "job_seeker_certifications":
     - supabase/tests/rls-matrix.integration.test.ts
   "job_seeker_languages":

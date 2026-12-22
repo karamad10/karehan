@@ -16,6 +16,7 @@ import { jsonResponse, preflight } from "../_shared/http.ts";
 import { adminClient, userClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { currentOrg } from "../_shared/org.ts";
 import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
+import { withOps } from "../_shared/ops.ts";
 
 // Must match packages/shared/src/credits.ts AI_FEATURE_COST. The client shows
 // these before confirming; this is the copy that is actually charged.
@@ -198,7 +199,7 @@ function jobContext(j: any): string {
   ].filter(Boolean).join("\n");
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("ai-recruiter-assist", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
@@ -414,4 +415,4 @@ Deno.serve(async (req) => {
       500,
     );
   }
-});
+}));

@@ -76,6 +76,8 @@ const MACHINE_TO_MACHINE = [
   // Job match emails: pg_cron, a mail app's one-click unsubscribe, and Resend.
   "/email-unsubscribe/index.ts",
   "/job-match-email/index.ts",
+  // Called only by the external uptime monitor.
+  "/ops-health/index.ts",
   "/resend-webhook/index.ts",
   "/send-email/index.ts",
   "/send-push/index.ts",

@@ -6,6 +6,7 @@ import {
 } from "../_shared/billing.ts";
 import { billingOrgFor } from "../_shared/org.ts";
 import { stripeHostOptions } from "../_shared/providers.ts";
+import { withOps } from "../_shared/ops.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
@@ -34,7 +35,7 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
  * Stripe raises the difference as a proration. The resulting
  * subscription.updated webhook is what writes the new tier to our side.
  */
-Deno.serve(async (req) => {
+Deno.serve(withOps("upgrade-subscription", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
   try {
@@ -102,4 +103,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return jsonResponse({ error: String(e) }, 500);
   }
-});
+}));

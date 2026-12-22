@@ -5,6 +5,7 @@ import {
   type AnyTier, type BillingMode,
 } from "../_shared/billing.ts";
 import { stripeHostOptions } from "../_shared/providers.ts";
+import { withOps } from "../_shared/ops.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
@@ -124,7 +125,7 @@ async function syncSubscription(
   };
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("stripe-webhook", async (req) => {
   const sig = req.headers.get("stripe-signature");
   const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET")!;
   const raw = await req.text();
@@ -273,4 +274,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return new Response(String(e), { status: 500 });
   }
-});
+}));

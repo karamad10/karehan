@@ -6,6 +6,7 @@
 import { jsonResponse, preflight } from "../_shared/http.ts";
 import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
+import { withOps } from "../_shared/ops.ts";
 
 const CV_SCHEMA = {
   type: "object",
@@ -43,7 +44,7 @@ function profileContext(p: any, exp: any[], edu: any[], skills: string[]): strin
   return lines.join("\n") || "No profile details provided yet.";
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("ai-profile-assist", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
@@ -94,4 +95,4 @@ Deno.serve(async (req) => {
     console.error("ai-profile-assist", e);
     return jsonResponse({ error: String(e) }, 500);
   }
-});
+}));
