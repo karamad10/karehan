@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   CreditCard,
   EyeOff,
+  Scale,
   FileText,
   Flag,
   Megaphone,
@@ -109,6 +110,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
       text: <><strong className="font-medium">{attention.skillsToReview} new skill{attention.skillsToReview === 1 ? "" : "s"}</strong> typed in by users {attention.skillsToReview === 1 ? "is" : "are"} waiting. Keep the good ones, delete the rest.</>,
       href: "/content#custom-skills",
       action: "Review skills",
+    });
+  }
+  if (attention.criteriaToReview > 0) {
+    todos.push({
+      icon: Scale,
+      text: <><strong className="font-medium">{attention.criteriaToReview} job{attention.criteriaToReview === 1 ? " sets" : "s set"} gender, nationality or another protected trait.</strong> Check {attention.criteriaToReview === 1 ? "it's" : "each is"} a genuine requirement.</>,
+      href: "/jobs?review=true",
+      action: "Review jobs",
     });
   }
   if (attention.hiddenJobs > 0) {

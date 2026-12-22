@@ -80,7 +80,9 @@ export type Criterion =
   | "gender" | "age" | "nationality" | "religion" | "marital_status"
   | "pregnancy" | "ethnicity" | "disability" | "photo";
 
-const CRITERIA: Record<Criterion, RegExp[]> = {
+// Mirrored in SQL (private.protected_criteria) so the admin review list flags
+// jobs however they were written; supabase/tests/job-criteria-review keeps the two in step.
+export const CRITERIA: Record<Criterion, RegExp[]> = {
   gender: [
     /\b(males?|females?|men only|women only|male candidates?|female candidates?|gentlemen|ladies)\b/i,
     /\b(gender|sex)\s*(:|preference|requirement|required)/i,
@@ -114,7 +116,7 @@ const CRITERIA: Record<Criterion, RegExp[]> = {
 };
 
 // Words that look like a criterion but aren't one in hiring text.
-const NOT_CRITERIA = /\b(single sign[- ]on|single source of truth|single[- ]page|married to the (vision|mission)|nationals? (bank|grid|holiday|day|team|league|insurance)|international|young (company|team|startup|brand)|ladies'? (wear|fashion|salon|section)|men'?s (wear|fashion|section)|pre[- ]?age|average|agency|manage|stage|usage|package|page|wage)\b/gi;
+export const NOT_CRITERIA = /\b(single sign[- ]on|single source of truth|single[- ]page|married to the (vision|mission)|nationals? (bank|grid|holiday|day|team|league|insurance)|international|young (company|team|startup|brand)|ladies'? (wear|fashion|salon|section)|men'?s (wear|fashion|section)|pre[- ]?age|average|agency|manage|stage|usage|package|page|wage)\b/gi;
 
 export function protectedCriteria(text: string | null | undefined): Criterion[] {
   const t = String(text ?? "").replace(NOT_CRITERIA, " ");
