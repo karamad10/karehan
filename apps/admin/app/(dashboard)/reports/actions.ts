@@ -33,9 +33,9 @@ function refresh() {
 
 /** Remove the reported content: hide a post or job, delete a message. */
 export async function removeContent(formData: FormData) {
-  await requireAdmin("operations");
+  const actor = await requireAdmin("operations");
   const { targetType, targetId } = read(formData);
-  const db = supabaseAdmin();
+  const db = supabaseAdmin(actor.audit);
   const reason = "Removed after a report";
   if (targetType === "post") {
     await db.from("posts").update({ hidden_by_admin: true, moderation_reason: reason }).eq("id", targetId);
@@ -52,10 +52,10 @@ export async function removeContent(formData: FormData) {
 
 /** Suspend the person responsible. They're signed out of the app's content. */
 export async function suspendUser(formData: FormData) {
-  await requireAdmin("operations");
+  const actor = await requireAdmin("operations");
   const { targetType, targetId, targetUserId } = read(formData);
   if (!targetUserId) return;
-  await supabaseAdmin().from("profiles").update({ status: "suspended" }).eq("id", targetUserId);
+  await supabaseAdmin(actor.audit).from("profiles").update({ status: "suspended" }).eq("id", targetUserId);
   await closeReports(targetType, targetId, "actioned", "User suspended");
   revalidatePath("/", "layout");
   refresh();

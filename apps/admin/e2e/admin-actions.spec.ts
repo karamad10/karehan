@@ -145,6 +145,31 @@ test.describe("admin seeded action flows", () => {
     const activeRow = await rowByText(page, seeded.seekerEmail);
     await expect(activeRow.getByText("Active", { exact: true })).toBeVisible();
     await capture(page, testInfo, "13-seeded-user-reactivated");
+
+    // B3: both steps are in the audit log, naming the admin who did them.
+    const { data: admin } = await db!.from("profiles").select("id").eq("email", email!).single();
+    const { data: logged } = await db!
+      .from("audit_log")
+      .select("action, actor_id, actor_role")
+      .eq("target_id", seeded.seekerId)
+      .in("action", ["user.suspended", "user.reactivated"])
+      .order("id");
+    expect(logged).toEqual([
+      { action: "user.suspended", actor_id: admin!.id, actor_role: "admin:owner" },
+      { action: "user.reactivated", actor_id: admin!.id, actor_role: "admin:owner" },
+    ]);
+    await page.goto(`/activity?who=${encodeURIComponent(email!)}`);
+    const table = page.getByTestId("activity-table");
+    await expect(table.locator("tr").filter({ hasText: seeded.seekerEmail }).filter({ hasText: "Suspended an account" })).toBeVisible();
+    await expect(table.locator("tr").filter({ hasText: seeded.seekerEmail }).filter({ hasText: "Reactivated an account" })).toBeVisible();
+    await capture(page, testInfo, "13b-activity-log");
+    const csv = await page.request.get(`/activity/export?who=${encodeURIComponent(email!)}&action=user.suspended`);
+    expect(csv.status()).toBe(200);
+    expect(csv.headers()["content-type"]).toContain("text/csv");
+    const text = await csv.text();
+    expect(text.split("\r\n")[0]).toContain('"when_utc"');
+    expect(text).toContain(seeded.seekerEmail);
+    expect(text).not.toContain("Reactivated an account");
   });
 
   test("filters jobs and toggles hide plus close/reopen actions", async ({ page }, testInfo) => {

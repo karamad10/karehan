@@ -7,6 +7,7 @@ import {
   BarChart3,
   Briefcase,
   FlaskConical,
+  History,
   Flag,
   House,
   LogOut,
@@ -24,7 +25,7 @@ import {
 import { signOutAction } from "@/app/login/actions";
 import type { AdminRole } from "@/lib/requireAdmin";
 
-type Item = { href: string; label: string; hint: string; icon: LucideIcon; badge?: "reports" | "skills"; ownerOnly?: true };
+type Item = { href: string; label: string; hint: string; icon: LucideIcon; badge?: "reports" | "skills"; ownerOnly?: true; staffOnly?: true };
 type Group = { label: string | null; items: Item[]; quiet?: boolean };
 
 /**
@@ -60,6 +61,7 @@ const GROUPS: Group[] = [
     label: "Behind the scenes",
     quiet: true,
     items: [
+      { href: "/activity", label: "Activity", hint: "Who did what, and when", icon: History, staffOnly: true },
       { href: "/costs", label: "Running costs", hint: "What we pay each month", icon: ReceiptText, ownerOnly: true },
       { href: "/testers", label: "Testers", hint: "Beta testers", icon: FlaskConical, ownerOnly: true },
       { href: "/test-data", label: "Test data", hint: "Clean up before launch", icon: Trash2, ownerOnly: true },
@@ -77,7 +79,7 @@ function NavList({ counts, role, onNavigate }: { counts: { reports: number; skil
   const pathname = usePathname();
   // Owner-only pages are hidden from operations and viewer admins (B2); the
   // pages themselves refuse them too.
-  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => role === "owner" || !i.ownerOnly) })).filter((g) => g.items.length > 0);
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => (role === "owner" || !i.ownerOnly) && (role !== "viewer" || !i.staffOnly)) })).filter((g) => g.items.length > 0);
   return (
     <nav aria-label="Admin sections" className="flex flex-col gap-6">
       {groups.map((group) => (

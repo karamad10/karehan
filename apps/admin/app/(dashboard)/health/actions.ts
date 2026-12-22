@@ -41,7 +41,7 @@ export async function saveMaintenance(formData: FormData) {
   // Turning maintenance ON locks every user out of the app, so it needs an explicit tick.
   if (enabled === "on" && confirm !== "yes") done("confirm-required");
 
-  const { error } = await supabaseAdmin()
+  const { error } = await supabaseAdmin(admin.audit)
     .from("app_settings")
     .upsert({
       key: "maintenance",
@@ -67,7 +67,7 @@ export async function saveAppVersions(formData: FormData) {
   }
   if (formData.get("confirm") !== "yes") done("confirm-required");
 
-  const { error } = await supabaseAdmin()
+  const { error } = await supabaseAdmin(admin.audit)
     .from("app_settings")
     .upsert({ key: "app_versions", value: values, updated_by: admin.id, updated_at: new Date().toISOString() });
   if (error) done("save-failed");

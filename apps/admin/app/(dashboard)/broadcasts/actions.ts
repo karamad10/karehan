@@ -18,7 +18,7 @@ export async function sendBroadcast(formData: FormData) {
   });
   if (!parsed.success) return;
   const { title, body, segment } = parsed.data;
-  const db = supabaseAdmin();
+  const db = supabaseAdmin(admin.audit);
 
   const roles = segmentRoles(segment as Segment);
   const { data: targetsRaw } = await db.from("profiles").select("id").in("role", roles);

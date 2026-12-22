@@ -4,11 +4,11 @@ import { requireAdmin } from "@/lib/requireAdmin";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export async function setUserStatus(formData: FormData) {
-  await requireAdmin("operations");
+  const actor = await requireAdmin("operations");
   const id = String(formData.get("id"));
   const status = String(formData.get("status")); // "active" | "suspended"
   if (status !== "active" && status !== "suspended") return;
-  await supabaseAdmin().from("profiles").update({ status }).eq("id", id);
+  await supabaseAdmin(actor.audit).from("profiles").update({ status }).eq("id", id);
   revalidatePath("/", "layout");
 }
 
@@ -19,9 +19,9 @@ export async function setUserStatus(formData: FormData) {
  * changing the flag.
  */
 export async function setEmployerVerified(formData: FormData) {
-  await requireAdmin("operations");
+  const actor = await requireAdmin("operations");
   const id = String(formData.get("id"));
   const verified = String(formData.get("verified")) === "true";
-  await supabaseAdmin().from("employer_profiles").update({ license_verified: verified }).eq("profile_id", id);
+  await supabaseAdmin(actor.audit).from("employer_profiles").update({ license_verified: verified }).eq("profile_id", id);
   revalidatePath("/", "layout");
 }

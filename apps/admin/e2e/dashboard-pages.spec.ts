@@ -15,6 +15,7 @@ const PAGES: { link: RegExp; path: string; heading: string; shows: string }[] = 
   { link: /^Announcements$/, path: "/broadcasts", heading: "Announcements", shows: "Sent before" },
   { link: /^App settings$/, path: "/settings", heading: "App settings", shows: "Features in the app" },
   { link: /^App status$/, path: "/health", heading: "App status", shows: "Maintenance mode" },
+  { link: /^Activity$/, path: "/activity", heading: "Activity", shows: "Activity log" },
   { link: /^Running costs$/, path: "/costs", heading: "Running costs", shows: "Free" },
   { link: /^Testers$/, path: "/testers", heading: "Testers", shows: "Testers" },
   { link: /^Test data$/, path: "/test-data", heading: "Test data", shows: "Delete all test data" },
