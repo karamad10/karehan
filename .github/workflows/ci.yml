@@ -96,6 +96,12 @@ jobs:
           ADMIN_E2E_PASSWORD: TestData!2026
           ADMIN_E2E_ALLOW_MUTATIONS: "1"
           ADMIN_E2E_ALLOW_BROADCASTS: "1"
+      - name: No service key in the admin site's browser code
+        run: |
+          if grep -rqF "$SUPABASE_SERVICE_ROLE_KEY" apps/admin/.next/static; then
+            echo "The service-role key is in the admin browser bundle"; exit 1
+          fi
+          echo "admin browser bundle is clean"
       - name: Upload admin E2E report
         if: failure()
         uses: actions/upload-artifact@v4
@@ -105,3 +111,13 @@ jobs:
             apps/admin/playwright-report
             apps/admin/test-results
           retention-days: 7
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan the whole history for committed secrets (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.0 git /repo --no-banner --redact --gitleaks-ignore-path /repo/.gitleaksignore

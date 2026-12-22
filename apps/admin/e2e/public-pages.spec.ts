@@ -55,6 +55,17 @@ test.describe("public pages", () => {
     await expect(page.locator('a[href*="play.google.com"]')).toBeVisible();
   });
 
+  test("security headers are on, and the framework isn't announced", async ({ request }) => {
+    for (const path of ["/login", "/privacy"]) {
+      const h = (await request.get(path, { maxRedirects: 0 })).headers();
+      expect(h["x-content-type-options"], path).toBe("nosniff");
+      expect(h["x-frame-options"], path).toBe("DENY");
+      expect(h["referrer-policy"], path).toBe("strict-origin-when-cross-origin");
+      expect(h["permissions-policy"], path).toContain("camera=()");
+      expect(h["x-powered-by"], path).toBeUndefined();
+    }
+  });
+
   test("public pages never open the admin", async ({ page }) => {
     await page.goto("/");
     await expect(page).toHaveURL(/\/login/);
