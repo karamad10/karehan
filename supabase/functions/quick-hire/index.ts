@@ -172,7 +172,7 @@ Deno.serve(withOps("quick-hire", async (req) => {
     const { data: rows, error } = await asUser
       .from("job_seeker_profiles")
       .select(
-        "profile_id, headline, location, visa_status, notice_period, education_level, total_experience_years, desired_salary, desired_salary_currency, cv_url, profiles!inner(full_name, avatar_url, last_active_at, status), job_seeker_skills(skills(name))",
+        "profile_id, headline, location, visa_status, notice_period, education_level, total_experience_years, desired_salary, desired_salary_currency, profiles!inner(full_name, avatar_url, last_active_at, status), job_seeker_skills(skills(name))",
       )
       .eq("profiles.status", "active")
       .limit(MAX_CANDIDATES);
@@ -208,7 +208,7 @@ Deno.serve(withOps("quick-hire", async (req) => {
           noticePeriod: r.notice_period,
           desiredSalary: r.desired_salary,
           desiredSalaryCurrency: r.desired_salary_currency,
-          hasCv: !!r.cv_url,
+          hasCv: false,
         },
         score: m.score,
         reason: m.reason,
@@ -219,7 +219,20 @@ Deno.serve(withOps("quick-hire", async (req) => {
     });
     scored.sort((a, b) => b.score - a.score);
 
-    return jsonResponse({ target: { title, skills }, results: scored.slice(0, MAX_RESULTS), total: scored.length });
+    const results = scored.slice(0, MAX_RESULTS);
+
+    // Employers can't read the CV path itself, only whether there is one.
+    const { data: withCv, error: cvError } = await admin
+      .from("job_seeker_profiles")
+      .select("profile_id")
+      .in("profile_id", results.map((r) => r.candidate.id))
+      .not("cv_url", "is", null)
+      .neq("cv_url", "");
+    if (cvError) throw cvError;
+    const cvIds = new Set((withCv ?? []).map((r) => r.profile_id));
+    for (const r of results) r.candidate.hasCv = cvIds.has(r.candidate.id);
+
+    return jsonResponse({ target: { title, skills }, results, total: scored.length });
   } catch (e) {
     console.error("quick-hire", e);
     return jsonResponse({ error: "server_error" }, 500);

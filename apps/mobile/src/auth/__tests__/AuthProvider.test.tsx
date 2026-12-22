@@ -57,8 +57,9 @@ jest.mock("../../lib/supabase", () => ({
         }),
       }),
       update: (payload: Record<string, unknown>) => {
-        mockProfileUpdate(payload);
-        return { eq: async () => ({ error: null }) };
+        // Lazy, like the real client: nothing is sent until it is awaited or .then()ed.
+        const send = async () => { mockProfileUpdate(payload); return { error: null }; };
+        return { eq: () => ({ then: (ok: (v: unknown) => unknown, fail?: (e: unknown) => unknown) => send().then(ok, fail) }) };
       },
     }),
     rpc: jest.fn(),
