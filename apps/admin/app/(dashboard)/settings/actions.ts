@@ -6,9 +6,9 @@ import { COUNTRY_BY_CODE } from "@talentsouq/shared";
 import { DEFAULT_JOB_MATCH_COUNTRIES } from "./jobMatchDefaults";
 
 export async function setGenderPreferenceEnabled(formData: FormData) {
-  await requireAdmin("owner");
+  const actor = await requireAdmin("owner");
   const enabled = String(formData.get("enabled")) === "true";
-  await supabaseAdmin()
+  await supabaseAdmin(actor.audit)
     .from("app_settings")
     .upsert({ key: "gender_preference_enabled", value: enabled, updated_at: new Date().toISOString() });
   revalidatePath("/", "layout");
@@ -18,11 +18,11 @@ export async function setGenderPreferenceEnabled(formData: FormData) {
 const PHASE2_SWITCHES = ["cv_match_enabled", "quick_hire_enabled", "quick_hire_paid_only"] as const;
 
 export async function setPhase2Switch(formData: FormData) {
-  await requireAdmin("owner");
+  const actor = await requireAdmin("owner");
   const key = String(formData.get("key"));
   if (!(PHASE2_SWITCHES as readonly string[]).includes(key)) return;
   const enabled = String(formData.get("enabled")) === "true";
-  await supabaseAdmin()
+  await supabaseAdmin(actor.audit)
     .from("app_settings")
     .upsert({ key, value: enabled, updated_at: new Date().toISOString() });
   revalidatePath("/", "layout");
@@ -36,14 +36,14 @@ const WEIGHT_KEYS = ["skills", "qualifications", "location_visa", "salary", "act
  * score would have nothing to weigh.
  */
 export async function setMatchWeights(formData: FormData) {
-  await requireAdmin("owner");
+  const actor = await requireAdmin("owner");
   const weights: Record<string, number> = {};
   for (const k of WEIGHT_KEYS) {
     const n = Math.round(Number(formData.get(k)));
     weights[k] = Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
   }
   if (Object.values(weights).every((v) => v === 0)) return;
-  await supabaseAdmin()
+  await supabaseAdmin(actor.audit)
     .from("app_settings")
     .upsert({ key: "match_weights", value: weights, updated_at: new Date().toISOString() });
   revalidatePath("/", "layout");
@@ -55,7 +55,7 @@ export async function setMatchWeights(formData: FormData) {
  * website's /download page).
  */
 export async function setJobMatchEmailSettings(formData: FormData) {
-  await requireAdmin("owner");
+  const actor = await requireAdmin("owner");
   // A blank box keeps the default (Number("") would be 0).
   const int = (k: string, min: number, max: number, fallback: number) => {
     const raw = String(formData.get(k) ?? "").trim();
@@ -78,7 +78,7 @@ export async function setJobMatchEmailSettings(formData: FormData) {
     ),
   ];
   const now = new Date().toISOString();
-  const { error } = await supabaseAdmin()
+  const { error } = await supabaseAdmin(actor.audit)
     .from("app_settings")
     .upsert([
       { key: "job_match_countries", value: countries.length ? countries : DEFAULT_JOB_MATCH_COUNTRIES, updated_at: now },

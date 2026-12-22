@@ -16,11 +16,11 @@ function refresh() {
 
 /** Mark or unmark one account (Users page and this page). Admin accounts can never be marked. */
 export async function setTestAccount(formData: FormData) {
-  await requireAdmin("owner");
+  const actor = await requireAdmin("owner");
   const id = String(formData.get("id") ?? "");
   const mark = formData.get("mark") === "true";
   if (!id) return;
-  await supabaseAdmin()
+  await supabaseAdmin(actor.audit)
     .from("profiles")
     .update({ is_test_data: mark, test_data_expires_at: null, test_data_label: mark ? "marked in admin" : null })
     .eq("id", id)
@@ -30,13 +30,13 @@ export async function setTestAccount(formData: FormData) {
 
 /** Mark many accounts at once from a pasted list of emails (one per line, or comma separated). */
 export async function markEmails(formData: FormData) {
-  await requireAdmin("owner");
+  const actor = await requireAdmin("owner");
   const emails = String(formData.get("emails") ?? "")
     .split(/[\s,;]+/)
     .map((e) => e.trim().toLowerCase())
     .filter((e) => e.includes("@"));
   if (!emails.length) redirect("/test-data?marked=0");
-  const { data } = await supabaseAdmin()
+  const { data } = await supabaseAdmin(actor.audit)
     .from("profiles")
     .update({ is_test_data: true, test_data_expires_at: null, test_data_label: "marked in admin" })
     .in("email", emails)
@@ -48,11 +48,11 @@ export async function markEmails(formData: FormData) {
 
 /** Mark or unmark a single job (for a test post on a real account). */
 export async function setTestJob(formData: FormData) {
-  await requireAdmin("owner");
+  const actor = await requireAdmin("owner");
   const id = String(formData.get("id") ?? "");
   const mark = formData.get("mark") === "true";
   if (!id) return;
-  await supabaseAdmin()
+  await supabaseAdmin(actor.audit)
     .from("jobs")
     .update({ is_test_data: mark, test_data_expires_at: null, test_data_label: mark ? "marked in admin" : null })
     .eq("id", id);
@@ -83,7 +83,7 @@ export async function purgeTestData(formData: FormData) {
   const admin = await requireAdmin("owner");
   if (String(formData.get("confirm") ?? "").trim() !== CONFIRM_WORD) redirect("/test-data?error=confirm");
 
-  const { data, error } = await supabaseAdmin().rpc("purge_test_data");
+  const { data, error } = await supabaseAdmin(admin.audit).rpc("purge_test_data");
   if (error) redirect(`/test-data?error=${encodeURIComponent(error.message)}`);
   const result = data as { deleted_accounts: number; deleted_jobs: number; account_ids: string[] };
 
@@ -92,6 +92,14 @@ export async function purgeTestData(formData: FormData) {
     if (id === admin.id) continue;
     for (const bucket of USER_BUCKETS) files += await removeFolder(bucket, id);
   }
+
+  // One summary row in the audit log (B3); each removed account also logs account.deleted.
+  await supabaseAdmin(admin.audit).rpc("log_audit_event", {
+    p_action: "test_data.purged",
+    p_target_type: "test_data",
+    p_target_id: "all",
+    p_after: { deleted_accounts: result.deleted_accounts, deleted_jobs: result.deleted_jobs, files },
+  });
 
   refresh();
   redirect(`/test-data?deleted=${result.deleted_accounts}&jobs=${result.deleted_jobs}&files=${files}`);

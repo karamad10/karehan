@@ -6,25 +6,25 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 const norm = (s: string) => s.trim().toLowerCase();
 
 export async function createCategory(formData: FormData) {
-  await requireAdmin("operations");
+  const actor = await requireAdmin("operations");
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
-  await supabaseAdmin().from("job_categories").insert({ name, name_normalized: norm(name) });
+  await supabaseAdmin(actor.audit).from("job_categories").insert({ name, name_normalized: norm(name) });
   revalidatePath("/", "layout");
 }
 
 export async function renameCategory(formData: FormData) {
-  await requireAdmin("operations");
+  const actor = await requireAdmin("operations");
   const id = String(formData.get("id"));
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
-  await supabaseAdmin().from("job_categories").update({ name, name_normalized: norm(name) }).eq("id", id);
+  await supabaseAdmin(actor.audit).from("job_categories").update({ name, name_normalized: norm(name) }).eq("id", id);
   revalidatePath("/", "layout");
 }
 
 export async function deleteCategory(formData: FormData) {
-  await requireAdmin("operations");
-  const db = supabaseAdmin();
+  const actor = await requireAdmin("operations");
+  const db = supabaseAdmin(actor.audit);
   const id = String(formData.get("id"));
   const { data: cat } = await db.from("job_categories").select("name").eq("id", id).single<{ name: string }>();
   if (!cat) return;
@@ -35,14 +35,14 @@ export async function deleteCategory(formData: FormData) {
 }
 
 export async function promoteSkill(formData: FormData) {
-  await requireAdmin("operations");
-  await supabaseAdmin().from("skills").update({ is_custom: false }).eq("id", String(formData.get("id")));
+  const actor = await requireAdmin("operations");
+  await supabaseAdmin(actor.audit).from("skills").update({ is_custom: false }).eq("id", String(formData.get("id")));
   revalidatePath("/", "layout");
 }
 
 export async function deleteSkill(formData: FormData) {
-  await requireAdmin("operations");
-  const db = supabaseAdmin();
+  const actor = await requireAdmin("operations");
+  const db = supabaseAdmin(actor.audit);
   const id = String(formData.get("id"));
   const { count } = await db.from("job_seeker_skills").select("*", { count: "exact", head: true }).eq("skill_id", id);
   if ((count ?? 0) > 0) return; // referenced; no-op

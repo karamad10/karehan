@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { supabaseServer } from "./supabaseServer";
+import { auditActor, type AuditActor } from "./auditContext";
 
 /**
  * Admin roles (B2). owner > operations > viewer.
@@ -16,7 +17,7 @@ export function hasAdminRole(role: AdminRole, min: AdminRole) {
   return RANK[role] >= RANK[min];
 }
 
-export type AdminUser = User & { adminRole: AdminRole };
+export type AdminUser = User & { adminRole: AdminRole; audit: AuditActor };
 
 /**
  * The one gate for the admin site. Every admin page and server action calls it.
@@ -46,5 +47,5 @@ export async function requireAdmin(min: AdminRole = "viewer"): Promise<AdminUser
 
   const adminRole: AdminRole = profile.admin_role ?? "viewer";
   if (!hasAdminRole(adminRole, min)) redirect("/?error=role");
-  return Object.assign(user, { adminRole });
+  return Object.assign(user, { adminRole, audit: await auditActor(user.id) });
 }

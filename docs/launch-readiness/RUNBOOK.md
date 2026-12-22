@@ -202,3 +202,18 @@ authenticator app (Google Authenticator, Microsoft Authenticator, 1Password).
 
 Change a role: `update public.profiles set admin_role = 'viewer' where email = 'NAME@EXAMPLE.COM';`
 Remove an admin: set `role` back to `job_seeker` or `employer` and `admin_role = null`.
+
+## 13. Who did this? (audit log)
+
+Admin site → **Activity** (owners and operations admins): every suspension,
+reactivation, role change, employer verification, job hidden or closed by us,
+report decision, setting change, announcement, test-data purge, account
+deletion and CV open, with who, when, IP and device. Filter by person, action
+and dates; **Download CSV** for a complaint or a regulator.
+
+- Rows can't be edited or deleted by anyone (database rule); they're kept 2
+  years, then removed by the nightly `cleanup-audit-log` job.
+- Admin-site actions are named because the site sends the admin's id with each
+  write (`supabaseAdmin(admin.audit)`). A row with role `service` and no person
+  means a write that didn't pass the admin: look for a new action missing it.
+- SQL: `select at, actor_role, action, target_type, target_id, before, after from audit_log order by id desc limit 50;`

@@ -108,6 +108,18 @@ Deno.serve(withOps("cv-access", async (req) => {
       return jsonResponse({ error: signError?.message ?? "Could not open this CV." }, 500);
     }
 
+    // Audit log (B3): who opened whose CV. A logging failure must not cost the
+    // employer a credit they already paid, so it never blocks the response.
+    const { error: auditError } = await admin.rpc("log_audit_event", {
+      p_action: "cv.opened",
+      p_target_type: "candidate",
+      p_target_id: seekerId,
+      p_actor: userData.user.id,
+      p_ip: (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || null,
+      p_user_agent: (req.headers.get("user-agent") ?? "").slice(0, 300) || null,
+    });
+    if (auditError) console.error("cv-access: audit log failed", auditError.message);
+
     return jsonResponse({ url: signed.signedUrl, fileName });
   } catch (e) {
     return jsonResponse({ error: e instanceof Error ? e.message : String(e) }, 500);

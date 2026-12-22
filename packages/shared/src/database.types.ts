@@ -264,6 +264,48 @@ export type Database = {
           },
         ]
       }
+      audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          actor_role: string
+          after: Json | null
+          at: string
+          before: Json | null
+          id: number
+          ip: string | null
+          target_id: string | null
+          target_type: string
+          user_agent: string | null
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          actor_role: string
+          after?: Json | null
+          at?: string
+          before?: Json | null
+          id?: number
+          ip?: string | null
+          target_id?: string | null
+          target_type: string
+          user_agent?: string | null
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          actor_role?: string
+          after?: Json | null
+          at?: string
+          before?: Json | null
+          id?: number
+          ip?: string | null
+          target_id?: string | null
+          target_type?: string
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       applications: {
         Row: {
           ai_acknowledged_at: string | null
@@ -2918,6 +2960,18 @@ export type Database = {
       job_search_hits: {
         Args: { p_location?: string; p_query?: string }
         Returns: { job_id: string; score: number }[]
+      }
+      log_audit_event: {
+        Args: {
+          p_action: string
+          p_actor?: string
+          p_after?: Json
+          p_ip?: string
+          p_target_id: string
+          p_target_type: string
+          p_user_agent?: string
+        }
+        Returns: undefined
       }
       log_job_match_click: {
         Args: { p_job_id: string; p_send_id: string }

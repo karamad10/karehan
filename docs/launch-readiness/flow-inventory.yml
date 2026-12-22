@@ -163,6 +163,11 @@ mobile_screens:
     - apps/mobile/e2e/maestro/app/03-unknown-link.yaml
 
 admin_pages:
+  "/activity":
+    - apps/admin/e2e/admin-actions.spec.ts
+    - apps/admin/e2e/dashboard-pages.spec.ts
+  "/activity/export":
+    - apps/admin/e2e/admin-actions.spec.ts
   "/":
     - apps/admin/e2e/public-pages.spec.ts
   "/analytics":
@@ -303,6 +308,9 @@ tables:
     - supabase/tests/rls-matrix.integration.test.ts
     - supabase/tests/app-status.integration.test.ts
   "application_notes":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "audit_log":
+    - supabase/tests/audit-log.integration.test.ts
     - supabase/tests/rls-matrix.integration.test.ts
   "applications":
     - supabase/tests/rls-matrix.integration.test.ts

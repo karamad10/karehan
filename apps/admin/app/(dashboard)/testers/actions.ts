@@ -8,7 +8,7 @@ const STORES = new Set(["play", "testflight", "both"]);
 
 /** Add testers from a pasted list (one per line, or comma separated). Existing emails keep their date. */
 export async function addTesters(formData: FormData) {
-  await requireAdmin("owner");
+  const actor = await requireAdmin("owner");
   const store = String(formData.get("store") ?? "play");
   const emails = [
     ...new Set(
@@ -19,7 +19,7 @@ export async function addTesters(formData: FormData) {
     ),
   ];
   if (!emails.length) redirect("/testers?added=0");
-  const { error } = await supabaseAdmin()
+  const { error } = await supabaseAdmin(actor.audit)
     .from("beta_testers")
     .upsert(
       emails.map((email) => ({ email, store: STORES.has(store) ? store : "play" })),
@@ -31,9 +31,9 @@ export async function addTesters(formData: FormData) {
 }
 
 export async function removeTester(formData: FormData) {
-  await requireAdmin("owner");
+  const actor = await requireAdmin("owner");
   const email = String(formData.get("email") ?? "");
   if (!email) return;
-  await supabaseAdmin().from("beta_testers").delete().eq("email", email);
+  await supabaseAdmin(actor.audit).from("beta_testers").delete().eq("email", email);
   revalidatePath("/", "layout");
 }
