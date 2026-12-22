@@ -22,6 +22,9 @@ STATE="$ROOT/.e2e"
 mkdir -p "$STATE"
 
 SUPABASE=(npx -y supabase@2.116.0)
+# config.toml holds the production mail provider. Locally, sign-in emails go to
+# the test mailbox (Mailpit) instead; without this they aren't delivered at all.
+export SUPABASE_AUTH_EMAIL_SMTP_ENABLED=false
 MOCKS_PORT="${E2E_MOCKS_PORT:-54400}"
 STRIPE_MOCK_PORT="${E2E_STRIPE_MOCK_PORT:-12111}"
 STRIPE_MOCK_IMAGE="stripe/stripe-mock:v0.197.0"

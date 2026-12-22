@@ -11,6 +11,9 @@ const PROJECT = "mosozzwqubqrbarrpijn";
 const URL = `https://${PROJECT}.supabase.co`;
 const KEY = process.env.SERVICE_KEY;
 if (!KEY) throw new Error("SERVICE_KEY is required");
+// Never write a password in this file: the repository is public.
+const PASSWORD = process.env.SEED_PASSWORD;
+if (!PASSWORD) throw new Error("SEED_PASSWORD is required");
 
 const COUNT = Number(process.env.COUNT || 300);
 const people = generate(COUNT);
@@ -62,7 +65,7 @@ async function ensureUser(person, id) {
   const payload = {
     id,
     email: person.email,
-    password: "TalentSouqDemo!2026",
+    password: PASSWORD,
     email_confirm: true,
     user_metadata: {
       role: "job_seeker",
