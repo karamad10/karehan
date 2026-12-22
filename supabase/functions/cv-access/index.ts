@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { jsonResponse, preflight } from "../_shared/http.ts";
 import { withOps } from "../_shared/ops.ts";
+import { verifyUpload } from "../_shared/upload-verdict.ts";
 
 /**
  * Mint a signed URL for a candidate's CV, charging one `cv_view` credit.
@@ -89,6 +90,12 @@ Deno.serve(withOps("cv-access", async (req) => {
         { error: "This candidate's CV file is missing. You have not been charged." },
         404,
       );
+    }
+
+    // B4: only a file that passed the upload checks is ever handed out.
+    const verdict = await verifyUpload(admin, "cvs", path);
+    if (!verdict.ok) {
+      return jsonResponse({ error: "This CV file can't be opened safely, so it was removed. You have not been charged.", reason: verdict.reason }, 422);
     }
 
     const { error: creditError } = await asUser.rpc("consume_credit", {

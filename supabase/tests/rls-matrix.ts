@@ -81,6 +81,7 @@ export const RLS_MATRIX: Record<string, { readers: Reader[]; why: string }> = {
   push_tokens: { readers: NOBODY, why: "device tokens, service role only" },
   role_permissions: { readers: SIGNED_IN, why: "reference list of team roles" },
   saved_searches: { readers: NOBODY, why: "each user's searches" },
+  upload_checks: { readers: NOBODY, why: "file-check verdicts (B4); each person sees only their own files' verdicts" },
   audit_log: { readers: NOBODY, why: "admin audit log (B3); the admin site reads it with the service role" },
   search_aliases: { readers: NOBODY, why: "search synonyms, read only by the search functions" },
   skills: { readers: SIGNED_IN, why: "reference list" },

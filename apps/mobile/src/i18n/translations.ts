@@ -487,6 +487,8 @@ export const translations: Record<Language, Record<string, string>> = {
     Account: "الحساب",
     "Sign out": "تسجيل الخروج",
     "Sign out everywhere": "تسجيل الخروج من كل الأجهزة",
+    "We removed this file for safety": "حذفنا هذا الملف حفاظاً على الأمان",
+    "It contained something we don't accept in CVs, such as macros, scripts or an embedded file. Please save your CV as a plain PDF or Word file and upload it again.": "يحتوي الملف على عناصر لا نقبلها في السير الذاتية، مثل وحدات الماكرو أو البرامج النصية أو ملف مضمّن. يرجى حفظ سيرتك الذاتية كملف PDF أو Word عادي ثم رفعها مرة أخرى.",
     "Sign out on every device?": "تسجيل الخروج من كل الأجهزة؟",
     "You'll be signed out here and on every other phone or browser using your account.": "سيتم تسجيل خروجك هنا ومن كل هاتف أو متصفح آخر يستخدم حسابك.",
     "Delete account": "حذف الحساب",

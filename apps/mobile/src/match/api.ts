@@ -120,7 +120,7 @@ export type QuickHireResponse = {
 /**
  * A refusal the screens explain in words of their own: "disabled",
  * "consent_required", "no_cv", "rate_limited", "unsupported_format",
- * "not_a_cv", "no_credits", "paid_only", "role_required", "server_error"…
+ * "file_refused", "not_a_cv", "no_credits", "paid_only", "role_required", "server_error"…
  */
 export class MatchError extends Error {
   constructor(public code: string) {

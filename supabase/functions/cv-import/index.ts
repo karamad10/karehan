@@ -15,6 +15,7 @@ import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { callClaude, CV_MODEL } from "../_shared/ai.ts";
 import { cvContent, UnsupportedFormat } from "../_shared/cv-read.ts";
 import { withOps } from "../_shared/ops.ts";
+import { verifyUpload } from "../_shared/upload-verdict.ts";
 
 const DAILY_READS = 10;
 
@@ -220,6 +221,11 @@ Deno.serve(withOps("cv-import", async (req) => {
     const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
     if (!apiKey) return jsonResponse({ error: "ai_unavailable" }, 503);
 
+    const verdict = await verifyUpload(admin, "cvs", path); // B4: never read a refused file
+    if (!verdict.ok) {
+      if (verdict.reason === "missing") return jsonResponse({ error: "cv_missing" }, 400);
+      return jsonResponse({ error: "file_refused", reason: verdict.reason, message: verdict.message }, 422);
+    }
     const { data: file, error: dlError } = await admin.storage.from("cvs").download(path);
     if (dlError || !file) return jsonResponse({ error: "cv_missing" }, 400);
     const ext = path.slice(path.lastIndexOf(".") + 1).toLowerCase();

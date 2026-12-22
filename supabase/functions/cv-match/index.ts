@@ -27,6 +27,7 @@ import {
   type VisaStatus,
 } from "../_shared/match-score.ts";
 import { withOps } from "../_shared/ops.ts";
+import { verifyUpload } from "../_shared/upload-verdict.ts";
 
 /** CV reads per seeker per 24 hours. A re-rank costs nothing and is not counted. */
 const DAILY_READS = 10;
@@ -352,6 +353,11 @@ Deno.serve(withOps("cv-match", async (req) => {
         .gte("created_at", since);
       if ((count ?? 0) >= DAILY_READS) return jsonResponse({ error: "rate_limited" }, 429);
 
+      const verdict = await verifyUpload(admin, "cvs", path); // B4: never read a refused file
+      if (!verdict.ok) {
+        if (verdict.reason === "missing") return jsonResponse({ error: "cv_missing" }, 400);
+        return jsonResponse({ error: "file_refused", reason: verdict.reason, message: verdict.message }, 422);
+      }
       const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
       const { data: file, error: dlError } = await admin.storage.from("cvs").download(path);
       if (dlError || !file) return jsonResponse({ error: "cv_missing" }, 400);

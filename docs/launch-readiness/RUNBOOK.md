@@ -217,3 +217,20 @@ and dates; **Download CSV** for a complaint or a regulator.
   write (`supabaseAdmin(admin.audit)`). A row with role `service` and no person
   means a write that didn't pass the admin: look for a new action missing it.
 - SQL: `select at, actor_role, action, target_type, target_id, before, after from audit_log order by id desc limit 50;`
+
+## 14. Uploads: why a file was removed (B4)
+
+Every new or replaced file in `cvs`, `avatars`, `company-logos`, `company-media`
+and `post-images` is checked by its bytes within a second
+(`storage.objects` trigger → `check-upload` → `_shared/file-check.ts`).
+Refused: wrong type for its name, Word/ODT macros or embedded objects, PDF
+scripts/launch actions/attachments/passwords, RTF objects, binary "text",
+non-pictures in picture buckets. The file is deleted and the owner gets an
+`upload_rejected` notification with the reason in plain words.
+
+- **"Why was my CV removed?"** `select verdict, reason, detail, checked_at from upload_checks where owner_id = '<user id>' order by checked_at desc;`
+  The person can also see their own rows. Usual fix: "Print to PDF" and upload again.
+- **A good file was refused (false alarm):** note the `reason`, fix the rule in
+  `file-check.ts` with a test, deploy `check-upload`, `cv-access`, `cv-import`, `cv-match`.
+- **Virus scanner:** off. To switch on, follow `tools/clamav-scanner/README.md`
+  (≈ €5/month server, then two Supabase secrets).
