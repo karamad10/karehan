@@ -2912,6 +2912,10 @@ export type Database = {
           week: string
         }[]
       }
+      job_search_hits: {
+        Args: { p_location?: string; p_query?: string }
+        Returns: { job_id: string; score: number }[]
+      }
       log_job_match_click: {
         Args: { p_job_id: string; p_send_id: string }
         Returns: undefined
@@ -2963,6 +2967,16 @@ export type Database = {
         Returns: Json[]
       }
       search_candidates_count: { Args: { p_filters?: Json }; Returns: number }
+      search_jobs: {
+        Args: { p_location?: string | null; p_query?: string | null }
+        Returns: Database["public"]["Tables"]["jobs"]["Row"][]
+        SetofOptions: {
+          from: "*"
+          to: "jobs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       set_account_kind: {
         Args: { p_kind: string; p_trade_license?: string }
         Returns: undefined
