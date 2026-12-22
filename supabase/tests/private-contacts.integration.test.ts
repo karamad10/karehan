@@ -121,3 +121,25 @@ test("after the columns are locked, the app's reads still work and select * fail
     await db.end();
   }
 });
+
+it("nobody can read the private columns directly, not even the hiring company", async () => {
+  for (const who of [seeker, hiring, stranger]) {
+    expect((await who.client.from("profiles").select("email").limit(1)).error?.code).toBe("42501");
+    for (const column of ["phone", "date_of_birth", "cv_url", "cv_file_name"]) {
+      expect((await who.client.from("job_seeker_profiles").select(column).limit(1)).error?.code).toBe("42501");
+    }
+  }
+  expect((await hiring.client.from("profiles").select("full_name").eq("id", seeker.id)).error).toBeNull();
+});
+
+it("candidate search still filters by age, without giving the birth date", async () => {
+  const search = (f: Record<string, unknown>) => stranger.client.rpc("search_candidates", { p_filters: f });
+  const { data: probe, error } = await search({});
+  expect(error).toBeNull();
+  expect(JSON.stringify(probe)).not.toContain("1990-01-02");
+  const inRange = await stranger.client.rpc("seeker_age_between", { p_seeker: seeker.id, p_min: 30, p_max: 60 });
+  const tooOld = await stranger.client.rpc("seeker_age_between", { p_seeker: seeker.id, p_min: 60, p_max: 70 });
+  expect([inRange.data, tooOld.data]).toEqual([true, false]);
+  expect((await search({ ageMin: 30, ageMax: 60 })).error).toBeNull();
+  expect((await otherSeeker.client.rpc("seeker_age_between", { p_seeker: seeker.id, p_min: 1, p_max: 99 })).data).not.toBe(true);
+});
