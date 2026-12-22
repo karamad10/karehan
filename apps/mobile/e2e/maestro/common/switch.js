@@ -1,6 +1,8 @@
 // Flip an app setting on the LOCAL stack from inside a flow (Maestro's JS
 // runtime has `http`). SUPABASE_URL and SERVICE_KEY come from run.sh.
 // SWITCH: "maintenance" (VALUE on|off) or "min-version" (VALUE a version or "reset").
+/* global SWITCH, VALUE, SUPABASE_URL, SERVICE_KEY, http */
+/* eslint-disable no-var -- Maestro's script runtime, not the app bundle */
 if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(SUPABASE_URL)) throw new Error("local stack only");
 var row;
 if (SWITCH === "maintenance") {
