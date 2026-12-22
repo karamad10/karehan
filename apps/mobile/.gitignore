@@ -42,3 +42,4 @@ yarn-error.*
 
 # Google Play service account key (secret — never commit)
 google-play-service-account.json
+.jest-cache/

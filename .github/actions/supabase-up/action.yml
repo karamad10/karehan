@@ -1,0 +1,38 @@
+name: Start local Supabase
+description: Install the pinned Supabase CLI, start the local stack (seeded), and export its URLs and keys as env vars.
+runs:
+  using: composite
+  steps:
+    # Keep in step with scripts/deploy.sh and `pnpm db:check`. 2.109.x sent
+    # the seed in separate batches, so its temp table vanished mid-seed.
+    - uses: supabase/setup-cli@v1
+      with:
+        version: 2.116.0
+    # Skip services no test uses (fewer image pulls), and retry: the public
+    # image registry rate-limits anonymous pulls now and then.
+    - name: Start local Supabase
+      shell: bash
+      run: |
+        for attempt in 1 2 3; do
+          supabase start -x studio,imgproxy,logflare,vector,supavisor,postgres-meta && exit 0
+          echo "supabase start failed (attempt $attempt), retrying in 30s"
+          supabase stop --no-backup || true
+          sleep 30
+        done
+        exit 1
+    - name: Export local Supabase credentials
+      shell: bash
+      run: |
+        # status prints KEY="value"; GITHUB_ENV would keep the quotes literally.
+        supabase status -o env --agent no | sed -E 's/^([A-Z_]+)="(.*)"$/\1=\2/' > /tmp/supabase-env
+        sed -e 's/^API_URL=/SUPABASE_URL=/' \
+            -e 's/^ANON_KEY=/SUPABASE_ANON_KEY=/' \
+            -e 's/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/' \
+            /tmp/supabase-env >> "$GITHUB_ENV"
+        sed -n -e 's/^API_URL=/ADMIN_E2E_SUPABASE_URL=/p' \
+               -e 's/^SERVICE_ROLE_KEY=/ADMIN_E2E_SUPABASE_SERVICE_ROLE_KEY=/p' \
+            /tmp/supabase-env >> "$GITHUB_ENV"
+        sed -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/' \
+            -e 's/^ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/' \
+            -e '/^NEXT_PUBLIC_/!d' \
+            /tmp/supabase-env >> "$GITHUB_ENV"
