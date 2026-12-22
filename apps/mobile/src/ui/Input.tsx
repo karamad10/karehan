@@ -26,6 +26,8 @@ type Props = {
   returnKeyType?: TextInputProps["returnKeyType"];
   /** A glyph inside the field, before the text ("search" for a search box). */
   icon?: IconName;
+  /** Stable handle for end-to-end tests (Maestro); the label can be translated. */
+  testID?: string;
 };
 
 /** Width of the focus halo drawn around a focused field. */

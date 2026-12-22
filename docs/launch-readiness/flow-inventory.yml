@@ -6,14 +6,19 @@
 mobile_screens:
   "(auth)/forgot-password":
     - apps/mobile/app/(auth)/__tests__/forgot-password.test.tsx
+    - apps/mobile/e2e/maestro/auth/02-forgot-password.yaml
   "(auth)/login":
     - apps/mobile/app/(auth)/__tests__/login.test.tsx
+    - apps/mobile/e2e/maestro/auth/01-login-wrong-password.yaml
+    - apps/mobile/e2e/maestro/seeker/01-login-home.yaml
   "(auth)/role":
     - apps/mobile/app/(auth)/__tests__/role.test.tsx
+    - apps/mobile/e2e/maestro/common/open-login.yaml
   "(auth)/set-new-password":
     - apps/mobile/app/(auth)/__tests__/set-new-password.test.tsx
   "(auth)/sign-up":
     - apps/mobile/app/(auth)/__tests__/sign-up.test.tsx
+    - apps/mobile/e2e/maestro/common/open-login.yaml
   "(employer)/about":
     pending: Maestro flow not written yet (PR 7)
   "(employer)/applicant":
@@ -55,13 +60,15 @@ mobile_screens:
   "(employer)/follows-list":
     pending: Maestro flow not written yet (PR 7)
   "(employer)/home":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/01-login-jobs.yaml
   "(employer)/interviews":
     pending: Maestro flow not written yet (PR 7)
   "(employer)/job-applicants":
     - apps/mobile/app/(employer)/__tests__/job-applicants.test.tsx
+    - apps/mobile/e2e/maestro/employer/01-login-jobs.yaml
   "(employer)/jobs":
     - apps/mobile/app/(employer)/__tests__/jobs.test.tsx
+    - apps/mobile/e2e/maestro/employer/01-login-jobs.yaml
   "(employer)/matches":
     pending: Maestro flow not written yet (PR 7)
   "(employer)/members":
@@ -91,7 +98,7 @@ mobile_screens:
   "(seeker)/applications":
     pending: Maestro flow not written yet (PR 7)
   "(seeker)/apply":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/02-find-and-apply.yaml
   "(seeker)/blocked-users":
     pending: Maestro flow not written yet (PR 7)
   "(seeker)/companion-setup":
@@ -109,15 +116,15 @@ mobile_screens:
   "(seeker)/follows-list":
     pending: Maestro flow not written yet (PR 7)
   "(seeker)/home":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/01-login-home.yaml
   "(seeker)/invites":
     pending: Maestro flow not written yet (PR 7)
   "(seeker)/job-detail":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/02-find-and-apply.yaml
   "(seeker)/job-filters":
     pending: Maestro flow not written yet (PR 7)
   "(seeker)/jobs":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/02-find-and-apply.yaml
   "(seeker)/matches":
     pending: Maestro flow not written yet (PR 7)
   "(seeker)/message-thread":

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AppState, Linking, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
+import Constants from "expo-constants";
 import * as Updates from "expo-updates";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { decideAppGate, parseAppStatus, STORE_URLS, type AppGate, type AppPlatform } from "@talentsouq/shared";
@@ -21,7 +22,8 @@ import { Icon, type IconName } from "../ui/Icon";
  *
  * The installed version is the native app version. runtimeVersion uses the
  * appVersion policy, so Updates.runtimeVersion is that version on store builds
- * and null in development, where the gate never blocks.
+ * and null in development, where the gate never blocks. Release builds without
+ * updates fall back to app.json's version.
  */
 
 export const APP_STATUS_QUERY_KEY = ["app-status"] as const;
@@ -29,7 +31,9 @@ const DISMISSED_KEY = "app-status:dismissed-update";
 const platform: AppPlatform = Platform.OS === "ios" ? "ios" : "android";
 
 export function installedAppVersion(): string | null {
-  return Updates.runtimeVersion ?? null;
+  // Builds with updates switched off (local end-to-end test builds) have no
+  // runtimeVersion; the version from app.json is the same number there.
+  return Updates.runtimeVersion || (__DEV__ ? null : Constants.expoConfig?.version || null);
 }
 
 function useAppStatus() {

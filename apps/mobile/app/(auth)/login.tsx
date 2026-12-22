@@ -40,13 +40,13 @@ export default function LoginScreen() {
       <AuthHeader eyebrow="Welcome back" title="Sign in" subtitle="Pick up where you left off." />
       <LanguageSwitcher />
       <Controller control={control} name="email" render={({ field, fieldState }) => (
-        <Input label="Email" value={field.value} onChangeText={field.onChange}
+        <Input testID="login-email" label="Email" value={field.value} onChangeText={field.onChange}
           autoCapitalize="none" autoCorrect={false} keyboardType="email-address"
           textContentType="username" autoComplete="email" returnKeyType="next"
           error={fieldState.error?.message} />
       )} />
       <Controller control={control} name="password" render={({ field, fieldState }) => (
-        <Input label="Password" value={field.value} onChangeText={field.onChange}
+        <Input testID="login-password" label="Password" value={field.value} onChangeText={field.onChange}
           secureTextEntry textContentType="password" autoComplete="current-password"
           returnKeyType="go" error={fieldState.error?.message} />
       )} />
