@@ -56,9 +56,16 @@ export async function startSetupAction(): Promise<SetupState> {
   }
   const { data, error } = await supabase.auth.mfa.enroll({
     factorType: "totp",
+    // Named explicitly: Supabase otherwise takes it from the project's Site
+    // URL, which is the app link (talentsouq://) with no host, and enrolment
+    // then fails with "Error generating QR Code".
+    issuer: "TalentSouq",
     friendlyName: `TalentSouq admin ${new Date().toISOString().slice(0, 10)}`,
   });
-  if (error || !data) return { error: "Couldn't start the setup. Try again in a minute." };
+  if (error || !data) {
+    console.error("admin 2FA enroll failed:", error?.message);
+    return { error: "Couldn't start the setup. Try again in a minute." };
+  }
   return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
 }
 
