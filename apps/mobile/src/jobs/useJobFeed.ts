@@ -1,11 +1,11 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
-import { buildJobFilter, salaryBracketById, type JobFilter, type JobFilterInput } from "@talentsouq/shared";
+import { JOB_CARD_COLUMNS, buildJobFilter, salaryBracketById, type JobFilter, type JobFilterInput } from "@talentsouq/shared";
 import { withCompany } from "./jobRow";
 
 const PAGE_SIZE = 20;
 
-const SELECT = "*, employer_profiles(company_name, logo_url, is_featured_employer, license_verified), job_skills(skills(name))";
+const SELECT = `${JOB_CARD_COLUMNS}, employer_profiles(company_name, logo_url, is_featured_employer, license_verified), job_skills(skills(name))` as const;
 
 /**
  * Keyword and place go to the database search (search_jobs, migration
