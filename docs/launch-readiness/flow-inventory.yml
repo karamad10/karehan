@@ -20,49 +20,49 @@ mobile_screens:
     - apps/mobile/app/(auth)/__tests__/sign-up.test.tsx
     - apps/mobile/e2e/maestro/common/open-login.yaml
   "(employer)/about":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/applicant":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/applicants":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/assessments":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/ats":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/billing":
     - apps/mobile/app/(employer)/__tests__/billing.test.tsx
   "(employer)/blocked-users":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/branding":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/c-about":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/c-contact":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/c-details":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/candidate-filters":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/command-center":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/companion-setup":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/company-setup":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/credits":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/feed":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/find-candidates":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/folders":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/follows-list":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/home":
     - apps/mobile/e2e/maestro/employer/01-login-jobs.yaml
   "(employer)/interviews":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/job-applicants":
     - apps/mobile/app/(employer)/__tests__/job-applicants.test.tsx
     - apps/mobile/e2e/maestro/employer/01-login-jobs.yaml
@@ -70,97 +70,97 @@ mobile_screens:
     - apps/mobile/app/(employer)/__tests__/jobs.test.tsx
     - apps/mobile/e2e/maestro/employer/01-login-jobs.yaml
   "(employer)/matches":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/members":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/message-thread":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/messages":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/my-posts":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/notification-settings":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/notifications":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/post-job":
     - apps/mobile/app/(employer)/__tests__/post-job.test.tsx
   "(employer)/profile":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/quick-hire":
     - apps/mobile/app/(employer)/__tests__/quick-hire.test.tsx
   "(employer)/response-manager":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/user":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(seeker)/about":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/applications":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/apply":
     - apps/mobile/e2e/maestro/seeker/02-find-and-apply.yaml
   "(seeker)/blocked-users":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/companion-setup":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/cv-import":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/cv-match":
     - apps/mobile/app/(seeker)/__tests__/cv-match.test.tsx
   "(seeker)/cv-preview":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/cv-view":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/feed":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/follows-list":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/home":
     - apps/mobile/e2e/maestro/seeker/01-login-home.yaml
   "(seeker)/invites":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/job-detail":
     - apps/mobile/e2e/maestro/seeker/02-find-and-apply.yaml
   "(seeker)/job-filters":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/jobs":
     - apps/mobile/e2e/maestro/seeker/02-find-and-apply.yaml
   "(seeker)/matches":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/message-thread":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/messages":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/my-posts":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/notification-settings":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/notifications":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/p-about":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/p-details":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/p-education":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/p-experience":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/p-links":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/p-skills":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/profile":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/profile-setup":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/user":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(suspended)/index":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/app/04-suspended.yaml
   "(verify)/verify-email":
     - apps/mobile/app/(verify)/__tests__/verify-email.test.tsx
   "+not-found":
-    pending: Maestro flow not written yet (PR 7)
+    - apps/mobile/e2e/maestro/app/03-unknown-link.yaml
 
 admin_pages:
   "/":

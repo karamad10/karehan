@@ -1,4 +1,5 @@
-# Maestro workspace: run every flow in these folders, in this order.
+# Maestro workspace: run every flow in these folders. Maestro does not keep
+# this order, so flows must not depend on each other.
 flows:
   - "auth/*"
   - "seeker/*"

@@ -12,8 +12,8 @@ name: An employer signs in, sees their job under My Jobs, and its applicant
 - extendedWaitUntil:
     visible: ${JOB_TITLE}
     timeout: 20000
-- assertVisible: "1 applicant"
-- tapOn: "1 applicant"
+- assertVisible: "[0-9]+ applicants?"
+- tapOn: "[0-9]+ applicants?"
 - extendedWaitUntil:
     visible: ".*Maestro Applicant.*"
     timeout: 20000

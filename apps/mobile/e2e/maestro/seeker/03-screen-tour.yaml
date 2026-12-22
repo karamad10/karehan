@@ -1,0 +1,140 @@
+appId: com.karehan.app
+name: Every job seeker screen opens and shows its own content
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${SEEKER_EMAIL}
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "applications"
+      EXPECT: "Applications\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "matches"
+      EXPECT: "TalentAI\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "profile"
+      EXPECT: "Profile\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "p-about"
+      EXPECT: "Edit profile\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "p-experience"
+      EXPECT: "Work experience\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "p-education"
+      EXPECT: "Education\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "p-skills"
+      EXPECT: "Skills\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "p-details"
+      EXPECT: "Details\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "p-links"
+      EXPECT: "Links\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "my-posts"
+      EXPECT: "My Posts\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "feed"
+      EXPECT: "Feed\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "messages"
+      EXPECT: "Messages\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "notifications"
+      EXPECT: "Notifications\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "notification-settings"
+      EXPECT: "Push notifications"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "blocked-users"
+      EXPECT: "No one is blocked"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "invites"
+      EXPECT: "Invitations\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "profile-setup"
+      EXPECT: "Complete your profile"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "companion-setup"
+      EXPECT: "AI job companion"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "cv-import"
+      EXPECT: "Fill your profile from your CV\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "cv-preview"
+      EXPECT: "Your CV\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "cv-view"
+      EXPECT: "No CV uploaded yet\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "job-filters"
+      EXPECT: "Employment type.*"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "follows-list"
+      EXPECT: "No followers yet"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "about"
+      EXPECT: "Hiring across the Gulf and Syria, without the noise\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "user?id=${EMPLOYER_ID}"
+      EXPECT: "Maestro Employer.*"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "message-thread?threadId=${THREAD_ID}"
+      EXPECT: "Hello from the Maestro employer"

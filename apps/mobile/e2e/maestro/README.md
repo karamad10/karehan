@@ -43,8 +43,10 @@ pnpm e2e:up            # local Supabase, functions and mocks
 pnpm e2e:mobile:ios    # creates test accounts, runs every flow, removes them
 ```
 
-Add `--device <udid>` if more than one simulator is booted. Results and
-screenshots go to `.e2e/maestro-output/`.
+Pass flow files or folders to run only those, e.g.
+`pnpm e2e:mobile:ios apps/mobile/e2e/maestro/seeker`. The runner picks the booted
+simulator named "TS-E2E iPhone" (set `MAESTRO_DEVICE=<udid>` to choose another).
+Results and screenshots go to `.e2e/maestro-output/`.
 
 ## Writing flows
 
@@ -54,4 +56,12 @@ screenshots go to `.e2e/maestro-output/`.
 - Test data comes from `fixtures.mjs` through `-e` variables. Keep values that
   appear on screen free of letters whose case the app changes (job titles are
   title-cased).
-- `common/switch.js` flips maintenance mode and the minimum app version.
+- `common/switch.js` flips maintenance mode and the minimum app version;
+  `common/suspend.js` suspends a test account.
+- To check that a screen opens, add it to a screen tour (`seeker/03-screen-tour.yaml`,
+  `employer/02-screen-tour.yaml`): `common/visit.yaml` opens it by deep link
+  (`com.karehan.app:///route?param=...`, registered in every build) and waits for
+  text only that screen shows. Fixtures provide `SEEKER_ID`, `EMPLOYER_ID`,
+  `APPLICATION_ID` and `THREAD_ID` for screens that need an id.
+- Every app screen must be listed in `docs/launch-readiness/flow-inventory.yml`
+  with the flow that covers it; CI's coverage guard fails otherwise.

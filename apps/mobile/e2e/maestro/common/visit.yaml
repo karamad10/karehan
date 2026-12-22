@@ -1,0 +1,9 @@
+# Open a screen by deep link and wait for text only that screen shows.
+# Pass ROUTE (e.g. "p-about" or "user?id=...") and EXPECT (a regex).
+# com.karehan.app:// is registered in every build (Expo adds the bundle id).
+appId: com.karehan.app
+---
+- openLink: com.karehan.app:///${ROUTE}
+- extendedWaitUntil:
+    visible: ${EXPECT}
+    timeout: 15000

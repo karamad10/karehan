@@ -1,0 +1,160 @@
+appId: com.karehan.app
+name: Every employer screen opens and shows its own content
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${EMPLOYER_EMAIL}
+- extendedWaitUntil:
+    visible: "My Jobs"
+    timeout: 30000
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "applicants"
+      EXPECT: "Applicants across all jobs"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "applicant?applicationId=${APPLICATION_ID}"
+      EXPECT: "Maestro Applicant"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "matches"
+      EXPECT: "TalentAI\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "profile"
+      EXPECT: "Profile\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "c-about"
+      EXPECT: "About the company\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "c-details"
+      EXPECT: "Company details\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "c-contact"
+      EXPECT: "Contact\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "feed"
+      EXPECT: "Feed\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "messages"
+      EXPECT: "Messages\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "message-thread?threadId=${THREAD_ID}"
+      EXPECT: "Hello from the Maestro employer"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "notifications"
+      EXPECT: "Notifications\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "notification-settings"
+      EXPECT: "Push notifications"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "blocked-users"
+      EXPECT: "No one is blocked"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "response-manager"
+      EXPECT: "AI Response Manager\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "credits"
+      EXPECT: "Subscription & credits\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "ats"
+      EXPECT: "Pipeline\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "interviews"
+      EXPECT: "Interview center\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "members"
+      EXPECT: "Users & permissions\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "assessments"
+      EXPECT: "Assessment center\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "branding"
+      EXPECT: "Employer branding\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "folders"
+      EXPECT: "CV folders\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "find-candidates"
+      EXPECT: "Find candidates\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "candidate-filters"
+      EXPECT: "Nationality.*"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "user?id=${SEEKER_ID}"
+      EXPECT: "Maestro Seeker"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "follows-list"
+      EXPECT: "No followers yet"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "company-setup"
+      EXPECT: "Complete your company"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "companion-setup"
+      EXPECT: "AI job companion"
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "my-posts"
+      EXPECT: "My Posts\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "command-center"
+      EXPECT: "Command center\\."
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "about"
+      EXPECT: "Hiring across the Gulf and Syria, without the noise\\."
