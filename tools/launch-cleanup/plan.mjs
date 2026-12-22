@@ -186,12 +186,31 @@ begin
   end if;
 end $$;
 
+-- Only the admin site's role may hide a job; for any other role the database ignores it.
+grant select on match_companies, match_jobs to service_role;
+set local role service_role;
+
 update public.jobs set status = 'closed', hidden_by_admin = true, moderation_reason = coalesce(moderation_reason, ${lit(REASON)})
 where (id in (select id from match_jobs) or employer_id in (select id from match_companies))
   and (status <> 'closed' or not hidden_by_admin);
 
 update public.profiles set is_test_data = true, test_data_expires_at = null, test_data_label = 'launch clean-up (B8)'
 where id in (select id from match_companies);
+
+reset role;
+
+do $$
+begin
+  if exists (
+    select 1 from public.jobs
+    where (id in (select id from match_jobs) or employer_id in (select id from match_companies))
+      and (status <> 'closed' or not hidden_by_admin)
+  ) or exists (
+    select 1 from public.profiles where id in (select id from match_companies) and not is_test_data
+  ) then
+    raise exception 'Nothing changed: the database refused part of the change.';
+  end if;
+end $$;
 commit;
 `;
 }
