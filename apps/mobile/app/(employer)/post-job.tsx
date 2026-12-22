@@ -108,6 +108,9 @@ export default function PostJob() {
   const experienceLevel = useWatch({ control, name: "experience_level" });
   const educationRequired = useWatch({ control, name: "education_level_required" });
   const genderPreference = useWatch({ control, name: "gender_preference" });
+  const nationalityRequirement = useWatch({ control, name: "nationality_requirement" });
+  // B5 (Q6): gender or nationality may only be set when the law allows it; say so where it is set.
+  const setsProtectedCriterion = (!!genderPreference && genderPreference !== "prefer_not_to_say") || !!nationalityRequirement;
   const description = useWatch({ control, name: "description" });
   const deadline = useWatch({ control, name: "application_deadline" });
 
@@ -297,6 +300,13 @@ export default function PostJob() {
           </View>
 
           <Controller control={control} name="nationality_requirement" render={({ field }) => (<SearchSelectField label="Nationality requirement (optional)" value={field.value || undefined} options={countryNameOptions(i18n.language)} onChange={(v) => field.onChange(v ?? "")} searchPlaceholder="Search country" />)} />
+          {setsProtectedCriterion ? (
+            <FormNotice
+              tone="info"
+              title={i18n.t("Check this is a genuine requirement")}
+              message={i18n.t("UAE law only allows a gender or nationality requirement in specific cases, for example Emiratisation roles. Candidates who don't match it can still apply.")}
+            />
+          ) : null}
           <Controller control={control} name="designation" render={({ field, fieldState }) => (<Input label="Designation (optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
         </>
       ) : null}

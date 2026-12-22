@@ -10,6 +10,7 @@ import { LIMITS, rateLimit } from "../_shared/rate-limit.ts";
 import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { callClaude, embed, CHEAP_MODEL } from "../_shared/ai.ts";
 import { withOps } from "../_shared/ops.ts";
+import { untrusted } from "../_shared/ai-guard.ts";
 
 // JSON Schema for Claude structured outputs — mirrors matchIntentSchema in
 // @talentsouq/shared (kept in sync by hand; Deno functions can't import the
@@ -115,7 +116,7 @@ Deno.serve(withOps("ai-parse-intent", async (req) => {
       apiKey: anthropicKey,
       model: CHEAP_MODEL,
       system: systemPrompt(audience),
-      content: `REQUEST:\n${text.slice(0, 4000)}${context ? `\n\nPROFILE:\n${context}` : ""}`,
+      content: `REQUEST:\n${untrusted("request", text.slice(0, 4000))}${context ? `\n\nPROFILE:\n${untrusted("seeker_profile", context)}` : ""}`,
       schema: INTENT_SCHEMA,
     }));
     const vector = await embed(voyageKey, parsed.summary ?? text);

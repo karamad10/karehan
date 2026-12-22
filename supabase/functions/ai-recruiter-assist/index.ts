@@ -18,6 +18,11 @@ import { adminClient, userClient, userIdFromRequest } from "../_shared/supabase.
 import { currentOrg } from "../_shared/org.ts";
 import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
 import { withOps } from "../_shared/ops.ts";
+import { untrusted, guardJobDraft, criteriaWarning, scrubDeep } from "../_shared/ai-guard.ts";
+import {
+  candidateContext, clamp, HOUSE_STYLE, JD_SCHEMA, JD_SYSTEM, jobContext, OFFER_SCHEMA, OFFER_SYSTEM,
+  QUESTIONS_SCHEMA, QUESTIONS_SYSTEM, SUMMARY_SCHEMA, SUMMARY_SYSTEM,
+} from "../_shared/recruiter-prompts.ts";
 
 // Must match packages/shared/src/credits.ts AI_FEATURE_COST. The client shows
 // these before confirming; this is the copy that is actually charged.
@@ -31,174 +36,6 @@ const COST: Record<string, number> = {
   interview_questions: 2,
   offer_letter: 3,
 };
-
-const JD_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    title: { type: "string", description: "A clear, searchable job title." },
-    description: { type: "string", description: "2-4 short paragraphs about the role and the team." },
-    responsibilities: { type: "array", items: { type: "string" }, description: "4-7 concrete responsibilities." },
-    requirements: { type: "array", items: { type: "string" }, description: "4-7 must-have requirements." },
-    nice_to_have: { type: "array", items: { type: "string" }, description: "0-4 desirable extras." },
-  },
-  required: ["title", "description", "responsibilities", "requirements", "nice_to_have"],
-};
-
-/**
- * A note on length limits.
- *
- * These schemas used to carry `maxItems`, which looks like the obvious place to
- * cap a list. The structured-output API rejects it outright —
- * `output_config.format.schema: For 'array' type, property 'maxItems' is not
- * supported` — with a 400 that this function turned into a 500. That is why
- * Candidate Summary and Interview Questions stopped working while Offer Letter,
- * the one schema with no `maxItems`, kept going.
- *
- * So the limits live in two places that do work: the descriptions, which the
- * model follows, and `clamp()` below, which makes them true whether it does or
- * not. Never reintroduce `maxItems` here.
- */
-const SUMMARY_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    summary: {
-      type: "string",
-      description: "At most 2 sentences, 45 words total, on who this candidate is and their fit. No preamble.",
-    },
-    strengths: {
-      type: "array", items: { type: "string" },
-      description: "Up to 3 evidenced strengths, no more. Each a noun phrase of at most 12 words, no trailing full stop.",
-    },
-    gaps: {
-      type: "array", items: { type: "string" },
-      description: "Up to 2 gaps against the job's requirements, no more. Each at most 12 words, no trailing full stop.",
-    },
-  },
-  required: ["summary", "strengths", "gaps"],
-};
-
-const QUESTIONS_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    groups: {
-      type: "array",
-      description: "At most 3 themes, no more. An interviewer reads this on a phone between meetings.",
-      items: {
-        type: "object",
-        additionalProperties: false,
-        properties: {
-          theme: { type: "string", description: "Two or three words, e.g. 'Stakeholder management'." },
-          questions: {
-            type: "array", items: { type: "string" },
-            description: "Up to 3 questions, no more, each one sentence of at most 25 words.",
-          },
-        },
-        required: ["theme", "questions"],
-      },
-    },
-  },
-  required: ["groups"],
-};
-
-const OFFER_SCHEMA = {
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    subject: { type: "string", description: "Email subject line, at most 8 words." },
-    body: {
-      type: "string",
-      description:
-        "The letter body: at most 180 words in 3 short paragraphs, separated by blank lines. " +
-        "Plain text only — no markdown, no headings, no bullet characters.",
-    },
-  },
-  required: ["subject", "body"],
-};
-
-/**
- * Never send the model more of a person than the task needs. Each builder below
- * assembles a compact, plain-text snapshot rather than passing raw rows.
- */
-function candidateContext(p: any, exp: any[], edu: any[], skills: string[]): string {
-  const lines: string[] = [];
-  if (p?.headline) lines.push(`Headline: ${p.headline}`);
-  if (p?.bio) lines.push(`Bio: ${p.bio}`);
-  if (p?.total_experience_years != null) lines.push(`Experience: ${p.total_experience_years} years`);
-  if (p?.education_level) lines.push(`Education level: ${p.education_level}`);
-  if (skills.length) lines.push(`Skills: ${skills.join(", ")}`);
-  for (const e of exp.slice(0, 6)) {
-    lines.push(`Role: ${e.title ?? ""}${e.company ? ` at ${e.company}` : ""}${e.description ? ` — ${e.description}` : ""}`.trim());
-  }
-  for (const e of edu.slice(0, 4)) {
-    lines.push(`Education: ${e.degree ?? ""}${e.institution ? ` at ${e.institution}` : ""}`.trim());
-  }
-  return lines.join("\n") || "No candidate details available.";
-}
-
-/**
- * Appended to every system prompt.
- *
- * The drafts came back long and looking like raw model output — markdown
- * asterisks, "Here is a summary of…" preambles, and paragraphs sized for a
- * desktop document rather than a card on a phone. None of that is worth a
- * round of prompt archaeology later, so the house style lives in one constant.
- */
-const HOUSE_STYLE = `
-Style rules, which override any instinct to be thorough:
-- Plain text only. No markdown, no asterisks, no headings, no bullet characters.
-- No preamble and no sign-off commentary. Return the content itself.
-- Short sentences. Prefer the concrete detail over the adjective.
-- Never repeat the job title or the candidate's name more than once.
-- Respect every length limit in the output schema; they are the product, not a hint.`;
-
-/**
- * Enforce the list lengths the schema can only ask for.
- *
- * Trimming here rather than trusting the model keeps a long day's output the
- * same shape as a short one: the card that renders `strengths` was built for
- * three rows, and a fourth is a layout bug, not a bonus.
- */
-function clamp(action: string, result: any): any {
-  if (action === "candidate_summary") {
-    return {
-      ...result,
-      strengths: (result?.strengths ?? []).slice(0, 3),
-      gaps: (result?.gaps ?? []).slice(0, 2),
-    };
-  }
-  if (action === "interview_questions") {
-    return {
-      groups: (result?.groups ?? []).slice(0, 3).map((g: any) => ({
-        ...g,
-        questions: (g?.questions ?? []).slice(0, 3),
-      })),
-    };
-  }
-  if (action === "job_description") {
-    return {
-      ...result,
-      responsibilities: (result?.responsibilities ?? []).slice(0, 7),
-      requirements: (result?.requirements ?? []).slice(0, 7),
-      nice_to_have: (result?.nice_to_have ?? []).slice(0, 4),
-    };
-  }
-  return result;
-}
-
-function jobContext(j: any): string {
-  if (!j) return "No job details available.";
-  return [
-    `Title: ${j.title}`,
-    j.employment_type && `Employment type: ${j.employment_type}`,
-    j.location_mode && `Location mode: ${j.location_mode}`,
-    j.location_text && `Location: ${j.location_text}`,
-    j.experience_level && `Seniority: ${j.experience_level}`,
-    j.description && `Description: ${j.description}`,
-  ].filter(Boolean).join("\n");
-}
 
 Deno.serve(withOps("ai-recruiter-assist", async (req) => {
   const pre = preflight(req);
@@ -252,22 +89,21 @@ Deno.serve(withOps("ai-recruiter-assist", async (req) => {
     let system: string;
     let content: string;
     let maxTokens = 1200;
+    let employerInput = "";
 
     if (action === "job_description") {
       const { title, seniority, location, employment_type, notes } = body ?? {};
       if (!title) return jsonResponse({ error: "A job title is required." }, 400);
       schema = JD_SCHEMA;
-      system =
-        "You write job postings for a GCC recruitment platform. Be concrete and specific; " +
-        "avoid clichés like 'rockstar' or 'fast-paced environment'. Never invent salary, " +
-        "benefits, or company facts that were not provided. Write in plain, direct English.";
-      content = [
+      system = JD_SYSTEM;
+      content = untrusted("employer_brief", [
         `Job title: ${title}`,
         seniority && `Seniority: ${seniority}`,
         location && `Location: ${location}`,
         employment_type && `Employment type: ${employment_type}`,
         notes && `Extra context from the employer: ${notes}`,
-      ].filter(Boolean).join("\n");
+      ].filter(Boolean).join("\n"));
+      employerInput = [title, seniority, location, employment_type, notes].filter(Boolean).join("\n");
     } else if (action === "candidate_summary" || action === "interview_questions") {
       const applicationId = String(body?.application_id ?? "");
       if (!applicationId) return jsonResponse({ error: "An application id is required." }, 400);
@@ -294,21 +130,13 @@ Deno.serve(withOps("ai-recruiter-assist", async (req) => {
       if (action === "candidate_summary") {
         schema = SUMMARY_SCHEMA;
         maxTokens = 500;
-        system =
-          "You brief a hiring manager on one candidate. Ground every claim in the supplied " +
-          "profile — if something is not stated, say it is not stated rather than assuming. " +
-          "Never infer or comment on age, gender, nationality, religion, or marital status, " +
-          "and never use them as evidence of fit.";
-        content = `JOB\n${jobContext(job)}\n\nCANDIDATE\n${candidate}` +
-          (app.cover_letter ? `\n\nCOVER LETTER\n${app.cover_letter}` : "");
+        system = SUMMARY_SYSTEM;
+        content = `JOB\n${untrusted("job", jobContext(job))}\n\nCANDIDATE\n${untrusted("candidate_profile", candidate)}` +
+          (app.cover_letter ? `\n\nCOVER LETTER\n${untrusted("cover_letter", app.cover_letter)}` : "");
       } else {
         schema = QUESTIONS_SCHEMA;
-        system =
-          "You prepare interview questions. Base them on the specific gaps and claims in this " +
-          "candidate's profile against this job. Questions must be job-related and lawful: " +
-          "never ask about age, marital or family status, nationality, religion, health, or " +
-          "pregnancy. Prefer questions that ask for concrete past examples.";
-        content = `JOB\n${jobContext(job)}\n\nCANDIDATE\n${candidate}`;
+        system = QUESTIONS_SYSTEM;
+        content = `JOB\n${untrusted("job", jobContext(job))}\n\nCANDIDATE\n${untrusted("candidate_profile", candidate)}`;
       }
     } else if (action === "offer_letter") {
       const applicationId = String(body?.application_id ?? "");
@@ -329,19 +157,14 @@ Deno.serve(withOps("ai-recruiter-assist", async (req) => {
       ]);
 
       schema = OFFER_SCHEMA;
-      system =
-        "You draft employment offer letters. Use ONLY the terms supplied — never invent " +
-        "salary, benefits, notice periods, or start dates. Where a term is missing, leave a " +
-        "clearly marked [PLACEHOLDER] for the employer to fill in. Keep it warm but formal. " +
-        "Add no legal clauses beyond the supplied terms; this is a draft for the employer's " +
-        "own legal review.";
+      system = OFFER_SYSTEM;
       content = [
         `Candidate: ${seeker?.full_name ?? "[CANDIDATE NAME]"}`,
         `Company: ${employer?.company_name ?? "[COMPANY NAME]"}`,
         `Role: ${job?.title ?? "[ROLE]"}`,
         salary ? `Salary: ${salary}${currency ? ` ${currency}` : ""}` : "Salary: [NOT PROVIDED]",
         start_date ? `Start date: ${start_date}` : "Start date: [NOT PROVIDED]",
-        notes && `Additional terms: ${notes}`,
+        notes && `Additional terms (from the employer):\n${untrusted("employer_terms", notes)}`,
       ].filter(Boolean).join("\n");
     } else {
       return jsonResponse({ error: "Unsupported action." }, 400);
@@ -357,7 +180,19 @@ Deno.serve(withOps("ai-recruiter-assist", async (req) => {
       schema,
     });
 
-    const result = clamp(action, JSON.parse(text));
+    // B5: a job draft keeps only the protected criteria the employer wrote
+    // (with a warning); anything the AI added itself is removed. Other drafts
+    // lose any instruction-like text that slipped through from a CV.
+    let result = clamp(action, JSON.parse(text));
+    let warning: string | null = null;
+    if (action === "job_description") {
+      const guarded = guardJobDraft(result, employerInput);
+      result = guarded.draft;
+      if (guarded.added.length) console.warn("ai-recruiter-assist: removed AI-added criteria", guarded.added);
+      warning = criteriaWarning(guarded.employerSet);
+    } else {
+      result = scrubDeep(result);
+    }
 
     // Keep it. A draft that vanishes when the employer opens the CV and comes
     // back is one they have to buy twice, and one their colleagues never see.
@@ -381,7 +216,7 @@ Deno.serve(withOps("ai-recruiter-assist", async (req) => {
       }
     }
 
-    return jsonResponse({ action, result });
+    return jsonResponse({ action, result, ...(warning ? { warning } : {}) });
   } catch (e) {
     // The credit was charged before generation, and generation just failed. A
     // failure on our side must not cost the customer anything, so give it back

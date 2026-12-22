@@ -3,6 +3,7 @@
 // request shapes, models, and error handling identical across functions.
 
 import { providerUrl } from "./providers.ts";
+import { SAFETY_RULES } from "./ai-guard.ts";
 
 
 export const EMBEDDING_MODEL = "voyage-3"; // 1024 dims — matches the vector(1024) columns
@@ -87,7 +88,8 @@ export async function callClaude(p: ClaudeParams): Promise<string> {
     body: JSON.stringify({
       model: p.model,
       max_tokens: p.maxTokens ?? 1024,
-      system: p.system,
+      // B5: every AI call carries the safety rules (untrusted input, no protected traits, no invented facts).
+      system: `${p.system}\n${SAFETY_RULES}`,
       ...(Object.keys(outputConfig).length ? { output_config: outputConfig } : {}),
       messages: [{ role: "user", content: p.content }],
     }),
