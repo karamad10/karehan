@@ -4,6 +4,7 @@
 // (ai-weekly-match) and the on-demand "Show me jobs now" button (ai-run-match).
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { callClaude, TEXT_MODEL } from "./ai.ts";
+import { untrusted, dropInstructions } from "./ai-guard.ts";
 
 export const MAX_MATCHES = 5;
 
@@ -40,11 +41,11 @@ async function writeDigest(anthropicKey: string, audience: Audience, intentSumma
         : "You are a concise hiring companion for a Gulf/GCC recruitment app. Write a 1-2 sentence summary of these candidate matches for the employer, then a short one-line reason per match. Never invent details beyond what's given.";
     const out = JSON.parse(await callClaude({
       apiKey: anthropicKey, model: TEXT_MODEL, maxTokens: 700, effort: "low", schema: DIGEST_SCHEMA,
-      system, content: `What they want: ${intentSummary}\n\nMatches:\n${list}\n\nReturn exactly ${matches.length} reasons, in order.`,
+      system, content: `What they want:\n${untrusted("request", intentSummary)}\n\nMatches:\n${untrusted("matches", list)}\n\nReturn exactly ${matches.length} reasons, in order.`,
     }));
     const reasons: string[] = Array.isArray(out.reasons) ? out.reasons : [];
     if (!out.summary || reasons.length < matches.length) return fallback();
-    return { summary: String(out.summary), reasons: reasons.map(String) };
+    return { summary: dropInstructions(String(out.summary)) ?? fallback().summary, reasons: reasons.map((r) => dropInstructions(String(r)) ?? "") };
   } catch (e) {
     console.error("writeDigest fallback", e);
     return fallback();

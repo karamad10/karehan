@@ -8,6 +8,7 @@ import { LIMITS, rateLimit } from "../_shared/rate-limit.ts";
 import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
 import { withOps } from "../_shared/ops.ts";
+import { untrusted, dropInstructions, scrubDeep } from "../_shared/ai-guard.ts";
 
 const CV_SCHEMA = {
   type: "object",
@@ -78,9 +79,9 @@ Deno.serve(withOps("ai-profile-assist", async (req) => {
         maxTokens: 600,
         effort: "low",
         system: "You are a career coach for a Gulf/GCC recruitment app. Rewrite the job seeker's bio into a compelling, professional first-person summary of 2-4 sentences. Use only facts present in their profile — do not invent employers, titles, or achievements. Return only the bio text, no preamble.",
-        content: context,
+        content: untrusted("seeker_profile", context),
       });
-      return jsonResponse({ bio: text.trim() });
+      return jsonResponse({ bio: dropInstructions(text.trim()) ?? "" });
     }
 
     // action === "cv"
@@ -91,9 +92,9 @@ Deno.serve(withOps("ai-profile-assist", async (req) => {
       effort: "low",
       schema: CV_SCHEMA,
       system: "You help a job seeker in the Gulf/GCC draft CV content. Write a professional summary and achievement-oriented highlight bullets, using only facts present in their profile — never invent employers, titles, metrics, or achievements. Prefer strong action verbs.",
-      content: context,
+      content: untrusted("seeker_profile", context),
     });
-    return jsonResponse(JSON.parse(text));
+    return jsonResponse(scrubDeep(JSON.parse(text)));
   } catch (e) {
     console.error("ai-profile-assist", e);
     return jsonResponse({ error: String(e) }, 500);

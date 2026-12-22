@@ -16,6 +16,7 @@ import { callClaude, CV_MODEL } from "../_shared/ai.ts";
 import { phase2Settings } from "../_shared/settings.ts";
 import { normalizeSkill, scoreMatch, type ExperienceLevel, type MatchTarget, type VisaStatus } from "../_shared/match-score.ts";
 import { withOps } from "../_shared/ops.ts";
+import { untrusted } from "../_shared/ai-guard.ts";
 
 const MAX_RESULTS = 50;
 const MAX_CANDIDATES = 1000;
@@ -55,7 +56,7 @@ async function skillsForRole(admin: ReturnType<typeof adminClient>, role: string
           "You list the core skills a recruiter in the Gulf screens CVs for. Return 6 to 10 concrete skills and tools, " +
           "each one to three words, written the way CVs list them (\"IFRS\", \"SAP\", \"Reconciliation\", \"Figma\"). " +
           "No soft skills, no long phrases. When a skill in the platform's list fits, use that exact name.",
-        content: `Platform skills: ${names || "(none yet)"}\n\nRole: ${role}${seniority ? ` (${seniority} level)` : ""}. List its core skills.`,
+        content: `Platform skills: ${names || "(none yet)"}\n\nRole:\n${untrusted("employer_role", `${role}${seniority ? ` (${seniority} level)` : ""}`)}\nList its core skills.`,
         schema: SKILLS_SCHEMA,
         maxTokens: 1500,
         effort: "low",

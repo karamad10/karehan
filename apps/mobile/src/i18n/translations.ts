@@ -1466,6 +1466,8 @@ export const translations: Record<Language, Record<string, string>> = {
     "Gender preference": "تفضيل الجنس",
     "e.g. AutoCAD": "مثال: AutoCAD",
     "Nationality requirement (optional)": "شرط الجنسية (اختياري)",
+    "Check this is a genuine requirement": "تأكد أن هذا شرط ضروري فعلاً",
+    "UAE law only allows a gender or nationality requirement in specific cases, for example Emiratisation roles. Candidates who don't match it can still apply.": "لا يسمح القانون في الإمارات بشرط الجنس أو الجنسية إلا في حالات محددة، مثل وظائف التوطين. ويظل بإمكان المرشحين الذين لا يستوفونه التقديم.",
     "Designation (optional)": "المسمى الوظيفي (اختياري)",
     "Not on your plan": "غير متاح في باقتك",
     "Featured listings are available on eligible organization plans.":

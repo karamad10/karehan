@@ -19,6 +19,7 @@ import { adminClient, userClient, userIdFromRequest } from "../_shared/supabase.
 import { currentOrg } from "../_shared/org.ts";
 import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
 import { withOps } from "../_shared/ops.ts";
+import { untrusted, dropInstructions } from "../_shared/ai-guard.ts";
 
 const REPLY_SCHEMA = {
   type: "object",
@@ -218,7 +219,7 @@ Deno.serve(withOps("ai-response-manager", async (req) => {
         }
       }
 
-      context = `Tone: ${tone}${jobLine}\n\nConversation so far (oldest first):\n${transcript}\n\nWrite the recruiter's next message.`;
+      context = `Tone: ${tone}${jobLine}\n\nConversation so far (oldest first):\n${untrusted("conversation", transcript)}\n\nWrite the recruiter's next message.`;
     } else if (action === "acknowledge") {
       const applicationId = body?.applicationId;
       if (typeof applicationId !== "string") {
@@ -248,7 +249,7 @@ Deno.serve(withOps("ai-response-manager", async (req) => {
         `Candidate: ${seeker?.full_name ?? "the candidate"}`,
         `Applied for: ${job?.title ?? "the role"}${job?.location_text ? ` in ${job.location_text}` : ""}`,
         `Current status: ${application.status}`,
-        application.cover_letter ? `Their cover note: ${application.cover_letter.slice(0, 800)}` : "",
+        application.cover_letter ? `Their cover note:\n${untrusted("cover_letter", application.cover_letter.slice(0, 800))}` : "",
         "",
         "Write a short acknowledgement confirming the application was received and what happens next. Do not promise a timeline or an interview.",
       ].filter(Boolean).join("\n");
@@ -271,6 +272,7 @@ Deno.serve(withOps("ai-response-manager", async (req) => {
     });
 
     const parsed = JSON.parse(raw);
+    parsed.reply = dropInstructions(String(parsed.reply ?? "")) ?? ""; // B5: nothing from the thread talks through the draft
 
     // An automatic acknowledgement is only useful if it is actually delivered.
     // The employer is the sender — the candidate replies to a person, not to a

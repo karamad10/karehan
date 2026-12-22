@@ -28,6 +28,7 @@ import {
 } from "../_shared/match-score.ts";
 import { withOps } from "../_shared/ops.ts";
 import { verifyUpload } from "../_shared/upload-verdict.ts";
+import { scrubDeep } from "../_shared/ai-guard.ts";
 
 /** CV reads per seeker per 24 hours. A re-rank costs nothing and is not counted. */
 const DAILY_READS = 10;
@@ -378,7 +379,7 @@ Deno.serve(withOps("cv-match", async (req) => {
         });
         const parsed = JSON.parse(text) as Record<string, unknown>;
         if (parsed.isCv === false) return jsonResponse({ error: "not_a_cv" }, 422);
-        fromCv = cleanProfile(parsed);
+        fromCv = cleanProfile(scrubDeep(parsed)); // B5: hidden instructions in a CV never reach the profile
         await admin.from("cv_extractions").insert({ profile_id: userId, file_path: path, extracted: fromCv, model: CV_MODEL });
       } catch (e) {
         if (e instanceof UnsupportedFormat) return jsonResponse({ error: "unsupported_format" }, 415);

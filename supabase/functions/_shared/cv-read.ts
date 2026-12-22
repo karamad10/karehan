@@ -1,6 +1,7 @@
 // Reading a CV file into Claude content blocks, shared by CV Match (which
 // ranks jobs against it) and CV import (which fills in the profile from it).
 import JSZip from "https://esm.sh/jszip@3.10.1";
+import { untrusted } from "./ai-guard.ts";
 
 export class UnsupportedFormat extends Error {}
 
@@ -58,6 +59,6 @@ export async function cvContent(bytes: Uint8Array, ext: string, prompt = "Read t
   }
   text = text.trim().slice(0, 60_000);
   if (text.length < 40) throw new UnsupportedFormat("empty");
-  return [{ type: "text", text: `CV:\n\n${text}` }, ask];
+  return [{ type: "text", text: `CV:\n\n${untrusted("cv", text)}` }, ask];
 }
 
