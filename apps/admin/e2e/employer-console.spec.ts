@@ -120,6 +120,15 @@ test("an employer can add a client company", async ({ page }) => {
   await expect(page.locator("table.admin-table").getByRole("cell", { name: `PW ${runId} Client` })).toBeVisible();
 });
 
+test("the Recruiters page lists the owner with their email (read through org_member_emails)", async ({ page }) => {
+  await login(page, alpha);
+  await page.waitForURL("**/employer");
+  await page.goto("/employer/recruiters");
+  await expect(page.getByRole("heading", { level: 1, name: "Recruiters" })).toBeVisible();
+  await expect(page.getByText(alpha.email).first()).toBeVisible();
+  await expect(page.getByText(beta.email)).toHaveCount(0);
+});
+
 test("a job seeker is refused at the door", async ({ page }) => {
   await login(page, seeker);
   await expect(page).toHaveURL(/\/login\?error=forbidden/);

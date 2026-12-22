@@ -31,6 +31,13 @@ test.describe("public pages", () => {
     await expect(page.getByText("That link has expired.")).toBeVisible();
   });
 
+  test("the sign-in link handler refuses a missing or bad code", async ({ page }) => {
+    await page.goto("/auth/callback");
+    await expect(page).toHaveURL(/\/login\?error=invalid/);
+    await page.goto("/auth/callback?code=not-a-real-code&next=//evil.example");
+    await expect(page).toHaveURL(/\/reset-password\?error=expired/);
+  });
+
   test("an invitation link explains how to join, and says when the code is missing", async ({ page }) => {
     await page.goto("/invite");
     await expect(page.getByText("This link is missing its invitation code.")).toBeVisible();
