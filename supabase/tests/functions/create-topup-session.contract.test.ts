@@ -1,4 +1,4 @@
-import { call, describeStack, dropUsers, mock, service, standardContract, user, SERVICE_KEY, type TestUser } from "./contract";
+import { call, describeStack, dropUsers, mock, service, standardContract, user, SERVICE_KEY, type TestUser, rateLimitContract } from "./contract";
 
 jest.setTimeout(60_000);
 
@@ -23,4 +23,9 @@ describeStack("create-topup-session", () => {
     const res = await call("create-topup-session", { token: employer.token, body: { pack: "search_25" } });
     expect(res.status).toBe(409);
   });
+
+  rateLimitContract("create-topup-session", async () => {
+    const u = await user("employer");
+    return { key: u.id, send: () => call("create-topup-session", { token: u.token, body: { pack: "search_25" } }), cleanup: () => dropUsers(u) };
+  }, 10);
 });

@@ -1,4 +1,5 @@
 import { isServiceRoleRequest } from "../_shared/supabase.ts";
+import { LIMITS, rateLimit } from "../_shared/rate-limit.ts";
 import { providerUrl } from "../_shared/providers.ts";
 import { withOps } from "../_shared/ops.ts";
 // Minimal transactional-email sender (Resend). Invoked by DB triggers via
@@ -15,6 +16,9 @@ Deno.serve(withOps("send-email", async (req) => {
 
     const { to, subject, html } = await req.json();
     if (!to || !subject || !html) return new Response("missing fields", { status: 400 });
+    // A runaway trigger must not flood one inbox (or burn the Resend quota).
+    const limited = await rateLimit("send-email", String(to).toLowerCase(), LIMITS.emailPerRecipient);
+    if (limited) return limited;
 
     const apiKey = Deno.env.get("RESEND_API_KEY");
     const from = Deno.env.get("EMAIL_FROM") ?? "TalentSouq <noreply@talentsouq.it.com>";

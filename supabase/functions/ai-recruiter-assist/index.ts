@@ -13,6 +13,7 @@
 // role lacks `ai.use`. Charging after generation would let a caller with no
 // balance still get the output.
 import { jsonResponse, preflight } from "../_shared/http.ts";
+import { LIMITS, rateLimit } from "../_shared/rate-limit.ts";
 import { adminClient, userClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { currentOrg } from "../_shared/org.ts";
 import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
@@ -212,6 +213,8 @@ Deno.serve(withOps("ai-recruiter-assist", async (req) => {
 
     const userId = await userIdFromRequest(req);
     if (!userId) return jsonResponse({ error: "Not authenticated." }, 401);
+    const limited = await rateLimit("ai-recruiter-assist", userId, LIMITS.aiDraft);
+    if (limited) return limited;
 
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action ?? "");

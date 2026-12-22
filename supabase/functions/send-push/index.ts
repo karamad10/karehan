@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isServiceRoleRequest } from "../_shared/supabase.ts";
+import { LIMITS, rateLimit } from "../_shared/rate-limit.ts";
 import { providerUrl } from "../_shared/providers.ts";
 import { withOps } from "../_shared/ops.ts";
 
@@ -33,6 +34,8 @@ Deno.serve(withOps("send-push", async (req) => {
     }
     const { notification } = await req.json();
     if (!notification?.user_id) return new Response("no notification", { status: 400 });
+    const limited = await rateLimit("send-push", notification.user_id, LIMITS.pushPerRecipient);
+    if (limited) return limited;
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,

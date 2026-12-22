@@ -1,4 +1,4 @@
-import { call, describeStack, dropUsers, mock, service, standardContract, user, SERVICE_KEY, type TestUser } from "./contract";
+import { call, describeStack, dropUsers, mock, service, standardContract, user, SERVICE_KEY, type TestUser, rateLimitContract } from "./contract";
 
 jest.setTimeout(60_000);
 
@@ -19,4 +19,9 @@ describeStack("ai-profile-assist", () => {
     const res = await call("ai-profile-assist", { token: seeker.token, body: { action: "bio" } });
     expect(res.status).toBe(200);
   });
+
+  rateLimitContract("ai-profile-assist", async () => {
+    const u = await user("job_seeker");
+    return { key: u.id, send: () => call("ai-profile-assist", { token: u.token, body: { action: "bio" } }), cleanup: () => dropUsers(u) };
+  }, 30);
 });

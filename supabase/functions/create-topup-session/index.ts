@@ -1,4 +1,5 @@
 import { jsonResponse, preflight } from "../_shared/http.ts";
+import { LIMITS, rateLimit } from "../_shared/rate-limit.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import { billingReturnUrl, TOPUP_PACKS, topupPriceIdFor } from "../_shared/billing.ts";
@@ -37,6 +38,8 @@ Deno.serve(withOps("create-topup-session", async (req) => {
     const { data: userData } = await admin.auth.getUser(token);
     const user = userData.user;
     if (!user) return jsonResponse({ error: "You need to sign in again." }, 401);
+    const limited = await rateLimit("create-topup-session", user.id, LIMITS.checkout, admin);
+    if (limited) return limited;
 
     const billing = await billingOrgFor(admin, user.id);
     if (!billing.ok) return billing.response;

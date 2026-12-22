@@ -1,4 +1,5 @@
 import { jsonResponse, preflight } from "../_shared/http.ts";
+import { LIMITS, rateLimit } from "../_shared/rate-limit.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import {
@@ -27,6 +28,8 @@ Deno.serve(withOps("create-checkout-session", async (req) => {
     const { data: userData } = await admin.auth.getUser(token);
     const user = userData.user;
     if (!user) return jsonResponse({ error: "You need to sign in again." }, 401);
+    const limited = await rateLimit("create-checkout-session", user.id, LIMITS.checkout, admin);
+    if (limited) return limited;
 
     // The subscription belongs to the ORGANIZATION, not to whoever opened the
     // screen. For a founder these are the same id; for an invited admin they

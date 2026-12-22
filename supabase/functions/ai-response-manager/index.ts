@@ -14,6 +14,7 @@
 // answering candidates halfway through the month because a credit balance ran
 // out would be worse than not having it.
 import { jsonResponse, preflight } from "../_shared/http.ts";
+import { LIMITS, rateLimit } from "../_shared/rate-limit.ts";
 import { adminClient, userClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { currentOrg } from "../_shared/org.ts";
 import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
@@ -131,6 +132,10 @@ Deno.serve(withOps("ai-response-manager", async (req) => {
 
     const userId = automated ? null : await userIdFromRequest(req);
     if (!automated && !userId) return jsonResponse({ error: "unauthorized" }, 401);
+    if (userId) {
+      const limited = await rateLimit("ai-response-manager", userId, LIMITS.aiDraft);
+      if (limited) return limited;
+    }
 
     // In automated mode every read is the service role's; there is no caller
     // whose RLS could scope it, and the organization comes from the job.

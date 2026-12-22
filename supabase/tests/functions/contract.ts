@@ -134,3 +134,33 @@ export function standardContract(name: string, kind: "service" | "user") {
     }
   });
 }
+
+/**
+ * B6: fills the caller's counter right up to the limit (straight through
+ * public.rate_limit_hit, as the function itself would), then expects the next
+ * real call to be refused with a friendly 429 and a Retry-After header.
+ * `max` and the 3600 s window mirror LIMITS in _shared/rate-limit.ts.
+ */
+export function rateLimitContract(
+  name: string,
+  setup: () => Promise<{ key: string; send: () => Promise<Reply>; cleanup?: () => Promise<unknown> }>,
+  max: number,
+  bucket = name,
+) {
+  test(`${name}: the ${max + 1}th call in an hour is a friendly 429`, async () => {
+    const { key, send, cleanup } = await setup();
+    try {
+      for (let i = 0; i < max; i++) {
+        const { error } = await service.rpc("rate_limit_hit", { p_bucket: bucket, p_key: key, p_limit: max, p_window_seconds: 3600 });
+        expect(error).toBeNull();
+      }
+      const res = await send();
+      expect(res.status).toBe(429);
+      expect(res.body?.error).toBe("rate_limited");
+      expect(res.body?.message_ar).toBeTruthy();
+      expect(Number(res.headers.get("retry-after"))).toBeGreaterThan(0);
+    } finally {
+      await cleanup?.();
+    }
+  });
+}

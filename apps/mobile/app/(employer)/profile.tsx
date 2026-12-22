@@ -17,6 +17,7 @@ import { LanguageSwitcher } from "../../src/i18n/LanguageSwitcher";
 import { ThemeSwitcher } from "../../src/theme/ThemeSwitcher";
 import { DesignLab } from "../../src/theme/DesignLab";
 import { useI18n } from "../../src/i18n/useI18n";
+import { SignOutEverywhereButton } from "../../src/auth/SignOutEverywhereButton";
 import { accountManagerMailto, ACCOUNT_MANAGER_EMAIL, LINKS, openInApp, openMail } from "../../src/lib/links";
 import { useSubscription } from "../../src/billing/useSubscription";
 import { useOrganization } from "../../src/employer/useOrganization";
@@ -263,6 +264,7 @@ export default function EmployerProfile() {
           <SectionCard label="Account" icon="person">
             <View style={{ gap: t.spacing.ms }}>
               <Button label="Sign out" icon="signout" variant="secondary" onPress={signOut} />
+              <SignOutEverywhereButton />
               <Button label="Delete account" icon="trash" variant="destructive" onPress={confirmDelete} />
             </View>
           </SectionCard>
