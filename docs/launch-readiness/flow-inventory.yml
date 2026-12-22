@@ -396,6 +396,9 @@ tables:
   "job_seeker_skills":
     - supabase/tests/rls-matrix.integration.test.ts
     - supabase/tests/profiles.integration.test.ts
+  "job_search":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/job-search.integration.test.ts
   "job_skills":
     - supabase/tests/rls-matrix.integration.test.ts
   "jobs":
@@ -451,6 +454,9 @@ tables:
     - supabase/tests/rls-matrix.integration.test.ts
   "saved_searches":
     - supabase/tests/rls-matrix.integration.test.ts
+  "search_aliases":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/job-search.integration.test.ts
   "skills":
     - supabase/tests/rls-matrix.integration.test.ts
     - supabase/tests/cv-match.integration.test.ts
