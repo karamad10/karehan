@@ -32,7 +32,7 @@ export default function ForgotPasswordScreen() {
         <LanguageSwitcher />
         <AuthNotice
           title="Check your email"
-          body="We sent a password reset link if that account exists."
+          body="We sent a password reset link if that account exists. Check your inbox and spam folder."
         />
       </Screen>
     );

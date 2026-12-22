@@ -11,7 +11,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
       intro="Enter the email you use for TalentSouq and we'll send you a link to set a password. Use this if you signed up with Google and have never set one."
     >
       <form action={sendResetAction} className="space-y-4">
-        {sent ? <AuthMessage tone="ok">If that email has an account, a link is on its way.</AuthMessage> : null}
+        {sent ? <AuthMessage tone="ok">If that email has an account, a link is on its way. Check your spam folder too.</AuthMessage> : null}
         {error === "missing" ? <AuthMessage tone="error">Enter your email address.</AuthMessage> : null}
         {error === "expired" ? <AuthMessage tone="error">That link has expired. Ask for a new one below.</AuthMessage> : null}
         <label className="block">
