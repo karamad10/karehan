@@ -54,7 +54,7 @@ Notes:
 | Response manager, reply suggestions | Draft reply | Employer sends; never automatic |
 | Response manager, acknowledgement | "We got your application" message | **Sent automatically only if a Premium employer turns on both "acknowledge applications" and auto-send.** It only confirms receipt and commits to nothing. Otherwise it waits for review |
 | CV import | Fills profile fields | Seeker reviews; "Nothing is saved until you tap Save" |
-| CV match, AI matching, weekly digest | Suggests jobs or candidates | Suggestions only. No one is rejected, hidden or ranked out by the AI |
+| CV match, AI matching, weekly digest | Suggests jobs or candidates | Suggestions only; no application is rejected or hidden. Matches are scored by our own formula and only the top few are shown. Visa status is part of the score (location and visa: 15 of 100) and is flagged for the lawyer |
 | Quick hire, parse intent, profile assist | Turns words into skills, search terms or a bio draft | The user sees and edits the result |
 
 No AI feature rejects a candidate, closes an application or changes a status.
