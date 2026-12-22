@@ -76,7 +76,7 @@ PR 8 turns this list into `flow-inventory.yml`. CI then fails if a screen, page,
 | E20 | Blocked users, report | `blocked-users` | MA, DB |
 | E21 | About | `about` | MA |
 
-## Admin site (karehan-admin.vercel.app)
+## Admin site (admin.talentsouq.it.com)
 
 | ID | Flow | Pages | Layers |
 | --- | --- | --- | --- |

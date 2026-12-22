@@ -44,14 +44,14 @@ pnpm dlx vercel env add ADMIN_PREMIUM_YEARLY_PRICE production
 pnpm dlx vercel --prod --archive=tgz
 ```
 
-Production is deployed at `https://karehan-admin.vercel.app`. Use the same env values for `preview` when testing pull requests or preview deployments.
+Production is deployed at `https://admin.talentsouq.it.com`. Use the same env values for `preview` when testing pull requests or preview deployments.
 
 ## E2E smoke tests
 
 Playwright covers admin login/access control, overview navigation, filters, and sign-out by default. Seeded mutation flows (user suspend/reactivate, job hide/unhide/close/reopen, category create/rename/delete, custom skill promote/delete) require explicit test Supabase credentials plus `ADMIN_E2E_ALLOW_MUTATIONS=1`. The broadcast send test is extra guarded because it fans out notifications; run it only in disposable staging/local data with `ADMIN_E2E_ALLOW_BROADCASTS=1`.
 
 ```bash
-ADMIN_E2E_BASE_URL=https://karehan-admin.vercel.app \
+ADMIN_E2E_BASE_URL=https://admin.talentsouq.it.com \
 ADMIN_E2E_EMAIL=<admin-email> \
 ADMIN_E2E_PASSWORD=<admin-password> \
 pnpm --filter @talentsouq/admin e2e
