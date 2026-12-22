@@ -249,7 +249,8 @@ using the app, and it updates itself when it next opens.
 
 **Steps** (about 30 minutes, on Karam's Mac, in the morning)
 
-1. The nightly backup is green (`talentsouq-monitor` → Actions).
+1. Last night's backup passed: `~/TalentSouqBackups/last-good-backup` shows today's date.
+   It runs on the Mac at 03:30 and needs Docker Desktop open that night.
 2. `git checkout feat/privacy-step-2 && git pull && git merge origin/main`, push, all checks green.
 3. `scripts/privacy-step-2.sh apply`: it repeats the check, shows a dry run (only
    `20261228090000_private_contact_columns_locked.sql` may be listed), asks, applies and verifies.
