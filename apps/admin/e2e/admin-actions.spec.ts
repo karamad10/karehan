@@ -202,6 +202,23 @@ test.describe("admin seeded action flows", () => {
     await capture(page, testInfo, "17-seeded-job-reopened");
   });
 
+  test("a job that sets a gender preference waits on the review list until marked OK", async ({ page }, testInfo) => {
+    const { error } = await e2eDb().from("jobs").update({ gender_preference: "male" }).eq("id", seeded.jobId);
+    if (error) throw error;
+
+    await page.goto(`/jobs?review=true&q=${encodeURIComponent(seeded.jobTitle)}`);
+    const row = await rowByText(page, seeded.jobTitle);
+    await expect(row.getByText("To review", { exact: true })).toBeVisible();
+    await expect(row.getByText("Gender")).toBeVisible();
+    await capture(page, testInfo, "17b-seeded-job-to-review");
+
+    await row.getByRole("button", { name: "OK, reviewed" }).click();
+    await expect(page.locator("tbody tr").filter({ hasText: seeded.jobTitle })).toHaveCount(0);
+
+    const { data } = await e2eDb().from("jobs").select("criteria_reviewed_at").eq("id", seeded.jobId).single();
+    expect(data?.criteria_reviewed_at).toBeTruthy();
+  });
+
   test("creates renames and deletes a category", async ({ page }, testInfo) => {
     await page.getByRole("link", { name: /^Skills & categories/ }).click();
     await page.getByPlaceholder("New category").fill(seeded.categoryName);

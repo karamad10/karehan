@@ -1898,6 +1898,9 @@ export type Database = {
           category: string | null
           client_company_id: string | null
           created_at: string
+          criteria_flags: string[]
+          criteria_reviewed_at: string | null
+          criteria_reviewed_by: string | null
           description: string
           description_ar: string | null
           designation: string | null
@@ -1940,6 +1943,9 @@ export type Database = {
           category?: string | null
           client_company_id?: string | null
           created_at?: string
+          criteria_flags?: string[]
+          criteria_reviewed_at?: string | null
+          criteria_reviewed_by?: string | null
           description: string
           description_ar?: string | null
           designation?: string | null
@@ -1982,6 +1988,9 @@ export type Database = {
           category?: string | null
           client_company_id?: string | null
           created_at?: string
+          criteria_flags?: string[]
+          criteria_reviewed_at?: string | null
+          criteria_reviewed_by?: string | null
           description?: string
           description_ar?: string | null
           designation?: string | null

@@ -20,3 +20,18 @@ export async function setJobStatus(formData: FormData) {
   await supabaseAdmin(actor.audit).from("jobs").update({ status: status as "active" | "paused" | "closed" }).eq("id", id);
   revalidatePath("/", "layout");
 }
+
+/**
+ * B5 (Q6): an admin has looked at a job that sets or mentions gender,
+ * nationality, age or another protected criterion, and it can stay. The job
+ * comes back to the list by itself if the employer adds a new one.
+ */
+export async function markCriteriaReviewed(formData: FormData) {
+  const actor = await requireAdmin("operations");
+  const id = String(formData.get("id"));
+  await supabaseAdmin(actor.audit)
+    .from("jobs")
+    .update({ criteria_reviewed_at: new Date().toISOString(), criteria_reviewed_by: actor.id })
+    .eq("id", id);
+  revalidatePath("/", "layout");
+}
