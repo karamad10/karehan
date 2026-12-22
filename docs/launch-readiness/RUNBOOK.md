@@ -1,0 +1,162 @@
+# TalentSouq runbook
+
+What to do when something goes wrong in production. Each section is a short
+list of steps. Do them in order, then write one line in the Notion Tasks
+database saying what happened and what you did.
+
+**Where things live**
+
+| Thing | Where |
+|---|---|
+| Admin site | https://karehan-admin.vercel.app (Vercel project `karehan-admin`) |
+| Public website | https://talentsouq.it.com (repo `talentSouq`, Vercel) |
+| Database, auth, edge functions | Supabase project `mosozzwqubqrbarrpijn` |
+| Mobile app updates | Expo project `ba84af4d-35a9-4804-b698-1b7c4d4dee7a`, channel `production` |
+| Payments | Stripe |
+| Email | Resend (domain talentsouq.it.com) |
+| AI | Anthropic (matching text), Voyage (embeddings) |
+
+Supabase CLI commands below are run from the repo root. They need the project
+to be linked (`npx -y supabase@2.116.0 link --project-ref mosozzwqubqrbarrpijn`).
+
+---
+
+## 1. Turn on maintenance mode
+
+Use this when the app is broken for everyone and you need time to fix it. Users
+see a "we'll be right back" screen instead of errors. The website shows a banner.
+
+1. Admin site → **Health** → **Maintenance mode**.
+2. Write a short message in English and Arabic (optional; there is a default).
+3. Click **Turn maintenance on**. The app checks on launch and when it comes
+   back to the foreground, so it takes effect within about a minute.
+4. When fixed: **Turn maintenance off**. Users tap "Try again" or reopen the app.
+
+If the admin site itself is down:
+
+```
+npx -y supabase@2.116.0 db query --linked "update app_settings set value = jsonb_set(value, '{enabled}', 'true') where key = 'maintenance';"
+```
+
+(`'false'` to turn it off again.) Every change is listed under **Health → Switch history**.
+
+## 2. Force everyone to update the app
+
+Use this when an old store build has a serious bug and a fixed build is
+**already live in both stores**.
+
+1. Check the fixed version is downloadable from the App Store and Google Play.
+   Raising the minimum before that locks people out with nothing to install.
+2. Admin site → **Health** → **App versions**. Set the minimum iOS and Android
+   versions to the fixed build's version (app.json `version`, e.g. `1.0.1`).
+3. **Save versions**. Older builds now show "Update required" with a store link.
+
+To only nudge (users can skip), raise **latest** instead of **minimum**.
+
+## 3. Roll back a bad OTA update
+
+OTAs go out to 10% first (`scripts/ota.sh publish`). If crashes go up:
+
+```
+scripts/ota.sh rollback
+```
+
+- If the update was still at 10%, the rollout is cancelled.
+- If it was already at 100%, the previous update is republished on top.
+
+Phones pick up the change the next time the app starts. Check with
+`scripts/ota.sh status`. As a last resort, send everyone back to the code that
+shipped inside their store build:
+
+```
+cd apps/mobile && npx -y eas-cli@23.1.0 update:roll-back-to-embedded --channel production --non-interactive
+```
+
+## 4. Roll back the admin site or website
+
+Vercel keeps every deployment. In the Vercel dashboard: project → **Deployments**
+→ the last good one → **⋯ → Promote to Production** (instant). Then revert the
+bad commit on `main` so the next push doesn't bring it back.
+
+## 5. Undo a bad database migration
+
+Migrations can't be "un-run" automatically. Write a new migration that reverses
+the change, test it locally (`npx -y supabase@2.116.0 db reset --local`), and
+deploy it with `scripts/deploy.sh`. If data was lost, see section 6.
+
+If the app is broken meanwhile, turn on maintenance mode first (section 1).
+
+## 6. Restore the database from a backup
+
+Do this only if data is actually lost or corrupted. Turn on maintenance mode first.
+
+- **Supabase's own backups:** Supabase dashboard → project → **Database →
+  Backups**. What is available depends on the plan; restoring replaces the whole
+  database and takes the project offline for a few minutes.
+- **Our nightly backup on Karam's Mac (PR 11):** the restore steps are in
+  `docs/launch-readiness/BACKUPS.md` once that is set up. Restore into the local
+  stack first, check it, then copy back only what was lost.
+
+## 7. A secret key has leaked
+
+Signs: a key appears in a commit, a screenshot, a chat, or the secret-scan CI
+job fails. Rotate first, investigate after. For each key: make a new one,
+put it everywhere it is used, then delete the old one.
+
+| Key | Make a new one in | Then update |
+|---|---|---|
+| Supabase service role / secret key | Supabase → Settings → API keys | Vercel `karehan-admin` env `SUPABASE_SERVICE_ROLE_KEY`; redeploy. Edge functions get it automatically. |
+| Supabase anon / publishable key | Supabase → Settings → API keys | Vercel envs (admin and website), mobile EAS env `production`, then a store build or OTA |
+| Stripe secret key | Stripe → Developers → API keys (roll) | `npx -y supabase@2.116.0 secrets set STRIPE_SECRET_KEY=...` |
+| Stripe webhook secret | Stripe → Webhooks → endpoint → roll secret | `secrets set STRIPE_WEBHOOK_SECRET=...` |
+| Resend API key | Resend → API keys | `secrets set RESEND_API_KEY=...` |
+| Resend webhook secret | Resend → Webhooks | `secrets set RESEND_WEBHOOK_SECRET=...` |
+| Anthropic key | console.anthropic.com → API keys | `secrets set ANTHROPIC_API_KEY=...` |
+| Voyage key | Voyage dashboard → API keys | `secrets set VOYAGEAI_API_KEY=...` |
+| Google Play service account | Google Cloud → IAM → service account → keys | replace `apps/mobile/google-play-service-account.json` (never committed) |
+
+**Never** regenerate the Android upload keystore in EAS. It is tied to the Play
+listing and can't be replaced from our side.
+
+After rotating, check the provider's logs for use of the old key between the
+leak and the rotation.
+
+## 8. Stripe is down or payments fail
+
+- Check https://status.stripe.com.
+- Nothing to switch off: employers who can't pay keep their current plan; the
+  webhook retries for 3 days once Stripe recovers.
+- If our webhook is failing (Stripe → Webhooks shows errors), look at the
+  `stripe-webhook` function logs in Supabase → Edge Functions → Logs.
+
+## 9. Email is not arriving
+
+- Check https://resend-status.com and the Resend dashboard → Emails for bounces.
+- Sign-up and password emails come from Supabase Auth via Resend SMTP. If
+  Resend is down, people can't confirm accounts; post a notice with maintenance
+  mode's message if it lasts more than an hour.
+- If the domain shows as unverified in Resend, a DNS record changed. Re-add the
+  records Resend lists.
+
+## 10. AI matching is failing or costs spike
+
+- Admin site → **Costs** shows spend per day.
+- Admin site → **Settings** → turn off **CV Match for job seekers** and
+  **Quick Hire for employers** (both call the AI).
+- Pause the weekly AI match job (it runs on a schedule, not from a switch):
+
+  ```
+  npx -y supabase@2.116.0 db query --linked "select cron.alter_job(jobid, active := false) from cron.job where jobname = 'ai-weekly-match';"
+  ```
+
+  `active := true` turns it back on.
+- To stop **every** AI call at once, delete the key in the Anthropic or Voyage
+  dashboard. AI features then return an error until a new
+  key is set (section 7).
+- Check the provider dashboards (Anthropic, Voyage) for the monthly spend limit.
+
+## 11. The admin site or website is down
+
+1. Check https://www.vercel-status.com and https://status.supabase.com.
+2. Vercel dashboard → project → latest deployment → logs.
+3. If the last deploy caused it, roll back (section 4).
