@@ -1,3 +1,4 @@
+import { safeNext } from "../lib/safeNext";
 import { expect, test } from "./support/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminE2EEnv, supabaseAdminForE2E } from "./support/supabase";
@@ -36,6 +37,14 @@ test.describe("two-factor login", () => {
     await page.goto("/users");
     await expect(page).toHaveURL(/\/users/);
   });
+});
+
+test("a sign-in link can only lead to a page of this site", () => {
+  const at = "https://admin.example.com/auth/callback";
+  for (const bad of ["https://evil.com", "//evil.com", "/\\evil.com", "/.//evil.com", "/a/..//evil.com", "javascript:alert(1)", "", null]) {
+    expect(safeNext(bad, at).href, String(bad)).toBe("https://admin.example.com/set-password");
+  }
+  expect(safeNext("/employer?tab=jobs", at).href).toBe("https://admin.example.com/employer?tab=jobs");
 });
 
 test.describe("setup and roles", () => {
