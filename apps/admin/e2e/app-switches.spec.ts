@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "./support/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminE2EEnv, supabaseAdminForE2E } from "./support/supabase";
+import { passTwoFactor } from "./support/auth";
 
 /**
  * AD-switches: the admin turns maintenance mode on/off and changes the minimum and latest app versions.
@@ -16,6 +17,7 @@ async function login(page: Page) {
   await page.getByPlaceholder("Email").fill(email!);
   await page.getByPlaceholder("Password").fill(password!);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await passTwoFactor(page);
   await expect(page.getByRole("heading", { name: "Needs your attention" })).toBeVisible({ timeout: 15_000 }); // Home runs heavy aggregates
 }
 

@@ -29,7 +29,7 @@ const maintenanceSchema = z.object({
 });
 
 export async function saveMaintenance(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("owner");
   const parsed = maintenanceSchema.safeParse({
     enabled: formData.get("enabled"),
     confirm: formData.get("confirm") ?? undefined,
@@ -56,7 +56,7 @@ export async function saveMaintenance(formData: FormData) {
 const PLATFORM_FIELDS = ["min_ios", "latest_ios", "min_android", "latest_android"] as const;
 
 export async function saveAppVersions(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("owner");
   const values = Object.fromEntries(
     PLATFORM_FIELDS.map((f) => [f, String(formData.get(f) ?? "").trim()]),
   ) as Record<(typeof PLATFORM_FIELDS)[number], string>;

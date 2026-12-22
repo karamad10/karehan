@@ -17,7 +17,7 @@ type Search = { marked?: string; asked?: string; deleted?: string; jobs?: string
  * red button deletes all of them for good.
  */
 export default async function TestDataPage({ searchParams }: { searchParams: Promise<Search> }) {
-  await requireAdmin();
+  await requireAdmin("owner");
   const sp = await searchParams;
   const db = supabaseAdmin();
 

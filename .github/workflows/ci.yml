@@ -94,6 +94,8 @@ jobs:
         env:
           ADMIN_E2E_EMAIL: test-admin-01@talentsouq.test
           ADMIN_E2E_PASSWORD: TestData!2026
+          # Test-only authenticator secret seeded for test-admin-01 (supabase/seed.sql).
+          ADMIN_E2E_TOTP_SECRET: JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
           ADMIN_E2E_ALLOW_MUTATIONS: "1"
           ADMIN_E2E_ALLOW_BROADCASTS: "1"
       - name: No service key in the admin site's browser code

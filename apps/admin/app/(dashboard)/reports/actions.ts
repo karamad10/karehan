@@ -33,7 +33,7 @@ function refresh() {
 
 /** Remove the reported content: hide a post or job, delete a message. */
 export async function removeContent(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("operations");
   const { targetType, targetId } = read(formData);
   const db = supabaseAdmin();
   const reason = "Removed after a report";
@@ -52,7 +52,7 @@ export async function removeContent(formData: FormData) {
 
 /** Suspend the person responsible. They're signed out of the app's content. */
 export async function suspendUser(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("operations");
   const { targetType, targetId, targetUserId } = read(formData);
   if (!targetUserId) return;
   await supabaseAdmin().from("profiles").update({ status: "suspended" }).eq("id", targetUserId);
@@ -63,7 +63,7 @@ export async function suspendUser(formData: FormData) {
 
 /** Nothing wrong: close the report without action. */
 export async function dismissReport(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("operations");
   const { targetType, targetId } = read(formData);
   await closeReports(targetType, targetId, "dismissed", "No action needed");
   refresh();

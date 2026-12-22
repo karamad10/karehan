@@ -46,3 +46,15 @@ it("service role can suspend a user; broadcast notifications stay owner-only", a
   const { data: bLeak } = await b.client.from("notifications").select("id").eq("user_id", a.id);
   expect(bLeak ?? []).toEqual([]);
 });
+
+it("nobody can give themselves an admin role (B2)", async () => {
+  const u = await makeUser("job_seeker");
+  await u.client.from("profiles").update({ admin_role: "owner" }).eq("id", u.id);
+  const service = createClient(URL, SERVICE, wsOpts);
+  const { data: row } = await service.from("profiles").select("role, admin_role").eq("id", u.id).single();
+  expect(row).toEqual({ role: "job_seeker", admin_role: null });
+  // The service role (admin server) can set it.
+  await service.from("profiles").update({ admin_role: "viewer" }).eq("id", u.id);
+  const { data: after } = await service.from("profiles").select("admin_role").eq("id", u.id).single();
+  expect(after!.admin_role).toBe("viewer");
+});

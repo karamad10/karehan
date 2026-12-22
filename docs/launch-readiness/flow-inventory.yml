@@ -203,6 +203,10 @@ admin_pages:
     - apps/admin/e2e/app-switches.spec.ts
     - apps/admin/e2e/employer-console.spec.ts
     - apps/admin/e2e/test-data.spec.ts
+  "/login/setup-2fa":
+    - apps/admin/e2e/admin-security.spec.ts
+  "/login/verify":
+    - apps/admin/e2e/admin-security.spec.ts
   "/privacy":
     - apps/admin/e2e/public-pages.spec.ts
   "/reports":

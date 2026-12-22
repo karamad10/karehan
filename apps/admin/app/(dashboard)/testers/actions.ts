@@ -8,7 +8,7 @@ const STORES = new Set(["play", "testflight", "both"]);
 
 /** Add testers from a pasted list (one per line, or comma separated). Existing emails keep their date. */
 export async function addTesters(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("owner");
   const store = String(formData.get("store") ?? "play");
   const emails = [
     ...new Set(
@@ -31,7 +31,7 @@ export async function addTesters(formData: FormData) {
 }
 
 export async function removeTester(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("owner");
   const email = String(formData.get("email") ?? "");
   if (!email) return;
   await supabaseAdmin().from("beta_testers").delete().eq("email", email);

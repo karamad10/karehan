@@ -169,3 +169,36 @@ leak and the rotation.
 1. Check https://www.vercel-status.com and https://status.supabase.com.
 2. Vercel dashboard → project → latest deployment → logs.
 3. If the last deploy caused it, roll back (section 4).
+
+## 12. Admin login: lost phone, new admin, change a role
+
+The admin site asks for a password **and** a 6-digit code from an
+authenticator app (Google Authenticator, Microsoft Authenticator, 1Password).
+
+**An admin lost their phone (or deleted the app)**
+
+1. Supabase dashboard → Authentication → Users → find the admin → *Factors* →
+   delete their authenticator. Or with SQL:
+   `delete from auth.mfa_factors where user_id = (select id from auth.users where email = 'NAME@EXAMPLE.COM');`
+2. Tell them to sign in again. The admin site shows "Protect your admin login"
+   with a new QR code to scan.
+3. Do this only after confirming it's really them (phone call). A reset with
+   only an email request is how accounts get stolen.
+
+**Add an admin**
+
+1. They sign up normally (any role), then:
+   `update public.profiles set role = 'admin', admin_role = 'operations' where email = 'NAME@EXAMPLE.COM';`
+   (run as the service role: Supabase SQL editor or `npx -y supabase@2 db query --linked`).
+2. On first sign-in they set up their authenticator.
+
+**Roles** (`profiles.admin_role`)
+
+| Role | Can |
+|---|---|
+| `owner` | everything: app settings, maintenance mode, versions, announcements, testers, test data, running costs |
+| `operations` | people, jobs, reports, skills (hide, suspend, verify, review) |
+| `viewer` | open the moderation and insights pages, change nothing |
+
+Change a role: `update public.profiles set admin_role = 'viewer' where email = 'NAME@EXAMPLE.COM';`
+Remove an admin: set `role` back to `job_seeker` or `employer` and `admin_role = null`.

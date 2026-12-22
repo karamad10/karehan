@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/requireAdmin";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export async function setJobHidden(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("operations");
   const id = String(formData.get("id"));
   const hidden = String(formData.get("hidden")) === "true";
   const reason = String(formData.get("reason") ?? "") || null;
@@ -13,7 +13,7 @@ export async function setJobHidden(formData: FormData) {
 }
 
 export async function setJobStatus(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("operations");
   const id = String(formData.get("id"));
   const status = String(formData.get("status"));
   if (!["active", "paused", "closed"].includes(status)) return;

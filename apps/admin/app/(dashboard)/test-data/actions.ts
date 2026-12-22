@@ -16,7 +16,7 @@ function refresh() {
 
 /** Mark or unmark one account (Users page and this page). Admin accounts can never be marked. */
 export async function setTestAccount(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("owner");
   const id = String(formData.get("id") ?? "");
   const mark = formData.get("mark") === "true";
   if (!id) return;
@@ -30,7 +30,7 @@ export async function setTestAccount(formData: FormData) {
 
 /** Mark many accounts at once from a pasted list of emails (one per line, or comma separated). */
 export async function markEmails(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("owner");
   const emails = String(formData.get("emails") ?? "")
     .split(/[\s,;]+/)
     .map((e) => e.trim().toLowerCase())
@@ -48,7 +48,7 @@ export async function markEmails(formData: FormData) {
 
 /** Mark or unmark a single job (for a test post on a real account). */
 export async function setTestJob(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("owner");
   const id = String(formData.get("id") ?? "");
   const mark = formData.get("mark") === "true";
   if (!id) return;
@@ -80,7 +80,7 @@ async function removeFolder(bucket: string, prefix: string): Promise<number> {
  * then the deleted accounts' uploaded files. Cannot be undone.
  */
 export async function purgeTestData(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("owner");
   if (String(formData.get("confirm") ?? "").trim() !== CONFIRM_WORD) redirect("/test-data?error=confirm");
 
   const { data, error } = await supabaseAdmin().rpc("purge_test_data");

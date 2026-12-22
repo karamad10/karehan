@@ -7,7 +7,7 @@ import { DEFAULT_MATCH_WEIGHTS, FeatureSwitches, MatchWeights, Switch, type Phas
 import { JOB_MATCH_SETTING_KEYS, JobMatchEmails, jobMatchSettingsFrom, type JobMatchEmailWeek } from "./JobMatchEmails";
 
 export default async function SettingsPage() {
-  await requireAdmin();
+  await requireAdmin("owner");
   const db = supabaseAdmin();
   const [{ data: genderSetting }, { data: phase2Rows }, { data: jobMatchRows }, { data: jobMatchWeeks }] = await Promise.all([
     db.from("app_settings").select("value").eq("key", "gender_preference_enabled").maybeSingle(),

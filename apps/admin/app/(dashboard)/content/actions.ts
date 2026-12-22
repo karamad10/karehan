@@ -6,7 +6,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 const norm = (s: string) => s.trim().toLowerCase();
 
 export async function createCategory(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("operations");
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
   await supabaseAdmin().from("job_categories").insert({ name, name_normalized: norm(name) });
@@ -14,7 +14,7 @@ export async function createCategory(formData: FormData) {
 }
 
 export async function renameCategory(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("operations");
   const id = String(formData.get("id"));
   const name = String(formData.get("name") ?? "").trim();
   if (!name) return;
@@ -23,7 +23,7 @@ export async function renameCategory(formData: FormData) {
 }
 
 export async function deleteCategory(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("operations");
   const db = supabaseAdmin();
   const id = String(formData.get("id"));
   const { data: cat } = await db.from("job_categories").select("name").eq("id", id).single<{ name: string }>();
@@ -35,13 +35,13 @@ export async function deleteCategory(formData: FormData) {
 }
 
 export async function promoteSkill(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("operations");
   await supabaseAdmin().from("skills").update({ is_custom: false }).eq("id", String(formData.get("id")));
   revalidatePath("/", "layout");
 }
 
 export async function deleteSkill(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("operations");
   const db = supabaseAdmin();
   const id = String(formData.get("id"));
   const { count } = await db.from("job_seeker_skills").select("*", { count: "exact", head: true }).eq("skill_id", id);

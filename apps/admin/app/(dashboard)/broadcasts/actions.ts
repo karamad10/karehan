@@ -12,7 +12,7 @@ const schema = z.object({
 });
 
 export async function sendBroadcast(formData: FormData) {
-  const admin = await requireAdmin();
+  const admin = await requireAdmin("owner");
   const parsed = schema.safeParse({
     title: formData.get("title"), body: formData.get("body"), segment: formData.get("segment"),
   });

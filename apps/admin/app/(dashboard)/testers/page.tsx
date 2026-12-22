@@ -38,7 +38,7 @@ function ago(s: string | null) {
  * by email) to show who has actually signed up and used the app.
  */
 export default async function TestersPage({ searchParams }: { searchParams: Promise<Search> }) {
-  await requireAdmin();
+  await requireAdmin("owner");
   const sp = await searchParams;
   const { data, error } = await supabaseAdmin().rpc("admin_beta_testers");
   const testers = (data ?? []) as unknown as Tester[];
