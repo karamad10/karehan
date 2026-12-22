@@ -15,6 +15,15 @@ database saying what happened and what you did.
 | Payments | Stripe |
 | Email | Resend (domain talentsouq.it.com) |
 | AI | Anthropic (matching text), Voyage (embeddings) |
+| Alerts | Public repo `karamad10/talentsouq-monitor` (GitHub Actions, every 10 min), sending email and ntfy push |
+| Failure log | Table `ops_events` (last 30 days); summary at the `ops-health` edge function |
+
+**When an alert arrives**
+
+1. The alert names the failing check. Match it to a section below.
+2. To see what the edge functions logged: `select created_at, source, message, detail from ops_events order by id desc limit 20;`
+3. "Jobs have no match data": run the backfill (section *AI costs* has the SQL pattern; the body is `{"backfill":true}` to `app.ai_embed_url`).
+4. After fixing, the monitor sends a "Recovered" message within 10–20 minutes.
 
 Supabase CLI commands below are run from the repo root. They need the project
 to be linked (`npx -y supabase@2.116.0 link --project-ref mosozzwqubqrbarrpijn`).

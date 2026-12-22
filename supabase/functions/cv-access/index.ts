@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { jsonResponse, preflight } from "../_shared/http.ts";
+import { withOps } from "../_shared/ops.ts";
 
 /**
  * Mint a signed URL for a candidate's CV, charging one `cv_view` credit.
@@ -26,7 +27,7 @@ import { jsonResponse, preflight } from "../_shared/http.ts";
  * Every response is now JSON `{ error }` — plain text bodies are why the client
  * could not show a reason even though it looks for one.
  */
-Deno.serve(async (req) => {
+Deno.serve(withOps("cv-access", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
@@ -111,4 +112,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return jsonResponse({ error: e instanceof Error ? e.message : String(e) }, 500);
   }
-});
+}));

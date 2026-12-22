@@ -4,8 +4,9 @@
 // the shared runMatchForUser (also used by the on-demand ai-run-match).
 import { adminClient, isServiceRoleRequest } from "../_shared/supabase.ts";
 import { runMatchForUser } from "../_shared/match.ts";
+import { withOps } from "../_shared/ops.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("ai-weekly-match", async (req) => {
   try {
     // Fails CLOSED. See isServiceRoleRequest(): the old `if (secret && ...)`
     // guard disappeared entirely whenever AI_MATCH_SECRET was unset.
@@ -42,4 +43,4 @@ Deno.serve(async (req) => {
     console.error("ai-weekly-match", e);
     return new Response(String(e), { status: 500 });
   }
-});
+}));

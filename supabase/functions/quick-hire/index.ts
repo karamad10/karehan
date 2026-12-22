@@ -14,6 +14,7 @@ import { currentOrg } from "../_shared/org.ts";
 import { callClaude, CV_MODEL } from "../_shared/ai.ts";
 import { phase2Settings } from "../_shared/settings.ts";
 import { normalizeSkill, scoreMatch, type ExperienceLevel, type MatchTarget, type VisaStatus } from "../_shared/match-score.ts";
+import { withOps } from "../_shared/ops.ts";
 
 const MAX_RESULTS = 50;
 const MAX_CANDIDATES = 1000;
@@ -87,7 +88,7 @@ const num = (v: unknown): number | null => {
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("quick-hire", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
@@ -219,4 +220,4 @@ Deno.serve(async (req) => {
     console.error("quick-hire", e);
     return jsonResponse({ error: "server_error" }, 500);
   }
-});
+}));

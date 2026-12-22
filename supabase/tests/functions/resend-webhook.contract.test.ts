@@ -23,4 +23,15 @@ describeStack("resend-webhook", () => {
   test("a signed event is accepted", async () => {
     expect((await call("resend-webhook", { raw: body, headers: svixHeaders(body) })).status).toBe(200);
   });
+
+  test("a signed bounce is logged for the monitor, without the address", async () => {
+    const id = `contract-bounce-${Date.now()}`;
+    const bounce = JSON.stringify({ type: "email.bounced", created_at: new Date().toISOString(), data: { email_id: id, to: ["x@talentsouq.test"] } });
+    expect((await call("resend-webhook", { raw: bounce, headers: svixHeaders(bounce) })).status).toBe(200);
+    const { data } = await service.from("ops_events").select("*").eq("source", "resend").contains("detail", { email_id: id });
+    expect(data).toHaveLength(1);
+    expect(data![0]).toMatchObject({ level: "warn", message: "email.bounced" });
+    expect(JSON.stringify(data![0])).not.toContain("talentsouq.test");
+    await service.from("ops_events").delete().eq("id", data![0].id);
+  });
 });

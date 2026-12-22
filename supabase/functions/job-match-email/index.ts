@@ -32,6 +32,7 @@ import {
   type LocationPrefs,
 } from "../_shared/job-match-email.ts";
 import { providerUrl } from "../_shared/providers.ts";
+import { withOps } from "../_shared/ops.ts";
 
 /** Seekers per invocation: well inside the function time limit (~0.5 s each). */
 const PAGE = 100;
@@ -278,7 +279,7 @@ async function sendOnce(apiKey: string, to: string, mail: { subject: string; htm
   return (body?.id as string) ?? null;
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("job-match-email", async (req) => {
   try {
     if (!isServiceRoleRequest(req, { header: "x-ai-match-secret", env: "AI_MATCH_SECRET" })) {
       return new Response("unauthorized", { status: 401 });
@@ -463,4 +464,4 @@ Deno.serve(async (req) => {
     console.error("job-match-email", e);
     return new Response(String(e), { status: 500 });
   }
-});
+}));

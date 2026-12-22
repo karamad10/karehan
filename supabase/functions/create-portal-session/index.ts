@@ -4,13 +4,14 @@ import Stripe from "https://esm.sh/stripe@17?target=deno";
 import { billingReturnUrl } from "../_shared/billing.ts";
 import { billingOrgFor } from "../_shared/org.ts";
 import { stripeHostOptions } from "../_shared/providers.ts";
+import { withOps } from "../_shared/ops.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
   ...stripeHostOptions(),
 });
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("create-portal-session", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
   try {
@@ -44,4 +45,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return jsonResponse({ error: String(e) }, 500);
   }
-});
+}));

@@ -14,6 +14,7 @@ import { jsonResponse, preflight } from "../_shared/http.ts";
 import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { callClaude, CV_MODEL } from "../_shared/ai.ts";
 import { cvContent, UnsupportedFormat } from "../_shared/cv-read.ts";
+import { withOps } from "../_shared/ops.ts";
 
 const DAILY_READS = 10;
 
@@ -180,7 +181,7 @@ function cleanDraft(raw: Record<string, unknown>): ImportDraft {
 
 // ── handler ─────────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("cv-import", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
@@ -265,4 +266,4 @@ Deno.serve(async (req) => {
     console.error("cv-import", e);
     return jsonResponse({ error: "server_error" }, 500);
   }
-});
+}));

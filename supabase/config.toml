@@ -446,3 +446,7 @@ verify_jwt = false
 # Resend authenticates with its Svix signature, not a Supabase JWT.
 [functions.resend-webhook]
 verify_jwt = false
+
+# The external monitor authenticates with x-monitor-secret, not a Supabase JWT.
+[functions.ops-health]
+verify_jwt = false

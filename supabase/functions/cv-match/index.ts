@@ -26,6 +26,7 @@ import {
   type MatchWeights,
   type VisaStatus,
 } from "../_shared/match-score.ts";
+import { withOps } from "../_shared/ops.ts";
 
 /** CV reads per seeker per 24 hours. A re-rank costs nothing and is not counted. */
 const DAILY_READS = 10;
@@ -278,7 +279,7 @@ async function rankJobs(req: Request, userId: string, profile: CvProfile, weight
 
 // ── handler ─────────────────────────────────────────────────────────────────
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("cv-match", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
@@ -388,4 +389,4 @@ Deno.serve(async (req) => {
     console.error("cv-match", e);
     return jsonResponse({ error: "server_error" }, 500);
   }
-});
+}));

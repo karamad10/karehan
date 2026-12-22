@@ -7,11 +7,12 @@
 //           in an email, and a GET that unsubscribed would silently switch
 //           people off. It opens the website page, where one tap confirms.
 import { adminClient } from "../_shared/supabase.ts";
+import { withOps } from "../_shared/ops.ts";
 
 const SITE = (Deno.env.get("PUBLIC_SITE_URL") ?? "https://talentsouq.it.com").replace(/\/$/, "");
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("email-unsubscribe", async (req) => {
   const token = new URL(req.url).searchParams.get("t") ?? "";
   const valid = UUID.test(token);
 
@@ -30,4 +31,4 @@ Deno.serve(async (req) => {
     ok = data === true;
   }
   return new Response(ok ? "unsubscribed" : "unknown link", { status: ok ? 200 : 404 });
-});
+}));

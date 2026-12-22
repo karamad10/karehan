@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import { billingOrgFor } from "../_shared/org.ts";
 import { stripeHostOptions } from "../_shared/providers.ts";
+import { withOps } from "../_shared/ops.ts";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   httpClient: Stripe.createFetchHttpClient(),
@@ -25,7 +26,7 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
  * disable cancellation and point the app's cancel action here — see
  * docs/specs/subscription-bundles.md.
  */
-Deno.serve(async (req) => {
+Deno.serve(withOps("cancel-subscription", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
   try {
@@ -77,4 +78,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return jsonResponse({ error: String(e) }, 500);
   }
-});
+}));

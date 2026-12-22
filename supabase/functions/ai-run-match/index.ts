@@ -4,6 +4,7 @@
 import { jsonResponse, preflight } from "../_shared/http.ts";
 import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { runMatchForUser } from "../_shared/match.ts";
+import { withOps } from "../_shared/ops.ts";
 
 /**
  * How long before a manual run may be repeated.
@@ -19,7 +20,7 @@ const COOLDOWN_MS: Record<"seeker" | "employer", number> = {
   employer: 6 * 60 * 60 * 1000,
 };
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("ai-run-match", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
@@ -79,4 +80,4 @@ Deno.serve(async (req) => {
     console.error("ai-run-match", e);
     return jsonResponse({ error: String(e) }, 500);
   }
-});
+}));

@@ -8,6 +8,7 @@
 import { jsonResponse, preflight } from "../_shared/http.ts";
 import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { callClaude, embed, CHEAP_MODEL } from "../_shared/ai.ts";
+import { withOps } from "../_shared/ops.ts";
 
 // JSON Schema for Claude structured outputs — mirrors matchIntentSchema in
 // @talentsouq/shared (kept in sync by hand; Deno functions can't import the
@@ -73,7 +74,7 @@ async function seekerContext(admin: ReturnType<typeof adminClient>, userId: stri
   return lines.join("\n");
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("ai-parse-intent", async (req) => {
   const pre = preflight(req);
   if (pre) return pre;
 
@@ -130,4 +131,4 @@ Deno.serve(async (req) => {
     console.error("ai-parse-intent", e);
     return jsonResponse({ error: String(e) }, 500);
   }
-});
+}));

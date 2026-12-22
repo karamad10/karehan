@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isServiceRoleRequest } from "../_shared/supabase.ts";
 import { providerUrl } from "../_shared/providers.ts";
+import { withOps } from "../_shared/ops.ts";
 
 const PREF_FLAG: Record<string, "app_status_updates" | "new_applicants" | "billing_alerts"> = {
   status_update: "app_status_updates",
@@ -25,7 +26,7 @@ const PREF_FLAG: Record<string, "app_status_updates" | "new_applicants" | "billi
  * `isServiceRoleRequest` needs nothing kept in sync: the trigger already sends
  * the service-role token, and the platform verifies it before this runs.
  */
-Deno.serve(async (req) => {
+Deno.serve(withOps("send-push", async (req) => {
   try {
     if (!isServiceRoleRequest(req, { header: "x-send-push-secret", env: "SEND_PUSH_SECRET" })) {
       return new Response("unauthorized", { status: 401 });
@@ -58,4 +59,4 @@ Deno.serve(async (req) => {
   } catch (e) {
     return new Response(String(e), { status: 500 });
   }
-});
+}));

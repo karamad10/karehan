@@ -3,6 +3,7 @@
 // keyed by the base64 part of RESEND_WEBHOOK_SECRET ("whsec_…"). Fails closed
 // when the secret is unset. verify_jwt = false in config.toml.
 import { adminClient } from "../_shared/supabase.ts";
+import { logOpsEvent, withOps } from "../_shared/ops.ts";
 
 const TOLERANCE_S = 5 * 60;
 
@@ -46,7 +47,7 @@ export async function verifySvix(secret: string, headers: Headers, body: string,
   });
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withOps("resend-webhook", async (req) => {
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
   const secret = Deno.env.get("RESEND_WEBHOOK_SECRET");
   if (!secret) return new Response("not configured", { status: 500 });
@@ -72,6 +73,11 @@ Deno.serve(async (req) => {
       return new Response("db error", { status: 500 });
     }
   }
+  // Bounces and complaints feed the monitor (ops-health counts them). Only the
+  // email id is kept, never the address.
+  if (event.type === "email.bounced" || event.type === "email.complained") {
+    await logOpsEvent("resend", event.type, { email_id: event.data?.email_id ?? null }, "warn");
+  }
   // Every other event (and opens of transactional mail) is acknowledged and ignored.
   return new Response("ok", { status: 200 });
-});
+}));
