@@ -12,6 +12,10 @@ runs:
     # image registry rate-limits anonymous pulls now and then.
     - name: Start local Supabase
       shell: bash
+      env:
+        # Sign-in emails go to the local test mailbox, not the production
+        # provider in config.toml (same as scripts/e2e.sh).
+        SUPABASE_AUTH_EMAIL_SMTP_ENABLED: "false"
       run: |
         for attempt in 1 2 3; do
           supabase start -x studio,imgproxy,logflare,vector,supavisor,postgres-meta && exit 0
