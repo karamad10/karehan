@@ -1,5 +1,14 @@
 import type { NextConfig } from "next";
 
+// Scripts may come only from the admin itself. 'unsafe-inline' stays because
+// Next.js starts pages with inline scripts; development also needs eval.
+const csp = [
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Apple requires the AASA to be served as application/json with no redirect.
@@ -15,6 +24,9 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: csp },
+          // Nothing here belongs in a search engine; the public site is talentsouq.it.com.
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
