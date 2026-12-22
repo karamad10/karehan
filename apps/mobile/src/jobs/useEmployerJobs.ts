@@ -1,4 +1,4 @@
-import { formatJobTitle, formatLocation } from "@talentsouq/shared";
+import { JOB_COLUMNS, formatJobTitle, formatLocation } from "@talentsouq/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
@@ -33,7 +33,7 @@ export function useEmployerJobs() {
       // are new (not yet looked at) and when the latest one came in.
       const { data } = await supabase
         .from("jobs")
-        .select("*, applications(status, created_at)")
+        .select(`${JOB_COLUMNS}, applications(status, created_at)`)
         .eq("employer_id", orgId!)
         .order("created_at", { ascending: false });
       return (data ?? []).map((j: any) => {
@@ -92,7 +92,7 @@ export function useEmployerJobs() {
    */
   async function duplicateJob(id: string, copySuffix = "(copy)") {
     if (!orgId) throw new Error("You must belong to a company to duplicate a job.");
-    const { data: source, error } = await supabase.from("jobs").select("*").eq("id", id).single();
+    const { data: source, error } = await supabase.from("jobs").select(JOB_COLUMNS).eq("id", id).single();
     if (error) throw error;
 
     const {

@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { JOB_CARD_COLUMNS } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../auth/useAuth";
 import { rankRecommendedJobs, type RecommendationSignals } from "./recommendations";
@@ -18,7 +19,7 @@ export function useRecommendedJobFeed(opts?: { enabled?: boolean }) {
         supabase.from("job_seeker_skills").select("skills(name)").eq("profile_id", uid!),
         supabase
           .from("jobs")
-          .select("*, employer_profiles(company_name, logo_url, is_featured_employer, license_verified), job_skills(skills(name))")
+          .select(`${JOB_CARD_COLUMNS}, description, employer_profiles(company_name, logo_url, is_featured_employer, license_verified), job_skills(skills(name))`)
           .eq("status", "active")
           .gte("application_deadline", today)
           .order("is_featured", { ascending: false })

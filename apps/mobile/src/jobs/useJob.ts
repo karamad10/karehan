@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { JOB_COLUMNS } from "@talentsouq/shared";
 import { supabase } from "../lib/supabase";
 
 export function useJob(id?: string) {
@@ -8,7 +9,7 @@ export function useJob(id?: string) {
     queryFn: async () => {
       const { data: job } = await supabase
         .from("jobs")
-        .select("*, employer_profiles(company_name, logo_url, industry, description, is_featured_employer)")
+        .select(`${JOB_COLUMNS}, employer_profiles(company_name, logo_url, industry, description, is_featured_employer)`)
         .eq("id", id!)
         .single();
       const { data: skills } = await supabase
