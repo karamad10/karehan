@@ -40,6 +40,8 @@ it("service role can suspend a user; broadcast notifications stay owner-only", a
   await service.from("profiles").update({ status: "suspended" }).eq("id", a.id);
   const { data: arow } = await service.from("profiles").select("status").eq("id", a.id).single();
   expect(arow!.status).toBe("suspended");
+  // Suspended accounts can't read anything (B10); this part is about who sees a broadcast.
+  await service.from("profiles").update({ status: "active" }).eq("id", a.id);
   await service.from("notifications").insert([{ user_id: a.id, type: "broadcast", title: "Hi", body: "seekers only", data: {} }]);
   const { data: aSees } = await a.client.from("notifications").select("type").eq("user_id", a.id);
   expect(aSees!.some((n: any) => n.type === "broadcast")).toBe(true);

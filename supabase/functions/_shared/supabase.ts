@@ -8,7 +8,8 @@ export function adminClient(): SupabaseClient {
 
 /**
  * Resolve the caller's user id from their JWT (the incoming Authorization
- * header). Returns null when there's no valid session. Use this to scope writes
+ * header). Returns null when there's no valid session, or when the account is
+ * suspended (its token stays valid until it expires). Use this to scope writes
  * to the caller's own row, then perform them with `adminClient()`.
  */
 export async function userIdFromRequest(req: Request): Promise<string | null> {
@@ -18,7 +19,10 @@ export async function userIdFromRequest(req: Request): Promise<string | null> {
     global: { headers: { Authorization: authHeader } },
   });
   const { data } = await asUser.auth.getUser();
-  return data?.user?.id ?? null;
+  const id = data?.user?.id;
+  if (!id) return null;
+  const { data: profile } = await adminClient().from("profiles").select("status").eq("id", id).maybeSingle();
+  return profile?.status === "suspended" ? null : id;
 }
 
 /**

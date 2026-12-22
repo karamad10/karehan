@@ -20,6 +20,13 @@ describeStack("ai-profile-assist", () => {
     expect(res.status).toBe(200);
   });
 
+  test("a suspended account is refused, though its token hasn't expired", async () => {
+    const u = await user("job_seeker");
+    await service.from("profiles").update({ status: "suspended" }).eq("id", u.id);
+    expect((await call("ai-profile-assist", { token: u.token, body: { action: "bio" } })).status).toBe(401);
+    await dropUsers(u);
+  });
+
   rateLimitContract("ai-profile-assist", async () => {
     const u = await user("job_seeker");
     return { key: u.id, send: () => call("ai-profile-assist", { token: u.token, body: { action: "bio" } }), cleanup: () => dropUsers(u) };
