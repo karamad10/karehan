@@ -1,0 +1,139 @@
+// Our own production check, called by pg_cron every 10 minutes (and once a day
+// with {"mode":"daily"} for the summary email). GitHub starts scheduled runs
+// hours late or not at all, so the outside monitor is only the second look:
+// it notices when this function, or Supabase itself, has stopped.
+//
+// Alerts go out by email (Resend) and phone push (ntfy) after two failed runs
+// in a row, and again on recovery. Service role only.
+import { adminClient, isServiceRoleRequest } from "../_shared/supabase.ts";
+import { withOps } from "../_shared/ops.ts";
+import { jsonResponse } from "../_shared/http.ts";
+import { mockProvidersUrl, providerUrl } from "../_shared/providers.ts";
+import { readHealth } from "../_shared/ops-read.ts";
+import {
+  type CheckResult, dailyMessage, decide, downMessage, type Message, type OpenCheck, pageIsUp, upMessage, webhookIsUp,
+} from "../_shared/ops-alert.ts";
+
+const PAGES: Record<string, string> = {
+  "Website home": "https://talentsouq.it.com/",
+  "Website privacy page": "https://talentsouq.it.com/privacy",
+  "Website terms page": "https://talentsouq.it.com/terms",
+  "Admin sign-in page": "https://admin.talentsouq.it.com/login",
+};
+const WEBHOOKS: Record<string, string> = {
+  "Stripe webhook endpoint": "stripe-webhook",
+  "Resend webhook endpoint": "resend-webhook",
+};
+
+type Reply = { status: number; authenticate: string | null; why: string };
+
+async function request(url: string, init: RequestInit = {}): Promise<Reply> {
+  try {
+    const res = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
+    await res.body?.cancel();
+    return { status: res.status, authenticate: res.headers.get("www-authenticate"), why: `HTTP ${res.status}` };
+  } catch (e) {
+    return { status: 0, authenticate: null, why: e instanceof Error && e.name === "TimeoutError" ? "timed out" : "no answer" };
+  }
+}
+
+/** One retry after 5 s for network errors and 5xx, to ride out blips. */
+async function requestTwice(url: string, init?: RequestInit): Promise<Reply> {
+  const first = await request(url, init);
+  if (first.status !== 0 && first.status < 500) return first;
+  await new Promise((r) => setTimeout(r, 5000));
+  return request(url, init);
+}
+
+function checkPages(): Promise<CheckResult[]> {
+  const mock = mockProvidersUrl();
+  return Promise.all(Object.entries(PAGES).map(async ([name, real]) => {
+    const r = await requestTwice(mock ? `${mock}/site` : real);
+    return { name, ok: pageIsUp(r.status, r.authenticate), detail: `${real}: ${r.why}` };
+  }));
+}
+
+function checkWebhooks(): Promise<CheckResult[]> {
+  return Promise.all(Object.entries(WEBHOOKS).map(async ([name, fn]) => {
+    const r = await requestTwice(`${Deno.env.get("SUPABASE_URL")}/functions/v1/${fn}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
+    });
+    return { name, ok: webhookIsUp(r.status), detail: `Unsigned test request: ${r.why} (expected a refusal)` };
+  }));
+}
+
+async function sendEmail(m: Message): Promise<boolean> {
+  const key = Deno.env.get("RESEND_API_KEY");
+  const to = (Deno.env.get("ALERT_EMAIL_TO") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  if (!key || !to.length) return false;
+  const r = await request(providerUrl("resend"), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: "TalentSouq Monitor <monitor@talentsouq.it.com>", to, subject: m.title, text: m.text }),
+  });
+  return r.status === 200;
+}
+
+async function sendPush(m: Message): Promise<boolean> {
+  const topic = Deno.env.get("NTFY_TOPIC");
+  if (!topic) return false;
+  const r = await request(providerUrl("ntfy"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ topic, title: m.title, message: m.text, priority: m.urgent ? 4 : 3 }),
+  });
+  return r.status === 200;
+}
+
+/** True when the message reached at least one channel. */
+async function notify(m: Message): Promise<boolean> {
+  return (await Promise.all([sendEmail(m), sendPush(m)])).some(Boolean);
+}
+
+Deno.serve(withOps("ops-alert", async (req) => {
+  if (!isServiceRoleRequest(req)) return jsonResponse({ error: "unauthorized" }, 401);
+  const { mode } = await req.json().catch(() => ({ mode: undefined }));
+  const admin = adminClient();
+
+  if (mode === "test") {
+    const m = { title: "TalentSouq: test alert", text: "This is a test. If you can read it, alerts reach you here.", urgent: false };
+    const [email, push] = await Promise.all([sendEmail(m), sendPush(m)]);
+    return jsonResponse({ email, push });
+  }
+
+  const { data: before, error } = await admin.from("ops_alert_state").select("name, fails, alerted, since, detail");
+  if (error) return jsonResponse({ error: "could not read the open problems" }, 500);
+
+  if (mode === "daily") {
+    // Email only: the daily note shouldn't buzz a phone.
+    const sent = await sendEmail(dailyMessage((before as OpenCheck[]).filter((c) => c.alerted)));
+    return sent ? jsonResponse({ sent }) : jsonResponse({ error: "the daily email was not sent" }, 502);
+  }
+
+  const [pages, webhooks, backend] = await Promise.all([checkPages(), checkWebhooks(), readHealth(admin)]);
+  const results: CheckResult[] = [
+    ...pages, ...webhooks,
+    { name: "Backend health", ok: backend.problems.length === 0, detail: backend.problems.join("\n") },
+  ];
+  const now = new Date().toISOString();
+  const { open, down, up } = decide(before as OpenCheck[], results, now);
+
+  // A message that reached nobody is tried again on the next run: a new problem
+  // stays "not alerted", and a recovered one stays open.
+  const downSent = down.length > 0 && await notify(downMessage(down));
+  if (downSent) for (const c of down) c.alerted = true;
+  const upSent = up.length > 0 && await notify(upMessage(up));
+  const keep = upSent ? open : [...open, ...up];
+
+  const names = new Set(keep.map((c) => c.name));
+  const gone = (before as OpenCheck[]).map((c) => c.name).filter((n) => !names.has(n));
+  const saved = await Promise.all([
+    keep.length ? admin.from("ops_alert_state").upsert(keep) : { error: null },
+    gone.length ? admin.from("ops_alert_state").delete().in("name", gone) : { error: null },
+    admin.from("ops_alert_runs").upsert({ id: true, last_run_at: now }),
+  ]);
+  if (saved.some((s) => s.error)) return jsonResponse({ error: "could not save the open problems" }, 500);
+  if ((down.length && !downSent) || (up.length && !upSent)) return jsonResponse({ error: "the alert reached no one" }, 502);
+
+  return jsonResponse({ checks: results.map(({ name, ok }) => ({ name, ok })), alerted: down.length, recovered: up.length });
+}));

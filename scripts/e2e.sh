@@ -98,6 +98,8 @@ VOYAGEAI_API_KEY=e2e-fake-voyage-key
 RESEND_API_KEY=e2e-fake-resend-key
 RESEND_WEBHOOK_SECRET=$RESEND_WEBHOOK_SECRET
 MONITOR_SECRET=$MONITOR_SECRET
+ALERT_EMAIL_TO=alerts@talentsouq.test
+NTFY_TOPIC=e2e-topic
 STRIPE_SECRET_KEY=sk_test_e2e_fake
 STRIPE_WEBHOOK_SECRET=$STRIPE_WEBHOOK_SECRET
 STRIPE_PRICE_BASIC_UPFRONT=price_e2e_basic_upfront
@@ -164,6 +166,8 @@ configure_vault() {
           perform vault.create_secret(s.value, s.name);
         end if;
       end loop;
+      -- The tests call ops-alert themselves; a scheduled run in between would upset the counts.
+      perform cron.unschedule(jobname) from cron.job where jobname like 'ops-alert%';
     end \$\$;" >/dev/null
   ok "Vault settings written."
 }

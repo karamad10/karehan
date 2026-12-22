@@ -280,6 +280,9 @@ edge_functions:
     - supabase/tests/functions/purge-files.contract.test.ts
   "quick-hire":
     - supabase/tests/functions/quick-hire.contract.test.ts
+  "ops-alert":
+    - supabase/tests/functions/ops-alert.contract.test.ts
+    - supabase/functions/_shared/ops-alert.test.ts
   "ops-health":
     - supabase/tests/functions/ops-health.contract.test.ts
     - supabase/functions/_shared/ops-health.test.ts
@@ -401,6 +404,12 @@ tables:
   "job_match_email_sends":
     - supabase/tests/rls-matrix.integration.test.ts
     - supabase/tests/job-match-emails.integration.test.ts
+  "ops_alert_state":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/functions/ops-alert.contract.test.ts
+  "ops_alert_runs":
+    - supabase/tests/rls-matrix.integration.test.ts
+    - supabase/tests/functions/ops-alert.contract.test.ts
   "ops_events":
     - supabase/tests/rls-matrix.integration.test.ts
     - supabase/tests/functions/ops-health.contract.test.ts

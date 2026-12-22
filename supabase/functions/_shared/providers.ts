@@ -15,6 +15,7 @@ const REAL = {
   voyage: "https://api.voyageai.com/v1/embeddings",
   resend: "https://api.resend.com/emails",
   expoPush: "https://exp.host/--/api/v2/push/send",
+  ntfy: "https://ntfy.sh",
   jobNews:
     "https://news.google.com/rss/search?q=jobs%20hiring%20employment%20workforce&hl=en&gl=US&ceid=US:en",
 } as const;
