@@ -1,0 +1,68 @@
+import { call, describeStack, mock, service, standardContract, SERVICE_KEY } from "./contract";
+
+jest.setTimeout(90_000);
+
+const run = (mode?: string) => call("ops-alert", { token: SERVICE_KEY, body: mode ? { mode } : {} });
+const clear = async () => {
+  await service.from("ops_alert_state").delete().neq("name", "");
+  await service.from("ops_events").delete().gte("id", 0);
+  await mock.reset();
+};
+
+/** Emails about the website only: a late error from another test may raise its own, correct, alert. */
+const websiteEmails = async () => (await mock.requests("resend")).filter((r) => r.body.text.includes("Website home"));
+
+/** The 10-minute production check, called by pg_cron. */
+describeStack("ops-alert", () => {
+  standardContract("ops-alert", "service");
+  beforeEach(clear);
+  afterAll(async () => {
+    await clear();
+    await service.from("ops_alert_runs").delete().eq("id", true);
+  });
+
+  test("a website outage alerts once after two failed runs, then reports the recovery", async () => {
+    await mock.fail("site", 404);
+    expect((await run()).status).toBe(200);
+    expect(await websiteEmails()).toHaveLength(0);
+
+    await run();
+    const alert = (await websiteEmails())[0];
+    expect(alert.body.text).toContain("Website home");
+    expect(alert.body.to).toEqual(["alerts@talentsouq.test"]);
+    expect((await mock.requests("ntfy"))[0].body).toMatchObject({ topic: "e2e-topic", priority: 4 });
+
+    await run();
+    expect(await websiteEmails()).toHaveLength(1);
+
+    await mock.reset();
+    await run();
+    expect((await websiteEmails())[0].body.text).toContain("Website home is working again");
+    const { data } = await service.from("ops_alert_state").select("name").like("name", "Website%");
+    expect(data).toEqual([]);
+  });
+
+  test("an alert that reached no one is tried again", async () => {
+    await mock.fail("site", 404);
+    await run();
+    await mock.fail("resend", 500);
+    await mock.fail("ntfy", 500);
+    expect((await run()).status).toBe(502);
+    const { data } = await service.from("ops_alert_state").select("alerted").eq("name", "Website home").single();
+    expect(data!.alerted).toBe(false);
+  });
+
+  test("the daily summary is an email only", async () => {
+    expect((await run("daily")).status).toBe(200);
+    expect((await mock.requests("resend"))[0].body.subject).toContain("all green");
+    expect(await mock.requests("ntfy")).toHaveLength(0);
+  });
+
+  test("ops-health says so when this check has stopped", async () => {
+    const health = () => call("ops-health", { headers: { "x-monitor-secret": process.env.E2E_MONITOR_SECRET ?? "" } });
+    await run();
+    expect((await health()).body.problems.join(" ")).not.toContain("ops-alert");
+    await service.from("ops_alert_runs").update({ last_run_at: new Date(Date.now() - 3600_000).toISOString() }).eq("id", true);
+    expect((await health()).body.problems.join(" ")).toContain("ops-alert");
+  });
+});

@@ -12,6 +12,8 @@
 //                     so similar texts score as similar and results are stable.
 //   POST /resend      Accepts an email, returns { id }.
 //   POST /expoPush    Accepts push messages, returns one "ok" ticket each.
+//   POST /ntfy        Accepts a phone alert, returns { id }.
+//   GET  /site        Stands in for our own web pages in the ops-alert check.
 //   GET  /jobNews     A small fixed RSS feed.
 //
 // Test controls (JSON):
@@ -131,6 +133,12 @@ export function createMockServer({ fixtures = null } = {}) {
     },
     resend() {
       return { id: `email_mock_${++counter}` };
+    },
+    ntfy() {
+      return { id: `ntfy_mock_${++counter}` };
+    },
+    site() {
+      return { ok: true };
     },
     expoPush(body) {
       const messages = Array.isArray(body) ? body : [body];
