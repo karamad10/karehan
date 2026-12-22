@@ -13,7 +13,7 @@
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint src app",
-    "test": "jest --runInBand"
+    "test": "jest --forceExit"
   },
   "dependencies": {
     "@expo-google-fonts/bricolage-grotesque": "^0.4.1",

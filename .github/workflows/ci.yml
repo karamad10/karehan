@@ -3,7 +3,28 @@ on:
   pull_request:
   push:
     branches: [main]
+
+# A new push to a pull request cancels its older run; main always runs to the end.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The jobs run side by side; each heavy one starts its own throwaway Supabase.
 jobs:
+  # Seconds, no install: fails fast on a missing test entry or a broken score helper.
+  quick-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Coverage guard (every screen, page, function and table has tests)
+        run: node scripts/coverage-guard.mjs && node --test scripts/coverage-guard.test.mjs
+      # Pure-TypeScript modules shared by the Edge Functions (the match score). No
+      # imports, so Node runs them directly: 23.6+ strips the types itself.
+      - run: node --test supabase/functions/_shared/*.test.ts
+      - run: node --test tools/e2e-mocks/server.test.mjs
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -12,22 +33,15 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: "pnpm" }
       - run: pnpm install --frozen-lockfile
+      # Jest's transform cache: re-transpiling React Native is most of the test time.
+      - uses: actions/cache@v4
+        with:
+          path: apps/mobile/.jest-cache
+          key: jest-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'apps/mobile/jest.config.js') }}
+          restore-keys: jest-${{ runner.os }}-
       - run: pnpm -r typecheck
       - run: pnpm -r lint
       - run: pnpm -r test
-      - name: Coverage guard (every screen, page, function and table has tests)
-        run: node scripts/coverage-guard.mjs && node --test scripts/coverage-guard.test.mjs
-
-  # Pure-TypeScript modules shared by the Edge Functions (the match score). No
-  # imports, so Node runs them directly: 23.6+ strips the types itself.
-  edge-function-units:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 24 }
-      - run: node --test supabase/functions/_shared/*.test.ts
-      - run: node --test tools/e2e-mocks/server.test.mjs
 
   database-integration:
     runs-on: ubuntu-latest
@@ -36,39 +50,19 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: "pnpm" }
-      # Keep in step with scripts/deploy.sh and `pnpm db:check`. 2.109.x sent
-      # the seed in separate batches, so its temp table vanished mid-seed.
-      - uses: supabase/setup-cli@v1
-        with:
-          version: 2.116.0
       - run: pnpm install --frozen-lockfile
-      # Skip services no test uses (fewer image pulls), and retry: the public
-      # image registry rate-limits anonymous pulls now and then.
-      - name: Start local Supabase
-        run: |
-          for attempt in 1 2 3; do
-            supabase start -x studio,imgproxy,logflare,vector,supavisor,postgres-meta && exit 0
-            echo "supabase start failed (attempt $attempt), retrying in 30s"
-            supabase stop --no-backup || true
-            sleep 30
-          done
-          exit 1
-      - name: Export local Supabase credentials
-        run: |
-          # status prints KEY="value"; GITHUB_ENV would keep the quotes literally.
-          supabase status -o env --agent no | sed -E 's/^([A-Z_]+)="(.*)"$/\1=\2/' > /tmp/supabase-env
-          sed -e 's/^API_URL=/SUPABASE_URL=/' \
-              -e 's/^ANON_KEY=/SUPABASE_ANON_KEY=/' \
-              -e 's/^SERVICE_ROLE_KEY=/SUPABASE_SERVICE_ROLE_KEY=/' \
-              /tmp/supabase-env >> "$GITHUB_ENV"
-          sed -n -e 's/^API_URL=/ADMIN_E2E_SUPABASE_URL=/p' \
-                 -e 's/^SERVICE_ROLE_KEY=/ADMIN_E2E_SUPABASE_SERVICE_ROLE_KEY=/p' \
-              /tmp/supabase-env >> "$GITHUB_ENV"
-          sed -e 's/^API_URL=/NEXT_PUBLIC_SUPABASE_URL=/' \
-              -e 's/^ANON_KEY=/NEXT_PUBLIC_SUPABASE_ANON_KEY=/' \
-              -e '/^NEXT_PUBLIC_/!d' \
-              /tmp/supabase-env >> "$GITHUB_ENV"
+      - uses: ./.github/actions/supabase-up
       - run: pnpm --filter @talentsouq/db-tests test:integration
+
+  edge-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: "pnpm" }
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/supabase-up
       # The production-like test stack: every Edge Function served with fake
       # keys, outside calls sent to tools/e2e-mocks and stripe-mock, database
       # triggers wired to the functions. The smoke test proves the wiring.
@@ -85,12 +79,36 @@ jobs:
       - name: Functions and mocks logs
         if: failure()
         run: tail -100 .e2e/functions.log .e2e/mocks.log || true
-      - run: pnpm --filter @talentsouq/admin exec playwright install --with-deps chromium
-      # Full suite against a production build of the admin site, signed in as a
-      # seeded local admin (password from supabase/seed.sql), with data changes
-      # allowed: this is a throwaway local database.
-      - name: Admin E2E
-        run: pnpm --filter @talentsouq/admin e2e
+
+  # Full admin suite against a production build, signed in as a seeded local
+  # admin (password and test-only authenticator secret from supabase/seed.sql),
+  # with data changes allowed: each shard has its own throwaway database.
+  admin-e2e:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: "pnpm" }
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - uses: actions/cache@v4
+        with:
+          path: apps/admin/.next/cache
+          key: next-admin-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('apps/admin/**/*.ts', 'apps/admin/**/*.tsx', 'packages/shared/src/**') }}
+          restore-keys: next-admin-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - name: Install Chromium (and its system libraries)
+        run: pnpm --filter @talentsouq/admin exec playwright install --with-deps chromium
+      - uses: ./.github/actions/supabase-up
+      - name: Admin E2E (shard ${{ matrix.shard }} of 3)
+        run: pnpm --filter @talentsouq/admin e2e --shard=${{ matrix.shard }}/3
         env:
           ADMIN_E2E_EMAIL: test-admin-01@talentsouq.test
           ADMIN_E2E_PASSWORD: TestData!2026
@@ -108,7 +126,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: admin-e2e-report
+          name: admin-e2e-report-${{ matrix.shard }}
           path: |
             apps/admin/playwright-report
             apps/admin/test-results
