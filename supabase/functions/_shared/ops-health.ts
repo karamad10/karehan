@@ -7,7 +7,24 @@ export const LIMITS = {
   emailBounces24h: 5,
   emailComplaints24h: 1,
   jobsMissingEmbedding: 1,
+  databaseLoad: 0.7,
+  databaseFreeMemory: 0.1,
 };
+
+/** How busy the database server is: load per processor (1 = full) and share of memory free. */
+export type DatabaseLoad = { load: number; freeMemory: number };
+
+/** Reads the figures out of Supabase's metrics page; null when they aren't there. */
+export function databaseLoad(metrics: string): DatabaseLoad | null {
+  const value = (name: string) => {
+    const line = metrics.split("\n").find((l) => l.startsWith(`${name}{`) || l.startsWith(`${name} `));
+    return line ? Number(line.slice(line.lastIndexOf(" ") + 1)) : NaN;
+  };
+  const cpus = new Set([...metrics.matchAll(/^node_cpu_seconds_total\{[^}]*\bcpu="(\d+)"/gm)].map((m) => m[1])).size;
+  const load = value("node_load5") / cpus;
+  const freeMemory = value("node_memory_MemAvailable_bytes") / value("node_memory_MemTotal_bytes");
+  return Number.isFinite(load) && Number.isFinite(freeMemory) ? { load, freeMemory } : null;
+}
 
 export type Health = {
   function_errors_15m: Record<string, number>;
@@ -18,8 +35,14 @@ export type Health = {
   jobs_missing_embedding: number;
 };
 
-export function problems(h: Health): string[] {
+export function problems(h: Health, database: DatabaseLoad | null = null): string[] {
   const out: string[] = [];
+  if (database && database.load >= LIMITS.databaseLoad) {
+    out.push(`Database is ${Math.round(database.load * 100)}% busy: consider a bigger size (runbook section 16)`);
+  }
+  if (database && database.freeMemory < LIMITS.databaseFreeMemory) {
+    out.push(`Database has ${Math.round(database.freeMemory * 100)}% memory left: consider a bigger size (runbook section 16)`);
+  }
   const fnTotal = Object.values(h.function_errors_15m).reduce((a, b) => a + b, 0);
   if (fnTotal >= LIMITS.functionErrors15m) {
     const names = Object.entries(h.function_errors_15m).map(([k, v]) => `${k} (${v})`).join(", ");

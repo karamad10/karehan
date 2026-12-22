@@ -265,3 +265,22 @@ non-pictures in picture buckets. The file is deleted and the owner gets an
   `file-check.ts` with a test, deploy `check-upload`, `cv-access`, `cv-import`, `cv-match`.
 - **Virus scanner:** off. To switch on, follow `tools/clamav-scanner/README.md`
   (≈ €5/month server, then two Supabase secrets).
+
+## 16. The database is busy: make it bigger, and smaller again
+
+The monitor alerts when the database has been 70% busy for 5 minutes or has less
+than 10% memory free. We stay on the smallest size until that happens. Supabase
+bills by the hour, so a bigger size costs money only while it is on.
+
+1. `scripts/db-size.sh status` shows the size, how busy it is and the prices.
+2. Still busy? Turn on maintenance mode (section 1), then `scripts/db-size.sh set large`.
+   The app is offline for about 2 minutes.
+3. `status` shows the new size: turn maintenance mode off.
+4. Under 20% busy for a few days, also at peak time: `scripts/db-size.sh set micro`, at night.
+
+Before something that brings many people at once (a launch post, an ad campaign),
+go to `large` the evening before. Changing size in the middle of a rush means
+2 minutes offline at the worst moment.
+
+It doesn't switch by itself on purpose: every change is a short outage and a
+change to the bill.
