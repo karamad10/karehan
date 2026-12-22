@@ -57,6 +57,7 @@ export const RLS_MATRIX: Record<string, { readers: Reader[]; why: string }> = {
   job_invites: { readers: NOBODY, why: "only the invited seeker and the company" },
   job_match_email_jobs: { readers: NOBODY, why: "email send log, service role only" },
   job_match_email_sends: { readers: NOBODY, why: "email send log, service role only" },
+  ops_events: { readers: NOBODY, why: "production failure log for the monitor, service role only" },
   job_seeker_certifications: { readers: EMPLOYERS, why: "employers search candidates by profile" },
   job_seeker_languages: { readers: EMPLOYERS, why: "employers search candidates by profile" },
   job_seeker_profiles: { readers: EMPLOYERS, why: "employers search candidates by profile (see SENSITIVE_EXPOSED)" },
