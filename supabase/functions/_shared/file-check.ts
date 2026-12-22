@@ -134,7 +134,8 @@ function checkTxt(b: Uint8Array): CheckResult {
 function pdfNames(s: string): string {
   return s.replace(/\/[^\s/<>\[\]()]+/g, (n) => n.replace(/#([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))));
 }
-const PDF_ACTIVE = /\/(JavaScript|JS|Launch|EmbeddedFile|EmbeddedFiles|RichMedia|XFA|SubmitForm|ImportData|GoToE)\b/;
+const PDF_ACTIVE = /\/(JavaScript|JS|Launch|RichMedia|XFA|SubmitForm|ImportData|GoToE)\b/;
+const count = (s: string, re: RegExp) => (s.match(re) ?? []).length;
 
 async function inflate(data: Uint8Array): Promise<string | null> {
   try {
@@ -146,27 +147,38 @@ async function inflate(data: Uint8Array): Promise<string | null> {
   }
 }
 
+/**
+ * Attached files are refused, except Content Credentials (C2PA): the small
+ * authenticity label Canva, Adobe and Microsoft add to exported PDFs. It is
+ * data, not a program, and found on real CVs.
+ */
+function hasForeignAttachment(text: string): boolean {
+  if (!/\/(EmbeddedFiles?|EF)\b/.test(text)) return false;
+  const files = Math.max(count(text, /\/EF\s*<</g), count(text, /\/Type\s*\/EmbeddedFile\b(?!s)/g), 1);
+  const credentials = count(text, /\/Subtype\s*\/application\/c2pa\b/g);
+  return credentials < files;
+}
+
 async function checkPdf(b: Uint8Array): Promise<CheckResult> {
   if (ascii(b, 0, 1024).indexOf("%PDF-") < 0) return fail("wrong_type");
   const raw = ascii(b);
   const plain = pdfNames(raw);
   if (/\/Encrypt\b/.test(plain)) return fail("encrypted");
-  if (PDF_ACTIVE.test(plain)) return fail(/Embedded/.test(plain.match(PDF_ACTIVE)![0]) ? "embedded" : "active_content");
   // Objects can hide inside compressed object streams: open those too.
+  const parts = [plain];
   const objStm = /\/Type\s*\/ObjStm[\s\S]{0,400}?stream\r?\n/g;
   let m: RegExpExecArray | null;
-  let opened = 0;
-  while ((m = objStm.exec(plain)) && opened < 200) {
+  while ((m = objStm.exec(plain)) && parts.length <= 200) {
     const start = m.index + m[0].length;
     let end = raw.indexOf("endstream", start);
     if (end < 0) break;
     while (end > start && (b[end - 1] === 0x0a || b[end - 1] === 0x0d)) end--; // EOL before "endstream" isn't data
     const inner = await inflate(b.subarray(start, end));
-    opened++;
-    if (inner && PDF_ACTIVE.test(pdfNames(inner))) {
-      return fail(/Embedded/.test(pdfNames(inner).match(PDF_ACTIVE)![0]) ? "embedded" : "active_content");
-    }
+    if (inner) parts.push(pdfNames(inner));
   }
+  const all = parts.join("\n");
+  if (PDF_ACTIVE.test(all)) return fail("active_content");
+  if (hasForeignAttachment(all)) return fail("embedded");
   return { ok: true, type: "pdf" };
 }
 

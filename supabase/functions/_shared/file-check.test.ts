@@ -110,6 +110,10 @@ test("PDF scripts, actions, attachments and passwords are refused, even when hid
   const hidden = await deflate("4 0 << /S /JavaScript /JS (app.alert(1)) >>");
   const objStm = concat(latin1("%PDF-1.7\n2 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Filter /FlateDecode >>\nstream\n"), hidden, latin1("\nendstream\nendobj\n%%EOF"));
   await refused(objStm, "u/cv.pdf", "active_content");
+  // Content Credentials (C2PA, added by Canva/Adobe/Microsoft) are fine; anything else attached is not.
+  const c2pa = "/Names << /EmbeddedFiles << /Names [(Content Credentials) 4 0 R] >> >> >>\nendobj\n4 0 obj\n<< /Type /Filespec /F (Content Credentials) /AFRelationship /Data /EF << /F 5 0 R >> >>\nendobj\n5 0 obj\n<< /Type /EmbeddedFile /Subtype /application#2Fc2pa /Length 3 >>\nstream\nabc\nendstream\nendobj\n6 0 obj\n<<";
+  await ok(pdf(c2pa), "u/cv.pdf");
+  await refused(pdf(c2pa.replace("/AFRelationship /Data /EF << /F 5 0 R >>", "/EF << /F 5 0 R >> >> 7 0 obj << /Type /Filespec /F (run.exe) /EF << /F 8 0 R >>")), "u/cv.pdf", "embedded");
   // A normal "open on page 1" action is fine.
   await ok(pdf("/OpenAction [3 0 R /Fit]"), "u/cv.pdf");
 });
