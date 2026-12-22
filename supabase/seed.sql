@@ -225,7 +225,7 @@ from seed_users u
 where p.id = u.id;
 
 -- B2: both test admins are owners (the E2E suite changes test-admin-02's role).
-update public.profiles set admin_role = 'owner'
+update public.profiles set role = 'admin', admin_role = 'owner'
 where id in (select id from seed_users where role = 'admin');
 
 alter table public.profiles enable trigger profiles_guard_privileged;

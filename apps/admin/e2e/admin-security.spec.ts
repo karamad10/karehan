@@ -102,5 +102,10 @@ test.describe("setup and roles", () => {
     await expect(page).toHaveURL(/\/jobs/);
     await page.goto("/health");
     await expect(page).toHaveURL(/\/\?error=role/);
+
+    // An admin account nobody gave a role to gets nothing, not even read access.
+    await db.from("profiles").update({ admin_role: null }).eq("id", secondId);
+    await page.goto("/jobs");
+    await expect(page).toHaveURL(/\/login/);
   });
 });
