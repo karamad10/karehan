@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { safeNext } from "@/lib/safeNext";
 import { supabaseServer } from "@/lib/supabaseServer";
 
 /**
@@ -11,9 +12,7 @@ import { supabaseServer } from "@/lib/supabaseServer";
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const rawNext = url.searchParams.get("next") ?? "/set-password";
-  // Only ever redirect within this app.
-  const next = rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/set-password";
+  const next = safeNext(url.searchParams.get("next"), request.url);
 
   if (!code) {
     return NextResponse.redirect(new URL("/login?error=invalid", request.url));
@@ -25,5 +24,5 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL("/reset-password?error=expired", request.url));
   }
 
-  return NextResponse.redirect(new URL(next, request.url));
+  return NextResponse.redirect(next);
 }

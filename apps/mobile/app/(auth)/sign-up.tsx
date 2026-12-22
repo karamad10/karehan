@@ -126,7 +126,7 @@ export default function SignUpScreen() {
       {notice?.kind === "sent" ? (
         <FormNotice
           title="Confirmation email sent"
-          message={i18n.t("We sent a 6-digit code and confirmation link to {email}. Check your inbox and spam folder.", { email: notice.email })}
+          message={i18n.t("We sent a code and a confirmation link to {email}. Check your inbox and spam folder.", { email: notice.email })}
         />
       ) : null}
       {notice?.kind === "exists" ? (

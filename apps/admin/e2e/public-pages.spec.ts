@@ -62,7 +62,7 @@ test.describe("public pages", () => {
       expect(h["x-frame-options"], path).toBe("DENY");
       expect(h["referrer-policy"], path).toBe("strict-origin-when-cross-origin");
       expect(h["permissions-policy"], path).toContain("camera=()");
-      expect(h["content-security-policy"], path).toBe("script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+      expect(h["content-security-policy"], path).toBe("script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
       expect(h["x-robots-tag"], path).toContain("noindex");
       expect(h["x-powered-by"], path).toBeUndefined();
     }

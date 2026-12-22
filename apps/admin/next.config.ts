@@ -7,6 +7,7 @@ const csp = [
   "object-src 'none'",
   "base-uri 'self'",
   "frame-ancestors 'none'",
+  "form-action 'self'",
 ].join("; ");
 
 const nextConfig: NextConfig = {

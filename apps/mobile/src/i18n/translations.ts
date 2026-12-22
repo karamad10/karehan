@@ -1254,8 +1254,8 @@ export const translations: Record<Language, Record<string, string>> = {
       "ابحث عن المرشحين وافتح ملفاتهم باشتراك شهري. دون الحاجة إلى شركة.",
     "Get started": "لنبدأ",
     "Confirmation email sent": "تم إرسال رسالة التأكيد",
-    "We sent a 6-digit code and confirmation link to {email}. Check your inbox and spam folder.":
-      "أرسلنا رمزاً من 6 أرقام ورابط تأكيد إلى {email}. تحقق من بريدك الوارد ومجلد الرسائل غير المرغوب فيها.",
+    "We sent a code and a confirmation link to {email}. Check your inbox and spam folder.":
+      "أرسلنا رمزاً ورابط تأكيد إلى {email}. تحقق من بريدك الوارد ومجلد الرسائل غير المرغوب فيها.",
     "Email already registered": "البريد الإلكتروني مسجّل مسبقاً",
     "{email} already has an account. Sign in instead, or use Forgot password if needed.":
       "يوجد حساب مسجّل بالعنوان {email}. سجّل الدخول بدلاً من ذلك، أو استخدم «نسيت كلمة المرور» عند الحاجة.",
