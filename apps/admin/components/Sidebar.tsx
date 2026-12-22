@@ -22,8 +22,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { signOutAction } from "@/app/login/actions";
+import type { AdminRole } from "@/lib/requireAdmin";
 
-type Item = { href: string; label: string; hint: string; icon: LucideIcon; badge?: "reports" | "skills" };
+type Item = { href: string; label: string; hint: string; icon: LucideIcon; badge?: "reports" | "skills"; ownerOnly?: true };
 type Group = { label: string | null; items: Item[]; quiet?: boolean };
 
 /**
@@ -45,23 +46,23 @@ const GROUPS: Group[] = [
     label: "Grow",
     items: [
       { href: "/analytics", label: "Insights", hint: "Charts and trends", icon: BarChart3 },
-      { href: "/broadcasts", label: "Announcements", hint: "Message everyone in the app", icon: Megaphone },
+      { href: "/broadcasts", label: "Announcements", hint: "Message everyone in the app", icon: Megaphone, ownerOnly: true },
     ],
   },
   {
     label: "Settings",
     items: [
-      { href: "/settings", label: "App settings", hint: "Features and emails", icon: Settings2 },
-      { href: "/health", label: "App status", hint: "Maintenance and versions", icon: Activity },
+      { href: "/settings", label: "App settings", hint: "Features and emails", icon: Settings2, ownerOnly: true },
+      { href: "/health", label: "App status", hint: "Maintenance and versions", icon: Activity, ownerOnly: true },
     ],
   },
   {
     label: "Behind the scenes",
     quiet: true,
     items: [
-      { href: "/costs", label: "Running costs", hint: "What we pay each month", icon: ReceiptText },
-      { href: "/testers", label: "Testers", hint: "Beta testers", icon: FlaskConical },
-      { href: "/test-data", label: "Test data", hint: "Clean up before launch", icon: Trash2 },
+      { href: "/costs", label: "Running costs", hint: "What we pay each month", icon: ReceiptText, ownerOnly: true },
+      { href: "/testers", label: "Testers", hint: "Beta testers", icon: FlaskConical, ownerOnly: true },
+      { href: "/test-data", label: "Test data", hint: "Clean up before launch", icon: Trash2, ownerOnly: true },
     ],
   },
 ];
@@ -72,11 +73,14 @@ function isCurrent(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function NavList({ counts, onNavigate }: { counts: { reports: number; skills: number }; onNavigate?: () => void }) {
+function NavList({ counts, role, onNavigate }: { counts: { reports: number; skills: number }; role: AdminRole; onNavigate?: () => void }) {
   const pathname = usePathname();
+  // Owner-only pages are hidden from operations and viewer admins (B2); the
+  // pages themselves refuse them too.
+  const groups = GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => role === "owner" || !i.ownerOnly) })).filter((g) => g.items.length > 0);
   return (
     <nav aria-label="Admin sections" className="flex flex-col gap-6">
-      {GROUPS.map((group) => (
+      {groups.map((group) => (
         <div key={group.label ?? "home"} className="flex flex-col gap-0.5">
           {group.label ? <div className="px-3 pb-1.5 text-xs text-white/50">{group.label}</div> : null}
           {group.items.map((item) => {
@@ -144,14 +148,14 @@ function SignOut({ email }: { email: string }) {
   );
 }
 
-export function Sidebar({ email, counts }: { email: string; counts: { reports: number; skills: number } }) {
+export function Sidebar({ email, counts, role }: { email: string; counts: { reports: number; skills: number }; role: AdminRole }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       {/* Desktop: a fixed forest rail. */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col gap-6 overflow-y-auto bg-primary px-3 py-5 lg:flex">
         <div className="px-2"><Brand /></div>
-        <div className="flex-1"><NavList counts={counts} /></div>
+        <div className="flex-1"><NavList counts={counts} role={role} /></div>
         <div className="px-2"><SignOut email={email} /></div>
       </aside>
 
@@ -173,7 +177,7 @@ export function Sidebar({ email, counts }: { email: string; counts: { reports: n
                 <X size={20} aria-hidden="true" />
               </button>
             </div>
-            <div className="flex-1"><NavList counts={counts} onNavigate={() => setOpen(false)} /></div>
+            <div className="flex-1"><NavList counts={counts} role={role} onNavigate={() => setOpen(false)} /></div>
             <div className="px-2"><SignOut email={email} /></div>
           </div>
         </div>

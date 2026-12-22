@@ -1,6 +1,7 @@
 import { expect, test } from "./support/test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { adminE2EEnv, createAuthUser, deleteAuthUser, supabaseAdminForE2E } from "./support/supabase";
+import { passTwoFactor } from "./support/auth";
 
 /**
  * The launch clean-up page: mark by email, keep one, refuse without the
@@ -51,6 +52,7 @@ test.describe("admin test-data clean-up", () => {
     await page.getByPlaceholder("Email").fill(email!);
     await page.getByPlaceholder("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in" }).click();
+    await passTwoFactor(page);
     await expect(page.getByRole("heading", { name: "Needs your attention" })).toBeVisible({ timeout: 15_000 }); // Home runs heavy aggregates
 
     await page.goto("/test-data");
@@ -79,6 +81,7 @@ test.describe("admin test-data clean-up", () => {
     await page.getByPlaceholder("Email").fill(email!);
     await page.getByPlaceholder("Password").fill(password!);
     await page.getByRole("button", { name: "Sign in" }).click();
+    await passTwoFactor(page);
     await expect(page.getByRole("heading", { name: "Needs your attention" })).toBeVisible({ timeout: 15_000 }); // Home runs heavy aggregates
 
     await page.goto(`/users?q=${encodeURIComponent(keptEmail)}`);

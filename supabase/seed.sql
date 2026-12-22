@@ -224,6 +224,10 @@ set
 from seed_users u
 where p.id = u.id;
 
+-- B2: both test admins are owners (the E2E suite changes test-admin-02's role).
+update public.profiles set admin_role = 'owner'
+where id in (select id from seed_users where role = 'admin');
+
 alter table public.profiles enable trigger profiles_guard_privileged;
 
 update public.employer_profiles ep
@@ -825,3 +829,19 @@ set read = (extract(second from n.created_at)::int % 3 = 0)
 where n.user_id in (select id from seed_users);
 
 select public.cleanup_expired_test_data();
+
+-- B2: the first test admin has an authenticator app already set up, with this
+-- fixed TEST-ONLY secret, so the admin E2E suite can type real 6-digit codes
+-- (ADMIN_E2E_TOTP_SECRET). test-admin-02 has none and goes through setup.
+insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+values (
+  '00000000-0000-0000-0004-000000000001',
+  '00000000-0000-0000-0003-000000000001',
+  'E2E authenticator',
+  'totp',
+  'verified',
+  now(),
+  now(),
+  'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
+)
+on conflict (id) do nothing;

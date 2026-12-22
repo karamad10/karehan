@@ -73,7 +73,7 @@ async function LiveChecks() {
 }
 
 export default async function HealthPage({ searchParams }: { searchParams: Promise<{ switch?: string; at?: string }> }) {
-  await requireAdmin();
+  await requireAdmin("owner");
   const { switch: notice, at } = await searchParams;
 
   return (

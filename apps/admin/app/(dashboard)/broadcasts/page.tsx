@@ -17,7 +17,7 @@ type BroadcastRow = {
 const SEGMENT_LABEL: Record<string, string> = { all: "Everyone", seekers: "Job seekers", employers: "Employers" };
 
 export default async function BroadcastsPage() {
-  await requireAdmin();
+  await requireAdmin("owner");
   const db = supabaseAdmin();
   const [{ data: historyRaw }, { count: allUsers }, { count: seekers }, { count: employers }] = await Promise.all([
     db.from("broadcasts").select("*").order("created_at", { ascending: false }).limit(50),

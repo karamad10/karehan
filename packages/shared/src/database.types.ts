@@ -2470,6 +2470,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          admin_role: Database["public"]["Enums"]["admin_role"] | null
           avatar_url: string | null
           created_at: string
           email: string
@@ -2488,6 +2489,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          admin_role?: Database["public"]["Enums"]["admin_role"] | null
           avatar_url?: string | null
           created_at?: string
           email: string
@@ -2506,6 +2508,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          admin_role?: Database["public"]["Enums"]["admin_role"] | null
           avatar_url?: string | null
           created_at?: string
           email?: string
@@ -3054,6 +3057,7 @@ export type Database = {
     }
     Enums: {
       account_status: "active" | "suspended"
+      admin_role: "owner" | "operations" | "viewer"
       application_status:
         | "submitted"
         | "under_review"
@@ -3231,6 +3235,7 @@ export const Constants = {
   public: {
     Enums: {
       account_status: ["active", "suspended"],
+      admin_role: ["owner", "operations", "viewer"],
       application_status: [
         "submitted",
         "under_review",

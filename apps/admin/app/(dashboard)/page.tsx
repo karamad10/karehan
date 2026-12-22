@@ -43,8 +43,9 @@ function TodoRow({ todo }: { todo: Todo }) {
   );
 }
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const user = await requireAdmin();
+  const { error } = await searchParams;
   const db = supabaseAdmin();
   const attention = await getAttention();
   const twoWeeksAgo = daysAgoISO(14);
@@ -125,6 +126,11 @@ export default async function Home() {
 
   return (
     <div className="flex flex-col gap-7">
+      {error === "role" ? (
+        <p role="alert" data-testid="role-notice" className="rounded-md bg-dangerTint px-4 py-3 text-sm text-danger">
+          Your admin role ({user.adminRole}) can&apos;t open that page or make that change. Ask an owner if you need it.
+        </p>
+      ) : null}
       <PageHeader
         eyebrow={new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Dubai" })}
         title={`${greeting()}${firstName ? `, ${firstName.charAt(0).toUpperCase()}${firstName.slice(1)}` : ""}`}

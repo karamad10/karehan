@@ -4,7 +4,7 @@ import { requireAdmin } from "@/lib/requireAdmin";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export async function setUserStatus(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("operations");
   const id = String(formData.get("id"));
   const status = String(formData.get("status")); // "active" | "suspended"
   if (status !== "active" && status !== "suspended") return;
@@ -19,7 +19,7 @@ export async function setUserStatus(formData: FormData) {
  * changing the flag.
  */
 export async function setEmployerVerified(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("operations");
   const id = String(formData.get("id"));
   const verified = String(formData.get("verified")) === "true";
   await supabaseAdmin().from("employer_profiles").update({ license_verified: verified }).eq("profile_id", id);

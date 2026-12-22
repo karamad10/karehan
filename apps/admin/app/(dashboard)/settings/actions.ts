@@ -6,7 +6,7 @@ import { COUNTRY_BY_CODE } from "@talentsouq/shared";
 import { DEFAULT_JOB_MATCH_COUNTRIES } from "./jobMatchDefaults";
 
 export async function setGenderPreferenceEnabled(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("owner");
   const enabled = String(formData.get("enabled")) === "true";
   await supabaseAdmin()
     .from("app_settings")
@@ -18,7 +18,7 @@ export async function setGenderPreferenceEnabled(formData: FormData) {
 const PHASE2_SWITCHES = ["cv_match_enabled", "quick_hire_enabled", "quick_hire_paid_only"] as const;
 
 export async function setPhase2Switch(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("owner");
   const key = String(formData.get("key"));
   if (!(PHASE2_SWITCHES as readonly string[]).includes(key)) return;
   const enabled = String(formData.get("enabled")) === "true";
@@ -36,7 +36,7 @@ const WEIGHT_KEYS = ["skills", "qualifications", "location_visa", "salary", "act
  * score would have nothing to weigh.
  */
 export async function setMatchWeights(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("owner");
   const weights: Record<string, number> = {};
   for (const k of WEIGHT_KEYS) {
     const n = Math.round(Number(formData.get(k)));
@@ -55,7 +55,7 @@ export async function setMatchWeights(formData: FormData) {
  * website's /download page).
  */
 export async function setJobMatchEmailSettings(formData: FormData) {
-  await requireAdmin();
+  await requireAdmin("owner");
   // A blank box keeps the default (Number("") would be 0).
   const int = (k: string, min: number, max: number, fallback: number) => {
     const raw = String(formData.get(k) ?? "").trim();

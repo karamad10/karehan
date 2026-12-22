@@ -9,7 +9,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const attention = await getAttention();
   return (
     <div className="min-h-screen lg:flex">
-      <Sidebar email={user.email ?? "admin"} counts={{ reports: attention.openReports, skills: attention.skillsToReview }} />
+      <Sidebar email={user.email ?? "admin"} role={user.adminRole} counts={{ reports: attention.openReports, skills: attention.skillsToReview }} />
       <main className="min-w-0 flex-1">
         {attention.maintenanceOn ? (
           <div role="alert" data-testid="maintenance-banner" className="flex flex-wrap items-center gap-2 bg-primaryTint px-4 py-2.5 text-sm text-onPrimaryTint sm:px-6 lg:px-10">

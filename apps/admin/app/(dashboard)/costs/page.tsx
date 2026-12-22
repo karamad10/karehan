@@ -24,7 +24,7 @@ function spentText(line: CostLine, asOf: Date) {
 
 /** What TalentSouq pays for each month. The figures live in lib/running-costs.ts. */
 export default async function CostsPage() {
-  await requireAdmin();
+  await requireAdmin("owner");
   const asOf = today();
   const totals = costTotals(asOf);
   return (

@@ -1,5 +1,6 @@
 import { expect, test, type Page, type TestInfo } from "./support/test";
 import path from "node:path";
+import { passTwoFactor } from "./support/auth";
 
 const email = process.env.ADMIN_E2E_EMAIL;
 const password = process.env.ADMIN_E2E_PASSWORD;
@@ -22,6 +23,7 @@ async function login(page: Page) {
   await page.getByPlaceholder("Email").fill(email);
   await page.getByPlaceholder("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+  await passTwoFactor(page);
   await expect(page.getByRole("heading", { name: "Needs your attention" })).toBeVisible({ timeout: 15_000 }); // Home runs heavy aggregates
 }
 
