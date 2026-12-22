@@ -58,3 +58,16 @@ If you're not sure which you need, it's a store build.
 - Never raise the minimum version before the new build is live in both stores.
 - Never publish an OTA that needs native code the store build doesn't have.
   It crashes on launch for everyone who gets it.
+
+## Launch day: only real jobs are public (B8)
+
+1. Sherehan's keep/remove sheet is applied: `tools/launch-cleanup/plan.mjs` (usage at the top of the file).
+2. This query returns **0**. It counts public jobs from our own sample accounts:
+
+```sql
+select count(*) from private.public_board_rows() r
+join public.profiles p on p.id = (r.job).employer_id
+where p.is_demo or p.is_test_data or p.full_name ~* 'hiring team$';
+```
+
+3. Read through the public list once by eye (talentsouq.it.com/jobs): the query can't spot a test job posted by a real account.
