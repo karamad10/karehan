@@ -3,7 +3,7 @@ import { View, Switch } from "react-native";
 import { useForm, Controller, useWatch, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useLocalSearchParams } from "expo-router";
-import {
+import { JOB_COLUMNS,
   postJobSchema, type PostJobInput, EMPLOYMENT_TYPES, EMPLOYMENT_TYPE_LABELS, LOCATION_MODES, LOCATION_MODE_LABELS, canFeature,
   EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS, EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS,
   GENDERS, GENDER_LABELS,
@@ -118,7 +118,7 @@ export default function PostJob() {
   useEffect(() => {
     if (!id) return;
     (async () => {
-      const { data: job } = await supabase.from("jobs").select("*").eq("id", id).single();
+      const { data: job } = await supabase.from("jobs").select(JOB_COLUMNS).eq("id", id).single();
       if (job) reset(job as PostJobInput);
       if (job) setIsFeatured(!!job.is_featured);
       if (job) setClientId(job.client_company_id ?? "");

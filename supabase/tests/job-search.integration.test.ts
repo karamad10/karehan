@@ -162,6 +162,37 @@ describe("ranking", () => {
   });
 });
 
+describe("long and mixed searches", () => {
+  // Words are matched one by one: the first four through the index, the rest after.
+  it("needs every word, however many there are", async () => {
+    expect(await search("senior accountant dubai ifrs")).toEqual(["accountantDubai"]);
+    expect(await search("senior accountant dubai ifrs uae")).toEqual(["accountantDubai"]);
+    expect(await search("senior accountant dubai ifrs photoshop")).toEqual([]);
+    expect(await search("senior accountant dubai photoshop")).toEqual([]);
+  });
+
+  it("keeps short words whole in every position", async () => {
+    expect(await search("abu dhabi hr")).toEqual(["hrAbuDhabi"]);
+    expect(await search("supervisor hr")).toEqual([]); // "three" contains "hr"
+  });
+
+  it("combines words with a city and a country", async () => {
+    expect(await search("accountant", "Dubai United Arab Emirates")).toEqual(await search("accountant", "Dubai"));
+    expect(sorted(await search(null, "Riyadh Saudi Arabia"))).toEqual(sorted(["civilRiyadh", "financeRiyadh"]));
+    expect(await search("engineer", "Dubai")).toEqual([]);
+  });
+
+  it("treats % and _ as ordinary characters", async () => {
+    expect(await search("%%%")).toEqual(await search(""));
+    expect(await search("acc_untant")).toEqual([]);
+  });
+
+  it("puts a title match above a description match, also when filtered", async () => {
+    const r = await search("accountant");
+    expect(r.at(-1)).toBe("salesSharjah");
+  });
+});
+
 describe("visibility", () => {
   it("never returns hidden or draft jobs to a seeker", async () => {
     const r = await search("accountant");

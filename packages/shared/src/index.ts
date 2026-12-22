@@ -11,6 +11,7 @@ export * from "./job-labels";
 export * from "./text-format";
 export * from "./taxonomy";
 export * from "./employer-columns";
+export * from "./job-columns";
 export * from "./seeker-attributes";
 export * from "./candidate-query";
 export * from "./job-status";
