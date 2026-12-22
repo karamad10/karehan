@@ -63,6 +63,11 @@ beforeAll(async () => {
   await addJob("hrAbuDhabi", { title: "HR Manager", location_text: "Abu Dhabi" });
   await addJob("designerDamascus", { title: "Graphic Designer", location_text: "Damascus, Syria" }, ["Photoshop"]);
   await addJob("threeShift", { title: "Three-shift Supervisor", location_text: "Ajman" });
+  // Q8 (Sherehan's title master): Muscat keeps them out of the UAE/Saudi lists.
+  await addJob("ceoMuscat", { title: "الرئيس التنفيذي", location_text: "Muscat" });
+  await addJob("elecMuscat", { title: "Electrical Engineer", location_text: "Muscat" });
+  await addJob("mechMuscat", { title: "مهندس ميكانيكي", location_text: "Muscat" });
+  await addJob("receptionMuscat", { title: "Receptionist", location_text: "Muscat" });
   await addJob("hidden", { title: "Accountant (hidden)", location_text: "Dubai", hidden_by_admin: true });
   await addJob("draft", { title: "Accountant (draft)", location_text: "Dubai", status: "draft" });
 });
@@ -85,8 +90,8 @@ describe("Arabic and English matching", () => {
     ["Riyadh", ["financeRiyadh", "civilRiyadh"]],
     ["اداره", ["financeRiyadh"]],
     ["إدارة", ["financeRiyadh"]],
-    ["engineer", ["civilRiyadh", "civilJeddah"]],
-    ["مهندسين", ["civilRiyadh", "civilJeddah"]],
+    ["engineer", ["civilRiyadh", "civilJeddah", "elecMuscat", "mechMuscat"]],
+    ["مهندسين", ["civilRiyadh", "civilJeddah", "elecMuscat", "mechMuscat"]],
     ["civil engineer", ["civilRiyadh", "civilJeddah"]],
     ["مهندس مدني", ["civilRiyadh", "civilJeddah"]],
     ["hr manager", ["hrAbuDhabi"]],
@@ -100,8 +105,17 @@ describe("Arabic and English matching", () => {
     ["محاسب في دبي", ["accountantDubai", "accountantAr"]],
     ["accountant jobs in Dubai", ["accountantDubai", "accountantAr"]],
     ["وظائف مهندسين في الرياض", ["civilRiyadh"]],
-    ["Qasr Trading", ["accountantDubai", "accountantAr", "financeRiyadh", "civilRiyadh", "civilJeddah", "salesSharjah", "hrAbuDhabi", "designerDamascus", "threeShift"]],
+    ["Qasr Trading", ["accountantDubai", "accountantAr", "financeRiyadh", "civilRiyadh", "civilJeddah", "salesSharjah", "hrAbuDhabi", "designerDamascus", "threeShift", "ceoMuscat", "elecMuscat", "mechMuscat", "receptionMuscat"]],
     ["nurse", []],
+    // Q8 title master: Arabic ↔ English, spellings, abbreviations, feminine forms
+    ["CEO", ["ceoMuscat"]],
+    ["Chief Executive Officer", ["ceoMuscat"]],
+    ["Electrical Engineer", ["elecMuscat"]],
+    ["مهندس كهرباء", ["elecMuscat"]],
+    ["Mechanical Engineer", ["mechMuscat"]],
+    ["مهندس ميكانيك", ["mechMuscat"]],
+    ["موظف استقبال", ["receptionMuscat"]],
+    ["موظفة استقبال", ["receptionMuscat"]],
   ])("%s", async (q, expected) => {
     expect(sorted(await search(q))).toEqual(sorted(expected));
   });
@@ -114,7 +128,7 @@ describe("Arabic and English matching", () => {
   });
 
   it("the company name searches every job of that company, and the client company only when not confidential", async () => {
-    expect((await search(company)).length).toBe(9);
+    expect((await search(company)).length).toBe(13);
   });
 });
 
