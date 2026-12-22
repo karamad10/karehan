@@ -147,6 +147,11 @@ leak and the rotation.
 - If the domain shows as unverified in Resend, a DNS record changed. Re-add the
   records Resend lists.
 
+**Sign-in emails** (confirm, reset, invite) are sent by Supabase Auth through
+Resend, not by our functions. Their texts live in `supabase/templates`; after a
+change run `SUPABASE_ACCESS_TOKEN=… node scripts/push-auth-emails.mjs --apply`.
+Production keeps the old text for some minutes. Merging alone changes nothing.
+
 ## 10. AI matching is failing or costs spike
 
 - Admin site → **Costs** shows spend per day.
@@ -175,6 +180,29 @@ leak and the rotation.
 The admin site asks for a password **and** a 6-digit code from an
 authenticator app (Google Authenticator, Microsoft Authenticator, 1Password).
 
+**A new admin's first sign-in** (5 minutes, computer plus phone)
+
+1. Install an authenticator app on the phone.
+2. On the computer, open `admin.talentsouq.it.com/reset-password`, type the
+   admin email and press **Send link**. The email can land in Spam.
+3. Open the link **in the same browser**, within 30 minutes. Choose a password
+   used nowhere else.
+4. Sign in with it, press **Show my QR code**, scan it with the authenticator
+   app and type the 6 digits.
+
+![Scan the QR code once](images/admin-scan-qr-code.png)
+
+Every later sign-in asks for the password, then the current 6 digits:
+
+![A code at every sign-in](images/admin-code.png)
+
+**An admin forgot their password**
+
+The emailed link alone can't change it once an authenticator is set up (on
+purpose: a stolen mailbox must not open the admin site). Confirm by phone that
+it's really them, remove their authenticator as described below, then they
+follow "first sign-in" again.
+
 **An admin lost their phone (or deleted the app)**
 
 1. Supabase dashboard → Authentication → Users → find the admin → *Factors* →
@@ -187,10 +215,13 @@ authenticator app (Google Authenticator, Microsoft Authenticator, 1Password).
 
 **Add an admin**
 
-1. They sign up normally (any role), then:
+1. Use an email that isn't already a TalentSouq account: one login is either an
+   admin or a normal user. A `+admin` address (`name+admin@gmail.com`) arrives in
+   the same inbox. Create it in Supabase (Authentication → Users → Add user, with
+   a long random password nobody keeps), then:
    `update public.profiles set role = 'admin', admin_role = 'operations' where email = 'NAME@EXAMPLE.COM';`
    (run as the service role: Supabase SQL editor or `npx -y supabase@2 db query --linked`).
-2. On first sign-in they set up their authenticator.
+2. Send them the "first sign-in" steps above.
 
 **Roles** (`profiles.admin_role`)
 
