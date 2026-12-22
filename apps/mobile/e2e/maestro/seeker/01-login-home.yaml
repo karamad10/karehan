@@ -1,0 +1,13 @@
+appId: com.karehan.app
+name: A job seeker signs in and lands on Home with the seeker tabs
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${SEEKER_EMAIL}
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- assertVisible: "Jobs"
+- assertVisible: "Applications"
+- assertVisible: "Profile"

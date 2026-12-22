@@ -1,0 +1,22 @@
+# From a clean install to the Sign in form: Welcome → For Job Seekers →
+# Create your account → "I already have an account".
+appId: com.karehan.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Opportunity meets ambition."
+    timeout: 60000
+- tapOn: "For Job Seekers.*"
+- scrollUntilVisible:
+    element: "I already have an account"
+    direction: DOWN
+    centerElement: true
+    timeout: 20000
+- tapOn:
+    text: "I already have an account"
+    retryTapIfNoChange: true
+- extendedWaitUntil:
+    visible: "Forgot password?"
+    timeout: 20000

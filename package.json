@@ -20,7 +20,8 @@
     "e2e:down": "bash scripts/e2e.sh down",
     "e2e:reset": "bash scripts/e2e.sh reset",
     "test:mocks": "node --test tools/e2e-mocks/server.test.mjs",
-    "test:stack": "node --test tools/e2e-mocks/stack.smoke.test.mjs"
+    "test:stack": "node --test tools/e2e-mocks/stack.smoke.test.mjs",
+    "e2e:mobile:ios": "bash apps/mobile/e2e/maestro/run.sh"
   },
   "devDependencies": {
     "typescript": "^5.6.3"

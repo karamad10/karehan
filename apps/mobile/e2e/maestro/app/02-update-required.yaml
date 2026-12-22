@@ -1,0 +1,19 @@
+appId: com.karehan.app
+name: A version below the minimum is blocked with Update required
+---
+- runScript:
+    file: ../common/switch.js
+    env:
+      SWITCH: min-version
+      VALUE: "999.0.0"
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Update required"
+    timeout: 30000
+- assertVisible: "Update on the App Store"
+- runScript:
+    file: ../common/switch.js
+    env:
+      SWITCH: min-version
+      VALUE: reset

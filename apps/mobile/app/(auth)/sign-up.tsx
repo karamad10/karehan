@@ -99,12 +99,12 @@ export default function SignUpScreen() {
       />
       <LanguageSwitcher />
       <Controller control={control} name="full_name" render={({ field, fieldState }) => (
-        <Input label="Full name" value={field.value} onChangeText={field.onChange}
+        <Input testID="signup-name" label="Full name" value={field.value} onChangeText={field.onChange}
           autoCapitalize="words" autoComplete="name" textContentType="name" returnKeyType="next"
           maxLength={120} error={fieldState.error?.message} />
       )} />
       <Controller control={control} name="email" render={({ field, fieldState }) => (
-        <Input label="Email" value={field.value} onChangeText={(value) => {
+        <Input testID="signup-email" label="Email" value={field.value} onChangeText={(value) => {
           setNotice(undefined);
           setServerError(undefined);
           field.onChange(value);
@@ -114,7 +114,7 @@ export default function SignUpScreen() {
           error={fieldState.error?.message} />
       )} />
       <Controller control={control} name="password" render={({ field, fieldState }) => (
-        <Input label="Password" value={field.value} onChangeText={(value) => {
+        <Input testID="signup-password" label="Password" value={field.value} onChangeText={(value) => {
           setNotice(undefined);
           setServerError(undefined);
           field.onChange(value);
