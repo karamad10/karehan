@@ -38,14 +38,16 @@ export async function requireAdmin(min: AdminRole = "viewer"): Promise<AdminUser
     .select("role, admin_role")
     .eq("id", user.id)
     .single<{ role: string; admin_role: AdminRole | null }>();
-  if (profile?.role !== "admin") redirect("/login?error=forbidden");
+  // Both are set by hand on the server. An account with only one of them was not
+  // made into an admin by us, so it gets nothing, not even read access.
+  if (profile?.role !== "admin" || !profile.admin_role) redirect("/login?error=forbidden");
 
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   if (aal?.currentLevel !== "aal2") {
     redirect(aal?.nextLevel === "aal2" ? "/login/verify" : "/login/setup-2fa");
   }
 
-  const adminRole: AdminRole = profile.admin_role ?? "viewer";
+  const adminRole: AdminRole = profile.admin_role;
   if (!hasAdminRole(adminRole, min)) redirect("/?error=role");
   return Object.assign(user, { adminRole, audit: await auditActor(user.id) });
 }
