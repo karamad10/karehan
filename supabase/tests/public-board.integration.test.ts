@@ -120,13 +120,17 @@ describe("public_jobs", () => {
     expect(ids).toEqual([byTitle, byArabic, byCompany].sort());
   });
 
-  it("treats % and _ in the search literally, and caps a huge query without an error", async () => {
+  // Since B1 (20261222130000_job_search) punctuation is a word break, like a
+  // space: "Dubai, UAE" and "Dubai UAE" are the same search. So % and _ are
+  // never wildcards; they're simply ignored.
+  it("ignores % and _ instead of treating them as wildcards, and caps a huge query without an error", async () => {
     const tag = `Tag${rnd()}`;
     const e = await employer();
     const percent = await job(e, { title: `${tag} 100% remote` });
-    await job(e, { title: `${tag} 100 remote` });
-    expect((await board({ p_q: `${tag} 100%` })).items.map((i) => i.id)).toEqual([percent]);
-    expect((await board({ p_q: `${tag}_` })).total).toBe(0);
+    const plain = await job(e, { title: `${tag} 100 remote` });
+    expect((await board({ p_q: `${tag} 100%` })).items.map((i) => i.id).sort()).toEqual([percent, plain].sort());
+    expect((await board({ p_q: `${tag}_`, p_employer: e.id })).total).toBe(2);
+    expect((await board({ p_q: `${tag}_%`, p_employer: e.id })).total).toBe(2);
     await expect(board({ p_q: "x".repeat(500) })).resolves.toMatchObject({ total: 0 });
   });
 
@@ -136,7 +140,8 @@ describe("public_jobs", () => {
     const damascus = await job(e, { title: `${tag} a`, location_text: "Damascus, Syria" });
     await job(e, { title: `${tag} b`, location_text: "Dubai, UAE" });
     expect((await board({ p_q: tag, p_location: "syria" })).items.map((i) => i.id)).toEqual([damascus]);
-    expect((await board({ p_q: tag, p_location: "%" })).total).toBe(0);
+    // Punctuation only is no location at all.
+    expect((await board({ p_q: tag, p_location: "%" })).total).toBe(2);
   });
 
   it("clamps the page size to 100", async () => {

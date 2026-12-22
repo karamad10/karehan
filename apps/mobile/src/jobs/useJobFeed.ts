@@ -5,11 +5,24 @@ import { withCompany } from "./jobRow";
 
 const PAGE_SIZE = 20;
 
+const SELECT = "*, employer_profiles(company_name, logo_url, is_featured_employer, license_verified), job_skills(skills(name))";
+
+/**
+ * Keyword and place go to the database search (search_jobs, migration
+ * 20261222130000): it understands Arabic spelling variants, «دبي» = Dubai,
+ * accountant = «محاسب», company names and skills, and ranks the results.
+ * Everything else stays a plain column filter on top of it.
+ */
+function searchArgs(f: JobFilter): { p_query: string | null; p_location: string | null } | null {
+  const p_query = f.keyword?.trim() || null;
+  const p_location = [f.city, f.country].filter(Boolean).join(" ").trim() || null;
+  return p_query || p_location ? { p_query, p_location } : null;
+}
+
 // Applies the cleaned filter to a jobs query builder. Shared by the feed and the
-// live count so the two can never drift apart.
+// live count so the two can never drift apart. Keyword, country and city are
+// handled by search_jobs (see searchArgs).
 function applyJobFilters(q: any, f: JobFilter): any {
-  const kw = f.keyword ? f.keyword.replace(/[,()%]/g, " ").trim() : "";
-  if (kw) q = q.or(`title.ilike.%${kw}%,description.ilike.%${kw}%`);
   if (f.categories) q = q.in("category", f.categories);
   if (f.employmentTypes) q = q.in("employment_type", f.employmentTypes);
   if (f.locationModes) q = q.in("location_mode", f.locationModes);
@@ -28,8 +41,6 @@ function applyJobFilters(q: any, f: JobFilter): any {
   if (f.genderPreferences) q = q.in("gender_preference", f.genderPreferences);
   if (f.nationality) q = q.ilike("nationality_requirement", `%${f.nationality}%`);
   if (f.designation) q = q.ilike("designation", `%${f.designation}%`);
-  if (f.country) q = q.ilike("location_text", `%${f.country}%`);
-  if (f.city) q = q.ilike("location_text", `%${f.city}%`);
   if (f.postedWithinDays) q = q.gte("created_at", new Date(Date.now() - f.postedWithinDays * 864e5).toISOString());
   return q;
 }
@@ -44,11 +55,14 @@ export function useJobFeed(filters: JobFilterInput, opts?: { enabled?: boolean }
     initialPageParam: 0,
     queryFn: async ({ pageParam }) => {
       const offset = pageParam as number;
-      let q = supabase.from("jobs").select("*, employer_profiles(company_name, logo_url, is_featured_employer, license_verified), job_skills(skills(name))")
-        .eq("status", "active").gte("application_deadline", todayISO())
-        .order("is_featured", { ascending: false }).order("created_at", { ascending: false })
-        .range(offset, offset + PAGE_SIZE - 1);
-      q = applyJobFilters(q, f);
+      const search = searchArgs(f);
+      // search_jobs returns its own ranking: no order() on top, it would replace it.
+      let q: any = search
+        ? supabase.rpc("search_jobs", search).select(SELECT)
+        : supabase.from("jobs").select(SELECT)
+            .order("is_featured", { ascending: false }).order("created_at", { ascending: false });
+      q = q.eq("status", "active").gte("application_deadline", todayISO());
+      q = applyJobFilters(q, f).range(offset, offset + PAGE_SIZE - 1);
       const { data, error } = await q; if (error) throw error;
       return (data ?? []).map(withCompany);
     },
@@ -67,8 +81,11 @@ export function useJobFeedCount(filters: JobFilterInput, opts?: { enabled?: bool
     enabled: opts?.enabled ?? true,
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      let q = supabase.from("jobs").select("id", { count: "exact", head: true })
-        .eq("status", "active").gte("application_deadline", todayISO());
+      const search = searchArgs(f);
+      let q: any = search
+        ? supabase.rpc("search_jobs", search, { count: "exact", head: true })
+        : supabase.from("jobs").select("id", { count: "exact", head: true });
+      q = q.eq("status", "active").gte("application_deadline", todayISO());
       q = applyJobFilters(q, f);
       const { count, error } = await q;
       if (error) throw error;
