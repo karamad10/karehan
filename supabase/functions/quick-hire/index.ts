@@ -9,6 +9,7 @@
 // around the plan's limits. Candidates are read as the caller, so RLS decides
 // who they may see (demo accounts stay separate).
 import { jsonResponse, preflight } from "../_shared/http.ts";
+import { LIMITS, rateLimit } from "../_shared/rate-limit.ts";
 import { adminClient, userClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { currentOrg } from "../_shared/org.ts";
 import { callClaude, CV_MODEL } from "../_shared/ai.ts";
@@ -95,6 +96,8 @@ Deno.serve(withOps("quick-hire", async (req) => {
   try {
     const userId = await userIdFromRequest(req);
     if (!userId) return jsonResponse({ error: "unauthorized" }, 401);
+    const limited = await rateLimit("quick-hire", userId, LIMITS.quickHire);
+    if (limited) return limited;
 
     const admin = adminClient();
     const settings = await phase2Settings(admin);

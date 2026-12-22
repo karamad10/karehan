@@ -1,4 +1,4 @@
-import { call, describeStack, dropUsers, mock, service, standardContract, user, SERVICE_KEY, type TestUser } from "./contract";
+import { call, describeStack, dropUsers, mock, service, standardContract, user, SERVICE_KEY, type TestUser, rateLimitContract } from "./contract";
 
 jest.setTimeout(60_000);
 
@@ -19,4 +19,9 @@ describeStack("quick-hire", () => {
     const res = await call("quick-hire", { token: employer.token, body: {} });
     expect([400, 403]).toContain(res.status);
   });
+
+  rateLimitContract("quick-hire", async () => {
+    const u = await user("employer");
+    return { key: u.id, send: () => call("quick-hire", { token: u.token, body: { role: "Developer" } }), cleanup: () => dropUsers(u) };
+  }, 10);
 });

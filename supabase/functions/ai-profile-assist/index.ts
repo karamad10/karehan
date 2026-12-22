@@ -4,6 +4,7 @@
 // Reads the caller's own profile (service role) using their JWT-resolved id and
 // returns text suggestions the app lets them review before saving.
 import { jsonResponse, preflight } from "../_shared/http.ts";
+import { LIMITS, rateLimit } from "../_shared/rate-limit.ts";
 import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { callClaude, TEXT_MODEL } from "../_shared/ai.ts";
 import { withOps } from "../_shared/ops.ts";
@@ -54,6 +55,8 @@ Deno.serve(withOps("ai-profile-assist", async (req) => {
 
     const userId = await userIdFromRequest(req);
     if (!userId) return jsonResponse({ error: "unauthorized" }, 401);
+    const limited = await rateLimit("ai-profile-assist", userId, LIMITS.aiDraft);
+    if (limited) return limited;
 
     const { action } = await req.json().catch(() => ({})); // broken JSON → 400 below, not a 500
     if (action !== "cv" && action !== "bio") return jsonResponse({ error: "bad action" }, 400);

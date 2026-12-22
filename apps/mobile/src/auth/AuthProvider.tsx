@@ -40,6 +40,8 @@ type AuthValue = {
   verifyEmailOtp: (email: string, token: string) => Promise<{ error?: string }>;
   setNewPassword: (password: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
+  /** Ends every session of this account on every device (B6). */
+  signOutEverywhere: () => Promise<void>;
   deleteAccount: () => Promise<{ error?: string }>;
   completeOnboarding: () => Promise<{ error?: string }>;
   signInWithOAuth: (b: SocialButton, role?: SignupRole) => Promise<{ error?: string }>;
@@ -421,6 +423,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await clearPendingVerification();
       setPendingVerificationEmail(null);
       await supabase.auth.signOut();
+    },
+    signOutEverywhere: async () => {
+      await clearPendingVerification();
+      setPendingVerificationEmail(null);
+      await supabase.auth.signOut({ scope: "global" });
     },
     deleteAccount: async () => {
       const { error } = await supabase.rpc("delete_own_account");

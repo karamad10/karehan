@@ -6,6 +6,7 @@
 // only ever write their own row. The weekly matcher (separate function) reads
 // intent_parsed + intent_embedding from here.
 import { jsonResponse, preflight } from "../_shared/http.ts";
+import { LIMITS, rateLimit } from "../_shared/rate-limit.ts";
 import { adminClient, userIdFromRequest } from "../_shared/supabase.ts";
 import { callClaude, embed, CHEAP_MODEL } from "../_shared/ai.ts";
 import { withOps } from "../_shared/ops.ts";
@@ -85,6 +86,8 @@ Deno.serve(withOps("ai-parse-intent", async (req) => {
 
     const userId = await userIdFromRequest(req);
     if (!userId) return jsonResponse({ error: "unauthorized" }, 401);
+    const limited = await rateLimit("ai-parse-intent", userId, LIMITS.aiDraft);
+    if (limited) return limited;
 
     // `answers` is the guided questionnaire (persisted so the form re-populates
     // and the CV helper can reuse it); `intentText` is the natural-language

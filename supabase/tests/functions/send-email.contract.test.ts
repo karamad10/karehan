@@ -1,4 +1,4 @@
-import { call, describeStack, dropUsers, mock, service, standardContract, user, SERVICE_KEY, type TestUser } from "./contract";
+import { call, describeStack, dropUsers, mock, service, standardContract, user, SERVICE_KEY, type TestUser, rateLimitContract } from "./contract";
 
 jest.setTimeout(60_000);
 
@@ -27,4 +27,9 @@ describeStack("send-email", () => {
     const res = await call("send-email", { token: SERVICE_KEY, body: { to: "x@talentsouq.test", subject: "Hi", html: "<p>Hi</p>" } });
     expect(res.status).toBe(502);
   });
+
+  rateLimitContract("send-email", async () => {
+    const to = `flood-${Date.now()}@talentsouq.test`;
+    return { key: to, send: () => call("send-email", { token: SERVICE_KEY, body: { to, subject: "Hi", html: "<p>Hi</p>" } }) };
+  }, 20);
 });
