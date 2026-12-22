@@ -9,6 +9,9 @@ const clear = async () => {
   await mock.reset();
 };
 
+/** Emails about the website only: a late error from another test may raise its own, correct, alert. */
+const websiteEmails = async () => (await mock.requests("resend")).filter((r) => r.body.text.includes("Website home"));
+
 /** The 10-minute production check, called by pg_cron. */
 describeStack("ops-alert", () => {
   standardContract("ops-alert", "service");
@@ -21,20 +24,20 @@ describeStack("ops-alert", () => {
   test("a website outage alerts once after two failed runs, then reports the recovery", async () => {
     await mock.fail("site", 404);
     expect((await run()).status).toBe(200);
-    expect(await mock.requests("resend")).toHaveLength(0);
+    expect(await websiteEmails()).toHaveLength(0);
 
     await run();
-    const alert = (await mock.requests("resend")).at(-1);
+    const alert = (await websiteEmails())[0];
     expect(alert.body.text).toContain("Website home");
     expect(alert.body.to).toEqual(["alerts@talentsouq.test"]);
-    expect((await mock.requests("ntfy")).at(-1).body).toMatchObject({ topic: "e2e-topic", priority: 4 });
+    expect((await mock.requests("ntfy"))[0].body).toMatchObject({ topic: "e2e-topic", priority: 4 });
 
     await run();
-    expect(await mock.requests("resend")).toHaveLength(1);
+    expect(await websiteEmails()).toHaveLength(1);
 
     await mock.reset();
     await run();
-    expect((await mock.requests("resend"))[0].body.text).toContain("Website home is working again");
+    expect((await websiteEmails())[0].body.text).toContain("Website home is working again");
     const { data } = await service.from("ops_alert_state").select("name").like("name", "Website%");
     expect(data).toEqual([]);
   });
