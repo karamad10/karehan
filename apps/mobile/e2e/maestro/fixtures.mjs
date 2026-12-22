@@ -59,7 +59,8 @@ if (cmd === "setup") {
   const employerId = await user(employerEmail, "employer", "Maestro Employer");
   // Digits only: the app title-cases job titles, so letters would change case.
   const jobTitle = `Maestro QA Engineer ${Date.now() % 1_000_000}`;
-  const applicantId = await user(`maestro-applicant-${run}@talentsouq.test`, "job_seeker", "Maestro Applicant");
+  const applicantEmail = `maestro-applicant-${run}@talentsouq.test`;
+  const applicantId = await user(applicantEmail, "job_seeker", "Maestro Applicant");
   const { data: job, error } = await db.from("jobs").insert({
     employer_id: employerId, title: jobTitle, employment_type: "full_time", location_mode: "remote", location_text: "Riyadh",
     description: "A job created for the mobile end-to-end tests.", status: "active",
@@ -67,9 +68,20 @@ if (cmd === "setup") {
   }).select("id").single();
   if (error) throw error;
   // An applicant of its own, so the employer flow doesn't depend on run order.
-  const { error: appError } = await db.from("applications").insert({ job_id: job.id, seeker_id: applicantId, status: "submitted" });
+  const { data: application, error: appError } = await db.from("applications")
+    .insert({ job_id: job.id, seeker_id: applicantId, status: "submitted" }).select("id").single();
   if (appError) throw appError;
-  const state = { SEEKER_EMAIL: seekerEmail, EMPLOYER_EMAIL: employerEmail, PASSWORD, JOB_TITLE: jobTitle, SEEKER_ID: seekerId, EMPLOYER_ID: employerId, APPLICANT_ID: applicantId, RUN: run };
+  // A conversation between the employer and the seeker, for the message screens.
+  const { data: thread, error: threadError } = await db.from("message_threads").insert({
+    participant_a_id: employerId, participant_b_id: seekerId, employer_id: employerId, seeker_id: seekerId, job_id: job.id,
+  }).select("id").single();
+  if (threadError) throw threadError;
+  const { error: msgError } = await db.from("messages").insert({ thread_id: thread.id, sender_id: employerId, body: "Hello from the Maestro employer" });
+  if (msgError) throw msgError;
+  const state = {
+    SEEKER_EMAIL: seekerEmail, EMPLOYER_EMAIL: employerEmail, PASSWORD, JOB_TITLE: jobTitle, SEEKER_ID: seekerId, EMPLOYER_ID: employerId,
+    APPLICANT_ID: applicantId, APPLICANT_EMAIL: applicantEmail, APPLICATION_ID: application.id, THREAD_ID: thread.id, RUN: run,
+  };
   writeFileSync(stateFile, Object.entries(state).map(([k, v]) => `${k}='${v}'`).join("\n") + "\n");
   console.log(`fixtures ready (${run})`);
 } else if (cmd === "maintenance") {

@@ -1,0 +1,22 @@
+appId: com.karehan.app
+name: A suspended account sees the suspension notice instead of the app
+# Uses its own account (the fixture applicant): Maestro does not guarantee
+# flow order, so suspending the shared seeker would break other flows.
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${APPLICANT_EMAIL}
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- runScript:
+    file: ../common/suspend.js
+    env:
+      USER_ID: ${APPLICANT_ID}
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Account suspended"
+    timeout: 30000
+- assertNotVisible: "Welcome"

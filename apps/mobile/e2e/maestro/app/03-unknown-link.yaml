@@ -1,0 +1,16 @@
+appId: com.karehan.app
+name: A link to a screen that doesn't exist lands somewhere usable, never a blank page
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${SEEKER_EMAIL}
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- openLink: com.karehan.app:///no-such-screen
+# Signed in, the app's gate sends the person Home; signed out it shows "Page not found".
+- extendedWaitUntil:
+    visible: "Welcome|Page not found"
+    timeout: 15000
+- assertNotVisible: "Unmatched Route"
