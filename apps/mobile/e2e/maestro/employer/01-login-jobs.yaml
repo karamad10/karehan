@@ -1,0 +1,19 @@
+appId: com.karehan.app
+name: An employer signs in, sees their job under My Jobs, and its applicant
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${EMPLOYER_EMAIL}
+- extendedWaitUntil:
+    visible: "My Jobs"
+    timeout: 30000
+- tapOn: "My Jobs"
+- extendedWaitUntil:
+    visible: ${JOB_TITLE}
+    timeout: 20000
+- assertVisible: "1 applicant"
+- tapOn: "1 applicant"
+- extendedWaitUntil:
+    visible: ".*Maestro Applicant.*"
+    timeout: 20000

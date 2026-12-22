@@ -1,0 +1,22 @@
+appId: com.karehan.app
+name: Maintenance mode shows "We'll be right back", and the app returns when it ends
+---
+- runScript:
+    file: ../common/switch.js
+    env:
+      SWITCH: maintenance
+      VALUE: on
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "We'll be right back"
+    timeout: 30000
+- runScript:
+    file: ../common/switch.js
+    env:
+      SWITCH: maintenance
+      VALUE: off
+- tapOn: "Try again"
+- extendedWaitUntil:
+    visible: "Opportunity meets ambition."
+    timeout: 30000

@@ -114,6 +114,7 @@ export default function JobsFeed() {
       {mode === "browse" ? (
         <>
           <Input
+            testID="jobs-search"
             label="Search jobs"
             icon="search"
             placeholder="Job title, company or keyword"

@@ -1,0 +1,3 @@
+# Local test-stack values in scripts/e2e.sh (fake secrets for the mocked Resend webhook), not real keys.
+28b68f9217677c830f937fd1eba0ba30ea5c7529:scripts/e2e.sh:generic-api-key:32
+daea16999baada3cdc49b33698ac6fba27697674:scripts/e2e.sh:generic-api-key:32

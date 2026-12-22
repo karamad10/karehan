@@ -1,0 +1,6 @@
+# Maestro workspace: run every flow in these folders, in this order.
+flows:
+  - "auth/*"
+  - "seeker/*"
+  - "employer/*"
+  - "app/*"

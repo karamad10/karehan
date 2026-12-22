@@ -1,0 +1,31 @@
+appId: com.karehan.app
+name: A job seeker finds the test job, applies, and sees it under Applications
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${SEEKER_EMAIL}
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- tapOn: "Jobs"
+- tapOn:
+    id: "jobs-search"
+- inputText: ${JOB_TITLE}
+- pressKey: Enter
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ".*Maestro Employer Co.*"
+    timeout: 20000
+- tapOn: ".*Maestro Employer Co.*"
+- extendedWaitUntil:
+    visible: "Apply now"
+    timeout: 20000
+- tapOn: "Apply now"
+- extendedWaitUntil:
+    visible: "Submit application"
+    timeout: 20000
+- tapOn: "Submit application"
+- extendedWaitUntil:
+    visible: "Withdraw"
+    timeout: 30000
