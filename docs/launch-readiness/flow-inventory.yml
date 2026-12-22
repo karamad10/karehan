@@ -276,6 +276,8 @@ edge_functions:
     - supabase/tests/functions/job-match-email.contract.test.ts
   "job-news":
     - supabase/tests/functions/job-news.contract.test.ts
+  "purge-files":
+    - supabase/tests/functions/purge-files.contract.test.ts
   "quick-hire":
     - supabase/tests/functions/quick-hire.contract.test.ts
   "ops-health":

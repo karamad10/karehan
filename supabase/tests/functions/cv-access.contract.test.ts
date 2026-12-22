@@ -19,4 +19,20 @@ describeStack("cv-access", () => {
     expect([403, 404]).toContain(res.status);
     expect(res.body?.url).toBeUndefined();
   });
+
+  test("a CV path in someone else's folder is never opened", async () => {
+    const [owner, thief] = [await user("job_seeker"), await user("job_seeker")];
+    try {
+      const path = `${owner.id}/cv.pdf`;
+      const up = await service.storage.from("cvs").upload(path, new Blob(["%PDF-1.4\n%%EOF"], { type: "application/pdf" }), { contentType: "application/pdf" });
+      expect(up.error).toBeNull();
+      await service.from("job_seeker_profiles").update({ cv_url: path }).eq("profile_id", thief.id);
+      const res = await call("cv-access", { token: employer.token, body: { seekerId: thief.id } });
+      expect(res.status).toBe(404);
+      expect(res.body?.url).toBeUndefined();
+      await service.storage.from("cvs").remove([path]);
+    } finally {
+      await dropUsers(owner, thief);
+    }
+  });
 });

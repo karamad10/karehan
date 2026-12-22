@@ -78,6 +78,12 @@ Deno.serve(withOps("cv-access", async (req) => {
       );
     }
 
+    // Only ever hand out a file from this candidate's own folder, whatever the
+    // profile says: the service role below would happily sign anyone's.
+    if (!path.startsWith(`${seekerId}/`) || path.includes("..")) {
+      return jsonResponse({ error: "This candidate's CV file is missing. You have not been charged." }, 404);
+    }
+
     // Confirm the object is really there before spending anything. A profile
     // row can outlive its file — a failed upload, or a CV removed from the
     // other side after the search results were rendered.
