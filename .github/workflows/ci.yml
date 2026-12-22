@@ -24,6 +24,7 @@ jobs:
       # imports, so Node runs them directly: 23.6+ strips the types itself.
       - run: node --test supabase/functions/_shared/*.test.ts
       - run: node --test tools/e2e-mocks/server.test.mjs
+      - run: node --test tools/clamav-scanner/server.test.mjs
 
   build:
     runs-on: ubuntu-latest

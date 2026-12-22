@@ -34,6 +34,11 @@ function errorCopy(code: string): { title: string; body: string } {
         title: "Add your CV first",
         body: "Upload your CV above, then try again.",
       };
+    case "file_refused":
+      return {
+        title: "We removed this file for safety",
+        body: "It contained something we don't accept in CVs, such as macros, scripts or an embedded file. Please save your CV as a plain PDF or Word file and upload it again.",
+      };
     case "unsupported_format":
       return {
         title: "We can't read this file",

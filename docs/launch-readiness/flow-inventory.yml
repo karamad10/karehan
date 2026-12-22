@@ -261,6 +261,9 @@ edge_functions:
     - supabase/tests/functions/create-portal-session.contract.test.ts
   "create-topup-session":
     - supabase/tests/functions/create-topup-session.contract.test.ts
+  "check-upload":
+    - supabase/tests/functions/check-upload.contract.test.ts
+    - supabase/functions/_shared/file-check.test.ts
   "cv-access":
     - supabase/tests/functions/cv-access.contract.test.ts
   "cv-import":
@@ -308,6 +311,9 @@ tables:
     - supabase/tests/rls-matrix.integration.test.ts
     - supabase/tests/app-status.integration.test.ts
   "application_notes":
+    - supabase/tests/rls-matrix.integration.test.ts
+  "upload_checks":
+    - supabase/tests/functions/check-upload.contract.test.ts
     - supabase/tests/rls-matrix.integration.test.ts
   "audit_log":
     - supabase/tests/audit-log.integration.test.ts

@@ -1,0 +1,34 @@
+# TalentSouq virus scanner: ClamAV (signatures updated automatically by
+# freshclam) + a small HTTP front. Needs ~2 GB RAM. See README.md.
+services:
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    volumes:
+      - clamav-db:/var/lib/clamav
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 60s
+      start_period: 300s
+  scanner:
+    build: .
+    restart: unless-stopped
+    environment:
+      SCANNER_TOKEN: ${SCANNER_TOKEN:?set SCANNER_TOKEN in .env}
+      CLAMD_HOST: clamav
+    depends_on:
+      clamav:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"   # behind Caddy (HTTPS); never exposed directly
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    command: caddy reverse-proxy --from ${SCANNER_DOMAIN:?set SCANNER_DOMAIN in .env} --to scanner:8080
+    volumes:
+      - caddy-data:/data
+    depends_on: [scanner]
+volumes:
+  clamav-db:
+  caddy-data:
