@@ -30,7 +30,7 @@ export default function JobDetail() {
   // Opened from a job match email: count the click once (the RPC ignores any
   // pair that was never sent, and only the first click is kept).
   useEffect(() => {
-    if (fromEmail && id) void supabase.rpc("log_job_match_click", { p_send_id: sendId!, p_job_id: id });
+    if (fromEmail && id) supabase.rpc("log_job_match_click", { p_send_id: sendId!, p_job_id: id }).then(() => {});
   }, [fromEmail, id, sendId]);
   const router = useRouter();
   const { data, isLoading } = useJob(id);

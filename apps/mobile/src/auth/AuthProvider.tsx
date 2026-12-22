@@ -252,10 +252,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // written in the user's own zone. Best-effort: never blocks sign-in.
     if (touchedActivityFor.current !== uid) {
       touchedActivityFor.current = uid;
-      void supabase
+      // A query is only sent once it is awaited or given a .then(). This used to
+      // be `void supabase…`, which never left the phone.
+      supabase
         .from("profiles")
         .update({ last_active_at: new Date().toISOString(), timezone: deviceTimeZone() })
-        .eq("id", uid);
+        .eq("id", uid)
+        .then(() => {});
     }
 
     return () => {
