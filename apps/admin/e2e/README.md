@@ -7,7 +7,7 @@ By default the suite is safe for hosted smoke testing: it checks access control,
 ## Run against the deployed dashboard
 
 ```bash
-ADMIN_E2E_BASE_URL=https://karehan-admin.vercel.app \
+ADMIN_E2E_BASE_URL=https://admin.talentsouq.it.com \
 ADMIN_E2E_EMAIL=<admin-email> \
 ADMIN_E2E_PASSWORD=<admin-password> \
 pnpm --filter @talentsouq/admin e2e

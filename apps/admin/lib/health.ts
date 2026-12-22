@@ -174,7 +174,7 @@ export async function runHealthChecks(): Promise<HealthReport> {
       checkUrl("talentsouq.it.com/terms", "https://talentsouq.it.com/terms"),
       checkWellKnown(".well-known/apple-app-site-association", "https://talentsouq.it.com/.well-known/apple-app-site-association"),
       checkWellKnown(".well-known/assetlinks.json", "https://talentsouq.it.com/.well-known/assetlinks.json"),
-      checkUrl("Admin (Vercel)", "https://karehan-admin.vercel.app/login"), // "/" always redirects to sign-in
+      checkUrl("Admin (Vercel)", "https://admin.talentsouq.it.com/login"), // "/" always redirects to sign-in
     ]),
   ]);
 

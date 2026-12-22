@@ -8,7 +8,7 @@ database saying what happened and what you did.
 
 | Thing | Where |
 |---|---|
-| Admin site | https://karehan-admin.vercel.app (Vercel project `karehan-admin`) |
+| Admin site | https://admin.talentsouq.it.com (Vercel project `karehan-admin`) |
 | Public website | https://talentsouq.it.com (repo `talentSouq`, Vercel) |
 | Database, auth, edge functions | Supabase project `mosozzwqubqrbarrpijn` |
 | Mobile app updates | Expo project `ba84af4d-35a9-4804-b698-1b7c4d4dee7a`, channel `production` |
