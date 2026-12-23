@@ -112,7 +112,7 @@ Deno.serve(withOps("create-checkout-session", async (req) => {
         },
       },
       allow_promotion_codes: true,
-      success_url: billingReturnUrl("success"),
+      success_url: billingReturnUrl("success", "subscription"),
       cancel_url: billingReturnUrl("cancel"),
     });
 

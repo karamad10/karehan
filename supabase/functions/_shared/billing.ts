@@ -236,11 +236,13 @@ export function computeTerm(sub: any, mode: BillingMode | null, family: "company
  * `talentsouq://billing` failed at session creation — checkout never opened.
  * The web app hosts a return page that bounces to the app instead.
  *
+ * `kind` tells the page a subscription started, so it isn't counted for a top-up.
+ *
  * `PUBLIC_WEB_URL` overrides the default for preview deployments.
  */
-export function billingReturnUrl(status?: "success" | "cancel"): string {
+export function billingReturnUrl(status?: "success" | "cancel", kind?: "subscription"): string {
   const base = (Deno.env.get("PUBLIC_WEB_URL") ?? "https://talentsouq.it.com").replace(/\/+$/, "");
-  return `${base}/billing/return${status ? `?status=${status}` : ""}`;
+  return `${base}/billing/return${status ? `?status=${status}` : ""}${status && kind ? `&kind=${kind}` : ""}`;
 }
 
 export function tierLabel(tier: AnyTier): string {
