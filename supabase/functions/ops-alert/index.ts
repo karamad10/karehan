@@ -5,6 +5,7 @@
 //
 // Alerts go out by email (Resend) and phone push (ntfy) after two failed runs
 // in a row, and again on recovery. Service role only.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { adminClient, isServiceRoleRequest } from "../_shared/supabase.ts";
 import { withOps } from "../_shared/ops.ts";
 import { jsonResponse } from "../_shared/http.ts";
@@ -62,6 +63,43 @@ function checkWebhooks(): Promise<CheckResult[]> {
   }));
 }
 
+/** Signs in as the monitor account and loads what the app loads first. Returns what went wrong, or "". */
+async function trySignIn(email: string, password: string): Promise<string> {
+  const client = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (url, init) => fetch(url, { ...init, signal: AbortSignal.timeout(10_000) }) },
+  });
+  try {
+    const { data, error } = await client.auth.signInWithPassword({ email, password });
+    if (error) return `Sign-in failed: ${error.message}`;
+    const [jobs, profile] = await Promise.all([
+      client.from("jobs").select("id").eq("status", "active").limit(1),
+      client.from("profiles").select("id").eq("id", data.user.id),
+    ]);
+    // Close this session, or every run would leave one behind.
+    await client.auth.signOut({ scope: "local" });
+    if (jobs.error) return `Loading jobs failed: ${jobs.error.message}`;
+    if (!jobs.data.length) return "Signed in, but no active jobs came back";
+    if (profile.error) return `Loading the profile failed: ${profile.error.message}`;
+    return profile.data.length === 1 ? "" : "Signed in, but the profile did not load";
+  } catch (e) {
+    return `Sign-in failed: ${e instanceof Error ? e.message : "unknown error"}`;
+  }
+}
+
+/** Left out until the monitor account's login is set as function secrets. */
+async function checkSignIn(): Promise<CheckResult[]> {
+  const email = Deno.env.get("MONITOR_EMAIL");
+  const password = Deno.env.get("MONITOR_PASSWORD");
+  if (!email || !password) return [];
+  let detail = await trySignIn(email, password);
+  if (detail) {
+    await new Promise((r) => setTimeout(r, 5000));
+    detail = await trySignIn(email, password);
+  }
+  return [{ name: "Sign-in, jobs and profile", ok: !detail, detail }];
+}
+
 async function sendEmail(m: Message): Promise<boolean> {
   const key = Deno.env.get("RESEND_API_KEY");
   const to = (Deno.env.get("ALERT_EMAIL_TO") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -110,9 +148,11 @@ Deno.serve(withOps("ops-alert", async (req) => {
     return sent ? jsonResponse({ sent }) : jsonResponse({ error: "the daily email was not sent" }, 502);
   }
 
-  const [pages, webhooks, backend] = await Promise.all([checkPages(), checkWebhooks(), readHealth(admin)]);
+  const [pages, webhooks, signIn, backend] = await Promise.all([
+    checkPages(), checkWebhooks(), checkSignIn(), readHealth(admin),
+  ]);
   const results: CheckResult[] = [
-    ...pages, ...webhooks,
+    ...pages, ...webhooks, ...signIn,
     { name: "Backend health", ok: backend.problems.length === 0, detail: backend.problems.join("\n") },
   ];
   const now = new Date().toISOString();

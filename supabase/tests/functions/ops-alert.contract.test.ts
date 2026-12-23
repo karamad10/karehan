@@ -15,9 +15,23 @@ const websiteEmails = async () => (await mock.requests("resend")).filter((r) => 
 /** The 10-minute production check, called by pg_cron. */
 describeStack("ops-alert", () => {
   standardContract("ops-alert", "service");
+  let monitorId = "";
+  beforeAll(async () => {
+    // The account in scripts/e2e.sh (MONITOR_EMAIL). Left over from a stopped run: start again.
+    const email = "monitor@talentsouq.test";
+    const { data: old } = await service.from("profiles").select("id").eq("email", email).maybeSingle();
+    if (old) await service.auth.admin.deleteUser(old.id);
+    const { data, error } = await service.auth.admin.createUser({
+      email, password: "TestData!2026", email_confirm: true, user_metadata: { role: "job_seeker", full_name: "Monitor" },
+    });
+    if (error) throw error;
+    monitorId = data.user.id;
+    await service.from("profiles").update({ is_demo: true }).eq("id", monitorId);
+  });
   beforeEach(clear);
   afterAll(async () => {
     await clear();
+    await service.auth.admin.deleteUser(monitorId);
     await service.from("ops_alert_runs").delete().eq("id", true);
   });
 
@@ -50,6 +64,17 @@ describeStack("ops-alert", () => {
     expect((await run()).status).toBe(502);
     const { data } = await service.from("ops_alert_state").select("alerted").eq("name", "Website home").single();
     expect(data!.alerted).toBe(false);
+  });
+
+  test("the monitor account signs in and loads jobs; a sign-in that stops working is reported", async () => {
+    const name = "Sign-in, jobs and profile";
+    const check = async () => (await run()).body.checks.find((c: { name: string }) => c.name === name);
+    expect(await check()).toEqual({ name, ok: true });
+
+    await service.auth.admin.updateUserById(monitorId, { password: "Something-else-2026" });
+    expect(await check()).toEqual({ name, ok: false });
+    const { data } = await service.from("ops_alert_state").select("detail").eq("name", name).single();
+    expect(data!.detail).toContain("Sign-in failed");
   });
 
   test("the daily summary is an email only", async () => {
