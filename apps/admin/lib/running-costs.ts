@@ -159,8 +159,8 @@ export const RUNNING_COSTS: CostLine[] = [
   },
   {
     service: "Sentry",
-    role: "App crash reports",
-    howWeUse: "Collects crash and error reports from the mobile app, so we see what broke, on which phone, before users report it.",
+    role: "Crash and error reports",
+    howWeUse: "Collects crash and error reports from the mobile app, the website and this admin, so we see what broke before users report it.",
     plan: "Developer (free)",
     monthly: 0,
     status: "free",
