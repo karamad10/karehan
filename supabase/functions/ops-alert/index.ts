@@ -4,15 +4,16 @@
 // it notices when this function, or Supabase itself, has stopped.
 //
 // Alerts go out by email (Resend) and phone push (ntfy) after two failed runs
-// in a row, and again on recovery. Service role only.
+// in a row (counted errors: at once), and again on recovery. Service role only.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { adminClient, isServiceRoleRequest } from "../_shared/supabase.ts";
 import { withOps } from "../_shared/ops.ts";
 import { jsonResponse } from "../_shared/http.ts";
 import { mockProvidersUrl, providerUrl } from "../_shared/providers.ts";
 import { readHealth } from "../_shared/ops-read.ts";
+import { FUNCTION_ERRORS } from "../_shared/ops-health.ts";
 import {
-  type CheckResult, dailyMessage, decide, downMessage, type Message, type OpenCheck, pageIsUp, upMessage, webhookIsUp,
+  type CheckResult, dailyMessage, decide, downMessage, type Message, type OpenCheck, pageIsUp, silentProblem, upMessage, webhookIsUp,
 } from "../_shared/ops-alert.ts";
 
 const PAGES: Record<string, string> = {
@@ -26,15 +27,15 @@ const WEBHOOKS: Record<string, string> = {
   "Resend webhook endpoint": "resend-webhook",
 };
 
-type Reply = { status: number; authenticate: string | null; why: string };
+type Reply = { status: number; authenticate: string | null; body: string; why: string };
 
 async function request(url: string, init: RequestInit = {}): Promise<Reply> {
   try {
     const res = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
-    await res.body?.cancel();
-    return { status: res.status, authenticate: res.headers.get("www-authenticate"), why: `HTTP ${res.status}` };
+    const body = await res.text();
+    return { status: res.status, authenticate: res.headers.get("www-authenticate"), body, why: `HTTP ${res.status}` };
   } catch (e) {
-    return { status: 0, authenticate: null, why: e instanceof Error && e.name === "TimeoutError" ? "timed out" : "no answer" };
+    return { status: 0, authenticate: null, body: "", why: e instanceof Error && e.name === "TimeoutError" ? "timed out" : "no answer" };
   }
 }
 
@@ -59,7 +60,7 @@ function checkWebhooks(): Promise<CheckResult[]> {
     const r = await requestTwice(`${Deno.env.get("SUPABASE_URL")}/functions/v1/${fn}`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: "{}",
     });
-    return { name, ok: webhookIsUp(r.status), detail: `Unsigned test request: ${r.why} (expected a refusal)` };
+    return { name, ok: webhookIsUp(r.status, r.body), detail: `Unsigned test request: ${r.why} (expected the function to answer "bad signature")` };
   }));
 }
 
@@ -144,7 +145,8 @@ Deno.serve(withOps("ops-alert", async (req) => {
 
   if (mode === "daily") {
     // Email only: the daily note shouldn't buzz a phone.
-    const sent = await sendEmail(dailyMessage((before as OpenCheck[]).filter((c) => c.alerted)));
+    const { data: run } = await admin.from("ops_alert_runs").select("last_run_at").maybeSingle();
+    const sent = await sendEmail(dailyMessage(before as OpenCheck[], silentProblem(run?.last_run_at ?? null, new Date())));
     return sent ? jsonResponse({ sent }) : jsonResponse({ error: "the daily email was not sent" }, 502);
   }
 
@@ -153,10 +155,11 @@ Deno.serve(withOps("ops-alert", async (req) => {
   ]);
   const results: CheckResult[] = [
     ...pages, ...webhooks, ...signIn,
-    { name: "Backend health", ok: backend.problems.length === 0, detail: backend.problems.join("\n") },
+    // Its own errors are for the outside monitor: here they would only repeat an alert that couldn't be sent.
+    ...backend.checks.filter((c) => c.name !== `${FUNCTION_ERRORS}ops-alert`),
   ];
   const now = new Date().toISOString();
-  const { open, down, up } = decide(before as OpenCheck[], results, now);
+  const { open, down, up } = decide(before as OpenCheck[], results, now, backend.unread);
 
   // A message that reached nobody is tried again on the next run: a new problem
   // stays "not alerted", and a recovered one stays open.

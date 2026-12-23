@@ -127,7 +127,9 @@ async function syncSubscription(
 
 Deno.serve(withOps("stripe-webhook", async (req) => {
   const sig = req.headers.get("stripe-signature");
-  const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET")!;
+  const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+  // 5xx, so it is logged and Stripe sends the event again later.
+  if (!secret) return new Response("not configured", { status: 500 });
   const raw = await req.text();
   let event: any;
   try {

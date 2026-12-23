@@ -9,6 +9,9 @@ const clear = async () => {
   await mock.reset();
 };
 
+const lastRan = (minutesAgo: number) =>
+  service.from("ops_alert_runs").upsert({ id: true, last_run_at: new Date(Date.now() - minutesAgo * 60_000).toISOString() });
+
 /** Emails about the website only: a late error from another test may raise its own, correct, alert. */
 const websiteEmails = async () => (await mock.requests("resend")).filter((r) => r.body.text.includes("Website home"));
 
@@ -77,7 +80,23 @@ describeStack("ops-alert", () => {
     expect(data!.detail).toContain("Sign-in failed");
   });
 
+  test("one function error alerts on the first run, even with another problem open", async () => {
+    await service.from("ops_alert_state")
+      .insert({ name: "Email bounces", fails: 3, alerted: true, since: new Date().toISOString(), detail: "5" });
+    await service.from("ops_events").insert({ source: "contract-test", message: "boom" });
+    await run();
+    const texts = (await mock.requests("resend")).map((r) => r.body.text).join("\n");
+    expect(texts).toContain("contract-test (1)");
+  });
+
+  test("the daily summary isn't green when the check has stopped", async () => {
+    await lastRan(60);
+    await run("daily");
+    expect((await mock.requests("resend"))[0].body.subject).toContain("1 problem");
+  });
+
   test("the daily summary is an email only", async () => {
+    await lastRan(5);
     expect((await run("daily")).status).toBe(200);
     expect((await mock.requests("resend"))[0].body.subject).toContain("all green");
     expect(await mock.requests("ntfy")).toHaveLength(0);
