@@ -13,8 +13,11 @@ jest.mock("react-native-blob-util", () => ({
   },
 }));
 
-const mockPdf = jest.fn((_props: { source: { uri: string } }) => null);
-jest.mock("react-native-pdf", () => ({ __esModule: true, default: (p: { source: { uri: string } }) => mockPdf(p) }));
+type PdfProps = { source: { uri: string }; onError: (reason: unknown) => void };
+const mockPdf = jest.fn((_props: PdfProps) => null);
+jest.mock("react-native-pdf", () => ({ __esModule: true, default: (p: PdfProps) => mockPdf(p) }));
+const mockCapture = jest.fn();
+jest.mock("@sentry/react-native", () => ({ captureException: (...args: unknown[]) => mockCapture(...args) }));
 jest.mock("expo-web-browser", () => ({ openBrowserAsync: jest.fn() }));
 
 const mockSign = jest.fn((path: string) =>
@@ -58,18 +61,46 @@ it("shows the downloaded file, and deletes it when the viewer closes", async () 
 });
 
 it.each([
-  ["no connection", () => mockFetch.mockRejectedValueOnce(new Error("offline"))],
-  ["the server refuses", () => mockFetch.mockResolvedValueOnce(answer(400))],
-])("offers a retry when %s, without leaving a file behind", async (_name, fail) => {
+  ["no connection", () => mockFetch.mockRejectedValueOnce(new Error("offline")), "offline"],
+  ["the server refuses", () => mockFetch.mockResolvedValueOnce(answer(400)), "Download failed (400)"],
+])("offers a retry and reports the reason when %s, without leaving a file behind", async (_name, fail, reason) => {
   fail();
   render(<CvView />);
   fireEvent.press(await screen.findByText("Retry"));
+  expect(mockCapture).toHaveBeenCalledTimes(1);
+  expect(mockCapture).toHaveBeenCalledWith(
+    expect.objectContaining({ message: reason }),
+    { tags: { feature: "cv-view", step: "download" } },
+  );
   const failed = mockConfig.mock.calls[0]![0].path;
   expect(mockUnlink).toHaveBeenCalledWith(failed);
 
   await waitFor(() => expect(mockConfig).toHaveBeenCalledTimes(2));
   // A name of its own, so cleaning up the first attempt can't touch the second.
   expect(mockConfig.mock.calls[1]![0].path).not.toBe(failed);
+});
+
+it("reports a file that downloads but can't be shown", async () => {
+  mockFetch.mockResolvedValue(answer(200));
+  render(<CvView />);
+  await waitFor(() => expect(mockPdf).toHaveBeenCalled());
+  // The native side passes a plain value, not always an Error.
+  act(() => mockPdf.mock.calls[0]![0].onError("file not in PDF format"));
+  expect(await screen.findByText("Retry")).toBeTruthy();
+  expect(mockCapture).toHaveBeenCalledWith(
+    expect.objectContaining({ message: "file not in PDF format" }),
+    { tags: { feature: "cv-view", step: "display" } },
+  );
+});
+
+it("doesn't report a failure after the viewer closed", async () => {
+  let fail!: (reason: Error) => void;
+  mockFetch.mockReturnValue(new Promise((_resolve, reject) => { fail = reject; }));
+  const view = render(<CvView />);
+  await waitFor(() => expect(mockFetch).toHaveBeenCalled());
+  view.unmount();
+  await act(async () => fail(new Error("offline")));
+  expect(mockCapture).not.toHaveBeenCalled();
 });
 
 it("deletes a download that finishes after the viewer closed", async () => {

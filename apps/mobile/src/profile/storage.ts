@@ -202,9 +202,10 @@ export async function signedCvUrl(pathOrUid: string): Promise<string> {
  * Download a CV to a temporary file for the in-app viewer. Delete it with
  * `deleteCvFile` when the viewer closes.
  *
- * react-native-pdf can fetch the address itself, but when a download failed it
- * went on to copy the file that wasn't there (Sentry KAREHAN-2), and it kept a
- * copy of the CV on the phone for every time it was opened. Each download gets
+ * Never give react-native-pdf a web address: it downloads with trustAllCerts on
+ * by default, which react-native-blob-util refuses on Android, so no PDF CV ever
+ * opened there (Sentry KAREHAN-2). It also kept a copy of the CV on the phone
+ * for every time it was opened. Each download gets
  * its own name, so a retry can't delete the file of the attempt before it.
  */
 export async function downloadCv(path: string): Promise<string> {
