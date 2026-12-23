@@ -26,6 +26,7 @@ database saying what happened and what you did.
 4. After fixing, the monitor sends a "Recovered" message within 10–20 minutes.
 5. What is failing right now: `select * from ops_alert_state;`. When the check last ran: `select * from ops_alert_runs;`
 6. To test that alerts arrive: `select public.invoke_ops_alert('test');` sends one email and one push.
+7. "Sign-in, jobs and profile" signs in as `monitor@talentsouq.it.com`, a demo account that real employers can't see. If only this check fails, first compare its password in the function secrets (`MONITOR_EMAIL`, `MONITOR_PASSWORD`) with the owner's private login list. A new password goes in both places and in the secrets of the `talentsouq-monitor` repo. Never delete this account.
 
 Supabase CLI commands below are run from the repo root. They need the project
 to be linked (`npx -y supabase@2.116.0 link --project-ref mosozzwqubqrbarrpijn`).
