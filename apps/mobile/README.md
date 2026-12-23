@@ -147,7 +147,7 @@ certificate locally:
 ```
 
 The script currently expects Android package `com.karehan.app` and upload
-certificate SHA1 `CB:09:BF:E7:94:9A:4F:03:8B:C6:21:0D:21:E4:2A:AC:5F:C4:43:98`.
+certificate SHA1 `5D:2E:49:7D:BF:57:C2:11:E5:A6:1B:97:F5:C1:1D:86:D3:EF:8E:C6`.
 
 For quick installable tester builds, use the preview profile:
 
