@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 // Scripts may come only from the admin itself. 'unsafe-inline' stays because
 // Next.js starts pages with inline scripts; development also needs eval.
@@ -39,4 +40,17 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Uploads source maps so error reports show our code instead of minified code.
+// Only where SENTRY_AUTH_TOKEN is set (Vercel, Production). The browser's maps are
+// always deleted from the build: the site must not serve them.
+export default withSentryConfig(nextConfig, {
+  org: "talentsouq",
+  project: "admin",
+  sentryUrl: "https://de.sentry.io/",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  sourcemaps: { upload: Boolean(process.env.SENTRY_AUTH_TOKEN), delete: true },
+  // A failed upload makes reports harder to read. It must not stop a deploy.
+  errorHandler: (error: Error) => console.warn("Source maps not uploaded to Sentry:", error.message),
+});
