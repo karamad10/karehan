@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isCode, isTest, verdict } from "./tests-included.mjs";
+import { changedFiles, isCode, isTest, verdict } from "./tests-included.mjs";
 
 test("code without a test fails", () => {
   assert.match(verdict(["apps/mobile/app/(employer)/post-job.tsx"]), /changes code but no tests/);
@@ -26,4 +26,11 @@ test("test files are never counted as code", () => {
   assert.equal(isCode("supabase/functions/_shared/ai-guard.test.ts"), false);
   assert.equal(isTest("supabase/functions/_shared/ai-guard.test.ts"), true);
   assert.equal(isCode("supabase/functions/_shared/ai-guard.ts"), true);
+});
+
+test("deleting a test doesn't count as including one", () => {
+  const files = changedFiles("M\tscripts/a.mjs\nD\tscripts/a.test.mjs\n");
+  assert.deepEqual(files, ["scripts/a.mjs"]);
+  assert.notEqual(verdict(files), null);
+  assert.equal(verdict(changedFiles("M\tscripts/a.mjs\nA\tscripts/a.test.mjs\n")), null);
 });
