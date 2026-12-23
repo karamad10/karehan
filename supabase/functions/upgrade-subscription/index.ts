@@ -1,8 +1,8 @@
 import { jsonResponse, preflight } from "../_shared/http.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import {
-  isAnyTier, isSoloTier, priceIdForAny, type AnyTier, type BillingMode,
+  isPackageTier, isSellableTier, moveRefusal, priceIdForAny, tierLabel, type BillingMode, type PackageTier,
 } from "../_shared/billing.ts";
 import { billingOrgFor } from "../_shared/org.ts";
 import { stripeHostOptions } from "../_shared/providers.ts";
@@ -13,27 +13,35 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
   ...stripeHostOptions(),
 });
 
+async function doesNotFit(admin: SupabaseClient, orgId: string, target: PackageTier): Promise<string | null> {
+  const [features, jobs, members] = await Promise.all([
+    admin.from("plan_features").select("max_active_jobs, seats").eq("plan", target).single(),
+    admin.from("jobs").select("id", { count: "exact", head: true }).eq("employer_id", orgId).eq("status", "active"),
+    admin.from("organization_members").select("user_id", { count: "exact", head: true }).eq("organization_id", orgId),
+  ]);
+  const failed = features.error ?? jobs.error ?? members.error;
+  if (failed) throw failed;
+  const { max_active_jobs: maxJobs, seats } = features.data as { max_active_jobs: number | null; seats: number };
+  if (maxJobs !== null && (jobs.count ?? 0) > maxJobs) {
+    return `${tierLabel(target)} includes ${maxJobs} active vacancies and you have ${jobs.count}. Close some first.`;
+  }
+  if ((members.count ?? 0) > seats) {
+    return `${tierLabel(target)} includes ${seats} team login(s) and you have ${members.count}. Remove some first.`;
+  }
+  return null;
+}
+
 /**
- * Change tier within a product family, prorated.
+ * Change package within a product family, prorated by Stripe.
  *
- * COMPANY BUNDLES — Basic -> Premium only (bundle spec, section 3). The
- * 12-month term is NOT restarted: swapping the price inside the current Stripe
- * billing period leaves that period's boundaries alone, which keeps
- * `term_start` stable, and `sync_employer_credits_for` only resets `used` when
- * the window actually moves. So the employer keeps the term they bought, their
- * spent quota carries over, and the ceilings rise immediately. Downgrades are
- * deliberately refused: the term is a fixed commitment, so Premium -> Basic is
- * a renewal-time decision.
+ * Up is always possible. Down only on monthly billing, and only when the
+ * company already fits the smaller package: the vacancy and seat limits are
+ * checked when something is added, so without this a company could publish 25
+ * vacancies on Business and keep them on Starter.
  *
- * SOLO TIERS — both directions, because the freelance spec asks for
- * "upgrade/downgrade with proration" and there is no commitment to protect.
- *
- * Crossing between families is not a tier change and is refused here: a solo
- * recruiter becoming a company converts the account first
- * (`convert_to_company_account`) and then buys a bundle.
- *
- * Stripe raises the difference as a proration. The resulting
- * subscription.updated webhook is what writes the new tier to our side.
+ * Swapping the price inside the running billing period leaves its dates alone,
+ * so usage so far carries over and the new limits apply at once. The
+ * subscription.updated webhook writes the new plan to our side.
  */
 Deno.serve(withOps("upgrade-subscription", async (req) => {
   const pre = preflight(req);
@@ -65,24 +73,20 @@ Deno.serve(withOps("upgrade-subscription", async (req) => {
     }
 
     const body = await req.json().catch(() => ({}));
-    // No tier given means the old Basic -> Premium call, which is all this
-    // endpoint used to do.
-    const target: AnyTier = isAnyTier(body?.tier) ? body.tier : "premium";
-    const current = sub.plan as string;
+    const target = body?.tier;
+    if (!isSellableTier(target)) return jsonResponse({ error: "That plan is not available." }, 400);
+    const mode = (sub.billing_mode ?? null) as BillingMode | null;
+    const refusal = moveRefusal(sub.plan as string, target, mode);
+    if (refusal) return jsonResponse({ error: refusal }, 409);
 
-    if (current === target) return jsonResponse({ error: `You are already on ${target}.` }, 409);
-    if (isSoloTier(current) !== isSoloTier(target)) {
-      return jsonResponse({ error: "You cannot move between company and individual plans. Cancel and start the other one." }, 409);
-    }
-    if (!isSoloTier(target)) {
-      // Company bundles: up only, and only from basic.
-      if (target !== "premium" || current !== "basic") {
-        return jsonResponse({ error: "Only Basic can upgrade, and only to Premium." }, 409);
-      }
+    if (isPackageTier(target)) {
+      const tooBig = await doesNotFit(admin, billing.orgId, target);
+      if (tooBig) return jsonResponse({ error: tooBig }, 409);
     }
 
-    const mode = (sub.billing_mode ?? "upfront") as BillingMode;
-    const newPrice = priceIdForAny(target, mode);
+    // No stored mode means paid monthly. Defaulting to yearly here would turn a
+    // monthly customer's upgrade into a charge for a whole year.
+    const newPrice = priceIdForAny(target, mode ?? "installments");
 
     const stripeSub = await stripe.subscriptions.retrieve(sub.stripe_subscription_id);
     const itemId = stripeSub.items?.data?.[0]?.id;
@@ -95,7 +99,7 @@ Deno.serve(withOps("upgrade-subscription", async (req) => {
         ...(stripeSub.metadata ?? {}),
         employer_id: billing.orgId,
         tier: target,
-        billing_mode: isSoloTier(target) ? "monthly" : mode,
+        billing_mode: mode === "upfront" ? "yearly" : "monthly",
       },
     });
 

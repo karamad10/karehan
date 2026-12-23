@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { PLAN_PRICING, formatAed, priceFor, upfrontSaving } from "../pricing";
-import { PLANS, plansFor } from "../plans";
+import { PACKAGE_PLANS, PLANS, plansFor } from "../plans";
 
 describe("plan pricing", () => {
   it("quotes every tier that is offered to an account", () => {
@@ -19,6 +21,17 @@ describe("plan pricing", () => {
   it("charges the yearly figure upfront and the monthly one in installments", () => {
     expect(priceFor("basic", "upfront")).toBe(PLAN_PRICING.basic.yearly);
     expect(priceFor("basic", "installments")).toBe(PLAN_PRICING.basic.monthly);
+  });
+
+  // Checkout charges the Stripe price, which scripts/stripe-setup.mjs creates.
+  it("shows the amounts the Stripe setup script creates", () => {
+    const script = readFileSync(join(__dirname, "../../../../scripts/stripe-setup.mjs"), "utf8");
+    const amount = (env: string) => Number(new RegExp(`"${env}".*?amount: (\\d+)`).exec(script)?.[1]);
+    for (const plan of PACKAGE_PLANS) {
+      const env = `STRIPE_PRICE_${plan.toUpperCase()}`;
+      expect(amount(`${env}_MONTHLY`)).toBe(priceFor(plan, "installments"));
+      expect(amount(`${env}_YEARLY`)).toBe(priceFor(plan, "upfront"));
+    }
   });
 
   it("never claims a saving the buyer does not get", () => {

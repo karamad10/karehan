@@ -1,9 +1,9 @@
 /**
  * Subscription tiers (docs/specs/subscription-bundles.md).
  *
- * Three tiers: free, basic, premium. Basic and Premium are the two recruitment
- * bundles from the bundle spec; free is the unpaid entry tier that predates them
- * and still exists so an employer can post before paying.
+ * A company can be on Free or buy Starter, Professional or Business. Basic and
+ * Premium are retired: they stay here because existing accounts keep them, but
+ * nobody can buy them (`plansFor` does not offer them, checkout refuses them).
  *
  * IMPORTANT — the tier is NOT derivable from the Stripe status any more.
  * It used to be (`active|trialing` => pro), because there was exactly one paid
@@ -15,6 +15,9 @@
 
 export const PLANS = [
   "free",
+  "starter",
+  "professional",
+  "business",
   "basic",
   "premium",
   "solo_starter",
@@ -23,10 +26,18 @@ export const PLANS = [
 ] as const;
 export type Plan = (typeof PLANS)[number];
 
+/** The company packages on sale. Monthly can stop any month; yearly is paid once. */
+export const PACKAGE_PLANS = ["starter", "professional", "business"] as const;
+export type PackagePlan = (typeof PACKAGE_PLANS)[number];
+
+export function isPackagePlan(plan: Plan): plan is PackagePlan {
+  return (PACKAGE_PLANS as readonly string[]).includes(plan);
+}
+
 /**
  * The two product families.
  *
- * "company" is the 12-month recruitment bundle sold to an employer with a team
+ * "company" is sold to an employer with a team
  * (docs/specs/subscription-bundles.md). "solo" is the monthly subscription sold
  * to an independent recruiter (docs/specs/freelance-recruiter-subscription.md):
  * one seat, search-and-unlock only, no job posting, and — unlike the bundles —
@@ -57,10 +68,14 @@ export type AccountKind = (typeof ACCOUNT_KINDS)[number];
 
 /** The tiers offered to each kind of account. */
 export function plansFor(kind: AccountKind): Plan[] {
-  return kind === "individual" ? [...SOLO_PLANS] : ["free", "basic", "premium"];
+  return kind === "individual" ? [...SOLO_PLANS] : ["free", ...PACKAGE_PLANS];
 }
 
-/** How the 12-month term is paid. Both are a fixed 12-month commitment. */
+/**
+ * How a plan is paid: "upfront" is once a year, "installments" is monthly.
+ * On the retired bundles monthly still meant a 12-month contract; on the
+ * packages it does not, and the stored billing mode is null.
+ */
 export const BILLING_MODES = ["upfront", "installments"] as const;
 export type BillingMode = (typeof BILLING_MODES)[number];
 
@@ -106,17 +121,20 @@ const SOLO_LIMITS: Omit<PlanLimits, "rolloverMonths"> = {
   dedicatedAccountManager: false,
 };
 
+const PACKAGE_LIMITS: Omit<PlanLimits, "maxActiveJobs" | "seats"> = {
+  canPostJobs: true,
+  featuredAllowed: false,
+  featuredEmployerBadge: false,
+  aiResponseManager: false,
+  dedicatedAccountManager: false,
+  rolloverMonths: 0,
+};
+
 export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
-  free: {
-    maxActiveJobs: 2,
-    canPostJobs: true,
-    featuredAllowed: false,
-    featuredEmployerBadge: false,
-    seats: 1,
-    aiResponseManager: false,
-    dedicatedAccountManager: false,
-    rolloverMonths: 0,
-  },
+  free: { ...PACKAGE_LIMITS, maxActiveJobs: 2, seats: 1 },
+  starter: { ...PACKAGE_LIMITS, maxActiveJobs: 3, seats: 1 },
+  professional: { ...PACKAGE_LIMITS, maxActiveJobs: 10, seats: 3 },
+  business: { ...PACKAGE_LIMITS, maxActiveJobs: 25, seats: 5 },
   basic: {
     maxActiveJobs: null,
     canPostJobs: true,
@@ -147,7 +165,7 @@ export const PLAN_LIMITS: Record<Plan, PlanLimits> = {
   solo_pro: { ...SOLO_LIMITS, rolloverMonths: 1 },
 };
 
-export const PAID_PLANS = ["basic", "premium", ...SOLO_PLANS] as const satisfies readonly Plan[];
+export const PAID_PLANS = [...PACKAGE_PLANS, "basic", "premium", ...SOLO_PLANS] as const satisfies readonly Plan[];
 
 /** Statuses under which a purchased tier still entitles the account. */
 const LIVE_STATUSES = ["trialing", "active"];
@@ -177,6 +195,9 @@ export function effectivePlan(
 export function planLabel(plan: Plan): string {
   switch (plan) {
     case "free": return "Free";
+    case "starter": return "Starter";
+    case "professional": return "Professional";
+    case "business": return "Business";
     case "basic": return "Basic";
     case "premium": return "Premium";
     case "solo_starter": return "Starter";
@@ -221,10 +242,8 @@ export function hasDedicatedAccountManager(plan: Plan): boolean {
 /**
  * Tiers a given plan can move to.
  *
- * Company bundles only go up: the term is a fixed 12-month commitment, so
- * Premium -> Basic is a renewal decision, not a mid-term one. Solo tiers bill
- * monthly with proration, so they move in both directions freely — the
- * freelance spec asks for "upgrade/downgrade with proration" in so many words.
+ * Up is always possible; see `downgradeTargets` for down. The retired Basic and
+ * Premium move nowhere: they are not for sale.
  *
  * The two families never appear in each other's lists. Moving between them is
  * a different act (a solo recruiter *converting* to a company account), not a
@@ -232,8 +251,11 @@ export function hasDedicatedAccountManager(plan: Plan): boolean {
  */
 export function upgradeTargets(plan: Plan): Plan[] {
   switch (plan) {
-    case "free": return ["basic", "premium"];
-    case "basic": return ["premium"];
+    case "free": return [...PACKAGE_PLANS];
+    case "starter": return ["professional", "business"];
+    case "professional": return ["business"];
+    case "business":
+    case "basic":
     case "premium": return [];
     case "solo_starter": return ["solo_growth", "solo_pro"];
     case "solo_growth": return ["solo_pro"];
@@ -241,9 +263,15 @@ export function upgradeTargets(plan: Plan): Plan[] {
   }
 }
 
-/** Tiers a solo subscriber may drop to mid-cycle, prorated. */
-export function downgradeTargets(plan: Plan): Plan[] {
+/**
+ * Plans a monthly subscriber may drop to mid-cycle, prorated. A package paid
+ * for the year waits for its renewal. Mirrors `moveRefusal()` on the server.
+ */
+export function downgradeTargets(plan: Plan, mode: BillingMode | null = null): Plan[] {
+  if (isPackagePlan(plan) && mode === "upfront") return [];
   switch (plan) {
+    case "professional": return ["starter"];
+    case "business": return ["starter", "professional"];
     case "solo_growth": return ["solo_starter"];
     case "solo_pro": return ["solo_starter", "solo_growth"];
     default: return [];

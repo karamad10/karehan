@@ -50,6 +50,15 @@ test.describe("every admin page", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Insights" })).toBeVisible();
   });
 
+  test("Insights shows income in dirhams, and Home names the plans people pay for", async ({ page }) => {
+    const plans = /No paid plans yet|\d+ (Starter|Professional|Business|Basic|Premium|Recruiter)/;
+    await expect(page.getByText(plans).first()).toBeVisible();
+    await page.goto("/analytics");
+    await expect(page.getByText(/^AED [\d,.]+$/).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/^SAR /)).toHaveCount(0);
+    await expect(page.getByText(plans).first()).toBeVisible();
+  });
+
   test("the People tabs filter by type", async ({ page }) => {
     await page.goto("/users");
     await page.getByRole("link", { name: /^Employers/ }).click();

@@ -10,18 +10,17 @@ let mockRole: "owner" | "recruiter" = "owner";
 let mockAccountKind: "company" | "individual" = "company";
 let mockSubscription: Record<string, unknown>;
 
-const companyBasic = {
+const companyStarter = {
   isLoading: false,
-  plan: "basic" as const,
+  plan: "starter" as string,
   isPaid: true,
   isTrialing: false,
-  isBasic: true,
   termStart: "2026-01-01T00:00:00Z",
   termEnd: "2027-01-01T00:00:00Z",
   currentPeriodEnd: "2027-01-01T00:00:00Z",
   billingMode: "upfront" as const,
   cancelAtPeriodEnd: false,
-  upgradesTo: ["premium"],
+  upgradesTo: ["professional", "business"],
   downgradesTo: [],
   invalidate: jest.fn(),
 };
@@ -31,7 +30,6 @@ const soloGrowth = {
   plan: "solo_growth" as const,
   isPaid: true,
   isTrialing: false,
-  isBasic: false,
   termStart: null,
   termEnd: null,
   currentPeriodEnd: "2026-10-14T00:00:00Z",
@@ -63,12 +61,12 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockRole = "owner";
   mockAccountKind = "company";
-  mockSubscription = { ...companyBasic };
+  mockSubscription = { ...companyStarter };
 });
 
 it("offers the upgrade and cancellation paths to an owner", () => {
   render(<Billing />);
-  expect(screen.getByText("Move to Premium")).toBeOnTheScreen();
+  expect(screen.getByText("Move to Professional")).toBeOnTheScreen();
   expect(screen.getByText("Payment method & invoices")).toBeOnTheScreen();
   expect(screen.getByText("End subscription")).toBeOnTheScreen();
 });
@@ -83,12 +81,12 @@ it("shows a recruiter the plan but none of the money buttons", () => {
   mockRole = "recruiter";
   render(<Billing />);
   expect(screen.getByText(/billing is managed by an owner or admin/i)).toBeOnTheScreen();
-  expect(screen.queryByText("Move to Premium")).not.toBeOnTheScreen();
+  expect(screen.queryByText("Move to Professional")).not.toBeOnTheScreen();
   expect(screen.queryByText("Payment method & invoices")).not.toBeOnTheScreen();
   expect(screen.queryByText("End subscription")).not.toBeOnTheScreen();
   // The tiers themselves stay visible — knowing what the company pays for is
   // not a privileged act.
-  expect(screen.getByText("Premium")).toBeOnTheScreen();
+  expect(screen.getByText("Business")).toBeOnTheScreen();
 });
 
 // Bundle spec section 3: the dashboard must show the term's start and end, not
@@ -110,10 +108,10 @@ it("shows an individual recruiter only the solo tiers", () => {
   for (const tier of ["Starter", "Growth", "Pro"]) {
     expect(screen.getAllByText(tier).length).toBeGreaterThan(0);
   }
-  expect(screen.queryByText("Basic")).not.toBeOnTheScreen();
-  expect(screen.queryByText("Premium")).not.toBeOnTheScreen();
+  expect(screen.queryByText("Professional")).not.toBeOnTheScreen();
+  expect(screen.queryByText("Business")).not.toBeOnTheScreen();
   // No 12-month term, and no upfront/monthly choice — solo billing is monthly.
-  expect(screen.queryByText("Pay upfront")).not.toBeOnTheScreen();
+  expect(screen.queryByText("Yearly")).not.toBeOnTheScreen();
   expect(screen.getByText(/renews/i)).toBeOnTheScreen();
 });
 
@@ -140,4 +138,25 @@ it("on iOS shows the plan but nothing to buy", () => {
   expect(screen.getByText("Plan changes aren't available in the app")).toBeOnTheScreen();
   expect(screen.queryByText(/^Start /)).toBeNull();
   (inAppPurchases as jest.Mock).mockReturnValue(true);
+});
+
+it("shows a monthly package its renewal date and no 12-month term", () => {
+  mockSubscription = { ...companyStarter, billingMode: null, termStart: null, termEnd: null, currentPeriodEnd: "2026-10-14T00:00:00Z" };
+  render(<Billing />);
+  expect(screen.getByText(/renews/i)).toBeOnTheScreen();
+  expect(screen.queryByText(/12-month term/i)).toBeNull();
+});
+
+it("quotes the three packages with their price", () => {
+  mockSubscription = { ...companyStarter, plan: "free", isPaid: false, billingMode: null };
+  render(<Billing />);
+  for (const price of ["AED 1,490", "AED 4,990", "AED 12,990"]) expect(screen.getByText(price)).toBeOnTheScreen();
+  expect(screen.queryByText("Premium")).toBeNull();
+});
+
+it("still shows a retired plan to an account that is on it", () => {
+  mockSubscription = { ...companyStarter, plan: "premium", upgradesTo: [] };
+  render(<Billing />);
+  expect(screen.getAllByText("Premium").length).toBeGreaterThan(0);
+  expect(screen.queryByText(/^Move to /)).toBeNull();
 });

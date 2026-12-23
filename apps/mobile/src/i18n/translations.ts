@@ -156,8 +156,8 @@ export const translations: Record<Language, Record<string, string>> = {
     "One payment, covers 12 months": "دفعة واحدة تغطي ١٢ شهراً",
     "Most popular": "الأكثر اختياراً",
     "See everything included": "اعرض كل ما يشمله",
-    "Both are a 12-month term. Paying upfront costs less overall.":
-      "كلاهما التزام لمدة ١٢ شهراً. الدفع المسبق أقل تكلفة إجمالاً.",
+    "Pay monthly and cancel any month, or pay for the year and save two months.":
+      "ادفع شهرياً مع إمكانية الإلغاء في أي شهر، أو ادفع عن السنة ووفّر قيمة شهرين.",
     "Current plan": "الباقة الحالية",
     // ── Rebrand: About page + new UI primitives ──
     "About TalentSouq": "عن تالنت سوق",
@@ -1275,6 +1275,20 @@ export const translations: Record<Language, Record<string, string>> = {
     "50 CV searches a month": "50 عملية بحث في السير الذاتية شهرياً",
     "Candidate messaging": "مراسلة المرشحين",
     "1 user login": "حساب مستخدم واحد",
+    "3 active jobs": "3 وظائف نشطة",
+    "10 active jobs": "10 وظائف نشطة",
+    "25 active jobs": "25 وظيفة نشطة",
+    "30 candidate unlocks a month": "فتح 30 ملف مرشح شهرياً",
+    "100 candidate unlocks a month": "فتح 100 ملف مرشح شهرياً",
+    "300 candidate unlocks a month": "فتح 300 ملف مرشح شهرياً",
+    "25 AI credits a month": "25 رصيد ذكاء اصطناعي شهرياً",
+    "75 AI credits a month": "75 رصيد ذكاء اصطناعي شهرياً",
+    "150 AI credits a month": "150 رصيد ذكاء اصطناعي شهرياً",
+    "200 CV searches a month": "200 عملية بحث في السير الذاتية شهرياً",
+    "1,000 CV searches a month": "1,000 عملية بحث في السير الذاتية شهرياً",
+    "Unlimited CV search": "بحث غير محدود في السير الذاتية",
+    "3 user logins": "3 حسابات مستخدمين",
+    "5 user logins": "5 حسابات مستخدمين",
     "25 job postings a year": "25 إعلان وظيفة سنوياً",
     "2,000 CV searches a month": "2,000 عملية بحث في السير الذاتية شهرياً",
     "3,000 CV views & downloads a year":
@@ -1339,7 +1353,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Paid upfront for 12 months": "مدفوعة مقدماً لمدة 12 شهراً",
     "You can see the company's plan and what it includes, but only an owner or admin can change it.":
       "يمكنك رؤية باقة الشركة وما تتضمنه، لكن تغييرها يقتصر على المالك أو المشرف.",
-    "Pay upfront": "الدفع مقدماً",
+    Yearly: "سنوي",
     Monthly: "شهرياً",
     "Not included — needs {plan}": "غير مشمول — يتطلب {plan}",
     "Start {plan} · monthly": "ابدأ {plan} · شهرياً",
@@ -1565,6 +1579,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "Not selected": "لم يتم الاختيار",
     Basic: "الأساسية",
     Starter: "المبتدئة",
+    Business: "الأعمال",
     Growth: "النمو",
     Pro: "الاحترافية",
     Male: "ذكر",

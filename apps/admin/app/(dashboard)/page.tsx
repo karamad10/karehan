@@ -15,7 +15,7 @@ import {
   BarChart3,
   type LucideIcon,
 } from "lucide-react";
-import { bucketByDay, countByTier, trendDelta } from "@talentsouq/shared";
+import { bucketByDay, countByTier, tierSummary, trendDelta } from "@talentsouq/shared";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { requireAdmin } from "@/lib/requireAdmin";
 import { getAttention, waitedFor } from "@/lib/attention";
@@ -173,7 +173,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ e
           <KpiCard icon={UserPlus} label="New people" value={people.now.toLocaleString()} sub={`${people.before} the week before`} delta={people.trend} spark={people.spark} href="/users" />
           <KpiCard icon={Briefcase} label="New jobs" value={jobs.now.toLocaleString()} sub={`${jobs.before} the week before`} delta={jobs.trend} spark={jobs.spark} href="/jobs" />
           <KpiCard icon={FileText} label="Applications" value={apps.now.toLocaleString()} sub={`${apps.before} the week before`} delta={apps.trend} spark={apps.spark} href="/analytics" />
-          <KpiCard icon={CreditCard} label="Paying employers" value={tiers.total.toLocaleString()} sub={`${tiers.basic} Basic · ${tiers.premium} Premium`} accent href="/analytics#money" />
+          <KpiCard icon={CreditCard} label="Paying employers" value={tiers.total.toLocaleString()} sub={tierSummary(tiers)} accent href="/analytics#money" />
         </div>
       </section>
 

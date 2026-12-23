@@ -6,17 +6,18 @@
  * the price rather than the status: with two paid tiers, "active" no longer
  * tells you what the customer bought.
  *
- * Four prices must exist in Stripe and be set as Supabase secrets:
+ * What a company can buy: Starter, Professional and Business. Six prices must
+ * exist in Stripe and be set as Supabase secrets:
  *
- *   STRIPE_PRICE_BASIC_UPFRONT        recurring, interval = year
- *   STRIPE_PRICE_BASIC_INSTALLMENTS   recurring, interval = month
- *   STRIPE_PRICE_PREMIUM_UPFRONT      recurring, interval = year
- *   STRIPE_PRICE_PREMIUM_INSTALLMENTS recurring, interval = month
+ *   STRIPE_PRICE_<PACKAGE>_YEARLY   recurring, interval = year
+ *   STRIPE_PRICE_<PACKAGE>_MONTHLY  recurring, interval = month
  *
- * Both modes are a fixed 12-month commitment; they differ only in how it is
- * paid. "upfront" is one yearly charge, so Stripe's own billing period already
- * IS the term. "installments" is twelve monthly charges, so the term has to be
- * tracked separately — Stripe's billing period there is one month.
+ * Yearly is one payment and the year is the term. Monthly has NO term: it can
+ * be cancelled at the end of any month, so its stored billing mode is null.
+ *
+ * Basic and Premium are retired: nobody can buy them, but a subscription that
+ * is already on one still resolves. For those, "installments" meant twelve
+ * monthly charges inside a fixed 12-month term.
  */
 
 export type Tier = "basic" | "premium";
@@ -33,7 +34,13 @@ export type BillingMode = "upfront" | "installments";
 export type SoloTier = "solo_starter" | "solo_growth" | "solo_pro";
 export const SOLO_TIERS: readonly SoloTier[] = ["solo_starter", "solo_growth", "solo_pro"];
 
-export type AnyTier = Tier | SoloTier;
+/** The company packages on sale. */
+export type PackageTier = "starter" | "professional" | "business";
+export const PACKAGE_TIERS: readonly PackageTier[] = ["starter", "professional", "business"];
+
+export type AnyTier = Tier | SoloTier | PackageTier;
+/** What checkout accepts: everything except the retired Basic and Premium. */
+export type SellableTier = PackageTier | SoloTier;
 
 export const TIERS: readonly Tier[] = ["basic", "premium"];
 export const BILLING_MODES: readonly BillingMode[] = ["upfront", "installments"];
@@ -49,6 +56,13 @@ const PRICE_ENV: Record<Tier, Record<BillingMode, string>> = {
     upfront: "STRIPE_PRICE_PREMIUM_UPFRONT",
     installments: "STRIPE_PRICE_PREMIUM_INSTALLMENTS",
   },
+};
+
+/** "installments" is the app's name for "paid monthly"; a package has no 12-month term then. */
+const PACKAGE_PRICE_ENV: Record<PackageTier, Record<BillingMode, string>> = {
+  starter: { upfront: "STRIPE_PRICE_STARTER_YEARLY", installments: "STRIPE_PRICE_STARTER_MONTHLY" },
+  professional: { upfront: "STRIPE_PRICE_PROFESSIONAL_YEARLY", installments: "STRIPE_PRICE_PROFESSIONAL_MONTHLY" },
+  business: { upfront: "STRIPE_PRICE_BUSINESS_YEARLY", installments: "STRIPE_PRICE_BUSINESS_MONTHLY" },
 };
 
 const SOLO_PRICE_ENV: Record<SoloTier, string> = {
@@ -75,8 +89,38 @@ export function isSoloTier(v: unknown): v is SoloTier {
   return typeof v === "string" && (SOLO_TIERS as readonly string[]).includes(v);
 }
 
-export function isAnyTier(v: unknown): v is AnyTier {
-  return isTier(v) || isSoloTier(v);
+export function isPackageTier(v: unknown): v is PackageTier {
+  return typeof v === "string" && (PACKAGE_TIERS as readonly string[]).includes(v);
+}
+
+export function isSellableTier(v: unknown): v is SellableTier {
+  return isPackageTier(v) || isSoloTier(v);
+}
+
+export function packagePriceIdFor(tier: PackageTier, mode: BillingMode): string {
+  const key = PACKAGE_PRICE_ENV[tier][mode];
+  const value = Deno.env.get(key);
+  if (!value) throw new Error(`missing Stripe price secret: ${key}`);
+  return value;
+}
+
+/**
+ * Why this subscription may not move to `target`, or null when it may.
+ *
+ * Up is always fine. Down is fine on monthly billing only: a year was paid for
+ * in one go, so a smaller package waits for the renewal.
+ */
+export function moveRefusal(current: string, target: SellableTier, mode: BillingMode | null): string | null {
+  if (current === target) return `You are already on ${tierLabel(target)}.`;
+  if (isTier(current)) return "This plan is no longer sold. Contact us to move to a new package.";
+  if (isSoloTier(current) !== isSoloTier(target)) {
+    return "You cannot move between company and individual plans. Cancel and start the other one.";
+  }
+  if (isPackageTier(target) && isPackageTier(current) && mode === "upfront"
+      && PACKAGE_TIERS.indexOf(target) < PACKAGE_TIERS.indexOf(current)) {
+    return "You paid for the whole year, so you can move to a smaller package when it renews.";
+  }
+  return null;
 }
 
 export function soloPriceIdFor(tier: SoloTier): string {
@@ -85,9 +129,9 @@ export function soloPriceIdFor(tier: SoloTier): string {
   return value;
 }
 
-/** The price for a tier in either family. Solo ignores the billing mode. */
-export function priceIdForAny(tier: AnyTier, mode: BillingMode): string {
-  return isSoloTier(tier) ? soloPriceIdFor(tier) : priceIdFor(tier, mode);
+/** The price for a tier on sale. Solo ignores the billing mode. */
+export function priceIdForAny(tier: SellableTier, mode: BillingMode): string {
+  return isSoloTier(tier) ? soloPriceIdFor(tier) : packagePriceIdFor(tier, mode);
 }
 
 /** The top-up pack a one-off price id belongs to, or null. */
@@ -119,19 +163,11 @@ export function isBillingMode(v: unknown): v is BillingMode {
   return typeof v === "string" && (BILLING_MODES as readonly string[]).includes(v);
 }
 
-/** Throws rather than returning undefined: a missing secret must fail loudly at checkout. */
-export function priceIdFor(tier: Tier, mode: BillingMode): string {
-  const key = PRICE_ENV[tier][mode];
-  const value = Deno.env.get(key);
-  if (!value) throw new Error(`missing Stripe price secret: ${key}`);
-  return value;
-}
-
 /**
  * Reverse lookup. null when the price is not one of ours (e.g. a legacy Pro
  * price, or one created by hand in the dashboard).
  *
- * A solo price resolves with `mode: null` — there is no 12-month term to pay
+ * A solo price, and a package paid monthly, resolve with `mode: null` — there is no 12-month term to pay
  * upfront or in installments, and computeTerm() treats a null mode as "no term
  * to compute", which is exactly right for a monthly subscription.
  */
@@ -143,6 +179,10 @@ export function resolvePrice(
     for (const mode of BILLING_MODES) {
       if (Deno.env.get(PRICE_ENV[tier][mode]) === priceId) return { tier, mode };
     }
+  }
+  for (const tier of PACKAGE_TIERS) {
+    if (Deno.env.get(PACKAGE_PRICE_ENV[tier].upfront) === priceId) return { tier, mode: "upfront" };
+    if (Deno.env.get(PACKAGE_PRICE_ENV[tier].installments) === priceId) return { tier, mode: null };
   }
   for (const tier of SOLO_TIERS) {
     if (Deno.env.get(SOLO_PRICE_ENV[tier]) === priceId) return { tier, mode: null };
@@ -193,15 +233,15 @@ export type Term = { termStart: string | null; termEnd: string | null; currentPe
  * advances to the next 12-month block rather than reporting a term that ended
  * in the past.
  */
-export function computeTerm(sub: any, mode: BillingMode | null, family: "company" | "solo" = "company"): Term {
+export function computeTerm(sub: any, mode: BillingMode | null, family: "company" | "package" | "solo" = "company"): Term {
   const cpEnd = unixToDate(periodEnd(sub));
   const currentPeriodEnd = cpEnd ? cpEnd.toISOString() : null;
 
-  // A monthly solo subscription has no commitment window. Reporting the billing
+  // A monthly solo or package subscription has no commitment window. Reporting the billing
   // month as a "term" would put a one-month end date on the dashboard next to
   // copy about a 12-month term, and would make every yearly quota window one
   // month long.
-  if (family === "solo") {
+  if (family === "solo" || (family === "package" && mode !== "upfront")) {
     return { termStart: null, termEnd: null, currentPeriodEnd };
   }
 
@@ -247,6 +287,9 @@ export function billingReturnUrl(status?: "success" | "cancel", kind?: "subscrip
 
 export function tierLabel(tier: AnyTier): string {
   switch (tier) {
+    case "starter": return "Starter";
+    case "professional": return "Professional";
+    case "business": return "Business";
     case "premium": return "Premium";
     case "basic": return "Basic";
     case "solo_starter": return "Starter";

@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
-import { bucketByDay, trendDelta, topCounts, summarizeByStatus, estimateMrr, countByTier } from "@talentsouq/shared";
+import { bucketByDay, trendDelta, topCounts, summarizeByStatus, estimateMrr, countByTier, tierSummary, PACKAGE_PLANS, PLAN_PRICING, type TierPrices } from "@talentsouq/shared";
 import { Building2, CreditCard, FileText, Filter, MapPin, TrendingUp, Users, FolderTree, Briefcase } from "lucide-react";
 import { BreakdownBar, DeltaPill, EmptyState, KpiCard, PageHeader, Panel, StatRow } from "@/components/ui";
 import { AreaChart, Columns, Donut, Funnel, CHART } from "@/components/charts";
@@ -83,7 +83,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     monthly: Number(process.env.ADMIN_BASIC_MONTHLY_PRICE ?? process.env.ADMIN_PRO_MONTHLY_PRICE ?? 150),
     yearly: Number(process.env.ADMIN_BASIC_YEARLY_PRICE ?? process.env.ADMIN_PRO_YEARLY_PRICE ?? 1440),
   };
-  const prices = {
+  const packagePrices = Object.fromEntries(
+    PACKAGE_PLANS.map((p) => [p, { monthly: PLAN_PRICING[p].monthly ?? 0, yearly: PLAN_PRICING[p].yearly ?? 0 }]),
+  );
+  const prices: TierPrices = {
+    ...packagePrices,
     basic: basicPrices,
     premium: {
       monthly: Number(process.env.ADMIN_PREMIUM_MONTHLY_PRICE ?? basicPrices.monthly),
@@ -125,7 +129,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
         <KpiCard icon={Users} label="New people" value={uP.current.toLocaleString()} delta={uP.previous > 0 ? trendDelta(uP.current, uP.previous) : undefined} spark={view(usersDaily).map((b) => b.count)} sub={`${uP.previous} in the ${range} days before`} />
         <KpiCard icon={Briefcase} label="Jobs posted" value={jP.current.toLocaleString()} delta={jP.previous > 0 ? trendDelta(jP.current, jP.previous) : undefined} spark={view(jobsDaily).map((b) => b.count)} sparkColor={CHART.sage} sub={`${jP.previous} in the ${range} days before`} />
         <KpiCard icon={FileText} label="Applications" value={aP.current.toLocaleString()} delta={aP.previous > 0 ? trendDelta(aP.current, aP.previous) : undefined} spark={view(appsDaily).map((b) => b.count)} sparkColor={CHART.accent} sub={`${aP.previous} in the ${range} days before`} />
-        <KpiCard icon={CreditCard} label="Monthly income (estimate)" value={fmtMoney(mrr)} sub={`${tiers.basic} Basic · ${tiers.premium} Premium plans`} accent />
+        <KpiCard icon={CreditCard} label="Monthly income (estimate)" value={fmtMoney(mrr)} sub={tierSummary(tiers)} accent />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
