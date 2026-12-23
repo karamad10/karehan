@@ -2,10 +2,18 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import Pdf from "react-native-pdf";
+import * as Sentry from "@sentry/react-native";
 import { Screen, Text, Button } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
 import { deleteCvFile, downloadCv, signedCvUrl } from "../../src/profile/storage";
+
+// The screen only says "Couldn't load the CV", so the reason goes to Sentry
+// (KAREHAN-2 went unexplained for weeks). beforeSend removes the link's token.
+function report(reason: unknown, step: "download" | "display") {
+  const error = reason instanceof Error ? reason : new Error(String(reason));
+  Sentry.captureException(error, { tags: { feature: "cv-view", step } });
+}
 
 // Explicit loading, an error state with retry, and a fresh signed URL on each
 // attempt (it is short-lived). A PDF is downloaded to a temporary file first, see
@@ -35,7 +43,11 @@ export default function CvView() {
         if (active) { setUrl(result); setError(false); }
         else if (file) void deleteCvFile(file);
       })
-      .catch(() => { if (active) setError(true); });
+      .catch((reason) => {
+        if (!active) return;
+        report(reason, "download");
+        setError(true);
+      });
     return () => {
       active = false;
       if (file) void deleteCvFile(file);
@@ -90,7 +102,10 @@ export default function CvView() {
   return (
     <Pdf
       source={{ uri: `file://${url}` }}
-      onError={() => setError(true)}
+      onError={(reason) => {
+        report(reason, "display");
+        setError(true);
+      }}
       renderActivityIndicator={() => <ActivityIndicator color={t.color.primary} />}
       style={{ flex: 1 }}
     />
