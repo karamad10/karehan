@@ -37,3 +37,4 @@ export * from "./grading";
 export * from "./skill-market";
 export * from "./pricing";
 export * from "./job-company";
+export * from "./error-report";

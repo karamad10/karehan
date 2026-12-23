@@ -10,6 +10,10 @@
 # everyone gets the previous update again. If it is already at 100%, the update
 # before it is republished on top. Either way, phones pick it up on next launch.
 #
+# publish also sends the source maps to Sentry, so crash reports show our code
+# instead of minified code. The token comes from SENTRY_AUTH_TOKEN, or from the
+# file SENTRY_TOKEN_FILE (default ~/Desktop/sentry-token.txt).
+#
 # OTAs only change JavaScript and images. Anything native (a new package with
 # native code, app.json permissions, icons, splash) needs a store build:
 # see docs/launch-readiness/RELEASE-CHECKLIST.md.
@@ -23,6 +27,18 @@ ROLLOUT="${OTA_ROLLOUT:-10}"
 
 die() { printf "\033[1;31m✗ %s\033[0m\n" "$1" >&2; exit 1; }
 ok() { printf "\033[1;32m✓ %s\033[0m\n" "$1"; }
+
+# The update is already out when this runs, so a problem here is a warning.
+upload_source_maps() {
+  local file="${SENTRY_TOKEN_FILE:-$HOME/Desktop/sentry-token.txt}" token="${SENTRY_AUTH_TOKEN:-}"
+  [ -n "$token" ] || [ ! -r "$file" ] || token="$(tr -d '[:space:]' < "$file")"
+  if [ -n "$token" ] && SENTRY_AUTH_TOKEN="$token" SENTRY_ORG=talentsouq SENTRY_PROJECT=karehan \
+      SENTRY_URL=https://de.sentry.io/ npx sentry-expo-upload-sourcemaps dist; then
+    ok "Source maps sent to Sentry."
+  else
+    printf "\033[1;33m! Source maps not sent to Sentry: crash reports from this update will be hard to read.\033[0m\n" >&2
+  fi
+}
 
 # Newest-first group ids on the production branch.
 groups() {
@@ -38,6 +54,7 @@ case "${1:-}" in
     "${EAS[@]}" update --channel "$CHANNEL" --environment production --non-interactive \
       --rollout-percentage "$ROLLOUT" --message "$MESSAGE"
     ok "Published to $ROLLOUT% of users."
+    upload_source_maps
     echo "Watch crashes for an hour or so (Expo dashboard, Sentry), then:"
     echo "  scripts/ota.sh promote     # everyone"
     echo "  scripts/ota.sh rollback    # undo"
@@ -66,7 +83,7 @@ case "${1:-}" in
     fi
     ;;
   *)
-    sed -n '2,15p' "$SELF" | sed 's/^# \{0,1\}//'
+    sed -n '2,19p' "$SELF" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

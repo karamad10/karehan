@@ -21,7 +21,7 @@ test.describe("public pages", () => {
     await expect(page.getByRole("heading", { name: "Set a password" })).toBeVisible();
     await page.getByPlaceholder("Email").fill(`nobody-${Date.now()}@example.com`);
     await page.getByRole("button", { name: "Send link" }).click();
-    await expect(page.getByText("If that email has an account, a link is on its way.")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("If that email has an account, a link is on its way. Check your spam folder too.")).toBeVisible({ timeout: 15_000 });
   });
 
   test("set password needs the session a recovery link creates", async ({ page }) => {

@@ -15,7 +15,7 @@ database saying what happened and what you did.
 | Payments | Stripe |
 | Email | Resend (domain talentsouq.it.com) |
 | AI | Anthropic (matching text), Voyage (embeddings) |
-| Alerts | Public repo `karamad10/talentsouq-monitor` (GitHub Actions, every 10 min), sending email and ntfy push |
+| Alerts | Edge function `ops-alert`, run by the database every 10 min (jobs `ops-alert` and `ops-alert-daily`), sending email and ntfy push. Second look from outside: public repo `karamad10/talentsouq-monitor` (GitHub Actions, whenever GitHub starts it) |
 | Failure log | Table `ops_events` (last 30 days); summary at the `ops-health` edge function |
 
 **When an alert arrives**
@@ -24,6 +24,9 @@ database saying what happened and what you did.
 2. To see what the edge functions logged: `select created_at, source, message, detail from ops_events order by id desc limit 20;`
 3. "Jobs have no match data": run the backfill (section *AI costs* has the SQL pattern; the body is `{"backfill":true}` to `app.ai_embed_url`).
 4. After fixing, the monitor sends a "Recovered" message within 10–20 minutes.
+5. What is failing right now: `select * from ops_alert_state;`. When the check last ran: `select * from ops_alert_runs;`
+6. To test that alerts arrive: `select public.invoke_ops_alert('test');` sends one email and one push.
+7. "Sign-in, jobs and profile" signs in as `monitor@talentsouq.it.com`, a demo account that real employers can't see. If only this check fails, first compare its password in the function secrets (`MONITOR_EMAIL`, `MONITOR_PASSWORD`) with the owner's private login list. A new password goes in both places and in the secrets of the `talentsouq-monitor` repo. Never delete this account.
 
 Supabase CLI commands below are run from the repo root. They need the project
 to be linked (`npx -y supabase@2.116.0 link --project-ref mosozzwqubqrbarrpijn`).
@@ -299,3 +302,22 @@ merged, add the same `grant` as a new migration, so a rebuilt database matches.
 
 **What someone on an old version sees:** their profile screen shows an error.
 Fix: close the app fully and open it again on a good connection.
+
+## 16. The database is busy: make it bigger, and smaller again
+
+The monitor alerts when the database has been 70% busy for 5 minutes or has less
+than 10% memory free. We stay on the smallest size until that happens. Supabase
+bills by the hour, so a bigger size costs money only while it is on.
+
+1. `scripts/db-size.sh status` shows the size, how busy it is and the prices.
+2. Still busy? Turn on maintenance mode (section 1), then `scripts/db-size.sh set large`.
+   The app is offline for about 2 minutes.
+3. `status` shows the new size: turn maintenance mode off.
+4. Under 20% busy for a few days, also at peak time: `scripts/db-size.sh set micro`, at night.
+
+Before something that brings many people at once (a launch post, an ad campaign),
+go to `large` the evening before. Changing size in the middle of a rush means
+2 minutes offline at the worst moment.
+
+It doesn't switch by itself on purpose: every change is a short outage and a
+change to the bill.

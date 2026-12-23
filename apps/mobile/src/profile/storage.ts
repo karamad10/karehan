@@ -197,3 +197,30 @@ export async function signedCvUrl(pathOrUid: string): Promise<string> {
   if (error) throw error;
   return data.signedUrl;
 }
+
+/**
+ * Download a CV to a temporary file for the in-app viewer. Delete it with
+ * `deleteCvFile` when the viewer closes.
+ *
+ * react-native-pdf can fetch the address itself, but when a download failed it
+ * went on to copy the file that wasn't there (Sentry KAREHAN-2), and it kept a
+ * copy of the CV on the phone for every time it was opened. Each download gets
+ * its own name, so a retry can't delete the file of the attempt before it.
+ */
+export async function downloadCv(path: string): Promise<string> {
+  const url = await signedCvUrl(path);
+  const file = `${RNBlobUtil.fs.dirs.CacheDir}/cv-view-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.pdf`;
+  try {
+    const res = await RNBlobUtil.config({ path: file, timeout: 60_000 }).fetch("GET", url);
+    const status = res.info().status;
+    if (status !== 200) throw new UserError("Download failed ({status})", { status });
+    return file;
+  } catch (e) {
+    await deleteCvFile(file);
+    throw e;
+  }
+}
+
+export async function deleteCvFile(file: string): Promise<void> {
+  await RNBlobUtil.fs.unlink(file).catch(() => {});
+}

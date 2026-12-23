@@ -17,6 +17,8 @@ describeStack("ops-health", () => {
     const res = await call("ops-health", { headers: { "x-monitor-secret": SECRET } });
     expect(res.status).toBe(200);
     expect(res.body.health).toMatchObject({ db: true });
+    // The local stack has no metrics page, so the reading is empty but present.
+    expect(res.body.health).toHaveProperty("database");
     expect(Array.isArray(res.body.problems)).toBe(true);
     expect(typeof res.body.ok).toBe("boolean");
   });

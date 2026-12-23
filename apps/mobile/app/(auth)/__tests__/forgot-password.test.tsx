@@ -10,6 +10,7 @@ it("requests a reset email and shows confirmation", async () => {
   fireEvent.press(screen.getByText("Send reset link"));
   await waitFor(() => expect(mockRequestPasswordReset).toHaveBeenCalledWith("a@b.com"));
   expect(screen.getByText(/check your email/i)).toBeOnTheScreen();
+  expect(screen.getByText(/spam folder/i)).toBeOnTheScreen();
 });
 
 // The screen used to `await` the request and show "Check your email"

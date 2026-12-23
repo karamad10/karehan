@@ -21,6 +21,8 @@ export default defineConfig({
         command: process.env.ADMIN_E2E_DEV
           ? `pnpm exec next dev --port ${port}`
           : `pnpm exec next build && pnpm exec next start --port ${port}`,
+        // A made-up address: e2e/error-reports.spec.ts catches what would be sent.
+        env: { NEXT_PUBLIC_SENTRY_DSN: "https://e2e@sentry.invalid/1" },
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 300_000,

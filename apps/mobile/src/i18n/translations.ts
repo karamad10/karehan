@@ -339,8 +339,8 @@ export const translations: Record<Language, Record<string, string>> = {
     "Reset your password": "إعادة تعيين كلمة المرور",
     "Send reset link": "إرسال رابط إعادة التعيين",
     "Check your email": "تحقق من بريدك الإلكتروني",
-    "We sent a password reset link if that account exists.":
-      "أرسلنا رابط إعادة تعيين كلمة المرور إذا كان الحساب موجوداً.",
+    "We sent a password reset link if that account exists. Check your inbox and spam folder.":
+      "أرسلنا رابط إعادة تعيين كلمة المرور إذا كان الحساب موجوداً. تحقق من بريدك الوارد ومجلد الرسائل غير المرغوب فيها.",
     "Password updated!": "تم تحديث كلمة المرور!",
     "You are now signed in with your new password.":
       "تم تسجيل دخولك الآن بكلمة المرور الجديدة.",
@@ -1219,6 +1219,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "All set": "اكتمل كل شيء",
     "PDF, Word, ODT, RTF or TXT": "PDF أو Word أو ODT أو RTF أو TXT",
     "Upload failed ({status})": "فشل الرفع ({status})",
+    "Download failed ({status})": "فشل التنزيل ({status})",
     "{name} isn't a supported CV format. Attach a {formats} file.":
       "صيغة {name} غير مدعومة للسيرة الذاتية. أرفق ملف {formats}.",
     "That file": "هذا الملف",

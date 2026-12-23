@@ -118,16 +118,19 @@ keystore.
 
 ### Sentry uploads
 
-EAS build profiles currently set `SENTRY_DISABLE_AUTO_UPLOAD=true` and
-`SENTRY_DISABLE_NATIVE_DEBUG_UPLOAD=true`. This keeps Android builds from
-failing when Sentry upload credentials are not configured; runtime Sentry
-crash reporting can still use `EXPO_PUBLIC_SENTRY_DSN`. A Sentry DSN is a
-public ingestion identifier rather than an authentication secret; never expose
-`SENTRY_AUTH_TOKEN` in an `EXPO_PUBLIC_` variable.
+`scripts/ota.sh publish` sends the update's source maps to Sentry (EU region,
+org `talentsouq`, project `karehan`), so crash reports show our code.
+`metro.config.js` puts the matching ID in the bundle. A Sentry DSN is a public
+address; the auth token is a secret, so never put `SENTRY_AUTH_TOKEN` in an
+`EXPO_PUBLIC_` variable.
 
-To upload release source maps/native symbols, remove those two env flags from
-the target EAS profile and configure `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, and
-`SENTRY_PROJECT` in the EAS environment.
+Store builds don't upload yet: the EAS profiles set
+`SENTRY_DISABLE_AUTO_UPLOAD=true` and `SENTRY_DISABLE_NATIVE_DEBUG_UPLOAD=true`,
+because a build fails when the upload can't sign in. Until then, a crash in the
+code a store build shipped with (before its first OTA) is hard to read. To turn
+it on, set `SENTRY_AUTH_TOKEN` (sensitive), `SENTRY_ORG`, `SENTRY_PROJECT` and
+`SENTRY_URL=https://de.sentry.io/` in the EAS production environment, then remove
+the two flags from the `production` profile.
 
 Download the latest Android build:
 
@@ -144,7 +147,7 @@ certificate locally:
 ```
 
 The script currently expects Android package `com.karehan.app` and upload
-certificate SHA1 `CB:09:BF:E7:94:9A:4F:03:8B:C6:21:0D:21:E4:2A:AC:5F:C4:43:98`.
+certificate SHA1 `5D:2E:49:7D:BF:57:C2:11:E5:A6:1B:97:F5:C1:1D:86:D3:EF:8E:C6`.
 
 For quick installable tester builds, use the preview profile:
 
