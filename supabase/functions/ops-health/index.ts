@@ -24,8 +24,11 @@ Deno.serve(withOps("ops-health", async (req) => {
   }
 
   const admin = adminClient();
-  const { problems, health } = await readHealth(admin);
-  const { data: run } = await admin.from("ops_alert_runs").select("last_run_at").maybeSingle();
+  const [{ checks, health }, { data: run }] = await Promise.all([
+    readHealth(admin),
+    admin.from("ops_alert_runs").select("last_run_at").maybeSingle(),
+  ]);
+  const problems = checks.filter((c) => !c.ok).map((c) => c.detail);
   const silent = silentProblem(run?.last_run_at ?? null, new Date());
   if (silent) problems.push(silent);
 

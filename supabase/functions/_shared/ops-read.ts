@@ -1,7 +1,7 @@
 // The health readings shared by ops-health (asked from outside) and ops-alert
 // (run by our own schedule).
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { type DatabaseLoad, databaseLoad, type Health, problems } from "./ops-health.ts";
+import { type DatabaseLoad, databaseLoad, type Health, healthChecks, isUnread } from "./ops-health.ts";
 
 /** Null when Supabase doesn't answer: a missing reading must not break the other checks. */
 async function readDatabaseLoad(): Promise<DatabaseLoad | null> {
@@ -18,6 +18,13 @@ async function readDatabaseLoad(): Promise<DatabaseLoad | null> {
 
 export async function readHealth(admin: SupabaseClient) {
   const [{ data, error }, database] = await Promise.all([admin.rpc("ops_health"), readDatabaseLoad()]);
-  if (error) return { problems: ["Database health query failed"], health: null };
-  return { problems: problems(data as Health, database), health: { ...(data as Health), database } };
+  const health = error ? null : (data as Health);
+  return {
+    checks: [
+      { name: "Database health query", ok: !error, detail: "Database health query failed" },
+      ...healthChecks(health, database),
+    ],
+    unread: (name: string) => isUnread(name, health, database),
+    health: health && { ...health, database },
+  };
 }

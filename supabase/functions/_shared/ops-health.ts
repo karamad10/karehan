@@ -35,30 +35,61 @@ export type Health = {
   jobs_missing_embedding: number;
 };
 
-export function problems(h: Health, database: DatabaseLoad | null = null): string[] {
-  const out: string[] = [];
-  if (database && database.load >= LIMITS.databaseLoad) {
-    out.push(`Database is ${Math.round(database.load * 100)}% busy: consider a bigger size (runbook section 16)`);
+/** What each reading is called in an alert. One name per kind of problem, so a new one is never hidden by an open one. */
+const LOAD = "Database load";
+const MEMORY = "Database memory";
+const CRON = "Scheduled jobs";
+const CALLS = "Database-to-function calls";
+const BOUNCES = "Email bounces";
+const COMPLAINTS = "Spam complaints";
+const EMBEDDINGS = "Job match data";
+/** Followed by the function's name. */
+export const FUNCTION_ERRORS = "Function errors: ";
+const FROM_QUERY = [CRON, CALLS, BOUNCES, COMPLAINTS, EMBEDDINGS];
+
+/**
+ * `atOnce`: counted over the last 15 minutes and checked every 10, so the count
+ * may be gone by the next run. These alert the first time.
+ */
+export type HealthCheck = { name: string; ok: boolean; detail: string; atOnce?: boolean };
+
+/** Either reading may be null (no answer): its checks are then left out. See `isUnread`. */
+export function healthChecks(h: Health | null, database: DatabaseLoad | null = null): HealthCheck[] {
+  const out: HealthCheck[] = [];
+  if (database) {
+    out.push({
+      name: LOAD, ok: database.load < LIMITS.databaseLoad,
+      detail: `Database is ${Math.round(database.load * 100)}% busy: consider a bigger size (runbook section 16)`,
+    }, {
+      name: MEMORY, ok: database.freeMemory >= LIMITS.databaseFreeMemory,
+      detail: `Database has ${Math.round(database.freeMemory * 100)}% memory left: consider a bigger size (runbook section 16)`,
+    });
   }
-  if (database && database.freeMemory < LIMITS.databaseFreeMemory) {
-    out.push(`Database has ${Math.round(database.freeMemory * 100)}% memory left: consider a bigger size (runbook section 16)`);
+  if (!h) return out;
+  for (const [fn, n] of Object.entries(h.function_errors_15m)) {
+    out.push({
+      name: FUNCTION_ERRORS + fn, ok: n < LIMITS.functionErrors15m, atOnce: true,
+      detail: `Edge function errors in the last 15 min: ${fn} (${n})`,
+    });
   }
-  const fnTotal = Object.values(h.function_errors_15m).reduce((a, b) => a + b, 0);
-  if (fnTotal >= LIMITS.functionErrors15m) {
-    const names = Object.entries(h.function_errors_15m).map(([k, v]) => `${k} (${v})`).join(", ");
-    out.push(`Edge function errors in the last 15 min: ${names}`);
-  }
-  if (h.failed_cron_jobs.length) out.push(`Scheduled job failed on its last run: ${h.failed_cron_jobs.join(", ")}`);
-  if (h.trigger_call_failures_15m >= LIMITS.triggerCallFailures15m) {
-    out.push(`${h.trigger_call_failures_15m} database-to-function calls failed in the last 15 min`);
-  }
-  if (h.email_bounces_24h >= LIMITS.emailBounces24h) out.push(`${h.email_bounces_24h} emails bounced in 24 h`);
-  if (h.email_complaints_24h >= LIMITS.emailComplaints24h) {
-    out.push(`${h.email_complaints_24h} spam complaints in 24 h`);
-  }
-  if (h.jobs_missing_embedding >= LIMITS.jobsMissingEmbedding) {
-    out.push(`${h.jobs_missing_embedding} active jobs have no match data (embedding)`);
-  }
+  out.push(
+    { name: CRON, ok: !h.failed_cron_jobs.length, detail: `Scheduled job failed on its last run: ${h.failed_cron_jobs.join(", ")}` },
+    {
+      name: CALLS, ok: h.trigger_call_failures_15m < LIMITS.triggerCallFailures15m, atOnce: true,
+      detail: `${h.trigger_call_failures_15m} database-to-function calls failed in the last 15 min`,
+    },
+    { name: BOUNCES, ok: h.email_bounces_24h < LIMITS.emailBounces24h, detail: `${h.email_bounces_24h} emails bounced in 24 h` },
+    { name: COMPLAINTS, ok: h.email_complaints_24h < LIMITS.emailComplaints24h, detail: `${h.email_complaints_24h} spam complaints in 24 h` },
+    {
+      name: EMBEDDINGS, ok: h.jobs_missing_embedding < LIMITS.jobsMissingEmbedding,
+      detail: `${h.jobs_missing_embedding} active jobs have no match data (embedding)`,
+    },
+  );
   return out;
 }
 
+/** Could this check not be read this time? Then an open problem stays open: no answer is not a recovery. */
+export function isUnread(name: string, h: Health | null, database: DatabaseLoad | null): boolean {
+  if (!database && (name === LOAD || name === MEMORY)) return true;
+  return !h && (FROM_QUERY.includes(name) || name.startsWith(FUNCTION_ERRORS));
+}

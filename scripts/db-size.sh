@@ -25,10 +25,15 @@ status() {
     console.log(`Size now: ${now?.name ?? "default"} ${now?.price.description ?? ""}`);
     const all = d.available_addons.find((a) => a.type === "compute_instance").variants;
     for (const v of all.slice(0, 5)) console.log(`  ${v.id.slice(3).padEnd(8)} ${v.price.description}`);'
+  # A database too busy to answer is the reason to resize it, so this may fail.
+  reading || echo "Load: no reading"
+}
+
+reading() {
   local key
   key=$(curl -fsS -H "Authorization: Bearer $T" "$API/api-keys?reveal=true" |
     node -e 'console.log(JSON.parse(require("fs").readFileSync(0, "utf8")).find((k) => k.name === "service_role").api_key)')
-  curl -fsS -u "service_role:$key" "https://$REF.supabase.co/customer/v1/privileged/metrics" |
+  curl -fsS --max-time 15 -u "service_role:$key" "https://$REF.supabase.co/customer/v1/privileged/metrics" |
     node --input-type=module -e "
       import { readFileSync } from 'node:fs';
       import { databaseLoad } from '$ROOT/supabase/functions/_shared/ops-health.ts';

@@ -228,7 +228,8 @@ Deno.serve(withOps("quick-hire", async (req) => {
       .in("profile_id", results.map((r) => r.candidate.id))
       .not("cv_url", "is", null)
       .neq("cv_url", "");
-    if (cvError) throw cvError;
+    // The credit is already spent: without this detail the results are still worth showing.
+    if (cvError) console.warn("quick-hire cv flags", cvError.message);
     const cvIds = new Set((withCv ?? []).map((r) => r.profile_id));
     for (const r of results) r.candidate.hasCv = cvIds.has(r.candidate.id);
 

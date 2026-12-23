@@ -37,7 +37,37 @@ test("the pre-launch password prompt counts as up; any other 401 doesn't", () =>
 });
 
 test("a webhook must refuse an unsigned call", () => {
-  assert.deepEqual([400, 401, 404, 500, 200, 0].map(webhookIsUp), [true, true, false, false, false, false]);
+  assert.equal(webhookIsUp(400, "bad signature: no header"), true);
+  assert.equal(webhookIsUp(401, "bad signature"), true);
+  for (const status of [404, 500, 200, 0]) assert.equal(webhookIsUp(status, "bad signature"), false);
+  // Supabase's own login check in front of the function: real events would be refused too.
+  assert.equal(webhookIsUp(401, '{"code":"UNAUTHORIZED_NO_AUTH_HEADER"}'), false);
+});
+
+test("a counted error alerts at once: it may be out of the 15-minute window by the next run", () => {
+  const error = { name: "Function errors: cv-match", ok: false, detail: "cv-match (1)", atOnce: true };
+  const first = decide([], [error], T0);
+  assert.equal(first.down.length, 1);
+  first.open[0].alerted = true;
+  // Next run: the function is no longer in the list, so the problem is over.
+  const next = decide(first.open, [], T1);
+  assert.equal(next.up.length, 1);
+  assert.match(upMessage(next.up).text, /no new errors/);
+});
+
+test("a second problem alerts while the first is still open", () => {
+  const bounces = { name: "Email bounces", fails: 6, alerted: true, since: T0, detail: "5" };
+  const { down } = decide([bounces], [
+    { name: "Email bounces", ok: false, detail: "5" },
+    { name: "Function errors: stripe-webhook", ok: false, detail: "40", atOnce: true },
+  ], T1);
+  assert.deepEqual(down.map((c) => c.name), ["Function errors: stripe-webhook"]);
+});
+
+test("a check that couldn't be read stays open instead of counting as recovered", () => {
+  const open = [{ name: "Email bounces", fails: 2, alerted: true, since: T0, detail: "5" }];
+  const next = decide(open, [], T1, () => true);
+  assert.deepEqual([next.open.length, next.up.length, next.down.length], [1, 0, 0]);
 });
 
 test("messages name the problem", () => {
@@ -45,12 +75,13 @@ test("messages name the problem", () => {
   assert.match(downMessage([c]).title, /Website home/);
   assert.match(downMessage([c]).text, /HTTP 500/);
   assert.match(upMessage([c]).text, /working again/);
-  assert.match(dailyMessage([]).title, /all green/);
-  assert.match(dailyMessage([c]).title, /1 problem/);
+  assert.match(dailyMessage([], null).title, /all green/);
+  assert.match(dailyMessage([c], null).title, /1 problem/);
+  assert.match(dailyMessage([], "last ran 60 minutes ago").title, /1 problem/);
 });
 
 test("a stopped check is noticed after three missed runs", () => {
   assert.equal(silentProblem(T0, new Date("2026-12-23T00:20:00Z")), null);
   assert.match(silentProblem(T0, new Date("2026-12-23T01:00:00Z"))!, /60 minutes ago/);
-  assert.equal(silentProblem(null, new Date()), null);
+  assert.match(silentProblem(null, new Date())!, /no recorded run/);
 });
