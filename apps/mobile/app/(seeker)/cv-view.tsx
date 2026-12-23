@@ -5,12 +5,11 @@ import Pdf from "react-native-pdf";
 import { Screen, Text, Button } from "../../src/ui";
 import { useTheme } from "../../src/theme/useTheme";
 import { useSeekerProfile } from "../../src/profile/useSeekerProfile";
-import { signedCvUrl } from "../../src/profile/storage";
+import { deleteCvFile, downloadCv, signedCvUrl } from "../../src/profile/storage";
 
-// The old viewer rendered <Pdf> with no loading/error handling, so a failed or
-// slow load (the signed URL is short-lived) left react-native-pdf's default
-// indicator stuck at 0.00% forever. Now: explicit loading, an error state with
-// retry, and a fresh signed URL on each attempt.
+// Explicit loading, an error state with retry, and a fresh signed URL on each
+// attempt (it is short-lived). A PDF is downloaded to a temporary file first, see
+// downloadCv.
 export default function CvView() {
   const t = useTheme();
   const { uid, data } = useSeekerProfile();
@@ -19,28 +18,35 @@ export default function CvView() {
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
-  // The signed URL is short-lived, so we mint a fresh one on mount and on each
-  // retry (bumping `attempt`). State updates live inside the async callbacks.
+  // react-native-pdf renders PDFs and nothing else. A Word CV opens in the
+  // system browser instead of failing with "Couldn't load the CV".
+  const isPdf = (cvPath ?? "").toLowerCase().endsWith(".pdf");
+
+  // `url` is a file on the phone for a PDF, a web address for anything else.
+  // By path, not by uid: a CV can be a .doc or .docx now, so the extension is
+  // only known from what was stored.
   useEffect(() => {
     if (!uid || !cvPath) return;
     let active = true;
-    // By path, not by uid: a CV can be a .doc or .docx now, so the extension
-    // is only known from what was stored.
-    signedCvUrl(cvPath)
-      .then((signed) => { if (active) { setUrl(signed); setError(false); } })
+    let file: string | undefined;
+    (isPdf ? downloadCv(cvPath) : signedCvUrl(cvPath))
+      .then((result) => {
+        if (isPdf) file = result;
+        if (active) { setUrl(result); setError(false); }
+        else if (file) void deleteCvFile(file);
+      })
       .catch(() => { if (active) setError(true); });
-    return () => { active = false; };
-  }, [uid, cvPath, attempt]);
+    return () => {
+      active = false;
+      if (file) void deleteCvFile(file);
+    };
+  }, [uid, cvPath, isPdf, attempt]);
 
   const retry = () => {
     setUrl(undefined);
     setError(false);
     setAttempt((n) => n + 1);
   };
-
-  // react-native-pdf renders PDFs and nothing else. A Word CV opens in the
-  // system browser instead of failing with "Couldn't load the CV".
-  const isPdf = (cvPath ?? "").toLowerCase().endsWith(".pdf");
 
   if (!cvPath) {
     return <Screen><Text>No CV uploaded yet.</Text></Screen>;
@@ -83,7 +89,7 @@ export default function CvView() {
 
   return (
     <Pdf
-      source={{ uri: url, cache: true }}
+      source={{ uri: `file://${url}` }}
       onError={() => setError(true)}
       renderActivityIndicator={() => <ActivityIndicator color={t.color.primary} />}
       style={{ flex: 1 }}
