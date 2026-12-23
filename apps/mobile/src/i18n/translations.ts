@@ -1219,6 +1219,7 @@ export const translations: Record<Language, Record<string, string>> = {
     "All set": "اكتمل كل شيء",
     "PDF, Word, ODT, RTF or TXT": "PDF أو Word أو ODT أو RTF أو TXT",
     "Upload failed ({status})": "فشل الرفع ({status})",
+    "Download failed ({status})": "فشل التنزيل ({status})",
     "{name} isn't a supported CV format. Attach a {formats} file.":
       "صيغة {name} غير مدعومة للسيرة الذاتية. أرفق ملف {formats}.",
     "That file": "هذا الملف",
