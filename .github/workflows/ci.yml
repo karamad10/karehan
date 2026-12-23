@@ -25,6 +25,7 @@ jobs:
         with: { node-version: 24 }
       - run: node --test scripts/tests-included.test.mjs
       - run: node --test scripts/db-size.test.mjs
+      - run: node --test scripts/ota.test.mjs
       - run: node scripts/tests-included.mjs "origin/${{ github.base_ref }}"
         env:
           PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}

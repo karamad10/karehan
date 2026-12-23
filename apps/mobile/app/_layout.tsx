@@ -27,11 +27,15 @@ import { useLanguageSync } from "../src/i18n/useLanguageSync";
 import { useStartupUpdate } from "../src/updates/useStartupUpdate";
 import { AppStatusGate } from "../src/updates/AppStatusGate";
 import { errorText } from "../src/lib/userError";
+import { scrubBreadcrumb, scrubReport } from "@talentsouq/shared";
 
 Sentry.init({
   dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
   enabled: !__DEV__ && Boolean(process.env.EXPO_PUBLIC_SENTRY_DSN),
   sendDefaultPii: false,
+  // No emails, tokens or signed CV links in what we send: packages/shared/src/error-report.ts.
+  beforeSend: scrubReport,
+  beforeBreadcrumb: scrubBreadcrumb,
   tracesSampleRate: 0.2,
 });
 
