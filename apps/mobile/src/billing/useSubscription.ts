@@ -77,8 +77,8 @@ export function useSubscription() {
     canPostJobs: canPostJobs(plan),
     rolloverMonths: rolloverMonths(plan),
     upgradesTo: upgradeTargets(plan),
-    /** Non-empty only on the monthly solo tiers; a 12-month bundle cannot drop mid-term. */
-    downgradesTo: downgradeTargets(plan),
+    /** Empty when a year was paid upfront: a smaller package waits for the renewal. */
+    downgradesTo: downgradeTargets(plan, (row?.billing_mode as BillingMode | null) ?? null),
     isSolo: isSoloPlan(plan),
     family: planFamily(plan),
 

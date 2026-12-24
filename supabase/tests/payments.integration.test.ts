@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import ws from "ws";
+import { PLANS, PLAN_LIMITS, type Plan } from "../../packages/shared/src/plans";
 import { URL, SERVICE, makeUser, baseJob } from "./helpers";
 
 const service = () =>
@@ -8,7 +9,7 @@ const service = () =>
   });
 
 /** Put an employer on a tier, with a term so the quota windows are well-defined. */
-async function setPlan(employerId: string, plan: "free" | "basic" | "premium") {
+async function setPlan(employerId: string, plan: "free" | "starter" | "professional" | "business" | "basic" | "premium") {
   const now = new Date();
   const termStart = new Date(now.getTime() - 30 * 864e5).toISOString();
   const termEnd = new Date(now.getTime() + 335 * 864e5).toISOString();
@@ -275,4 +276,36 @@ it("subscriptions are owner-read-only and client cannot write", async () => {
     .eq("employer_id", a.id)
     .single();
   expect(after!.status).toBe("active"); // unchanged by the client attempt (RLS blocks writes)
+});
+
+it("each package has its own number of active vacancies", async () => {
+  const e = await makeUser("employer");
+  await setPlan(e.id, "starter");
+  const ids: string[] = [];
+  for (let i = 0; i < 3; i++) {
+    const { data, error } = await e.client.from("jobs").insert(baseJob(e.id)).select("id").single();
+    expect(error).toBeNull();
+    ids.push(data!.id);
+  }
+  const fourth = () => e.client.from("jobs").insert(baseJob(e.id));
+  expect((await fourth()).error?.message ?? "").toMatch(/up to 3 active/i);
+  await setPlan(e.id, "professional");
+  expect((await fourth()).error).toBeNull();
+
+  // Over the limit after dropping back: editing stays possible, publishing does not.
+  await setPlan(e.id, "starter");
+  const edit = await e.client.from("jobs").update({ title: "Fixed typo" }).eq("id", ids[0]!).select("title").single();
+  expect(edit.error).toBeNull();
+  expect(edit.data?.title).toBe("Fixed typo");
+  expect((await fourth()).error?.message ?? "").toMatch(/up to 3 active/i);
+});
+
+it("the app's limits match the database for every plan", async () => {
+  const { data } = await service().from("plan_features").select("plan, seats, max_active_jobs, can_post_jobs, featured_listings, ai_response_manager");
+  expect(data).toHaveLength(PLANS.length);
+  for (const row of data!) {
+    const limits = PLAN_LIMITS[row.plan as Plan];
+    expect({ plan: row.plan, seats: row.seats, jobs: row.max_active_jobs, post: row.can_post_jobs, featured: row.featured_listings, ai: row.ai_response_manager })
+      .toEqual({ plan: row.plan, seats: limits.seats, jobs: limits.maxActiveJobs, post: limits.canPostJobs, featured: limits.featuredAllowed, ai: limits.aiResponseManager });
+  }
 });

@@ -1,3 +1,5 @@
+import { PACKAGE_PLANS, isPackagePlan, planLabel, type PackagePlan, type Plan } from "./plans";
+
 export type Segment = "all" | "seekers" | "employers";
 
 /** Monthly and yearly list price for one tier. */
@@ -16,6 +18,10 @@ export type PlanPrices = { monthly: number; yearly: number };
 export type TierPrices = {
   basic: PlanPrices;
   premium: PlanPrices;
+  /** The company packages on sale. */
+  starter?: PlanPrices;
+  professional?: PlanPrices;
+  business?: PlanPrices;
   /** The three independent-recruiter tiers. Monthly only; `yearly` is 12x by default. */
   solo_starter?: PlanPrices;
   solo_growth?: PlanPrices;
@@ -46,6 +52,7 @@ function asTierPrices(prices: PlanPrices | TierPrices): TierPrices {
 /** Legacy tier name, still possible on rows written before the bundle split. */
 function tierOf(plan: string | null | undefined): keyof TierPrices {
   if (SOLO_TIERS.has(plan ?? "")) return plan as keyof TierPrices;
+  if (isPackagePlan(plan as Plan)) return plan as PackagePlan;
   return plan === "premium" || plan === "pro" ? "premium" : "basic";
 }
 
@@ -66,7 +73,7 @@ export function estimateMrr(
   for (const s of subs) {
     if (!s.status || !PAYING.has(s.status)) continue;
     if (family && familyOf(s.plan) !== family) continue;
-    // A solo tier with no configured price contributes nothing rather than
+    // A package or solo tier with no configured price contributes nothing rather than
     // being priced as Basic, which is what the fallback would otherwise do.
     const p = tiers[tierOf(s.plan)];
     if (!p) continue;
@@ -89,17 +96,29 @@ export function mrrByFamily(
 /** Paying subscriptions split by tier, for the dashboard's tier breakdown. */
 export function countByTier(
   subs: Array<{ status?: string | null; plan?: string | null }>,
-): { basic: number; premium: number; solo: number; total: number } {
+): Record<PackagePlan, number> & { basic: number; premium: number; solo: number; total: number } {
+  const packages: Record<PackagePlan, number> = { starter: 0, professional: 0, business: 0 };
   let basic = 0;
   let premium = 0;
   let solo = 0;
   for (const s of subs) {
     if (!s.status || !PAYING.has(s.status)) continue;
     if (familyOf(s.plan) === "solo") solo += 1;
+    else if (isPackagePlan(s.plan as Plan)) packages[s.plan as PackagePlan] += 1;
     else if (tierOf(s.plan) === "premium") premium += 1;
     else basic += 1;
   }
-  return { basic, premium, solo, total: basic + premium + solo };
+  const sold = PACKAGE_PLANS.reduce((sum, p) => sum + packages[p], 0);
+  return { ...packages, basic, premium, solo, total: sold + basic + premium + solo };
+}
+
+/** "2 Starter · 1 Business": the plans somebody is on, in order. */
+export function tierSummary(counts: ReturnType<typeof countByTier>): string {
+  const parts = ([...PACKAGE_PLANS, "basic", "premium"] as const)
+    .filter((p) => counts[p] > 0)
+    .map((p) => `${counts[p]} ${planLabel(p)}`);
+  if (counts.solo > 0) parts.push(`${counts.solo} Recruiter`);
+  return parts.length ? parts.join(" · ") : "No paid plans yet";
 }
 
 export function summarizeByStatus<K extends string>(

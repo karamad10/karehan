@@ -23,7 +23,7 @@ export function fmtAgo(s: string | null, now = Date.now()): string {
   return fmtDate(s);
 }
 
-export const fmtMoney = (n: number) => `SAR ${n.toLocaleString("en-GB")}`;
+export const fmtMoney = (n: number) => `AED ${n.toLocaleString("en-GB")}`;
 
 /** "Good morning" etc., by Gulf time. */
 export function greeting(now = new Date()): string {

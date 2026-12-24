@@ -1,7 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import {
-  computeTerm, isSoloTier, resolvePrice, resolveTopupPrice, tierLabel,
+  computeTerm, isPackageTier, isSoloTier, resolvePrice, resolveTopupPrice, tierLabel,
   type AnyTier, type BillingMode,
 } from "../_shared/billing.ts";
 import { stripeHostOptions } from "../_shared/providers.ts";
@@ -79,12 +79,16 @@ async function syncSubscription(
     .eq("employer_id", targetEmployer)
     .maybeSingle();
 
-  const mode: BillingMode | null = resolved?.mode ?? (current?.billing_mode as BillingMode) ?? null;
+  // A recognised price decides the mode, including "none" for monthly. Falling
+  // back to the stored one would keep a yearly term on a customer who now pays monthly.
+  const mode: BillingMode | null = resolved ? resolved.mode : (current?.billing_mode as BillingMode) ?? null;
   // A solo subscription is monthly and has no 12-month term. Deciding that from
   // the tier rather than from the absence of a mode keeps a legacy row with a
   // stale billing_mode from inventing a term for it.
   const solo = resolved ? isSoloTier(resolved.tier) : isSoloTier(current?.plan);
-  const term = computeTerm(sub, mode, solo ? "solo" : "company");
+  const isPackage = resolved ? isPackageTier(resolved.tier) : isPackageTier(current?.plan);
+  const monthlyNoTerm = solo || (isPackage && mode !== "upfront");
+  const term = computeTerm(sub, mode, solo ? "solo" : isPackage ? "package" : "company");
 
   // Not live => free, whatever was bought. Live => the resolved tier, or the
   // tier already on file when the price is unrecognised.
@@ -96,10 +100,10 @@ async function syncSubscription(
     stripe_subscription_id: sub.id,
     plan,
     status,
-    billing_mode: solo ? null : mode,
+    billing_mode: monthlyNoTerm ? null : mode,
     // Kept for continuity with the pre-bundle column; the term fields below are
     // what the dashboard and the annual quota windows actually read.
-    billing_cycle: solo ? "monthly" : mode === "upfront" ? "yearly" : mode === "installments" ? "monthly" : null,
+    billing_cycle: monthlyNoTerm ? "monthly" : mode === "upfront" ? "yearly" : mode === "installments" ? "monthly" : null,
     current_period_end: term.currentPeriodEnd,
     term_start: live ? term.termStart : null,
     term_end: live ? term.termEnd : null,
@@ -179,13 +183,13 @@ Deno.serve(withOps("stripe-webhook", async (req) => {
           const res = await syncSubscription(db, sub, employerId);
           if (res?.employerId) {
             const label = res.tier ? tierLabel(res.tier) : "your plan";
-            const soloPlan = isSoloTier(res.plan);
+            const anyMonth = isSoloTier(res.plan) || (isPackageTier(res.plan) && res.mode !== "upfront");
             await notify(
               db,
               res.employerId,
               "subscription_activated",
               `You're on ${label}`,
-              soloPlan
+              anyMonth
                 ? `Your ${label} plan is active, billed monthly. Cancel any time before the next renewal.`
                 : res.mode === "installments"
                   ? `Your ${label} subscription is active, billed monthly across a 12-month term.`
@@ -219,7 +223,7 @@ Deno.serve(withOps("stripe-webhook", async (req) => {
             res.employerId,
             "subscription_canceled",
             "Subscription ending",
-            "Your plan will not renew. You'll move to Free at the end of the term.",
+            "Your plan will not renew. You'll move to Free when the period you paid for ends.",
           );
         } else if (previousPlan && previousPlan !== res.plan && res.plan !== "free") {
           const label = res.tier ? tierLabel(res.tier) : res.plan;

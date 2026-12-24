@@ -3,7 +3,7 @@ import { LIMITS, rateLimit } from "../_shared/rate-limit.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import {
-  billingReturnUrl, isAnyTier, isBillingMode, isSoloTier, priceIdForAny, TERM_MONTHS,
+  billingReturnUrl, isBillingMode, isSellableTier, isSoloTier, priceIdForAny, TERM_MONTHS,
 } from "../_shared/billing.ts";
 import { billingOrgFor } from "../_shared/org.ts";
 import { stripeHostOptions } from "../_shared/providers.ts";
@@ -55,7 +55,7 @@ Deno.serve(withOps("create-checkout-session", async (req) => {
     const body = await req.json().catch(() => ({}));
     const tier = body?.tier;
     const mode = body?.mode ?? "upfront";
-    if (!isAnyTier(tier)) return jsonResponse({ error: "That plan is not available." }, 400);
+    if (!isSellableTier(tier)) return jsonResponse({ error: "That plan is not available." }, 400);
     if (!isBillingMode(mode)) return jsonResponse({ error: "That billing option is not available." }, 400);
 
     const solo = isSoloTier(tier);
@@ -74,7 +74,7 @@ Deno.serve(withOps("create-checkout-session", async (req) => {
         {
           error: solo
             ? "Solo plans are for individual recruiter accounts."
-            : "Company bundles are for company accounts.",
+            : "Company packages are for company accounts.",
         },
         409,
       );
@@ -107,8 +107,8 @@ Deno.serve(withOps("create-checkout-session", async (req) => {
         metadata: {
           employer_id: employerId,
           tier,
-          billing_mode: solo ? "monthly" : mode,
-          term_months: solo ? "" : String(TERM_MONTHS),
+          billing_mode: solo || mode === "installments" ? "monthly" : "yearly",
+          term_months: solo || mode === "installments" ? "" : String(TERM_MONTHS),
         },
       },
       allow_promotion_codes: true,

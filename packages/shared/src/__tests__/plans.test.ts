@@ -83,12 +83,21 @@ describe("limits", () => {
 });
 
 describe("upgradeTargets", () => {
-  it("offers both paid tiers to free and only premium to basic", () => {
-    expect(upgradeTargets("free")).toEqual(["basic", "premium"]);
-    expect(upgradeTargets("basic")).toEqual(["premium"]);
+  it("offers the three packages, and only upwards", () => {
+    expect(upgradeTargets("free")).toEqual(["starter", "professional", "business"]);
+    expect(upgradeTargets("starter")).toEqual(["professional", "business"]);
+    expect(upgradeTargets("professional")).toEqual(["business"]);
+    expect(upgradeTargets("business")).toEqual([]);
   });
 
-  it("offers nothing above premium", () => {
+  it("lets a monthly package go down, but not one paid for the year", () => {
+    expect(downgradeTargets("business", null)).toEqual(["starter", "professional"]);
+    expect(downgradeTargets("professional", null)).toEqual(["starter"]);
+    expect(downgradeTargets("business", "upfront")).toEqual([]);
+  });
+
+  it("moves the retired plans nowhere", () => {
+    expect(upgradeTargets("basic")).toEqual([]);
     expect(upgradeTargets("premium")).toEqual([]);
   });
 });
@@ -125,9 +134,8 @@ describe("individual recruiter tiers", () => {
    * 12-month commitment they never asked for.
    */
   it("never appear in a company plan's move list, or vice versa", () => {
-    for (const plan of ["free", "basic", "premium"] as const) {
-      for (const target of upgradeTargets(plan)) expect(isSoloPlan(target)).toBe(false);
-      expect(downgradeTargets(plan)).toEqual([]);
+    for (const plan of ["free", "starter", "professional", "business", "basic", "premium"] as const) {
+      for (const target of [...upgradeTargets(plan), ...downgradeTargets(plan)]) expect(isSoloPlan(target)).toBe(false);
     }
     for (const plan of SOLO_PLANS) {
       for (const target of [...upgradeTargets(plan), ...downgradeTargets(plan)]) {
@@ -146,7 +154,7 @@ describe("individual recruiter tiers", () => {
 
   it("are the only tiers an individual account is offered", () => {
     expect(plansFor("individual")).toEqual([...SOLO_PLANS]);
-    expect(plansFor("company")).toEqual(["free", "basic", "premium"]);
+    expect(plansFor("company")).toEqual(["free", "starter", "professional", "business"]);
   });
 
   it("survive a round trip through effectivePlan", () => {

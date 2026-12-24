@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import {
-  formatAed, isSoloPlan, planLabel, plansFor, priceFor, upfrontSaving,
+  formatAed, isPackagePlan, isSoloPlan, planLabel, plansFor, priceFor, upfrontSaving,
   type AccountKind, type BillingMode, type Plan,
 } from "@talentsouq/shared";
 import { Button, Display, FormNotice, Icon, SegmentedControl, SkeletonList, Text } from "../../src/ui";
@@ -30,6 +30,30 @@ const TIER_FEATURES: Record<Plan, string[]> = {
     "Candidate messaging",
     "1 user login",
   ],
+  // Only what the app really does: no matching levels, analytics or priority
+  // support until those exist.
+  starter: [
+    "3 active jobs",
+    "30 candidate unlocks a month",
+    "25 AI credits a month",
+    "200 CV searches a month",
+    "1 user login",
+  ],
+  professional: [
+    "10 active jobs",
+    "100 candidate unlocks a month",
+    "75 AI credits a month",
+    "1,000 CV searches a month",
+    "3 user logins",
+  ],
+  business: [
+    "25 active jobs",
+    "300 candidate unlocks a month",
+    "150 AI credits a month",
+    "Unlimited CV search",
+    "5 user logins",
+  ],
+  // Retired: shown only to an account that is still on it.
   basic: [
     "25 job postings a year",
     "2,000 CV searches a month",
@@ -83,9 +107,7 @@ const RETURN_SCHEME = "talentsouq://billing";
  * What the tier costs, as a buyer reads it.
  *
  * The screen previously listed six tiers with no price anywhere on it, so the
- * only way to find out what a plan cost was to start a checkout. Company
- * bundles are a fixed 12-month commitment either way, so the monthly figure is
- * labelled as an installment, never as "cancel anytime".
+ * only way to find out what a plan cost was to start a checkout.
  */
 function PriceLine({ tier, mode, solo }: { tier: Plan; mode: BillingMode; solo: boolean }) {
   const t = useTheme();
@@ -115,11 +137,7 @@ function PriceLine({ tier, mode, solo }: { tier: Plan; mode: BillingMode; solo: 
         </Text>
       </View>
       <Text style={{ color: t.color.muted, fontSize: t.font.size.meta }}>
-        {solo
-          ? "Billed monthly · cancel any month"
-          : perMonth
-            ? "Billed monthly over a 12-month term"
-            : "One payment, covers 12 months"}
+        {perMonth ? "Billed monthly · cancel any month" : "One payment, covers 12 months"}
       </Text>
       {!solo && mode === "upfront" && saving ? (
         <Text
@@ -165,7 +183,10 @@ export default function Billing() {
   const accountKind: AccountKind =
     ((employer.data as { account_kind?: AccountKind } | null)?.account_kind) ?? "company";
   const solo = accountKind === "individual";
-  const tiers = plansFor(accountKind);
+  // An account on a retired plan still sees what it has.
+  const offered = plansFor(accountKind);
+  const tiers = isPaid && !offered.includes(plan) ? [plan, ...offered] : offered;
+  const monthlyNoTerm = solo || (isPackagePlan(plan) && billingMode !== "upfront");
   const [mode, setMode] = useState<BillingMode>("upfront");
   const [busy, setBusy] = useState(false);
   // Which tier's full feature list is open. The cards show the headline
@@ -198,7 +219,7 @@ export default function Billing() {
   const call = async (fn: string, body: Record<string, unknown> = {}) => {
     const { data, error } = await supabase.functions.invoke(fn, { body });
     // The billing functions answer with a reason worth reading — "you are
-    // already on premium", "only Basic can upgrade", "you need an active
+    // already on premium", "close some vacancies first", "you need an active
     // subscription before buying a top-up". Rethrowing the raw error showed
     // "Edge Function returned a non-2xx status code" in its place.
     if (error) throw new Error(await functionErrorMessage(error));
@@ -238,9 +259,7 @@ export default function Billing() {
   /**
    * Move to another tier in the same family, prorated by Stripe.
    *
-   * One handler for both directions: the company bundles only ever offer an
-   * upward move (the term is a commitment), the solo tiers offer both, and
-   * which is which is decided by `upgradesTo` / `downgradesTo`, not here.
+   * One handler for both directions; which is which is decided by `upgradesTo` / `downgradesTo`, not here.
    */
   const changeTier = (tier: Plan) => {
     const down = downgradesTo.includes(tier);
@@ -249,7 +268,7 @@ export default function Billing() {
       i18n.t(
         down
           ? "Your allowances drop to the smaller package and Stripe credits the difference for the rest of this month. Anything you have already used stays used."
-          : solo
+          : monthlyNoTerm
             ? "Your new allowances apply immediately. Stripe charges the difference for the rest of this month."
             : "Your current term keeps running and your usage so far carries over. Stripe will charge the difference for the rest of the term.",
       ),
@@ -275,7 +294,7 @@ export default function Billing() {
   const cancel = () => {
     Alert.alert(
       i18n.t("End subscription"),
-      solo
+      monthlyNoTerm
         ? i18n.t("Your plan stays active until {date} and will not renew.", {
             date: date(currentPeriodEnd) ?? i18n.t("the end of the month"),
           })
@@ -315,7 +334,7 @@ export default function Billing() {
         </Text>
         <Text raw style={{ color: isPaid ? t.color.onPrimary : t.color.muted, opacity: isPaid ? 0.88 : 1, fontSize: t.font.size.meta, marginTop: 3 }}>
           {isPaid
-            ? solo
+            ? monthlyNoTerm
               // Monthly, so there is no 12-month term to show — what matters is
               // when it renews, or when it stops.
               ? i18n.t(cancelAtPeriodEnd ? "Ends {date}" : "Renews {date}", { date: date(currentPeriodEnd) ?? "" })
@@ -338,7 +357,7 @@ export default function Billing() {
       ) : null}
 
       {/* Shown whenever there is still something to buy — including to an
-          account that is already on Basic, where the cost of moving up is the
+          account that already pays, where the cost of moving up is the
           decision being made. */}
       {!inAppPurchases() ? (
         <FormNotice
@@ -354,12 +373,12 @@ export default function Billing() {
             value={mode}
             onChange={setMode}
             options={[
-              { value: "upfront", label: "Pay upfront" },
+              { value: "upfront", label: "Yearly" },
               { value: "installments", label: "Monthly" },
             ]}
           />
           <Text style={{ color: t.color.muted, fontSize: t.font.size.micro }}>
-            Both are a 12-month term. Paying upfront costs less overall.
+            Pay monthly and cancel any month, or pay for the year and save two months.
           </Text>
         </View>
       ) : null}
@@ -375,16 +394,14 @@ export default function Billing() {
         const features = TIER_FEATURES[tier];
         const open = openTier === tier;
         // Collapsed cards show enough to compare and no more. Four lines is
-        // where the six-line Basic card and the eight-line Premium card stop
+        // where the cards stop
         // being readable side by side.
         const shown = open ? features : features.slice(0, 4);
         // What the next tier up adds, so a buyer can see what they are giving
         // up by staying here rather than having to scroll back and forth.
         const next = tiers[index + 1];
         const missing = next ? TIER_FEATURES[next].filter((f) => !features.includes(f)) : [];
-        // Premium is the tier the bundle spec is built around — the only one
-        // with the response manager, the badge and an account manager.
-        const popular = tier === "premium" || tier === "solo_growth";
+        const popular = tier === "professional" || tier === "solo_growth";
         return (
           <Pressable
             key={tier}
@@ -475,8 +492,6 @@ export default function Billing() {
                 onPress={() => startCheckout(tier)}
               />
             ) : null}
-            {/* Company bundles only move up — the term is a 12-month
-                commitment. Solo tiers bill monthly and move both ways. */}
             {isPaid && canBuy && upgradesTo.includes(tier) ? (
               <Button label={i18n.t("Move to {plan}", { plan: plan_(tier) })} loading={busy} onPress={() => changeTier(tier)} />
             ) : null}

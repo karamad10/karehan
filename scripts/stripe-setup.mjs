@@ -10,8 +10,8 @@
  *    reused instead of duplicated. If an amount changed, a new price is created
  *    and the key is moved to it (`transfer_lookup_key`).
  * 2. Locks down the default customer portal: invoices and payment methods
- *    only. Plan changes and cancelling go through the app, which knows about the
- *    12-month term (TODO: "turn off cancel-in-portal").
+ *    only. Plan changes and cancelling go through our own functions, which check
+ *    the vacancy and seat limits (TODO: "turn off cancel-in-portal").
  * 3. Prints the `supabase secrets set` command with every price id.
  *
  * Keep PRICES in step with packages/shared/src/pricing.ts (what the app shows).
@@ -20,11 +20,13 @@
  */
 
 const PRICES = [
-  // Company bundles: a 12-month term, paid upfront (yearly) or in monthly instalments.
-  { env: "STRIPE_PRICE_BASIC_UPFRONT", product: "TalentSouq Basic", amount: 14990, interval: "year" },
-  { env: "STRIPE_PRICE_BASIC_INSTALLMENTS", product: "TalentSouq Basic", amount: 1499, interval: "month" },
-  { env: "STRIPE_PRICE_PREMIUM_UPFRONT", product: "TalentSouq Premium", amount: 29990, interval: "year" },
-  { env: "STRIPE_PRICE_PREMIUM_INSTALLMENTS", product: "TalentSouq Premium", amount: 2999, interval: "month" },
+  // Company packages: yearly is one payment, monthly can be cancelled any month.
+  { env: "STRIPE_PRICE_STARTER_YEARLY", product: "TalentSouq Starter", amount: 1490, interval: "year" },
+  { env: "STRIPE_PRICE_STARTER_MONTHLY", product: "TalentSouq Starter", amount: 149, interval: "month" },
+  { env: "STRIPE_PRICE_PROFESSIONAL_YEARLY", product: "TalentSouq Professional", amount: 4990, interval: "year" },
+  { env: "STRIPE_PRICE_PROFESSIONAL_MONTHLY", product: "TalentSouq Professional", amount: 499, interval: "month" },
+  { env: "STRIPE_PRICE_BUSINESS_YEARLY", product: "TalentSouq Business", amount: 12990, interval: "year" },
+  { env: "STRIPE_PRICE_BUSINESS_MONTHLY", product: "TalentSouq Business", amount: 1299, interval: "month" },
   // Freelance recruiter tiers (flag-gated off in the app until these exist).
   { env: "STRIPE_PRICE_SOLO_STARTER", product: "TalentSouq Solo Starter", amount: 299, interval: "month" },
   { env: "STRIPE_PRICE_SOLO_GROWTH", product: "TalentSouq Solo Growth", amount: 699, interval: "month" },

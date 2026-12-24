@@ -11,10 +11,10 @@ const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
 });
 
 /**
- * Cancel at the end of the committed term.
+ * Stop the renewal. Never ends a subscription immediately.
  *
- * Both bundles are a fixed 12-month commitment, so this never ends a
- * subscription immediately — it sets `cancel_at_period_end` (upfront, where the
+ * A package paid monthly ends with the month, one paid yearly with the year.
+ * The retired Basic and Premium bundles were a fixed 12-month commitment: it sets `cancel_at_period_end` (upfront, where the
  * billing period IS the term) or `cancel_at` the term end (installments, where
  * the billing period is one month and stopping at the next monthly boundary
  * would let someone walk away in month two).
@@ -46,7 +46,7 @@ Deno.serve(withOps("cancel-subscription", async (req) => {
 
     const { data: sub } = await admin
       .from("subscriptions")
-      .select("stripe_subscription_id, status, billing_mode, term_end")
+      .select("stripe_subscription_id, status, billing_mode, term_end, current_period_end")
       .eq("employer_id", billing.orgId)
       .maybeSingle();
 
@@ -72,7 +72,7 @@ Deno.serve(withOps("cancel-subscription", async (req) => {
     });
     return jsonResponse({
         ok: true,
-        ends_at: sub.term_end ?? null,
+        ends_at: sub.term_end ?? sub.current_period_end ?? null,
         status: updated.status,
       }, 200);
   } catch (e) {

@@ -1,4 +1,4 @@
-import { estimateMrr, countByTier, familyOf, mrrByFamily, summarizeByStatus, segmentRoles, bucketByDay, trendDelta, topCounts, sumBuckets } from "../admin-metrics";
+import { estimateMrr, countByTier, tierSummary, familyOf, mrrByFamily, summarizeByStatus, segmentRoles, bucketByDay, trendDelta, topCounts, sumBuckets } from "../admin-metrics";
 
 const NOW = new Date("2026-06-25T12:00:00Z").getTime();
 const daysAgo = (d: number) => new Date(NOW - d * 86_400_000).toISOString();
@@ -93,11 +93,11 @@ describe("countByTier", () => {
       { status: "canceled", plan: "premium" },
       { status: "free", plan: "free" },
     ];
-    expect(countByTier(subs)).toEqual({ basic: 2, premium: 1, solo: 0, total: 3 });
+    expect(countByTier(subs)).toMatchObject({ basic: 2, premium: 1, solo: 0, total: 3 });
   });
 
   it("counts a legacy pro row as premium", () => {
-    expect(countByTier([{ status: "active", plan: "pro" }])).toEqual({
+    expect(countByTier([{ status: "active", plan: "pro" }])).toMatchObject({
       basic: 0, premium: 1, solo: 0, total: 1,
     });
   });
@@ -110,10 +110,31 @@ describe("countByTier", () => {
       { status: "active", plan: "solo_pro" },
       { status: "active", plan: "basic" },
     ];
-    expect(countByTier(subs)).toEqual({ basic: 1, premium: 0, solo: 2, total: 3 });
+    expect(countByTier(subs)).toMatchObject({ basic: 1, premium: 0, solo: 2, total: 3 });
     expect(familyOf("solo_growth")).toBe("solo");
     expect(familyOf("premium")).toBe("company");
     expect(familyOf(null)).toBe("company");
+  });
+});
+
+describe("company packages", () => {
+  const subs = [
+    { status: "active", plan: "starter", billing_cycle: "monthly" },
+    { status: "active", plan: "starter", billing_cycle: "yearly" },
+    { status: "trialing", plan: "business", billing_cycle: "monthly" },
+    { status: "canceled", plan: "professional", billing_cycle: "monthly" },
+  ];
+
+  it("are counted under their own names, not as Basic", () => {
+    expect(countByTier(subs)).toEqual({ starter: 2, professional: 0, business: 1, basic: 0, premium: 0, solo: 0, total: 3 });
+    expect(tierSummary(countByTier(subs))).toBe("2 Starter · 1 Business");
+    expect(tierSummary(countByTier([]))).toBe("No paid plans yet");
+  });
+
+  it("are priced per package", () => {
+    const basic = { monthly: 1, yearly: 12 };
+    const prices = { basic, premium: basic, starter: { monthly: 149, yearly: 1200 }, business: { monthly: 1299, yearly: 12990 } };
+    expect(estimateMrr(subs, prices)).toBe(149 + 100 + 1299);
   });
 });
 
