@@ -52,3 +52,9 @@ describe("plan pricing", () => {
     expect(formatAed(14990)).toBe("AED 14,990");
   });
 });
+
+describe("decided prices", () => {
+  it("no plan on sale has a provisional price", () => {
+    for (const plan of PACKAGE_PLANS) expect(PLAN_PRICING[plan].provisional).toBe(false);
+  });
+});

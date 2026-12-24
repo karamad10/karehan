@@ -10,8 +10,8 @@ import { isSoloPlan, type BillingMode, type Plan } from "./plans";
  * that drifts from Stripe is a copy bug, not a billing one.
  *
  * `provisional` marks a figure that has NOT been signed off. The solo tiers
- * come from the freelance scope document; the three company packages wait for
- * Karam and Sherehan to agree. Keep them in step with scripts/stripe-setup.mjs.
+ * come from the freelance scope document; the three company packages were set by
+ * Karam on 24 Dec 2026. Keep them in step with scripts/stripe-setup.mjs.
  */
 export type PlanPrice = {
   /** Cost per month when billed monthly. null = not sold this way. */
@@ -27,10 +27,10 @@ const FREE: PlanPrice = { monthly: 0, yearly: 0, currency: "AED", provisional: f
 
 export const PLAN_PRICING: Record<Plan, PlanPrice> = {
   free: FREE,
-  // Suggested on 23 Dec 2026, not agreed yet. Yearly is ten monthly payments.
-  starter: { monthly: 149, yearly: 1490, currency: "AED", provisional: true },
-  professional: { monthly: 499, yearly: 4990, currency: "AED", provisional: true },
-  business: { monthly: 1299, yearly: 12990, currency: "AED", provisional: true },
+  // Yearly is ten monthly payments.
+  starter: { monthly: 149, yearly: 1490, currency: "AED", provisional: false },
+  professional: { monthly: 499, yearly: 4990, currency: "AED", provisional: false },
+  business: { monthly: 1299, yearly: 12990, currency: "AED", provisional: false },
   // Retired: no longer sold.
   basic: { monthly: 1499, yearly: 14990, currency: "AED", provisional: true },
   premium: { monthly: 2999, yearly: 29990, currency: "AED", provisional: true },
