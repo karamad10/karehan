@@ -2,7 +2,7 @@ import { jsonResponse, preflight } from "../_shared/http.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@17?target=deno";
 import {
-  isPackageTier, isSellableTier, moveRefusal, priceIdForAny, tierLabel, type BillingMode, type PackageTier,
+  chargeFor, isPackageTier, isSellableTier, moveRefusal, priceIdForAny, tierLabel, type BillingMode, type PackageTier,
 } from "../_shared/billing.ts";
 import { billingOrgFor } from "../_shared/org.ts";
 import { stripeHostOptions } from "../_shared/providers.ts";
@@ -94,7 +94,7 @@ Deno.serve(withOps("upgrade-subscription", async (req) => {
 
     const updated = await stripe.subscriptions.update(sub.stripe_subscription_id, {
       items: [{ id: itemId, price: newPrice }],
-      proration_behavior: "create_prorations",
+      ...chargeFor(sub.plan as string, target),
       metadata: {
         ...(stripeSub.metadata ?? {}),
         employer_id: billing.orgId,
@@ -105,6 +105,10 @@ Deno.serve(withOps("upgrade-subscription", async (req) => {
 
     return jsonResponse({ ok: true, subscription_id: updated.id, status: updated.status }, 200);
   } catch (e) {
+    // The card was refused, or the bank wants the customer to confirm. Stripe left the subscription as it was.
+    if ((e as { statusCode?: number })?.statusCode === 402) {
+      return jsonResponse({ error: "Your card could not be charged, so nothing was changed. Update your payment method and try again." }, 402);
+    }
     return jsonResponse({ error: String(e) }, 500);
   }
 }));

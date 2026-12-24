@@ -34,6 +34,19 @@ describeStack("create-checkout-session", () => {
     }
   });
 
+  test("a company whose payment failed is sent to its payment method, not to a second subscription", async () => {
+    const e = await user("employer");
+    try {
+      for (const status of ["past_due", "unpaid", "paused"]) {
+        const { error } = await service.from("subscriptions").upsert({ employer_id: e.id, status, stripe_customer_id: `cus_${e.id}`, stripe_subscription_id: "sub_old" });
+        expect(error).toBeNull();
+        const res = await call("create-checkout-session", { token: e.token, body: { tier: "starter", mode: "installments" } });
+        expect(res.status).toBe(409);
+        expect(res.text).toContain("payment method");
+      }
+    } finally { await dropUsers(e); }
+  });
+
   rateLimitContract("create-checkout-session", async () => {
     const u = await user("employer");
     return { key: u.id, send: () => call("create-checkout-session", { token: u.token, body: { tier: "pro", mode: "monthly" } }), cleanup: () => dropUsers(u) };

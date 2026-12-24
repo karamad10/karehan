@@ -134,6 +134,33 @@ export function priceIdForAny(tier: SellableTier, mode: BillingMode): string {
   return isSoloTier(tier) ? soloPriceIdFor(tier) : packagePriceIdFor(tier, mode);
 }
 
+/**
+ * The 14-day free trial, once per company. The subscription id stays on file
+ * after a subscription ends, so cancelling and coming back is not a new trial.
+ */
+export function trialFor(
+  existing: { stripe_subscription_id?: string | null } | null | undefined,
+): { trial_period_days?: number } {
+  return existing?.stripe_subscription_id ? {} : { trial_period_days: 14 };
+}
+
+/**
+ * How Stripe charges a move between packages.
+ *
+ * Up is charged now, and refused as a whole when the card fails. Leaving it for
+ * the next invoice would give a yearly customer the bigger package unpaid for up
+ * to a year. Down is a credit on the next invoice.
+ */
+export function chargeFor(current: string, target: SellableTier): {
+  proration_behavior: "always_invoice" | "create_prorations";
+  payment_behavior?: "error_if_incomplete";
+} {
+  const order: readonly string[] = isSoloTier(target) ? SOLO_TIERS : PACKAGE_TIERS;
+  return order.indexOf(target) > order.indexOf(current)
+    ? { proration_behavior: "always_invoice", payment_behavior: "error_if_incomplete" }
+    : { proration_behavior: "create_prorations" };
+}
+
 /** The top-up pack a one-off price id belongs to, or null. */
 export function resolveTopupPrice(
   priceId: string | null | undefined,
