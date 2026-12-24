@@ -1,7 +1,7 @@
 // Run: node --test supabase/functions/_shared/billing.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { billingReturnUrl, computeTerm, isSellableTier, moveRefusal, priceIdForAny, resolvePrice } from "./billing.ts";
+import { billingReturnUrl, computeTerm, isSellableTier, moveRefusal, priceIdForAny, resolvePrice, trialFor } from "./billing.ts";
 
 (globalThis as Record<string, unknown>).Deno = { env: { get: (k: string) => (k.startsWith("STRIPE_PRICE_") ? k : undefined) } };
 
@@ -42,4 +42,10 @@ test("moving down is refused on a paid year, and across product families", () =>
   assert.match(moveRefusal("starter", "solo_pro", null)!, /individual/);
   assert.match(moveRefusal("premium", "business", "upfront")!, /no longer sold/);
   assert.match(moveRefusal("starter", "starter", null)!, /already/);
+});
+
+test("the free trial is given once per company", () => {
+  assert.deepEqual(trialFor(null), { trial_period_days: 14 });
+  assert.deepEqual(trialFor({ stripe_subscription_id: null }), { trial_period_days: 14 });
+  assert.deepEqual(trialFor({ stripe_subscription_id: "sub_ended" }), {});
 });

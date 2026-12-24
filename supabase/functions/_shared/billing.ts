@@ -134,6 +134,16 @@ export function priceIdForAny(tier: SellableTier, mode: BillingMode): string {
   return isSoloTier(tier) ? soloPriceIdFor(tier) : packagePriceIdFor(tier, mode);
 }
 
+/**
+ * The 14-day free trial, once per company. The subscription id stays on file
+ * after a subscription ends, so cancelling and coming back is not a new trial.
+ */
+export function trialFor(
+  existing: { stripe_subscription_id?: string | null } | null | undefined,
+): { trial_period_days?: number } {
+  return existing?.stripe_subscription_id ? {} : { trial_period_days: 14 };
+}
+
 /** The top-up pack a one-off price id belongs to, or null. */
 export function resolveTopupPrice(
   priceId: string | null | undefined,
