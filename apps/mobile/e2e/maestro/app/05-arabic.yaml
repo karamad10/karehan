@@ -1,0 +1,37 @@
+appId: com.karehan.app
+name: Switching to Arabic translates the app, and it stays Arabic after a restart
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Opportunity meets ambition."
+    timeout: 60000
+- tapOn: "For Job Seekers.*"
+- extendedWaitUntil:
+    visible: "Create your account"
+    timeout: 20000
+- scrollUntilVisible:
+    element: "العربية"
+    direction: DOWN
+    centerElement: true
+- tapOn: "العربية"
+- extendedWaitUntil:
+    visible: "أنشئ حسابك"
+    timeout: 10000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "الفرصة تلتقي بالطموح."
+    timeout: 60000
+- assertVisible: "للباحثين عن عمل.*"
+# Back to English, so later flows on this simulator start in English.
+- tapOn: "للباحثين عن عمل.*"
+- scrollUntilVisible:
+    element: "English"
+    direction: DOWN
+    centerElement: true
+- tapOn: "English"
+- extendedWaitUntil:
+    visible: "Create your account"
+    timeout: 10000

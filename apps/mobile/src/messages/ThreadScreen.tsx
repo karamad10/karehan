@@ -170,6 +170,7 @@ export function ThreadScreen() {
       <SectionCard label="Reply" icon="message">
         <View style={{ gap: t.spacing.sm }}>
           <Input
+            testID="thread-message"
             label="Message"
             value={body}
             onChangeText={setBody}

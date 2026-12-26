@@ -81,6 +81,8 @@ if (cmd === "setup") {
   const state = {
     SEEKER_EMAIL: seekerEmail, EMPLOYER_EMAIL: employerEmail, PASSWORD, JOB_TITLE: jobTitle, SEEKER_ID: seekerId, EMPLOYER_ID: employerId,
     APPLICANT_ID: applicantId, APPLICANT_EMAIL: applicantEmail, APPLICATION_ID: application.id, THREAD_ID: thread.id, RUN: run,
+    // Created by the app itself in seeker/04-sign-up.yaml; teardown removes it by address.
+    SIGNUP_EMAIL: `maestro-signup-${run}@talentsouq.test`,
   };
   writeFileSync(stateFile, Object.entries(state).map(([k, v]) => `${k}='${v}'`).join("\n") + "\n");
   console.log(`fixtures ready (${run})`);
@@ -92,6 +94,12 @@ if (cmd === "setup") {
 } else if (cmd === "teardown") {
   const s = readState();
   for (const id of [s.SEEKER_ID, s.EMPLOYER_ID, s.APPLICANT_ID].filter(Boolean)) await db.auth.admin.deleteUser(id);
+  // Accounts the flows created through the app (sign-up): found by address.
+  if (s.SIGNUP_EMAIL) {
+    const { data: made } = await db.from("profiles").select("id").eq("email", s.SIGNUP_EMAIL);
+    for (const { id } of made ?? []) await db.auth.admin.deleteUser(id);
+  }
+  // Jobs the employer flows posted belong to the employer and go with it.
   await setSetting("maintenance", { enabled: false, message_en: "", message_ar: "" });
   console.log("fixtures removed");
 } else {

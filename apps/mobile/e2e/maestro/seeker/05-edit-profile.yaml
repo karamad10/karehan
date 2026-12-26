@@ -1,0 +1,47 @@
+appId: com.karehan.app
+name: A job seeker changes their phone number, and it is still there after a restart
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${SEEKER_EMAIL}
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+# Phone (Edit profile).
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "p-about"
+      EXPECT: "Edit profile\\."
+- scrollUntilVisible:
+    element:
+      id: "profile-phone"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "profile-phone"
+- eraseText: 20
+- inputText: "501234567"
+# The number pad has no return key: tap a heading to close it.
+- tapOn: "Location & contact"
+- tapOn: "Save changes"
+# After saving, the screen says "Saved ✓" for a moment and closes itself.
+- extendedWaitUntil:
+    notVisible: "Edit profile\\."
+    timeout: 20000
+# Restart the app: what shows now came from the database, not the screen's memory.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "p-about"
+      EXPECT: "Edit profile\\."
+- scrollUntilVisible:
+    element: ".*501234567.*"
+    direction: DOWN
+    timeout: 15000

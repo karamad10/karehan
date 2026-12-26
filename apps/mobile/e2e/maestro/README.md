@@ -58,6 +58,14 @@ Results and screenshots go to `.e2e/maestro-output/`.
   title-cased).
 - `common/switch.js` flips maintenance mode and the minimum app version;
   `common/suspend.js` suspends a test account.
+- `common/email-code.js` reads the newest code mailed to `EMAIL` from the local
+  Mailpit; `common/application-status.js` checks an application's status in
+  the local database. Both refuse to run against anything but localhost.
+- iOS slides "Use Strong Password?" up over a new-password box and asks
+  "Save Password?" after sign-up. Run `common/dismiss-password-sheet.yaml`
+  around password typing; Maestro sees the sheet only as the keyboard's
+  `inputView`, not by its text. Number pads and secure keyboards have no
+  dismiss key: tap plain text instead of `hideKeyboard`.
 - To check that a screen opens, add it to a screen tour (`seeker/03-screen-tour.yaml`,
   `employer/02-screen-tour.yaml`): `common/visit.yaml` opens it by deep link
   (`com.karehan.app:///route?param=...`, registered in every build) and waits for
