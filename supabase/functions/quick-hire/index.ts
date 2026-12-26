@@ -17,9 +17,11 @@ import { phase2Settings } from "../_shared/settings.ts";
 import { normalizeSkill, scoreMatch, type ExperienceLevel, type MatchTarget, type VisaStatus } from "../_shared/match-score.ts";
 import { withOps } from "../_shared/ops.ts";
 import { untrusted } from "../_shared/ai-guard.ts";
+import { fetchAllPages } from "../_shared/paging.ts";
 
 const MAX_RESULTS = 50;
-const MAX_CANDIDATES = 1000;
+/** Every job seeker is scored; this only bounds memory (PostgREST pages are 1,000 rows). */
+const MAX_CANDIDATES = 20_000;
 const LEVELS = ["entry", "mid", "senior", "executive"] as const;
 
 /** The employer's visa answer → the candidate visas that fully fit. */
@@ -169,17 +171,19 @@ Deno.serve(withOps("quick-hire", async (req) => {
     };
 
     // RLS: an employer reads job seekers, never a demo account unless they are one.
-    const { data: rows, error } = await asUser
-      .from("job_seeker_profiles")
-      .select(
-        "profile_id, headline, location, visa_status, notice_period, education_level, total_experience_years, desired_salary, desired_salary_currency, profiles!inner(full_name, avatar_url, last_active_at, status), job_seeker_skills(skills(name))",
-      )
-      .eq("profiles.status", "active")
-      .limit(MAX_CANDIDATES);
-    if (error) throw error;
+    // Read in pages, ordered by id, so seekers after the first 1,000 are scored too.
+    const rows = await fetchAllPages((from, to) =>
+      asUser
+        .from("job_seeker_profiles")
+        .select(
+          "profile_id, headline, location, visa_status, notice_period, education_level, total_experience_years, desired_salary, desired_salary_currency, profiles!inner(full_name, avatar_url, last_active_at, status), job_seeker_skills(skills(name))",
+        )
+        .eq("profiles.status", "active")
+        .order("profile_id")
+        .range(from, to), { max: MAX_CANDIDATES });
 
     // deno-lint-ignore no-explicit-any
-    const scored = (rows ?? []).map((r: any) => {
+    const scored = rows.map((r: any) => {
       const candidateSkills = (r.job_seeker_skills ?? []).map((s: { skills: { name: string } | null }) => s.skills?.name).filter(Boolean);
       const m = scoreMatch(
         {
