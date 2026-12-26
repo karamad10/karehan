@@ -12,8 +12,13 @@ name: An employer signs in, sees their job under My Jobs, and its applicant
 - extendedWaitUntil:
     visible: ${JOB_TITLE}
     timeout: 20000
-- assertVisible: "[0-9]+ applicants?"
-- tapOn: "[0-9]+ applicants?"
+# Not "0 applicants": employer/04-post-job.yaml may have added a newer, empty
+# job above this one, pushing it down the list.
+- scrollUntilVisible:
+    element: "[1-9][0-9]* applicants?"
+    direction: DOWN
+    centerElement: true
+- tapOn: "[1-9][0-9]* applicants?"
 - extendedWaitUntil:
     visible: ".*Maestro Applicant.*"
     timeout: 20000

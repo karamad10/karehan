@@ -1,0 +1,51 @@
+appId: com.karehan.app
+name: A job seeker deletes their account; it is gone and can no longer sign in
+---
+# A throwaway account (DELETE_EMAIL): no other flow uses it.
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${DELETE_EMAIL}
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- tapOn: "Profile"
+# Account actions live under the Settings tab, below the profile header.
+- scrollUntilVisible:
+    element: "Settings"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Delete account"
+    direction: DOWN
+    # Last thing on the page: it can't be scrolled to the middle.
+    visibilityPercentage: 80
+# Cancel first: nothing happens.
+- tapOn: "Delete account"
+- extendedWaitUntil:
+    visible: "Delete your account\\?"
+    timeout: 10000
+- tapOn: "Cancel"
+- assertVisible: "Delete account"
+- tapOn: "Delete account"
+- extendedWaitUntil:
+    visible: "Delete your account\\?"
+    timeout: 10000
+- tapOn: "Delete"
+- extendedWaitUntil:
+    visible: "Opportunity meets ambition."
+    timeout: 30000
+- runScript:
+    file: ../common/account-gone.js
+    env:
+      USER_ID: ${DELETE_ID}
+# Signing in with the old details is refused.
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${DELETE_EMAIL}
+- extendedWaitUntil:
+    visible: "Invalid email or password.*|.*[Ii]ncorrect.*|.*[Ii]nvalid.*"
+    timeout: 20000
+- assertNotVisible: "Welcome"

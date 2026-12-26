@@ -226,7 +226,7 @@ export default function PostJob() {
               ) : null}
             </>
           ) : null}
-          <Controller control={control} name="title" render={({ field, fieldState }) => (<Input label="Job title" value={field.value} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
+          <Controller control={control} name="title" render={({ field, fieldState }) => (<Input testID="job-title" label="Job title" value={field.value} onChangeText={field.onChange} maxLength={120} placeholder={i18n.t("e.g. Senior Accountant")} error={fieldState.error?.message} />)} />
           <SearchSelectField label="Category" value={category || undefined} options={categories.map((value) => ({ value, label: i18n.t(value) }))} onChange={(value) => value && setValue("category", value, { shouldValidate: formState.isSubmitted })} searchPlaceholder="Search categories" />
           <SearchSelectField label="Employment type" value={employmentType} options={EMPLOYMENT_TYPES.map((value) => ({ value, label: i18n.t(EMPLOYMENT_TYPE_LABELS[value]) }))} onChange={(value) => value && setValue("employment_type", value as PostJobInput["employment_type"])} />
           <Controller control={control} name="title_ar" render={({ field, fieldState }) => (<Input label="Job title (Arabic, optional)" value={field.value ?? ""} onChangeText={field.onChange} maxLength={120} error={fieldState.error?.message} />)} />
@@ -324,7 +324,7 @@ export default function PostJob() {
               setValue("description", draft.description, { shouldValidate: true });
             }}
           />
-          <Controller control={control} name="description" render={({ field, fieldState }) => (<Input label="Description" value={field.value} onChangeText={field.onChange} multiline maxLength={5000} placeholder={i18n.t("Describe the role, responsibilities, and requirements")} error={fieldState.error?.message} />)} />
+          <Controller control={control} name="description" render={({ field, fieldState }) => (<Input testID="job-description" label="Description" value={field.value} onChangeText={field.onChange} multiline maxLength={5000} placeholder={i18n.t("Describe the role, responsibilities, and requirements")} error={fieldState.error?.message} />)} />
           <Controller control={control} name="description_ar" render={({ field, fieldState }) => (<Input label="Description (Arabic, optional)" value={field.value ?? ""} onChangeText={field.onChange} multiline maxLength={5000} error={fieldState.error?.message} />)} />
         </>
       ) : null}

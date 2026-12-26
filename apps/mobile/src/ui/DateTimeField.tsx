@@ -9,6 +9,9 @@ import { Text } from "./Text";
 import { Button } from "./Button";
 
 /** Native calendar and time-of-day control backed by Expo UI. */
+// The sheet's tap areas (backdrop closes, panel swallows taps) must not be
+// accessibility elements: a Pressable is one by default, and it folded the
+// title, the picker and Done into a single unreachable VoiceOver element.
 export function DateTimeField({
   label = "Date & time",
   value,
@@ -138,8 +141,8 @@ export function DateTimeField({
       {Platform.OS === "android" ? androidPicker : null}
       {Platform.OS === "ios" ? (
         <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-          <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
-            <Pressable onPress={(event) => event.stopPropagation()} style={{ backgroundColor: t.color.paper, borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg, padding: t.spacing.md, paddingBottom: t.spacing.md + insets.bottom, gap: t.spacing.md }}>
+          <Pressable testID="date-sheet-backdrop" accessible={false} onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
+            <Pressable testID="date-sheet" accessible={false} onPress={(event) => event.stopPropagation()} style={{ backgroundColor: t.color.paper, borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg, padding: t.spacing.md, paddingBottom: t.spacing.md + insets.bottom, gap: t.spacing.md }}>
               <Text raw style={{ color: t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>{tr(label)}</Text>
               {iosPicker}
               <Button label="Done" onPress={() => { onChange(draft); setOpen(false); }} />

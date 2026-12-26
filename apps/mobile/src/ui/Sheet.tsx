@@ -58,8 +58,12 @@ export function Sheet({
       onRequestClose={onClose}
       onDismiss={Platform.OS === "ios" ? runPending : undefined}
     >
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
+      {/* Tap areas, not accessibility elements: as one, the backdrop folded the
+          whole sheet into a single element VoiceOver could not get inside. */}
+      <Pressable testID="sheet-backdrop" accessible={false} onPress={onClose} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
         <Pressable
+          testID="sheet-panel"
+          accessible={false}
           onPress={(e) => e.stopPropagation()}
           style={{
             backgroundColor: t.color.surface,

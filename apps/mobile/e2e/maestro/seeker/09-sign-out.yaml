@@ -1,0 +1,31 @@
+appId: com.karehan.app
+name: A job seeker signs out from Profile, and stays signed out after a restart
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${SEEKER_EMAIL}
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- tapOn: "Profile"
+# Account actions live under the Settings tab, below the profile header.
+- scrollUntilVisible:
+    element: "Settings"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Opportunity meets ambition."
+    timeout: 20000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Opportunity meets ambition."
+    timeout: 30000
+- assertNotVisible: "Welcome"
