@@ -63,7 +63,7 @@ export const RLS_MATRIX: Record<string, { readers: Reader[]; why: string }> = {
   ops_alert_runs: { readers: NOBODY, why: "when the production check last ran, service role only" },
   job_seeker_certifications: { readers: EMPLOYERS, why: "employers search candidates by profile" },
   job_seeker_languages: { readers: EMPLOYERS, why: "employers search candidates by profile" },
-  job_seeker_profiles: { readers: EMPLOYERS, why: "employers search candidates by profile (see SENSITIVE_EXPOSED)" },
+  job_seeker_profiles: { readers: EMPLOYERS, why: "employers search candidates by profile" },
   job_seeker_skills: { readers: EMPLOYERS, why: "employers search candidates by profile" },
   job_skills: { readers: SIGNED_IN, why: "skills on live jobs" },
   jobs: { readers: SIGNED_IN, why: "live jobs are browsable by everyone signed in" },
@@ -79,7 +79,7 @@ export const RLS_MATRIX: Record<string, { readers: Reader[]; why: string }> = {
   plan_features: { readers: SIGNED_IN, why: "plan feature list the app shows" },
   post_images: { readers: NOBODY, why: "none yet in seed; images reach readers with their post" },
   posts: { readers: SIGNED_IN, why: "the feed" },
-  profiles: { readers: EMPLOYERS, why: "employers see seeker names in search (see SENSITIVE_EXPOSED)" },
+  profiles: { readers: EMPLOYERS, why: "employers see seeker names in search" },
   push_tokens: { readers: NOBODY, why: "device tokens, service role only" },
   role_permissions: { readers: SIGNED_IN, why: "reference list of team roles" },
   saved_searches: { readers: NOBODY, why: "each user's searches" },
@@ -97,16 +97,7 @@ export const RLS_MATRIX: Record<string, { readers: Reader[]; why: string }> = {
  * The test fails if this list grows, and also if an entry stops being exposed
  * (so the list is updated when the leak is fixed).
  *
- * KNOWN ISSUE (found 21 Dec 2026): any employer, even on the free plan, can
- * read every job seeker's email, phone, date of birth and CV file path through
- * the API. The in-app "unlock" only hides them on screen. Fix tracked as the
- * follow-up to PR 4: explicit column lists in the app, then column-level
- * grants plus an RPC that returns contact details only to the hiring company
- * or an organisation that unlocked the candidate.
+ * Empty since privacy step 2 (migration 20261228090000): contact details are
+ * only reachable through my_private_details() and applicant_contacts().
  */
-export const SENSITIVE_EXPOSED: string[] = [
-  "job_seeker_profiles.cv_url@employer",
-  "job_seeker_profiles.date_of_birth@employer",
-  "job_seeker_profiles.phone@employer",
-  "profiles.email@employer",
-];
+export const SENSITIVE_EXPOSED: string[] = [];

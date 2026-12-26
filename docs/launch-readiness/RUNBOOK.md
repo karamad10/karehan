@@ -269,6 +269,40 @@ non-pictures in picture buckets. The file is deleted and the owner gets an
 - **Virus scanner:** off. To switch on, follow `tools/clamav-scanner/README.md`
   (≈ €5/month server, then two Supabase secrets).
 
+## 15. Privacy step 2: switch-on, Monday 28 December 2026
+
+After this, a signed-in person can't read any job seeker's email, phone, birth
+date or CV path directly. Employers still see the contact details of people who
+applied to them, through a checked function.
+
+**Go or wait.** `scripts/privacy-step-2.sh check` counts the people who opened
+the app since 23 December. GO when at least 5 have, and at most 1 in 10 of them
+is on an old version. WAIT means check again on 30 December and 2 January. On
+4 January, apply it whatever the count says: anyone still behind hasn't been
+using the app, and it updates itself when it next opens.
+
+**Steps** (about 30 minutes, on Karam's Mac, in the morning)
+
+1. Last night's backup passed: `~/TalentSouqBackups/last-good-backup` shows today's date.
+   It runs on the Mac at 03:30 and needs Docker Desktop open that night.
+2. `git checkout feat/privacy-step-2 && git pull && git merge origin/main`, push, all checks green.
+3. `scripts/privacy-step-2.sh apply`: it repeats the check, shows a dry run (only
+   `20261228090000_private_contact_columns_locked.sql` may be listed), asks, applies and verifies.
+4. `npx -y supabase@2.116.0 db advisors --linked --type all --level error --fail-on error`
+5. Phone checks, on an updated app:
+   - Seeker: Profile opens; Edit details shows the phone and birth date; change the phone, save, reopen; the CV opens.
+   - Employer: an applicant's profile shows their contact details; the CV opens;
+     candidate search works with an age filter; publish a post.
+   - Admin site: Users shows email addresses.
+6. Mark the pull request ready and merge it. Look at the error alerts again after an hour and in the evening.
+
+**Undo** if a phone check fails or people report errors: `scripts/privacy-step-2.sh rollback`.
+It takes effect at once and needs no app update. If the pull request is already
+merged, add the same `grant` as a new migration, so a rebuilt database matches.
+
+**What someone on an old version sees:** their profile screen shows an error.
+Fix: close the app fully and open it again on a good connection.
+
 ## 16. The database is busy: make it bigger, and smaller again
 
 The monitor alerts when the database has been 70% busy for 5 minutes or has less
