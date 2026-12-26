@@ -19,10 +19,12 @@ mobile_screens:
   "(auth)/sign-up":
     - apps/mobile/app/(auth)/__tests__/sign-up.test.tsx
     - apps/mobile/e2e/maestro/common/open-login.yaml
+    - apps/mobile/e2e/maestro/seeker/04-sign-up.yaml
   "(employer)/about":
     - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/applicant":
     - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
+    - apps/mobile/e2e/maestro/employer/03-move-applicant.yaml
   "(employer)/applicants":
     - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/assessments":
@@ -69,6 +71,7 @@ mobile_screens:
   "(employer)/jobs":
     - apps/mobile/app/(employer)/__tests__/jobs.test.tsx
     - apps/mobile/e2e/maestro/employer/01-login-jobs.yaml
+    - apps/mobile/e2e/maestro/employer/04-post-job.yaml
   "(employer)/matches":
     - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/members":
@@ -85,6 +88,7 @@ mobile_screens:
     - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/post-job":
     - apps/mobile/app/(employer)/__tests__/post-job.test.tsx
+    - apps/mobile/e2e/maestro/employer/04-post-job.yaml
   "(employer)/profile":
     - apps/mobile/e2e/maestro/employer/02-screen-tour.yaml
   "(employer)/quick-hire":
@@ -121,14 +125,17 @@ mobile_screens:
     - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/job-detail":
     - apps/mobile/e2e/maestro/seeker/02-find-and-apply.yaml
+    - apps/mobile/e2e/maestro/seeker/07-saved-jobs.yaml
   "(seeker)/job-filters":
     - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/jobs":
     - apps/mobile/e2e/maestro/seeker/02-find-and-apply.yaml
+    - apps/mobile/e2e/maestro/seeker/07-saved-jobs.yaml
   "(seeker)/matches":
     - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/message-thread":
     - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
+    - apps/mobile/e2e/maestro/seeker/06-reply-to-employer.yaml
   "(seeker)/messages":
     - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/my-posts":
@@ -139,8 +146,10 @@ mobile_screens:
     - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/p-about":
     - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
+    - apps/mobile/e2e/maestro/seeker/05-edit-profile.yaml
   "(seeker)/p-details":
     - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
+    - apps/mobile/e2e/maestro/seeker/08-birth-date.yaml
   "(seeker)/p-education":
     - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/p-experience":
@@ -151,6 +160,8 @@ mobile_screens:
     - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/profile":
     - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
+    - apps/mobile/e2e/maestro/seeker/09-sign-out.yaml
+    - apps/mobile/e2e/maestro/seeker/10-delete-account.yaml
   "(seeker)/profile-setup":
     - apps/mobile/e2e/maestro/seeker/03-screen-tour.yaml
   "(seeker)/user":
@@ -159,6 +170,7 @@ mobile_screens:
     - apps/mobile/e2e/maestro/app/04-suspended.yaml
   "(verify)/verify-email":
     - apps/mobile/app/(verify)/__tests__/verify-email.test.tsx
+    - apps/mobile/e2e/maestro/seeker/04-sign-up.yaml
   "+not-found":
     - apps/mobile/e2e/maestro/app/03-unknown-link.yaml
 
@@ -230,6 +242,7 @@ admin_pages:
     - apps/admin/e2e/dashboard-pages.spec.ts
     - apps/admin/e2e/test-data.spec.ts
   "/testers":
+    - apps/admin/e2e/admin-actions.spec.ts
     - apps/admin/e2e/dashboard-pages.spec.ts
   "/users":
     - apps/admin/e2e/admin-flows.spec.ts

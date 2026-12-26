@@ -1,0 +1,51 @@
+appId: com.karehan.app
+name: A job seeker picks a birth date in the calendar, saves it, and it is kept
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${SEEKER_EMAIL}
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "p-details"
+      EXPECT: "Details\\."
+# The row reads as its label and current value together.
+- tapOn: "Date of birth.*"
+# The sheet shows the date as a button (31 December of the latest allowed
+# year: you must be 14); tapping it opens the iOS calendar.
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 10000
+- tapOn: "\\d{1,2} Dec \\d{4}"
+- tapOn: "Previous Month"
+- tapOn: ".* 15 November"
+# The calendar stays open over the sheet and hides it from Maestro. Close it
+# with a tap on the sheet's empty space beside the date (not the backdrop,
+# which would close the whole sheet).
+- tapOn:
+    point: "85%,84%"
+- extendedWaitUntil:
+    visible: "15 Nov \\d{4}"
+    timeout: 10000
+- tapOn: "Done"
+- extendedWaitUntil:
+    visible: ".*15 November \\d{4}.*"
+    timeout: 10000
+- tapOn: "Save changes"
+- extendedWaitUntil:
+    notVisible: "Save changes"
+    timeout: 20000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "p-details"
+      EXPECT: ".*15 November \\d{4}.*"

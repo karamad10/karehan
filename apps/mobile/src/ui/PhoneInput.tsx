@@ -27,11 +27,14 @@ export function PhoneInput({
   value,
   onChange,
   error,
+  testID,
 }: {
   label: string;
   value: string;
   onChange: (e164: string) => void;
   error?: string;
+  /** For the end-to-end tests (Maestro `id:`). */
+  testID?: string;
 }) {
   const t = useTheme();
   const { isRTL, t: tr } = useI18n();
@@ -75,6 +78,7 @@ export function PhoneInput({
           <Icon name="chevronDown" size={t.icon.sm} color={t.color.muted} />
         </Pressable>
         <TextInput
+          testID={testID}
           value={national}
           onChangeText={(x) => {
             const digits = x.replace(/\D/g, "");

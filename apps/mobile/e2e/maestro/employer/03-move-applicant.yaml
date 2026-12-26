@@ -1,0 +1,45 @@
+appId: com.karehan.app
+name: An employer moves an applicant to Under review and leaves a private note; both are saved
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${EMPLOYER_EMAIL}
+- extendedWaitUntil:
+    visible: "My Jobs"
+    timeout: 30000
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "applicant?applicationId=${APPLICATION_ID}"
+      EXPECT: ".*Maestro Applicant.*"
+- tapOn: "Under review"
+- runScript:
+    file: ../common/application-status.js
+    env:
+      EXPECT_STATUS: "under_review"
+- scrollUntilVisible:
+    element:
+      id: "applicant-note"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "applicant-note"
+- inputText: "Strong on testing ${RUN}"
+- tapOn: "Private note"
+- tapOn: "Save note"
+# After a restart the note and the status come back from the database.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "My Jobs"
+    timeout: 30000
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "applicant?applicationId=${APPLICATION_ID}"
+      EXPECT: ".*Maestro Applicant.*"
+- scrollUntilVisible:
+    element: ".*Strong on testing ${RUN}.*"
+    direction: DOWN
+    timeout: 15000

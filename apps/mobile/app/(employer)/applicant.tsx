@@ -136,6 +136,7 @@ export default function ApplicantScreen() {
       <SectionCard label="Private note" icon="edit">
         <View style={{ gap: t.spacing.sm }}>
           <Input
+            testID="applicant-note"
             label="Only you can see this"
             value={noteValue}
             onChangeText={setDraft}

@@ -1,0 +1,54 @@
+appId: com.karehan.app
+name: A job seeker saves a job, finds it under Saved after a restart, and removes it
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${SEEKER_EMAIL}
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- tapOn: "Jobs"
+- tapOn:
+    id: "jobs-search"
+- inputText: ${JOB_TITLE}
+- pressKey: Enter
+- hideKeyboard
+- extendedWaitUntil:
+    visible: ".*Maestro Employer Co.*"
+    timeout: 20000
+- tapOn: ".*Maestro Employer Co.*"
+- extendedWaitUntil:
+    visible: "Save job"
+    timeout: 20000
+- tapOn: "Save job"
+- extendedWaitUntil:
+    visible: "Job saved"
+    timeout: 10000
+# Saved is kept on the server: it must survive a restart.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- tapOn: "Saved jobs"
+- extendedWaitUntil:
+    visible: ".*${JOB_TITLE}.*"
+    timeout: 20000
+- tapOn: ".*${JOB_TITLE}.*"
+- extendedWaitUntil:
+    visible: "Job saved"
+    timeout: 20000
+- tapOn: "Job saved"
+- extendedWaitUntil:
+    visible: "Save job"
+    timeout: 10000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- tapOn: "Saved jobs"
+- extendedWaitUntil:
+    visible: "No saved jobs"
+    timeout: 20000

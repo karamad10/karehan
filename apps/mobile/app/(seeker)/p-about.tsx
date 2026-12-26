@@ -152,6 +152,7 @@ export default function EditAbout() {
           name="phone"
           render={({ field, fieldState }) => (
             <PhoneInput
+              testID="profile-phone"
               label="Phone"
               value={field.value ?? ""}
               onChange={field.onChange}

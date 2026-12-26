@@ -61,6 +61,9 @@ if (cmd === "setup") {
   const jobTitle = `Maestro QA Engineer ${Date.now() % 1_000_000}`;
   const applicantEmail = `maestro-applicant-${run}@talentsouq.test`;
   const applicantId = await user(applicantEmail, "job_seeker", "Maestro Applicant");
+  // Deleted by seeker/10-delete-account.yaml, so no other flow may use it.
+  const deleteEmail = `maestro-delete-${run}@talentsouq.test`;
+  const deleteId = await user(deleteEmail, "job_seeker", "Maestro Leaver");
   const { data: job, error } = await db.from("jobs").insert({
     employer_id: employerId, title: jobTitle, employment_type: "full_time", location_mode: "remote", location_text: "Riyadh",
     description: "A job created for the mobile end-to-end tests.", status: "active",
@@ -81,6 +84,11 @@ if (cmd === "setup") {
   const state = {
     SEEKER_EMAIL: seekerEmail, EMPLOYER_EMAIL: employerEmail, PASSWORD, JOB_TITLE: jobTitle, SEEKER_ID: seekerId, EMPLOYER_ID: employerId,
     APPLICANT_ID: applicantId, APPLICANT_EMAIL: applicantEmail, APPLICATION_ID: application.id, THREAD_ID: thread.id, RUN: run,
+    DELETE_EMAIL: deleteEmail, DELETE_ID: deleteId,
+    // Posted through the app in employer/04-post-job.yaml (digits only: titles are title-cased).
+    POST_TITLE: `Maestro Posted Role ${(Date.now() + 7) % 1_000_000}`,
+    // Created by the app itself in seeker/04-sign-up.yaml; teardown removes it by address.
+    SIGNUP_EMAIL: `maestro-signup-${run}@talentsouq.test`,
   };
   writeFileSync(stateFile, Object.entries(state).map(([k, v]) => `${k}='${v}'`).join("\n") + "\n");
   console.log(`fixtures ready (${run})`);
@@ -91,7 +99,14 @@ if (cmd === "setup") {
   await setSetting("app_versions", { min_ios: v, min_android: v, latest_ios: v === "1.0.0" ? "1.0.0" : v, latest_android: v === "1.0.0" ? "1.0.0" : v });
 } else if (cmd === "teardown") {
   const s = readState();
-  for (const id of [s.SEEKER_ID, s.EMPLOYER_ID, s.APPLICANT_ID].filter(Boolean)) await db.auth.admin.deleteUser(id);
+  // DELETE_ID is normally gone already (the flow deleted it): ignore "not found".
+  for (const id of [s.SEEKER_ID, s.EMPLOYER_ID, s.APPLICANT_ID, s.DELETE_ID].filter(Boolean)) await db.auth.admin.deleteUser(id).catch(() => {});
+  // Accounts the flows created through the app (sign-up): found by address.
+  if (s.SIGNUP_EMAIL) {
+    const { data: made } = await db.from("profiles").select("id").eq("email", s.SIGNUP_EMAIL);
+    for (const { id } of made ?? []) await db.auth.admin.deleteUser(id);
+  }
+  // Jobs the employer flows posted belong to the employer and go with it.
   await setSetting("maintenance", { enabled: false, message_en: "", message_ar: "" });
   console.log("fixtures removed");
 } else {

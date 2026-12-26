@@ -75,6 +75,7 @@ export default function VerifyEmailScreen() {
 
       {email ? (
         <Input
+          testID="verify-code"
           label="Verification code"
           value={code}
           onChangeText={(x) => { setError(undefined); setCode(x.replace(/\D/g, "").slice(0, OTP_MAX_LENGTH)); }}

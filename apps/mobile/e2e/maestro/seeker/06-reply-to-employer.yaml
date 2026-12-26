@@ -1,0 +1,47 @@
+appId: com.karehan.app
+name: A job seeker reads the employer's message, replies, and the reply is still there after a restart
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${SEEKER_EMAIL}
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "message-thread?threadId=${THREAD_ID}"
+      EXPECT: ".*Hello from the Maestro employer.*"
+- tapOn:
+    id: "thread-message"
+- inputText: "Thanks, I am available on Sunday ${RUN}"
+# A multi-line box has no Done key: tap the heading to close the keyboard.
+- tapOn: "Reply"
+# The keyboard can swallow the first tap on Send, and the typed text shows in
+# the box either way, so check the database. Tapping Send again is harmless:
+# the box empties once the message is saved, and an empty box sends nothing.
+- retry:
+    maxRetries: 4
+    commands:
+      - waitForAnimationToEnd:
+          timeout: 2000
+      - tapOn: "Send"
+      - runScript:
+          file: ../common/message-saved.js
+          env:
+            EXPECT_TEXT: "available on Sunday ${RUN}"
+- extendedWaitUntil:
+    visible: ".*I am available on Sunday ${RUN}.*"
+    timeout: 20000
+- assertNotVisible: "Couldn't send"
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Welcome"
+    timeout: 30000
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "message-thread?threadId=${THREAD_ID}"
+      EXPECT: ".*I am available on Sunday ${RUN}.*"

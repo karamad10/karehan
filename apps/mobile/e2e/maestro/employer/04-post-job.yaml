@@ -1,0 +1,91 @@
+appId: com.karehan.app
+name: An employer posts a job through all five steps, and it is live
+---
+- runFlow:
+    file: ../common/login.yaml
+    env:
+      EMAIL: ${EMPLOYER_EMAIL}
+- extendedWaitUntil:
+    visible: "My Jobs|Welcome"
+    timeout: 30000
+- runFlow:
+    file: ../common/visit.yaml
+    env:
+      ROUTE: "post-job"
+      EXPECT: "Step 1 of 5.*"
+# Step 1: the role. Continue without a title is refused.
+- tapOn: "Continue"
+- assertVisible: "Step 1 of 5.*"
+- tapOn:
+    id: "job-title"
+- inputText: ${POST_TITLE}
+- tapOn: "Post a job"
+- tapOn: "Category:.*"
+- tapOn: "Engineering"
+- assertVisible: "Category: Engineering"
+- tapOn: "Continue"
+# Step 2: place and pay. The defaults (remote, SAR) are fine.
+- extendedWaitUntil:
+    visible: "Step 2 of 5.*"
+    timeout: 10000
+- runFlow: ../common/form-bottom.yaml
+- tapOn: "Continue"
+# Step 3: who you want. All optional.
+- extendedWaitUntil:
+    visible: "Step 3 of 5.*"
+    timeout: 10000
+- runFlow: ../common/form-bottom.yaml
+- tapOn: "Continue"
+# Step 4: the description; too short is refused.
+- extendedWaitUntil:
+    visible: "Step 4 of 5.*"
+    timeout: 10000
+- tapOn:
+    id: "job-description"
+- inputText: "Short"
+# The multi-line box has no Done key: tap plain text that stays on screen
+# (the generator's heading, never its "Write a draft" button) to close it.
+- tapOn: "Job description generator"
+- runFlow: ../common/form-bottom.yaml
+- tapOn: "Continue"
+- extendedWaitUntil:
+    visible: "Describe the role in at least 20 characters"
+    timeout: 10000
+- tapOn:
+    id: "job-description"
+- inputText: " role: test the TalentSouq app on phones and the web, and report what breaks."
+- tapOn: "Job description generator"
+- runFlow: ../common/form-bottom.yaml
+- tapOn: "Continue"
+# Step 5: the deadline, picked in the calendar a month ahead.
+- extendedWaitUntil:
+    visible: "Step 5 of 5.*"
+    timeout: 10000
+- tapOn: "Application deadline.*"
+- extendedWaitUntil:
+    visible: "Done"
+    timeout: 10000
+- tapOn: "\\d{1,2} [A-Z][a-z]{2} \\d{4}"
+- tapOn: "Next Month"
+- tapOn: ".*day 15 [A-Z][a-z]+"
+- tapOn:
+    point: "85%,84%"
+- tapOn: "Done"
+- assertVisible: ".*15 [A-Z][a-z]+ \\d{4}.*"
+- assertVisible: ".*${POST_TITLE}.*"
+- runFlow: ../common/form-bottom.yaml
+- tapOn: "Post job"
+# Posting closes the form (back to where it was opened from).
+- extendedWaitUntil:
+    notVisible: "Step 5 of 5.*"
+    timeout: 20000
+- assertNotVisible: "Couldn't save the job"
+- runScript:
+    file: ../common/job-posted.js
+    env:
+      EXPECT_TITLE: ${POST_TITLE}
+# And the employer finds it under My Jobs.
+- tapOn: "My Jobs"
+- extendedWaitUntil:
+    visible: ".*${POST_TITLE}.*"
+    timeout: 20000

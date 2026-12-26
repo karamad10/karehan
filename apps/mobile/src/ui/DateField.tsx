@@ -33,6 +33,9 @@ function valueAsDate(props: Props, fallback: Date): Date {
 }
 
 /** Native Expo calendar used for full dates, month/year, and year-only values. */
+// The sheet's tap areas (backdrop closes, panel swallows taps) must not be
+// accessibility elements: a Pressable is one by default, and it folded the
+// title, the picker and Done into a single unreachable VoiceOver element.
 export function DateField(props: Props) {
   const { label, error, minYear = 1950, maxYear = CURRENT_YEAR, optional, placeholder } = props;
   const t = useTheme();
@@ -84,8 +87,8 @@ export function DateField(props: Props) {
 
   const iosSheet = Platform.OS === "ios" ? (
     <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-      <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
-        <Pressable onPress={(event) => event.stopPropagation()} style={{ backgroundColor: t.color.paper, borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg, padding: t.spacing.md, paddingBottom: t.spacing.md + insets.bottom, gap: t.spacing.md }}>
+      <Pressable testID="date-sheet-backdrop" accessible={false} onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
+        <Pressable testID="date-sheet" accessible={false} onPress={(event) => event.stopPropagation()} style={{ backgroundColor: t.color.paper, borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg, padding: t.spacing.md, paddingBottom: t.spacing.md + insets.bottom, gap: t.spacing.md }}>
           <Text raw style={{ color: t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>{tr(label)}</Text>
           {picker}
           <Button label="Done" onPress={() => { commit(draft); setOpen(false); }} />
@@ -125,8 +128,8 @@ export function DateField(props: Props) {
       {open && Platform.OS === "android" ? picker : null}
       {Platform.OS === "ios" ? (
         <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-          <Pressable onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
-            <Pressable onPress={(event) => event.stopPropagation()} style={{ backgroundColor: t.color.paper, borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg, padding: t.spacing.md, paddingBottom: t.spacing.md + insets.bottom, gap: t.spacing.md }}>
+          <Pressable testID="date-sheet-backdrop" accessible={false} onPress={() => setOpen(false)} style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)", justifyContent: "flex-end" }}>
+            <Pressable testID="date-sheet" accessible={false} onPress={(event) => event.stopPropagation()} style={{ backgroundColor: t.color.paper, borderTopLeftRadius: t.radius.lg, borderTopRightRadius: t.radius.lg, padding: t.spacing.md, paddingBottom: t.spacing.md + insets.bottom, gap: t.spacing.md }}>
               <Text raw style={{ color: t.color.ink, fontFamily: t.font.family.uiBold, fontSize: t.font.size.title }}>{tr(label)}</Text>
               {picker}
               <Button label="Done" onPress={() => { commit(draft); setOpen(false); }} />

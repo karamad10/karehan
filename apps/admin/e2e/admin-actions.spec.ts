@@ -71,6 +71,7 @@ test.describe("admin seeded action flows", () => {
     employerName: `Employer ${runId}`,
     seekerEmail: `seeker-${runId}@example.com`,
     employerEmail: `employer-${runId}@example.com`,
+    testerEmail: `tester-${runId}@example.com`,
     promotedSkill: `PW Skill Promote ${runId}`,
     deletedSkill: `PW Skill Delete ${runId}`,
   };
@@ -119,6 +120,7 @@ test.describe("admin seeded action flows", () => {
     await db.from("notifications").delete().ilike("title", `PW Broadcast ${runId}%`);
     await db.from("job_categories").delete().in("name_normalized", [normalized(seeded.categoryName), normalized(seeded.renamedCategoryName)]);
     await db.from("skills").delete().in("id", [seeded.promotedSkillId, seeded.deletedSkillId].filter(Boolean));
+    await db.from("beta_testers").delete().eq("email", seeded.testerEmail);
     await deleteAuthUser(db, seeded.seekerId);
     await deleteAuthUser(db, seeded.employerId);
   });
@@ -170,6 +172,38 @@ test.describe("admin seeded action flows", () => {
     expect(text.split("\r\n")[0]).toContain('"when_utc"');
     expect(text).toContain(seeded.seekerEmail);
     expect(text).not.toContain("Reactivated an account");
+  });
+
+  test("verifying an employer marks it vetted, and Unverify takes it back", async ({ page }) => {
+    await page.getByRole("link", { name: "People", exact: true }).click();
+    await page.getByPlaceholder("Search name or email").fill(seeded.employerName);
+    await page.getByRole("button", { name: "Search" }).click();
+    const row = await rowByText(page, seeded.employerEmail);
+    await row.getByRole("button", { name: "Verify", exact: true }).click();
+    await expect((await rowByText(page, seeded.employerEmail)).getByRole("button", { name: "Unverify" })).toBeVisible();
+    const verified = async () =>
+      (await db!.from("employer_profiles").select("license_verified").eq("profile_id", seeded.employerId).single()).data?.license_verified;
+    expect(await verified()).toBe(true);
+
+    await (await rowByText(page, seeded.employerEmail)).getByRole("button", { name: "Unverify" }).click();
+    await expect((await rowByText(page, seeded.employerEmail)).getByRole("button", { name: "Verify", exact: true })).toBeVisible();
+    expect(await verified()).toBe(false);
+  });
+
+  test("beta testers can be added from a pasted list and removed", async ({ page }) => {
+    await page.goto("/testers");
+    // Mixed case, a duplicate and a non-address: one clean row comes out.
+    await page.locator('textarea[name="emails"]').fill(`${seeded.testerEmail.toUpperCase()}\n${seeded.testerEmail}, not-an-email`);
+    await page.getByRole("button", { name: "Add testers" }).click();
+    await expect(page).toHaveURL(/added=1/);
+    const row = await rowByText(page, seeded.testerEmail);
+    const { data: rows } = await db!.from("beta_testers").select("email, store").eq("email", seeded.testerEmail);
+    expect(rows).toEqual([{ email: seeded.testerEmail, store: "play" }]);
+
+    await row.getByRole("button", { name: "Remove" }).click();
+    await expect(page.locator("tr").filter({ hasText: seeded.testerEmail })).toHaveCount(0);
+    const { count } = await db!.from("beta_testers").select("email", { count: "exact", head: true }).eq("email", seeded.testerEmail);
+    expect(count).toBe(0);
   });
 
   test("filters jobs and toggles hide plus close/reopen actions", async ({ page }, testInfo) => {

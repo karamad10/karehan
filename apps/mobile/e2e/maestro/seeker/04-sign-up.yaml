@@ -1,0 +1,91 @@
+appId: com.karehan.app
+name: A new job seeker signs up, verifies the emailed code, and reaches profile setup
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible: "Opportunity meets ambition."
+    timeout: 60000
+- tapOn: "For Job Seekers.*"
+- extendedWaitUntil:
+    visible: "Create your account"
+    timeout: 20000
+- tapOn:
+    id: "signup-name"
+- inputText: "Maestro Newcomer"
+- hideKeyboard
+- tapOn:
+    id: "signup-email"
+- inputText: ${SIGNUP_EMAIL}
+- hideKeyboard
+# The keyboard covers the password box: scroll it into view before tapping.
+- scrollUntilVisible:
+    element:
+      id: "signup-password"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "signup-password"
+- runFlow: ../common/dismiss-password-sheet.yaml
+- inputText: ${PASSWORD}
+# The password keyboard has no dismiss key: tap plain text to close it.
+- tapOn: "Send me daily job matches by email"
+- runFlow: ../common/dismiss-password-sheet.yaml
+# Typing on the simulator can drop or repeat a key: check what landed.
+- assertVisible: ${SIGNUP_EMAIL}
+# Without the Terms box the account is refused.
+- scrollUntilVisible:
+    element: "Create account"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Create account"
+- assertVisible: "Please agree to the Terms of Use to create an account."
+# iOS can slide "Use Strong Password?" up at any moment and swallow a tap, so
+# retry: close the sheet, tick Terms while its error still shows (the error
+# clears only once the box is ticked), then submit.
+- repeat:
+    times: 4
+    while:
+      notVisible: "Verification code"
+    commands:
+      - runFlow: ../common/dismiss-password-sheet.yaml
+      - runFlow:
+          when:
+            visible: "Please agree to the Terms of Use to create an account."
+          commands:
+            - tapOn: "I agree to the Terms of Use.*"
+            - runFlow: ../common/dismiss-password-sheet.yaml
+      - scrollUntilVisible:
+          element: "Create account"
+          direction: DOWN
+          centerElement: true
+      - tapOn: "Create account"
+      # After a successful sign-up iOS asks "Save Password?" over the screen.
+      - extendedWaitUntil:
+          visible: "Not Now|Verification code"
+          timeout: 10000
+          optional: true
+      - tapOn:
+          text: "Not Now"
+          optional: true
+- assertVisible: "Verification code"
+- runScript:
+    file: ../common/email-code.js
+    env:
+      EMAIL: ${SIGNUP_EMAIL}
+- tapOn:
+    id: "verify-code"
+- inputText: ${output.code}
+# The number pad has no dismiss key: tap the heading to close it.
+- tapOn: "Verify your email"
+- tapOn: "Verify"
+# A brand-new seeker lands in profile setup, not on Home.
+- extendedWaitUntil:
+    notVisible: "Verification code"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: "Complete your profile"
+    timeout: 20000
+- assertVisible: "Maestro Newcomer"
+- takeScreenshot: seeker-after-signup

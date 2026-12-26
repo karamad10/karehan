@@ -1,0 +1,15 @@
+# Swipe a long form to its end. Its last button can sit behind the tab bar,
+# where Maestro still counts it as visible and taps the tab bar instead.
+appId: com.karehan.app
+---
+- swipe:
+    start: "50%,70%"
+    end: "50%,25%"
+- swipe:
+    start: "50%,70%"
+    end: "50%,25%"
+- swipe:
+    start: "50%,70%"
+    end: "50%,25%"
+- waitForAnimationToEnd:
+    timeout: 2000

@@ -58,6 +58,23 @@ Results and screenshots go to `.e2e/maestro-output/`.
   title-cased).
 - `common/switch.js` flips maintenance mode and the minimum app version;
   `common/suspend.js` suspends a test account.
+- `common/email-code.js` reads the newest code mailed to `EMAIL` from the local
+  Mailpit; `common/application-status.js` checks an application's status in
+  the local database. Both refuse to run against anything but localhost.
+- iOS slides "Use Strong Password?" up over a new-password box and asks
+  "Save Password?" after sign-up. Run `common/dismiss-password-sheet.yaml`
+  around password typing; Maestro sees the sheet only as the keyboard's
+  `inputView`, not by its text. Number pads and secure keyboards have no
+  dismiss key: tap plain text instead of `hideKeyboard`.
+- A long form's last button can sit behind the tab bar, where Maestro still
+  counts it as visible and taps the tab bar: run `common/form-bottom.yaml`
+  first. `common/job-posted.js` and `common/account-gone.js` check the local
+  database after posting a job and deleting an account.
+- Date fields open a sheet whose date button opens the iOS calendar; days are
+  named like "Saturday 15 December", and the calendar closes with a tap on the
+  sheet's empty space (see `seeker/08-birth-date.yaml`).
+- `DELETE_EMAIL` is a throwaway account for `seeker/10-delete-account.yaml`;
+  no other flow may sign in with it.
 - To check that a screen opens, add it to a screen tour (`seeker/03-screen-tour.yaml`,
   `employer/02-screen-tour.yaml`): `common/visit.yaml` opens it by deep link
   (`com.karehan.app:///route?param=...`, registered in every build) and waits for
